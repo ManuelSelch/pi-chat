@@ -1,7 +1,7 @@
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 import { resolveHeadlessTheme } from "../runtime/pi/infra/headless-theme.js";
 import { parseBashInput } from "../runtime/pi/bash-input.js";
-import type { ChatMessage, CommandCompletionItem, ThinkingLevel, UiPromptResult } from "@manuelselch/pi-sdk/protocol";
+import type { ImageContent, ChatMessage, CommandCompletionItem, ThinkingLevel, UiPromptResult } from "@manuelselch/pi-sdk/protocol";
 import type { RuntimeAdapter, RuntimeEvent, RuntimeSnapshot } from "../runtime/contracts.js";
 import { UiPromptRegistry } from "../extensions/ui/ui-prompt-registry.js";
 import { createWebUiContext } from "../runtime/pi/web-ui-context.js";
@@ -9,6 +9,7 @@ import { createWebUiContext } from "../runtime/pi/web-ui-context.js";
 export class FakeRuntimeAdapter implements RuntimeAdapter {
   private readonly listeners = new Set<(event: RuntimeEvent) => void>();
   private messages: ChatMessage[] = [];
+  private readonly messageImages = new Map<string, ImageContent[]>();
   private streaming = false;
   private run = 0;
   private ui?: ExtensionUIContext;
@@ -43,7 +44,13 @@ export class FakeRuntimeAdapter implements RuntimeAdapter {
     };
   }
 
-  async prompt(message: string): Promise<void> {
+  readMessageImage(messageId: string, index: number): ImageContent {
+    const image = this.messageImages.get(messageId)?.[index];
+    if (!image) throw new Error("Image is unavailable.");
+    return image;
+  }
+
+  async prompt(message: string, images: ImageContent[] = []): Promise<void> {
     if (this.streaming) throw new Error("The runtime is already streaming");
     const runId = `fake-${++this.run}`;
     const bash = parseBashInput(message);
@@ -52,7 +59,10 @@ export class FakeRuntimeAdapter implements RuntimeAdapter {
       this.messages.push({ id: runId, role: "bash", bash: { ...bash, output: "Fake bash output\n", status: "success", exitCode: 0, truncated: false } });
       return;
     }
-    this.messages.push({ id: `${runId}-user`, role: "user", text: message });
+    const user: ChatMessage = { id: `${runId}-user`, role: "user", text: message, ...(images.length ? { images: images.map((image, index) => ({ index, mimeType: image.mimeType })) } : {}) };
+    this.messageImages.set(user.id, images);
+    this.messages.push(user);
+    this.emit({ type: "messageFinal", runId, message: user });
     this.streaming = true;
     this.emit({ type: "runtimeStatus", status: "running" });
     this.emit({ type: "assistantDelta", runId, delta: "Hello " });

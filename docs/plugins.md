@@ -38,6 +38,14 @@ flowchart TD
 - Registration is static application composition, not an install/uninstall API. Changing provider ancestry follows normal React remount rules; callbacks are ordinary render-bound handlers, not persistent command handles.
 - No contribution registry state, effect-based registration, stale-callback dispatcher, dynamic installation or browser event-hook framework is needed. Memoization only avoids unrelated shell/list rerenders; correctness does not depend on it.
 
+## Composer contributions
+
+- `PluginUI.useComposer(context)` is bound beneath its provider to an explicit session/draft key and enabled state. It returns declarative `actions` and `attachments` outlets, readiness/reference snapshots, a synchronous file-claim handler and a delivery callback. Hooks mount as ordinary components; there is no document-wide listener or imperative registration.
+- `PluginUI.useDraftPresence(sessionId)` supplies a render-bound retention flag: closing an empty view with an unsent plugin draft returns Home without tearing down that runtime. Explicit lifecycle actions remain host-owned.
+- Chat owns textarea paste/drop events, command/keyboard behavior, submission and delivery confirmation. Plugins own acquisition, preview state and upload policy; they never add a second sender. The first claiming file handler wins; ordinary text paste/drop stays native.
+- `PluginUI.MessageImages` optionally renders message image metadata; the host chooses the first registered renderer. Without one, transcript images retain a text placeholder. Image bytes are fetched only on demand, not included in snapshots.
+- [Attachments](../plugins/attachments/README.md) implements both boundaries. Draft/host lifetime, limits and uncertainty are documented with that feature.
+
 ## Settings contributions
 
 - `PluginUI.contributions` declares `{ id, placement, Component }`. IDs belong to the plugin namespace; placement names belong to the host. Settings uses `settings.feature-toggles`; side-panel tabs use the separate placement below.
@@ -60,5 +68,6 @@ flowchart TD
 - [File opening](../plugins/file-opening/README.md) owns its contract, browser actions and host/filesystem implementation in a standalone workspace; Chat explicitly composes `createFileOpeningActions(request)` rather than registering an empty browser provider.
 - [Chimes](../plugins/chimes/README.md) contributes `chimes.enabled` at `settings.feature-toggles`; its provider owns browser-local preferences, transition tracking and audio cleanup independently of Settings visibility.
 - [Diff viewer](../plugins/diff-viewer/README.md) contributes `diff-viewer.changes` at `side-panel` only in transcript view; its package owns Git reads, comparison selection, the virtualized Diffs renderer and inline review drafts/batch delivery. [Review lifecycle](../plugins/diff-viewer/docs/review.md) documents anchors, state ownership and delivery confirmation. [Browser scenario](../packages/pi-chat/testing/e2e/diff-viewer.spec.ts) exercises real Git/RPC alongside chat.
+- [Attachments](../plugins/attachments/README.md) owns screenshot uploads, previews and staged-file cleanup; core SDK/Server owns structured message delivery and Pi history reads.
 - Host plugins and RPC allowlists are configured separately. Browser composition does not activate or disable server capabilities.
 - Native Pi prompts, widgets and footer status remain separate from browser plugin contributions.

@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe("server host binding", () => {
-  it("registers and exposes file, folder and diff-viewer plugins", async () => {
+  it("registers and exposes file, folder, diff-viewer and attachment plugins", async () => {
     vi.spyOn(process, "on").mockReturnValue(process);
 
     await import("../index.js");
@@ -29,11 +29,13 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "file-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "folder-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "diff-viewer", host: expect.any(Function) }),
+      expect.objectContaining({ id: "attachments", host: expect.any(Function) }),
     ]);
     expect(options.pluginRpcContracts).toEqual([
       expect.objectContaining({ id: "file-opening", version: 1 }),
       expect.objectContaining({ id: "folder-opening", version: 1 }),
       expect.objectContaining({ id: "diff-viewer", version: 2 }),
+      expect.objectContaining({ id: "attachments", version: 1 }),
     ]);
   });
 

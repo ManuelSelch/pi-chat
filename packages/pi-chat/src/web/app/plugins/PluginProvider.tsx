@@ -1,6 +1,6 @@
 import { createContext, memo, useContext, useMemo, type ReactNode } from "react";
 import { Stack } from "@mantine/core";
-import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUIHost, PluginUIPlacement, PluginUIContext } from "@manuelselch/pi-sdk/plugins";
+import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps } from "@manuelselch/pi-sdk/plugins";
 
 import type { LoadedPluginUI } from "./load-plugin-ui.js";
 
@@ -8,27 +8,37 @@ interface PluginContextValue {
   plugins: readonly LoadedPluginUI[];
   commands: readonly PluginCommand[];
   blocking: boolean;
+  hasDraft: boolean;
 }
-const PluginContext = createContext<PluginContextValue>({ plugins: [], commands: [], blocking: false });
+const PluginContext = createContext<PluginContextValue>({ plugins: [], commands: [], blocking: false, hasDraft: false });
 
 /** Compose UIs validated by loadPluginUIs before reading their command/overlay context.
  * Memoization only skips unrelated shell renders; it is not needed for correctness.
  */
 export const PluginProvider = memo(function PluginProvider({ plugins, host, children }: { plugins: readonly LoadedPluginUI[]; host: PluginUIHost; children: ReactNode }) {
   const bound = plugins.reduceRight<ReactNode>((content, plugin) =>
-    <PluginBindings key={plugin.id} plugin={plugin}>{content}</PluginBindings>, children);
+    <PluginBindings key={plugin.id} plugin={plugin} sessionId={host.activeSessionId ?? ""}>{content}</PluginBindings>, children);
   const provided = plugins.reduceRight<ReactNode>((content, plugin) =>
     <plugin.ui.Provider key={plugin.id} host={host}>{content}</plugin.ui.Provider>, bound);
-  return <PluginContext.Provider value={{ plugins, commands: [], blocking: false }}>{provided}</PluginContext.Provider>;
+  return <PluginContext.Provider value={{ plugins, commands: [], blocking: false, hasDraft: false }}>{provided}</PluginContext.Provider>;
 });
 
-function PluginBindings({ plugin, children }: { plugin: LoadedPluginUI; children: ReactNode }) {
+function PluginBindings({ plugin, sessionId, children }: { plugin: LoadedPluginUI; sessionId: string; children: ReactNode }) {
+  const content = plugin.ui.useDraftPresence ? <DraftPresenceBinding useDraftPresence={plugin.ui.useDraftPresence} sessionId={sessionId}>{children}</DraftPresenceBinding> : children;
   const bound = (plugin.ui.commands ?? []).reduceRight<ReactNode>((content, command) =>
-    <CommandBinding key={command.id} command={command}>{content}</CommandBinding>, children);
+    <CommandBinding key={command.id} command={command}>{content}</CommandBinding>, content);
   return plugin.ui.useOverlayOpen
     ? <OverlayBinding useOverlayOpen={plugin.ui.useOverlayOpen}>{bound}</OverlayBinding>
     : bound;
 }
+
+function DraftPresenceBinding({ useDraftPresence, sessionId, children }: { useDraftPresence: (sessionId: string) => boolean; sessionId: string; children: ReactNode }) {
+  const parent = useContext(PluginContext);
+  const hasDraft = useDraftPresence(sessionId);
+  return <PluginContext.Provider value={{ ...parent, hasDraft: parent.hasDraft || hasDraft }}>{children}</PluginContext.Provider>;
+}
+
+export function usePluginDraftPresence(): boolean { return useContext(PluginContext).hasDraft; }
 
 function OverlayBinding({ useOverlayOpen, children }: { useOverlayOpen: () => boolean; children: ReactNode }) {
   const parent = useContext(PluginContext);
@@ -60,6 +70,32 @@ export function usePluginOverlayOpen(): boolean {
 
 export function PluginOverlayOutlet() {
   return <>{useContext(PluginContext).plugins.map(plugin => plugin.ui.Overlay ? <plugin.ui.Overlay key={plugin.id} /> : null)}</>;
+}
+
+const ComposerContext = createContext<readonly PluginComposerContribution<ReactNode>[]>([]);
+
+/** Hooks are mounted as ordinary components beneath their owning providers. */
+export function PluginComposerProvider({ context, children }: { context: PluginComposerContext; children: ReactNode }) {
+  const { plugins } = useContext(PluginContext);
+  return <ComposerContext.Provider value={[]}>{plugins.reduceRight<ReactNode>((content, plugin) => plugin.ui.useComposer
+    ? <ComposerBinding key={plugin.id} useComposer={plugin.ui.useComposer} context={context}>{content}</ComposerBinding>
+    : content, children)}</ComposerContext.Provider>;
+}
+
+function ComposerBinding({ useComposer, context, children }: { useComposer: NonNullable<LoadedPluginUI["ui"]["useComposer"]>; context: PluginComposerContext; children: ReactNode }) {
+  const parent = useContext(ComposerContext);
+  const contribution = useComposer(context);
+  return <ComposerContext.Provider value={[...parent, contribution]}>{children}</ComposerContext.Provider>;
+}
+
+export function useComposerContributions() { return useContext(ComposerContext); }
+
+export function PluginMessageImages(props: PluginMessageImagesProps) {
+  const { plugins } = useContext(PluginContext);
+  const renderer = plugins.find(plugin => plugin.ui.MessageImages)?.ui.MessageImages;
+  if (!renderer) return <span>{props.images.length === 1 ? "Attached image" : "Attached images"}</span>;
+  const Renderer = renderer;
+  return <Renderer {...props} />;
 }
 
 /** The shell owns feature-toggle spacing; contributed controls own their state. */

@@ -70,6 +70,12 @@ Long-operation admission returns an `operationId`; subsequent
 queue consumption or completion of the ongoing run. Errors remain structured
 SDK/server errors; a command rejection must not falsely settle other active work.
 
+## Image attachments
+
+- `prompt(sessionId, text, references)` adds up to four opaque `{ provider, id }` attachment references. Empty text is valid only with attachments; paths are not references. Image submissions require an embedding resolver.
+- User messages may include `images: [{ index, mimeType }]`, including image-only turns. Snapshots/events do not repeat base64 bytes; the [attachments plugin](../plugins/attachments/README.md) reads native Pi content through allowlisted RPC for transcript previews.
+- Upload completion is not message delivery. Chat retains attachments until admission plus the matching user-message echo; uncertain outcomes are never replayed automatically. Pi-normalized image hints are recognized during confirmation.
+
 ## Recovery, cancellation and uncertainty
 
 Session events have per-runtime sequences; snapshots carry `throughSequence`.

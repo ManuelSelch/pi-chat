@@ -66,6 +66,17 @@ it("closes an empty idle runtime instead of retaining an empty Inbox session", a
   expect(result.current.app.tabs).toEqual([]);
 });
 
+it("retains an otherwise empty runtime when a plugin reports an unsent draft", () => {
+  const { result } = renderHook(() => usePiChat());
+  const socket = connect();
+
+  act(() => result.current.closeView({ preserveDraft: true }));
+
+  expect(socket.requests).toHaveLength(1);
+  expect(result.current.app.activeSessionId).toBe("");
+  expect(result.current.app.tabs).toHaveLength(1);
+});
+
 it("closes a runtime containing only a bash command when closing its view", async () => {
   const { result } = renderHook(() => usePiChat());
   const socket = connect([snapshotData({ sessionId: "s", messages: [{ id: "b", role: "bash", bash: { command: "git push", output: "Done", status: "success", exitCode: 0, excludeFromContext: false, truncated: false } }] })]);

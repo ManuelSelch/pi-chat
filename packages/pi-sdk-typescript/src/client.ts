@@ -1,4 +1,4 @@
-import { type ProjectCatalogue, type WebFeature, type ThinkingLevel, type UiPromptResult, type CommandCompletionItem, type SessionTheme } from "./protocol/index.js";
+import { type ProjectCatalogue, type WebFeature, type ThinkingLevel, type UiPromptResult, type CommandCompletionItem, type SessionTheme, type AttachmentReference } from "./protocol/index.js";
 import { capabilitySchema, requestSchema, serverMessageSchema, parseResponse, type ServerMessage, type Event, type Method, type Params, type Result, type Capability, type OpenSessionSummary, type SessionSnapshot } from "./protocol/v2.js";
 import { SDKError } from "./errors.js";
 import { defaultScheduler, type Scheduler, type CancellationSignal } from "./platform.js";
@@ -135,7 +135,7 @@ export class PiClient {
     }]);
     return Object.freeze(Object.fromEntries(methods)) as RemoteContractClient<C>;
   }
-  prompt(id: string, message: string) { return this.request("message.send", { message }, id); }
+  prompt(id: string, message: string, attachments?: readonly AttachmentReference[]) { return this.request("message.send", { message, ...(attachments?.length ? { attachments: [...attachments] } : {}) }, id); }
   abort(id: string) { return this.request("run.abort", {}, id); }
   respondToPrompt(id: string, promptId: string, result: UiPromptResult) { return this.request("prompt.answer", { promptId, result }, id); }
   selectModel(id: string, model: string) { return this.request("model.select", { model }, id); }

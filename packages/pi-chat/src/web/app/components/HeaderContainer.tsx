@@ -3,10 +3,12 @@ import { useAppController } from "../AppControllerContext.js";
 import { useOverlays } from "../overlays/OverlayController.js";
 import { focusComposer } from "../../hooks/composer-focus.js";
 import { hasSavedSession } from "../../features/sessions/inbox/utils/inbox-model.js";
+import { usePluginDraftPresence } from "../plugins/PluginProvider.js";
 import { InboxHeader } from "../../features/sessions/inbox/components/InboxHeader.js";
 
 export function HeaderContainer() {
   const chat = useAppController();
+  const hasPluginDraft = usePluginDraftPresence();
   const overlays = useOverlays();
   const { app } = chat;
   const selected = visibleTabs(app).find(tab => tab.sessionId === app.activeSessionId);
@@ -19,5 +21,5 @@ export function HeaderContainer() {
     onNew={() => chat.newSession(selected?.projectPath)}
     onPark={() => { if (selected) void chat.inbox.park(selected.sessionId); }}
     onArchive={() => { if (selected?.sessionPath) void chat.inbox.archive(selected.sessionPath); }}
-    onCloseView={chat.closeView} />;
+    onCloseView={() => chat.closeView({ preserveDraft: hasPluginDraft })} />;
 }

@@ -1,5 +1,5 @@
 import { parseSkillBlock } from "@earendil-works/pi-coding-agent";
-import type { ChatMessage } from "@manuelselch/pi-sdk/protocol";
+import { imageContentSchema, type ChatMessage } from "@manuelselch/pi-sdk/protocol";
 import { bashCardFromMessage } from "./bash-mapping.js";
 import { projectEditDiff } from "./edit-diff.js";
 import { clampToolOutput, normalizePiId, toolCallsFromContent, toolCardFromCall, toolMessageId } from "./tool-mapping.js";
@@ -196,13 +196,17 @@ export function toChatMessages(message: unknown, identity: MessageIdentity): Cha
   // Reasoning alone is worth a bubble: a turn that only thought and then called
   // a tool would otherwise show the tool card with nothing explaining it.
   const thinking = value.role === "assistant" ? clampThinking(thinkingFromContent(value.content)) : "";
-  if (text.length > 0 || thinking.length > 0) {
+  const images = value.role === "user" && Array.isArray(value.content)
+    ? value.content.flatMap(part => { const image = imageContentSchema.safeParse(part); return image.success ? [{ index: 0, mimeType: image.data.mimeType }] : []; }).map((image, index) => ({ ...image, index }))
+    : [];
+  if (text.length > 0 || thinking.length > 0 || images.length > 0) {
     entries.push({
       id: identity.idFor(message),
       role: value.role,
       text: skill ? skill.userMessage ?? "" : text,
       ...(skill ? { skill: { name: skill.name, location: skill.location, content: skill.content } } : {}),
       ...(thinking ? { thinking } : {}),
+      ...(images.length ? { images } : {}),
       ...stamp,
     });
   }

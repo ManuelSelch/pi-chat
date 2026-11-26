@@ -29,6 +29,7 @@
 | Open another server folder through a picker | [folder-opening plugin](../plugins/folder-opening/README.md) | Optional browsing UI; core still creates a session for a supplied project path |
 | Open local links in an OS application | [file-opening plugin](../plugins/file-opening/README.md) | Optional host/filesystem effect, not transcript rendering |
 | Git diff/Changes panel | [diff-viewer plugin](../plugins/diff-viewer/README.md) | Independent Git workflow; shell only supplies a panel outlet |
+| Screenshot acquisition/storage | [attachments plugin](../plugins/attachments/README.md) | Optional picker/paste/drop and staged files; shared message content/delivery stays core |
 | Completion chimes | [chimes plugin](../plugins/chimes/README.md) | Browser-only audio and preferences |
 | Later parking and archive actions | Chat Inbox + Server archive metadata | Useful organization, not basic open/send/reopen; currently retained, archive always hidden |
 | Repository/worktree discovery and branch-first labels | Server projects + Chat session projections | Richer discovery/context; a flat session catalogue could work without it |

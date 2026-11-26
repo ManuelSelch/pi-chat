@@ -27,6 +27,14 @@
 - **Feature Toggles** retains chimes, Agentation feedback and Compact transcript. Sidebar navigation, hidden paths and hidden archived history are fixed behavior; old stored preferences are ignored.
 - Compact tool groups list normal tool names and one humanized name per MCP server (for example, `sonar_personal` becomes `Sonar Personal`), in first-use order. Call counts and expanded tool names/details are unchanged.
 
+## Screenshot attachments
+
+- Paste an image, drop it onto the composer, or use the paperclip. On macOS, ⌃⇧⌘4 captures a selected area to the clipboard; then paste with ⌘V.
+- Previews are thumbnails only. Remove with ×; a failed upload offers Retry. PNG/JPEG/WebP, up to four images, 5 MiB each and 8 MiB total.
+- Send with text or on their own, using an image-capable model. Images may steer an ongoing run, but cannot accompany slash/shell commands. Those commands still work normally without images.
+- Draft images remain with their session while switching views. Reloading the browser discards unsent drafts. Sent images remain in Pi’s saved history.
+- Failed or uncertain sends retain the draft. Check the transcript before explicitly resending; queued steering can take longer than the confirmation window. No automatic resend occurs.
+
 ## Changes panel
 
 - With a transcript open, toggle **Changes** using the header’s sidebar icon. The panel closes on Home and remains closed when a transcript opens again. On wide screens it sits beside chat; in a narrow workspace it replaces chat until closed, preserving the draft and scroll position.

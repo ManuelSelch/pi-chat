@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { messageImageSchema } from "./attachments.js";
 import { promptPresentationShape, promptSubmissionSchema } from "./prompt-presentation.js";
 import { modelScopeSchema, validateModelScope } from "./model-scope.js";
 
@@ -60,6 +61,7 @@ export const chatMessageSchema = z.discriminatedUnion("role", [
     id: z.string().min(1),
     role: z.enum(["user", "assistant", "system"]),
     text: z.string(),
+    images: z.array(messageImageSchema).max(100).optional(),
     /** SDK-expanded user skill instructions; text holds the appended task only. */
     skill: skillInvocationSchema.optional(),
     /**

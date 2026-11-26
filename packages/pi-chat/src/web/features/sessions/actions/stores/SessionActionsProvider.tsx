@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, type ReactNode } from "react";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { atHome } from "../../../../app/stores/app-state.js";
-import { usePluginCommands } from "../../../../app/plugins/PluginProvider.js";
+import { usePluginCommands, usePluginDraftPresence } from "../../../../app/plugins/PluginProvider.js";
 import { useOverlays } from "../../../../app/overlays/OverlayController.js";
 import { hasSavedSession } from "../../inbox/utils/inbox-model.js";
 import { buildSessionActions, type SessionAction, type SessionActionState } from "../utils/session-actions.js";
@@ -13,6 +13,7 @@ export function SessionActionsProvider({ children }: { children: ReactNode }) {
   const chat = useAppController();
   const overlays = useOverlays();
   const commands = usePluginCommands("menus");
+  const hasPluginDraft = usePluginDraftPresence();
   const state: SessionActionState = {
     sessionId: atHome(chat.app) ? "" : chat.app.activeSessionId,
     projectPath: chat.state.projectPath || undefined,
@@ -24,7 +25,7 @@ export function SessionActionsProvider({ children }: { children: ReactNode }) {
   latest.current = state;
   const actions = buildSessionActions(state, {
     newSession: chat.newSession,
-    closeSession: chat.closeView,
+    closeSession: () => chat.closeView({ preserveDraft: hasPluginDraft }),
     parkSession: id => { void chat.inbox.park(id); },
     archiveSession: (_sessionId, path) => { void chat.inbox.archive(path); },
     openSettings: () => { if (overlays.projectsPresentation === "drawer") overlays.close("projects"); overlays.open("settings"); },

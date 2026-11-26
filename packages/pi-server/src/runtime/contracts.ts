@@ -1,5 +1,9 @@
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import type { SessionTheme, ActionRegistry, CommandCompletionItem, ChatMessage, FooterItem, ThinkingLevel, ToolCard, UiPrompt, UiPromptResult, Widget } from "@manuelselch/pi-sdk/protocol";
+import type { ImageContent, AttachmentReference, SessionTheme, ActionRegistry, CommandCompletionItem, ChatMessage, FooterItem, ThinkingLevel, ToolCard, UiPrompt, UiPromptResult, Widget } from "@manuelselch/pi-sdk/protocol";
+
+export class ImagePromptError extends Error {}
+
+export type AttachmentResolver = (sessionId: string, references: readonly AttachmentReference[]) => Promise<ImageContent[]>;
 
 export type RuntimeEvent =
   | { type: "assistantDelta"; runId: string; delta: string }
@@ -53,7 +57,8 @@ export interface RuntimeAdapter {
    * into a disposed one once that session is closed.
    */
   uiContext(): ExtensionUIContext;
-  prompt(message: string): Promise<void>;
+  prompt(message: string, images?: ImageContent[]): Promise<void>;
+  readMessageImage(messageId: string, index: number): ImageContent;
   abort(): Promise<void>;
   respondToPrompt(promptId: string, result: UiPromptResult): void;
   setThinkingLevel(level: ThinkingLevel): Promise<void> | void;

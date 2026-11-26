@@ -652,10 +652,32 @@
           "properties": {
             "message": {
               "type": "string",
-              "minLength": 1,
               "maxLength": 1048576,
               "pattern": "\\S",
               "x-pi-normalization": "trim"
+            },
+            "attachments": {
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "provider",
+                  "id"
+                ]
+              }
             }
           },
           "required": [

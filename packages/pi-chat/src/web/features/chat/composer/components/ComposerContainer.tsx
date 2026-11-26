@@ -11,6 +11,8 @@ import { clearInputIntent } from "../../../../app/keyboard/shortcuts.js";
 import { placeWidgets } from "../../../extensions/widgets/utils/widget-placement.js";
 import { ComposerView } from "./ComposerView.js";
 import { useSessionDrafts } from "../../../sessions/drafts/stores/SessionDraftProvider.js";
+import { PluginComposerProvider, useComposerContributions } from "../../../../app/plugins/PluginProvider.js";
+import { confirmMessage } from "../utils/confirm-message.js";
 import { focusComposer } from "../../../../hooks/composer-focus.js";
 
 interface ComposerContainerProps {
@@ -20,12 +22,27 @@ interface ComposerContainerProps {
 
 const DEFAULT_FOOTER_HEIGHT = 170;
 
-export function ComposerContainer({ onHeightChange, widgetsDocked }: ComposerContainerProps) {
+export function ComposerContainer(props: ComposerContainerProps) {
+  const chat = useAppController();
+  const draft = useSessionDrafts(chat.app.activeSessionId, chat.state.sessionPath);
+  const [sending, setSending] = useState<Record<string, boolean>>({});
+  const submitting = sending[draft.key] ?? false;
+  return <PluginComposerProvider context={{ sessionId: chat.app.activeSessionId, draftKey: draft.key, enabled: !submitting && !atHome(chat.app) && chat.app.connection === "open" && chat.app.openingTabs === 0 && !!chat.app.activeSessionId && chat.state.prompts.length === 0 }}>
+    <ComposerContent {...props} submitting={submitting} setSubmitting={value => setSending(previous => ({ ...previous, [draft.key]: value }))} />
+  </PluginComposerProvider>;
+}
+
+function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitting }: ComposerContainerProps & { submitting: boolean; setSubmitting(value: boolean): void }) {
   const chat = useAppController();
   const overlays = useOverlays();
   const { actions: sessionActions } = useSessionActions();
   const { app, state } = chat;
   const { input, setInput: saveDraft } = useSessionDrafts(app.activeSessionId, state.sessionPath);
+  const contributions = useComposerContributions();
+  const references = contributions.flatMap(item => item.references);
+  const hasParts = contributions.some(item => item.hasParts);
+  const partsBlocked = contributions.some(item => item.blocked);
+  const [sendError, setSendError] = useState<{ sessionId: string; message: string } | undefined>();
   const [activeCommand, setActiveCommand] = useState(0);
   const [menuDismissed, setMenuDismissed] = useState(false);
   const [selection, setSelection] = useState({ sessionId: app.activeSessionId, start: 0, end: 0 });
@@ -49,7 +66,7 @@ export function ComposerContainer({ onHeightChange, widgetsDocked }: ComposerCon
     state.widgets,
     widgetsDocked,
   );
-  const canSubmit = !loading && state.prompts.length === 0 && (state.status === "idle" || state.status === "running");
+  const canSubmit = !submitting && !loading && state.prompts.length === 0 && (state.status === "idle" || state.status === "running");
   const query = menuDismissed || !canSubmit ? undefined : commandQuery(input);
   const context = canSubmit && !menuDismissed && !composing && !home && !overlays.anyOpen && state.prompts.length === 0 && app.connection === "open" && selection.sessionId === app.activeSessionId
     ? argumentContext(input, selection.start, selection.end, state.actions.commands)
@@ -139,7 +156,21 @@ export function ComposerContainer({ onHeightChange, widgetsDocked }: ComposerCon
   function submit(event?: FormEvent): void {
     event?.preventDefault();
     const message = input.trim();
-    if (!message || app.connection !== "open" || !canSubmit) return;
+    if ((!message && !hasParts) || app.connection !== "open" || !canSubmit || partsBlocked) return;
+    setSendError(undefined);
+    if (hasParts && /^[!\/]/.test(message)) {
+      setSendError({ sessionId: app.activeSessionId, message: "Send images separately from shell or slash commands." });
+      return;
+    }
+    if (hasParts) {
+      const sessionId = app.activeSessionId;
+      setSubmitting(true);
+      void chat.request(client => confirmMessage(client, sessionId, message, references)).then(() => {
+        saveDraft("");
+        for (const contribution of contributions) contribution.delivered(references);
+      }, (error: unknown) => setSendError({ sessionId, message: error instanceof Error ? error.message : "Unable to send images. Attachments retained." })).finally(() => setSubmitting(false));
+      return;
+    }
     if (state.status === "running" && message.startsWith("!")) return;
     const localCommand = ({ "/close": "close-session", "/later": "later-session", "/archive": "archive-session" } as const)[message as "/close" | "/later" | "/archive"];
     const localAction = localCommand && sessionActions.find(action => action.id === localCommand);
@@ -215,7 +246,11 @@ export function ComposerContainer({ onHeightChange, widgetsDocked }: ComposerCon
           stop: () => chat.abort(),
           stopDisabled: app.connection !== "open" || state.status === "aborting",
         } : undefined,
-        error: visibleError(app, state),
+        error: sendError?.sessionId === app.activeSessionId ? sendError.message : visibleError(app, state),
+        submitting,
+        sendDisabled: !canSubmit || app.connection !== "open" || partsBlocked || (!input.trim() && !hasParts),
+        attachmentActions: contributions.map((item, index) => <span key={index}>{item.actions}</span>),
+        attachmentPreviews: contributions.map((item, index) => <div key={index}>{item.attachments}</div>),
         busy,
         steering: state.status === "running",
         steeringMessages: state.steeringMessages,
@@ -227,7 +262,8 @@ export function ComposerContainer({ onHeightChange, widgetsDocked }: ComposerCon
         widgetsBelow,
       }}
       actions={{
-        dismissError: chat.dismissError,
+        dismissError: () => { setSendError(undefined); chat.dismissError(); },
+        acceptFiles: files => contributions.some(item => item.acceptFiles(files)),
         changeInput,
         selectionChanged,
         compositionChanged: setComposing,

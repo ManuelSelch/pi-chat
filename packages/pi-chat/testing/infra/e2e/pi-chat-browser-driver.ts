@@ -26,10 +26,14 @@ import { folderOpeningPlugin } from "@manuelselch/pi-plugin-folder-opening";
 import { folderOpeningContract } from "@manuelselch/pi-plugin-folder-opening";
 import { fileOpeningContract } from "@manuelselch/pi-plugin-file-opening";
 import { diffViewerPlugin, diffViewerContract } from "@manuelselch/pi-plugin-diff-viewer";
+import { createAttachmentsPlugin, UploadStore, attachmentsContract } from "@manuelselch/pi-plugin-attachments/host";
+import type { AttachmentResolver } from "@manuelselch/pi-server";
+import { BrowserAttachmentsDriver } from "./browser-attachments-driver.js";
 import { BrowserDiffDriver } from "./browser-diff-driver.js";
 
 /** Visible-browser application driver. Playwright types and selectors stay behind this API. */
 export class PiChatBrowserDriver {
+  readonly attachments: BrowserAttachmentsDriver;
   readonly browser: BrowserBrowserDriver;
   readonly changes: BrowserDiffDriver;
   readonly theme: BrowserThemeDriver;
@@ -56,6 +60,7 @@ export class PiChatBrowserDriver {
     private readonly restartBackendService: () => Promise<void>,
   ) {
     this.composer = page.getByRole("textbox", { name: "Message Pi" });
+    this.attachments = new BrowserAttachmentsDriver(page);
     this.browser = new BrowserBrowserDriver(page);
     this.changes = new BrowserDiffDriver(page,world.projectPath);
     this.theme = new BrowserThemeDriver(page);
@@ -89,10 +94,16 @@ export class PiChatBrowserDriver {
           execFileSync("git", ["-C", repository, "worktree", "add", "-b", options.projectBranch, world.projectPath], { stdio: "ignore" });
         }
       }
+      let resolveAttachments: AttachmentResolver;
       const createServer = () => createPiServer({
         staticDirectory: resolve("dist/web"), runtimeFactory: world.factory, restart: options.restart,
-        plugins: services => [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin],
-        pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract],
+        plugins: services => {
+          const attachments = createAttachmentsPlugin(services, new UploadStore(join(world.projectPath, ".attachment-uploads")));
+          resolveAttachments = attachments.resolve;
+          return [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin, attachments.plugin];
+        },
+        resolveAttachments: (sessionId, references) => resolveAttachments(sessionId, references),
+        pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, attachmentsContract],
         catalogue: {
           lister: { listAll: () => world.listSessions() },
           sessionsDirectory: world.sessionDir,

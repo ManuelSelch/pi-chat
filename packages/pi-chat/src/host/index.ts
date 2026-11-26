@@ -2,6 +2,8 @@ import { renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { homedir } from "node:os";
 import { createRestartService } from "./restart-service.js";
+import { createAttachmentsPlugin, attachmentsContract } from "@manuelselch/pi-plugin-attachments/host";
+import type { AttachmentResolver } from "@manuelselch/pi-server";
 import { createPiServer, createFileLogger } from "@manuelselch/pi-server";
 import { installVersionRoute } from "./version-route.js";
 import { packageVersion } from "../shared/node/package-version.js";
@@ -18,10 +20,16 @@ const cwd = resolve(process.env.PI_CHAT_CWD ?? process.cwd());
 const isDevelopment = process.env.PI_CHAT_DEV === "1";
 const logger = createFileLogger();
 const restart = createRestartService({ build: async () => undefined, shutdown: () => void shutdown() });
+let resolveAttachments: AttachmentResolver;
 const server = await createPiServer({
   staticDirectory: isDevelopment ? undefined : resolve("dist/web"), logger,
-  plugins: services => [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin],
-  pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract],
+  plugins: services => {
+    const attachments = createAttachmentsPlugin(services);
+    resolveAttachments = attachments.resolve;
+    return [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin, attachments.plugin];
+  },
+  resolveAttachments: (sessionId, references) => resolveAttachments(sessionId, references),
+  pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, attachmentsContract],
 });
 installVersionRoute(server.httpServer, packageVersion(import.meta.resolve("@manuelselch/pi-server")));
 

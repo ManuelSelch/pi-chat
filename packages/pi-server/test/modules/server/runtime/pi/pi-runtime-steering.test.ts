@@ -28,6 +28,46 @@ function runtime() {
   };
 }
 
+describe("native image prompts", () => {
+  it("passes images to Pi for idle prompts and running steering without converting them to paths", async () => {
+    const { adapter, session } = runtime();
+    session.model = { input: ["text", "image"] } as any;
+    const images = [{ type: "image" as const, mimeType: "image/png" as const, data: "cGljdHVyZQ==" }];
+
+    await adapter.prompt("", images);
+    session.isStreaming = true; session.isIdle = false;
+    await adapter.prompt("Look here", images);
+
+    expect(session.prompt.mock.calls).toEqual([
+      ["", { streamingBehavior: "steer", images }],
+      ["Look here", { streamingBehavior: "steer", images }],
+    ]);
+  });
+
+  it("rejects images with shell/slash commands and text-only models without running them", async () => {
+    const { adapter, session } = runtime();
+    const images = [{ type: "image" as const, mimeType: "image/png" as const, data: "cGljdHVyZQ==" }];
+
+    await expect(adapter.prompt("/new", images)).rejects.toThrow("separate message");
+    await expect(adapter.prompt("!pwd", images)).rejects.toThrow("separate message");
+    await expect(adapter.prompt("describe", images)).rejects.toThrow("supports images");
+    expect(session.prompt).not.toHaveBeenCalled();
+  });
+
+  it("keeps image-only user messages in snapshots and reads bytes only on request", () => {
+    const { adapter, session } = runtime();
+    const image = { type: "image", mimeType: "image/png", data: "cGljdHVyZQ==" };
+    session.messages.push({ role: "user", timestamp: 1, content: [image] });
+    const message = adapter.snapshot().messages[0]!;
+
+    expect(message).toMatchObject({ role: "user", text: "", images: [{ index: 0, mimeType: "image/png" }] });
+    expect(JSON.stringify(adapter.snapshot())).not.toContain(image.data);
+    expect(adapter.readMessageImage(message.id, 0)).toEqual(image);
+    expect(() => adapter.readMessageImage(message.id, 1)).toThrow();
+    expect(() => adapter.readMessageImage("unknown", 0)).toThrow();
+  });
+});
+
 describe("native steering", () => {
   it("uses Pi's streaming behavior for idle and running prompts", async () => {
     const { adapter, session } = runtime();
