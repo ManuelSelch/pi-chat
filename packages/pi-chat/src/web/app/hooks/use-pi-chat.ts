@@ -81,8 +81,8 @@ export function usePiChat() {
   return {
     app: presentedApp, state: session, serverEndpoint, inbox, request,
     showHome: () => dispatch({ type: "closeView" }),
-    closeView: () => {
-      if (!session.draft && !session.prompts.length && session.messages.every(message => message.role === "notice" || message.role === "bash")) closeTab(app.activeSessionId);
+    closeView: (options?: { preserveDraft: boolean }) => {
+      if (options?.preserveDraft !== true && !session.draft && !session.prompts.length && session.messages.every(message => message.role === "notice" || message.role === "bash")) closeTab(app.activeSessionId);
       dispatch({ type: "closeView" });
     }, createAndFocusSession, completeCommandArguments,
     openSession, openProject, newSession, closeTab,

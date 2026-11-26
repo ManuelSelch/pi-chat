@@ -5,9 +5,9 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { resolveHeadlessTheme, type HeadlessTheme } from "./infra/headless-theme.js";
 import { parseBashInput } from "./bash-input.js";
-import { commandCompletionItemSchema, type CommandCompletionItem, type ChatMessage, type SlashCommand, type ThinkingLevel, type UiPromptResult } from "@manuelselch/pi-sdk/protocol";
+import { imageContentSchema, type ImageContent, commandCompletionItemSchema, type CommandCompletionItem, type ChatMessage, type SlashCommand, type ThinkingLevel, type UiPromptResult } from "@manuelselch/pi-sdk/protocol";
 
-import type { RuntimeAdapter, RuntimeEvent, RuntimeSnapshot } from "../contracts.js";
+import { ImagePromptError, type RuntimeAdapter, type RuntimeEvent, type RuntimeSnapshot } from "../contracts.js";
 import { UiPromptRegistry } from "../../extensions/ui/ui-prompt-registry.js";
 import { StatusRegistry } from "../../extensions/ui/status-registry.js";
 import { WidgetRegistry } from "../../extensions/ui/widget-registry.js";
@@ -315,8 +315,19 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
     });
   }
 
-  async prompt(message: string): Promise<void> {
+  readMessageImage(messageId: string, index: number): ImageContent {
+    const message = this.runtime.session.messages.find(message => this.identity.idFor(message) === messageId);
+    if (!message || message.role !== "user" || !Array.isArray(message.content)) throw new Error("Image message is unavailable.");
+    const images = message.content.flatMap(part => { const result = imageContentSchema.safeParse(part); return result.success ? [result.data] : []; });
+    const image = images[index];
+    if (!image) throw new Error("Image is unavailable.");
+    return image;
+  }
+
+  async prompt(message: string, images: ImageContent[] = []): Promise<void> {
     if (this.disposed) throw new Error("Session is closed.");
+    if (images.length && /^[!\/]/.test(message.trimStart())) throw new ImagePromptError("Attachments cannot be sent with shell or slash commands. Send them as a separate message.");
+    if (images.length && !this.runtime.session.model?.input.includes("image")) throw new ImagePromptError("Select a model that supports images before sending attachments.");
     const bash = parseBashInput(message);
     if (bash && !bash.command.trim()) throw new Error("Bash command is empty.");
     const session = this.runtime.session;
@@ -346,7 +357,7 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
         return;
       }
       if (await this.handleNativeCommand(message.trim())) return;
-      await this.runtime.session.prompt(message, { streamingBehavior: "steer" });
+      await this.runtime.session.prompt(message, { streamingBehavior: "steer", ...(images.length ? { images } : {}) });
       if (message.trim().startsWith("/")) await this.refreshModels();
     } catch (error) {
       const message = error instanceof Error ? error.message.trim() || "Command failed." : "Command failed.";

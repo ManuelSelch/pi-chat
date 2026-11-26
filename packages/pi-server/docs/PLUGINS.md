@@ -28,6 +28,13 @@
 - [Socket scenarios](../test/integration/plugin-rpc.test.ts) cover shared and independent server state, reconnect, shutdown, initialization and restricted dispatch. [Dispatcher tests](../test/modules/server/transport/plugin-rpc.test.ts) cover validation, sanitization and JSON boundaries.
 - No browser rendering, subscriptions, contract discovery or per-user authorization is added. Existing private-endpoint authentication and origin policy are unchanged.
 
+## Attachments and message images
+
+- `ServerPluginServices.sessionKey(publicSessionId)` supplies the stable Pi session identity for staging scopes; `readMessageImage(publicSessionId, messageId, index)` reads bytes only from the named runtime’s projected user message. Closed/replaced/unknown public IDs fail normally.
+- `resolveAttachments(publicSessionId, references)` is an optional embedding callback, separate from host activation/RPC exposure. Server invokes it before accepting an attachment submission; no configured resolver means rejection. Native prompts receive image content, never browser paths.
+- SDK message submissions carry bounded opaque `{ provider, id }` references; snapshots/events carry `{ index, mimeType }` metadata only. Pi persists normalized image bytes and supports native image steering. Image-only messages are valid; shell/slash combinations and text-only models are rejected.
+- The separate [attachments plugin](../../../plugins/attachments/README.md) owns staging/storage and UI policy; Server does not import it. No generic HTTP route-registration API or upload endpoint was added.
+
 ## Folder browsing
 
 - Import `folderOpeningPlugin` and `folderOpeningContract` from `@manuelselch/pi-plugin-folder-opening`. Opt in with `plugins: [folderOpeningPlugin]` and allowlist that contract. Server loads only the host entry; browser peers are not required.

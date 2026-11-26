@@ -1,3 +1,5 @@
+import type { MessageImage } from "@manuelselch/pi-sdk";
+import { PluginMessageImages } from "../../../../app/plugins/PluginProvider.js";
 import { Container } from "@mantine/core";
 import { useCallback } from "react";
 import { useAppController } from "../../../../app/AppControllerContext.js";
@@ -15,6 +17,7 @@ export function MessageListContainer({ footerHeight }: MessageListContainerProps
   const { density } = useTranscriptDensity();
   const openFile = useFileAction();
   const onLocalLink = useCallback((path: string) => openFile(state.sessionId, path), [openFile, state.sessionId]);
+  const renderImages = useCallback((messageId: string, images: readonly MessageImage[]) => <PluginMessageImages sessionId={state.sessionId} messageId={messageId} images={images} />, [state.sessionId]);
   const followKey = `${state.messages.length}:${state.messages.at(-1)?.id ?? ""}:${state.draft?.text.length ?? 0}:${state.draft?.thinking.length ?? 0}:${state.status}`;
   const bottomRef = useAutoScroll({ sessionId: state.sessionId, followKey, footerHeight });
 
@@ -26,6 +29,7 @@ export function MessageListContainer({ footerHeight }: MessageListContainerProps
         draft={state.draft}
         onLocalLink={onLocalLink}
         compact={density === "compact"}
+        renderImages={renderImages}
       />
       <div ref={bottomRef} aria-hidden="true" style={{ scrollMarginBottom: footerHeight }} />
     </Container>

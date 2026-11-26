@@ -16,6 +16,7 @@ struct ChatMessage: Codable {
     let id: String
     let role: Role
     let timestamp: Double?
+    let images: [Image]?
     let skill: Skill?
     let text: String?
     let thinking: String?
@@ -27,6 +28,7 @@ struct ChatMessage: Codable {
         case id = "id"
         case role = "role"
         case timestamp = "timestamp"
+        case images = "images"
         case skill = "skill"
         case text = "text"
         case thinking = "thinking"
@@ -61,6 +63,24 @@ enum BashStatus: String, Codable {
     case error = "error"
     case running = "running"
     case success = "success"
+}
+
+// MARK: - Image
+struct Image: Codable {
+    let index: Int
+    let mimeType: MIMEType
+
+    enum CodingKeys: String, CodingKey {
+        case index = "index"
+        case mimeType = "mimeType"
+    }
+}
+
+enum MIMEType: String, Codable {
+    case imageGIF = "image/gif"
+    case imageJPEG = "image/jpeg"
+    case imagePNG = "image/png"
+    case imageWebp = "image/webp"
 }
 
 enum Role: String, Codable {

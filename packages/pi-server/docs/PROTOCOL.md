@@ -65,7 +65,7 @@ Session operations require the target runtime's `sessionId`. Server operations d
 
 | Method | Scope / input | Response meaning |
 |---|---|---|
-| `message.send` | Session; `message` | Accepted operation receipt; new chat/steering/command/bash input, not a dialog answer |
+| `message.send` | Session; `message`, optional `attachments: { provider, id }[]` (max 4); empty text requires attachments | Accepted operation receipt; new chat/steering/command/bash input, not a dialog answer |
 | `run.abort` | Session | Accepted abort receipt, or completed no-op if idle |
 | `prompt.answer` | Session; `promptId`, `result` | Question settled |
 | `model.select` | Session; `{ model: string }` | Completed change and structured settings |
@@ -96,6 +96,7 @@ Paths refer to the server. File opening and directory browsing belong exclusivel
 
 ## 5. Execution and lifecycle
 
+- Attachment references require the embedding host’s resolver and carry no browser paths. Native Pi receives/persists image content; image-only prompts and image steering are supported. Images cannot accompany slash/shell commands; image-capable models are required. Message snapshots/events carry image metadata only; allowlisted plugin RPC reads bytes on demand.
 - `message.send` preserves Pi behavior: plain input starts a run or steers an active run; slash commands and `!`/`!!` use existing command/bash rules. Pi owns scheduling and queues. Equal text submissions remain distinct.
 - Long operations return `{state: accepted, operationId}` after validation/handoff, not after model completion. Publish acceptance before related events. Failures after acceptance are operation outcomes, not second responses.
 - `operation.finished` reports the operation ID, original request ID and completed/failed/aborted outcome. Receipts are process-local and not replayed. Steering completes submission when Pi accepts it; queue consumption and the ongoing run remain separate state.
@@ -219,6 +220,7 @@ interface MessageIdentity {
 
 type ChatMessage = MessageIdentity & (
   | { role: "user" | "assistant" | "system"; text: string; thinking?: string;
+      images?: { index: number; mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/gif" }[];
       skill?: { name: string; location: string; content: string } }
   | { role: "tool"; tool: ToolCard }
   | { role: "bash"; bash: BashCard }

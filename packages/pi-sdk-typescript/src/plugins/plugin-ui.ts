@@ -1,3 +1,4 @@
+import type { PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps } from "./composer.js";
 import type { PiClient } from "../client.js";
 import type { CancellationSignal } from "../platform.js";
 
@@ -66,6 +67,10 @@ export interface PluginUI<View = unknown> {
   Provider(props: PluginUIProviderProps<View>): View;
   readonly commands?: readonly PluginCommandDefinition[];
   readonly contributions?: readonly PluginUIContribution<View>[];
+  /** Keep an unsent plugin draft reachable when closing an otherwise empty view. */
+  useDraftPresence?(sessionId: string): boolean;
+  useComposer?(context: PluginComposerContext): PluginComposerContribution<View>;
+  MessageImages?(props: PluginMessageImagesProps): View;
   Overlay?(): View;
   useOverlayOpen?(): boolean;
 }

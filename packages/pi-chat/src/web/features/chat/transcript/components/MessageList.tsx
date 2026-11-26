@@ -1,5 +1,6 @@
-import { memo, useState } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { Box, Button, Center, Paper, Stack, Text, Title } from "@mantine/core";
+import type { MessageImage } from "@manuelselch/pi-sdk";
 import { Notice } from "../../../../components/Notice.js";
 import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import { Markdown } from "../../markdown/components/MarkdownLazy.js";
@@ -16,7 +17,8 @@ import { THEME } from "../../../../config/theme.js";
  * holds hundreds of entries. Each row is memoised so typing in the composer or
  * receiving a streaming delta only re-renders what actually changed.
  */
-const MessageRow = memo(function MessageRow({ message, onLocalLink, compact }: { message: ChatViewMessage; onLocalLink?: (path: string) => void; compact: boolean }) {
+type ImageRenderer = (messageId: string, images: readonly MessageImage[]) => ReactNode;
+const MessageRow = memo(function MessageRow({ message, onLocalLink, compact, renderImages }: { message: ChatViewMessage; onLocalLink?: (path: string) => void; compact: boolean; renderImages?: ImageRenderer }) {
   if (message.role === "tool") return <ToolCard tool={message.tool} compact={compact} />;
   if (message.role === "bash") return <BashCard bash={message.bash} />;
 
@@ -76,8 +78,9 @@ const MessageRow = memo(function MessageRow({ message, onLocalLink, compact }: {
       {message.role === "assistant" && message.text === "" ? null : message.role === "user" ? (
         <>
           {message.skill ? <SkillInvocation skill={message.skill} compact={compact} onLocalLink={onLocalLink} /> : null}
-          {message.text ? (
+          {message.text || message.images?.length ? (
             <Paper data-pi-user-message bg={THEME.message.background} c={THEME.message.text} radius="lg" p="sm" px="md" ml="auto" maw="82%" mt={message.skill ? "sm" : undefined}>
+              {message.images?.length ? renderImages?.(message.id, message.images) ?? <Text size="xs" c="dimmed">Attached image</Text> : null}
               <div className="markdown"><Markdown preserveLineBreaks onLocalLink={onLocalLink}>{message.text}</Markdown></div>
             </Paper>
           ) : null}
@@ -102,9 +105,10 @@ interface MessageListProps {
   draft: ChatState["draft"];
   onLocalLink?: (path: string) => void;
   compact?: boolean;
+  renderImages?: ImageRenderer;
 }
 
-export const MessageList = memo(function MessageList({ messages, draft, onLocalLink, compact = false }: MessageListProps) {
+export const MessageList = memo(function MessageList({ messages, draft, onLocalLink, compact = false, renderImages }: MessageListProps) {
   const [visible, setVisible] = useState(INITIAL_VISIBLE);
   const rows: (ChatViewMessage | [ActivityMessage, ...ActivityMessage[]])[] = [];
   const appendActivity = (message: ActivityMessage) => {
@@ -149,7 +153,7 @@ export const MessageList = memo(function MessageList({ messages, draft, onLocalL
         ) : null}
         {shown.map((row) => Array.isArray(row)
           ? <ToolGroup key={`tools:${row[0].id}`} messages={row} onLocalLink={onLocalLink} />
-          : <MessageRow key={row.id} message={row} onLocalLink={onLocalLink} compact={compact} />)}
+          : <MessageRow key={row.id} message={row} onLocalLink={onLocalLink} compact={compact} renderImages={renderImages} />)}
         {draft && (!compact || draft.text) ? (
           <Box component="article">
             {!compact ? (

@@ -1,4 +1,5 @@
 import express from "express";
+import type { ImageContent } from "@manuelselch/pi-sdk/protocol";
 import type { Plugin, RemoteContract } from "@manuelselch/pi-sdk/plugins";
 import { PluginRpc } from "./transport/plugin-rpc.js";
 import { createPluginRuntime } from "./plugins/runtime.js";
@@ -12,11 +13,11 @@ import { ProjectMetadataStore } from "./projects/project-metadata-store.js";
 import type { ProjectSessionLister } from "./projects/catalogue-types.js";
 import type { WorktreeRepository } from "./projects/worktree-discovery.js";
 import { WebSocketTransport } from "./transport/websocket-transport.js";
-import type { RuntimeAdapter, RuntimeAdapterFactory } from "./runtime/contracts.js";
+import type { AttachmentResolver, RuntimeAdapter, RuntimeAdapterFactory } from "./runtime/contracts.js";
 import type { FileLogger } from "./logging/file-logger.js";
 import type { RestartService } from "./bootstrap/restart-service.js";
 
-export type { RuntimeAdapter, RuntimeAdapterFactory, RuntimeSnapshot, RuntimeEvent } from "./runtime/contracts.js";
+export type { AttachmentResolver, RuntimeAdapter, RuntimeAdapterFactory, RuntimeSnapshot, RuntimeEvent } from "./runtime/contracts.js";
 export { createRestartService } from "./bootstrap/restart-service.js";
 export type { RestartService, RestartPlan, RestartOptions } from "./bootstrap/restart-service.js";
 export { createFileLogger } from "./logging/file-logger.js";
@@ -35,12 +36,15 @@ export interface CatalogueOptions {
 export interface ServerPluginServices {
   /** Available to handlers after server readiness, not during plugin setup. */
   getSession(sessionId: string): Promise<{ projectPath: string }>;
+  sessionKey(sessionId: string): Promise<string>;
+  readMessageImage(sessionId: string, messageId: string, index: number): Promise<ImageContent>;
 }
 export interface PiServerOptions {
   /** Explicit built-in host plugins, activated once per server before readiness. */
   plugins?: readonly Plugin[] | ((services: ServerPluginServices) => readonly Plugin[]);
   /** Contracts explicitly exposed over the existing WebSocket; none by default. */
   pluginRpcContracts?: readonly RemoteContract[];
+  resolveAttachments?: AttachmentResolver;
   runtime?: RuntimeAdapter;
   runtimeFactory?: RuntimeAdapterFactory;
   staticDirectory?: string;
@@ -62,6 +66,14 @@ interface ServerResources {
 
 function createPluginServices(resources: ServerResources): ServerPluginServices {
   return {
+    sessionKey: async sessionId => {
+      if (!resources.transport) throw new Error("Server application is not ready.");
+      return resources.transport.sessionKey(sessionId);
+    },
+    readMessageImage: async (sessionId, messageId, index) => {
+      if (!resources.transport) throw new Error("Server application is not ready.");
+      return resources.transport.readMessageImage(sessionId, messageId, index);
+    },
     getSession: async sessionId => {
       if (!resources.transport) throw new Error("Server application is not ready.");
       return resources.transport.getSession(sessionId);
@@ -116,7 +128,7 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     const chat = new ChatApplicationService(options.runtime, factory, projects, options.restart);
     resources.application = chat;
     teardown.push(() => { resources.application = undefined; return chat.dispose(); });
-    const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc);
+    const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc, options.resolveAttachments);
     resources.transport = connection;
     teardown.unshift(() => { resources.transport = undefined; return connection.close(); });
     let closing: Promise<void> | undefined;

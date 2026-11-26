@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { realpathSync } from "node:fs";
 import { validateProjectPath } from "../projects/project-path.js";
-import type { UiPromptResult, WebFeature } from "@manuelselch/pi-sdk/protocol";
+import type { ImageContent, UiPromptResult, WebFeature } from "@manuelselch/pi-sdk/protocol";
 import type { RuntimeAdapter, RuntimeAdapterFactory, RuntimeEvent, RuntimeSnapshot } from "../runtime/contracts.js";
 import { ProjectSessionService } from "../projects/project-session-service.js";
 import type { ProjectCatalogue } from "../projects/catalogue-types.js";
@@ -119,8 +119,9 @@ export class ChatApplicationService {
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("Wait for the current session change to finish.");
   }
 
-  async prompt(sessionId: string, message: string): Promise<string> {
+  async prompt(sessionId: string, message: string, images: ImageContent[] = []): Promise<string> {
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("That session is being archived. Try again when it finishes.");
+    if (images.length && /^[!\/]/.test(message.trimStart())) throw new Error("Send attachments separately from shell or slash commands.");
     // Catch the fallback command here to serialize reload with session changes.
     if (this.isReloadCommand(sessionId, message)) {
       await this.reloadSession(sessionId);
@@ -131,7 +132,7 @@ export class ChatApplicationService {
     const path = adapter.snapshot().sessionPath;
     this.pendingWork.set(sessionId, (this.pendingWork.get(sessionId) ?? 0) + 1);
     try {
-      await adapter.prompt(message);
+      await adapter.prompt(message, ...(images.length ? [images] as const : []));
       const nextSessionId = adapter.snapshot().sessionId;
       if (nextSessionId !== sessionId) this.sessions.rekey(sessionId, nextSessionId);
       // Informational slash commands and /new do not resume the old task.
@@ -173,6 +174,10 @@ export class ChatApplicationService {
   /** Read only the named runtime; never scan the catalogue or mutate a session. */
   getSession(sessionId: string): { projectPath: string } {
     return { projectPath: this.sessions.get(sessionId).snapshot().projectPath };
+  }
+
+  readMessageImage(sessionId: string, messageId: string, index: number): ImageContent {
+    return this.sessions.get(sessionId).readMessageImage(messageId, index);
   }
 
   abort(sessionId: string): Promise<void> {

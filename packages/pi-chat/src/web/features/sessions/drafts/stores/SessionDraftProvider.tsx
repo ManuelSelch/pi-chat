@@ -27,6 +27,7 @@ export function useSessionDrafts(sessionId: string, path?: string) {
     });
   }, [path, sessionId, key, set]);
   return {
+    key,
     input,
     setInput: (value: string) => set(previous => ({ ...previous, values: { ...previous.values, [key]: value } })),
   };

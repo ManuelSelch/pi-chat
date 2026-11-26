@@ -27,6 +27,8 @@ export interface TestSessionResources {
   enableSkillCommands?: boolean;
   /** Deterministic two-model catalogue with only alpha scoped; no discovery/network credentials. */
   modelPicker?: boolean;
+  /** Scripted provider accepts image content; no external model/network is used. */
+  imageInput?: boolean;
   /** Optional readable fixture folder name, still isolated inside a temporary directory. */
   projectName?: string;
 }
@@ -143,6 +145,10 @@ export class TestWorld {
     try {
       assert(!this.disposed, "Test world was disposed during session creation");
       const session = harness.session;
+      if (resources.imageInput !== undefined) {
+        assert(session.model, "Image fixture needs a model");
+        session.agent.state.model = { ...session.model, input: resources.imageInput ? ["text", "image"] : ["text"] };
+      }
       if (resources.modelPicker) {
         assert(session.model, "Model picker fixture needs the harness model");
         const catalogue = ["scope-test-alpha", "scope-test-beta"].map(id => ({ ...session.model!, id, name: id }));

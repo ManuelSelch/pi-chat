@@ -1,8 +1,10 @@
-import { Box, Container, Group, Paper, Text, Textarea } from "@mantine/core";
+import { ActionIcon, Box, Container, Group, Paper, Text, Textarea, Tooltip } from "@mantine/core";
 import { PendingPrompt } from "../../../extensions/prompts/components/PendingPrompt.js";
 import { THEME } from "../../../../config/theme.js";
 import { Notice } from "../../../../components/Notice.js";
-import type { RefObject, FormEvent, KeyboardEvent } from "react";
+import { useRef, useState, type ReactNode, type RefObject, type FormEvent, type KeyboardEvent } from "react";
+import type { ComposerFile } from "@manuelselch/pi-sdk/plugins";
+import { IconArrowUp, IconPhoto } from "@tabler/icons-react";
 import { CommandMenu } from "./CommandMenu.js";
 import type { MenuItem } from "../utils/command-menu.js";
 import { RuntimeFooter } from "../../../extensions/footer/components/RuntimeFooter.js";
@@ -10,6 +12,10 @@ import { WidgetPanel } from "../../../extensions/widgets/components/WidgetPanel.
 import type { FooterItem, Widget } from "../../../../types/view-types.js";
 
 export interface ComposerViewModel {
+  attachmentActions?: ReactNode;
+  attachmentPreviews?: ReactNode;
+  submitting?: boolean;
+  sendDisabled?: boolean;
   home: boolean;
   connecting: boolean;
   loading: boolean;
@@ -28,6 +34,7 @@ export interface ComposerViewModel {
 }
 
 export interface ComposerViewActions {
+  acceptFiles(files: readonly ComposerFile[]): boolean;
   dismissError(): void;
   changeInput(value: string, start?: number, end?: number): void;
   selectionChanged(): void;
@@ -47,6 +54,8 @@ interface ComposerViewProps {
 
 export function ComposerView({ model, actions, footerRef, composerRef }: ComposerViewProps) {
   const { home, connecting, loading, error, busy, steering, steeringMessages, input, activeCommand, matches, footerItems, widgetsAbove, widgetsBelow } = model;
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
   const menuOpen = matches.length > 0;
   const bashInput = input.trimStart().startsWith("!");
 
@@ -108,14 +117,20 @@ export function ComposerView({ model, actions, footerRef, composerRef }: Compose
         <Paper
           component="form"
           onSubmit={actions.submit}
+          onDragEnter={event => { if (!event.dataTransfer.types.includes("Files")) return; event.preventDefault(); dragDepth.current++; setDragging(true); }}
+          onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+          onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDragging(false); }}
+          onDrop={event => { if (!event.dataTransfer.files.length) return; event.preventDefault(); dragDepth.current = 0; setDragging(false); actions.acceptFiles(Array.from(event.dataTransfer.files)); }}
           withBorder
           radius="lg"
           p="xs"
           shadow="md"
           className={busy ? "composer-working" : undefined}
-          style={bashInput ? { borderColor: THEME.accent.primary } : undefined}
+          style={{ position: "relative", ...(bashInput ? { borderColor: THEME.accent.primary } : {}) }}
           aria-busy={busy || undefined}
         >
+          {dragging ? <Box style={{ position: "absolute", inset: 0, zIndex: 2, background: THEME.surface.panel, border: `2px dashed ${THEME.accent.primary}`, borderRadius: 16, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", pointerEvents: "none" }}><IconPhoto size={22} />Drop images to attach</Box> : null}
+          {model.attachmentPreviews}
           <Group gap="xs" align="flex-end" wrap="nowrap">
             <Textarea
               ref={composerRef}
@@ -125,19 +140,32 @@ export function ComposerView({ model, actions, footerRef, composerRef }: Compose
               minRows={2}
               maxRows={8}
               onChange={(event) => actions.changeInput(event.currentTarget.value, event.currentTarget.selectionStart, event.currentTarget.selectionEnd)}
+              onPaste={event => {
+                const files = Array.from(event.clipboardData.files);
+                if (!files.length || !actions.acceptFiles(files)) return;
+                event.preventDefault();
+                const text = event.clipboardData.getData("text/plain");
+                if (!text) return;
+                const start = event.currentTarget.selectionStart, end = event.currentTarget.selectionEnd;
+                actions.changeInput(input.slice(0, start) + text + input.slice(end), start + text.length);
+              }}
               onSelect={actions.selectionChanged}
               onKeyUp={actions.selectionChanged}
               onClick={actions.selectionChanged}
               onCompositionStart={() => actions.compositionChanged(true)}
               onCompositionEnd={() => actions.compositionChanged(false)}
               onKeyDown={actions.keyDown}
-              disabled={loading || model.promptPending}
+              disabled={loading || model.promptPending || model.submitting}
               placeholder={loading ? "Loading session…" : model.promptPending ? "Pi is waiting for your answer…" : steering ? "Steer Pi…" : "Ask Pi anything…"}
               value={input}
               variant="unstyled"
               flex={1}
               styles={{ input: { padding: "8px 10px" } }}
             />
+          </Group>
+          <Group justify="space-between" px={5} pb={3}>
+            <Group gap={8}>{model.attachmentActions}</Group>
+            <Tooltip label="Send message"><ActionIcon type="submit" aria-label="Send message" radius="xl" variant="filled" disabled={model.sendDisabled} loading={model.submitting}><IconArrowUp size={17} /></ActionIcon></Tooltip>
           </Group>
         </Paper>
         {widgetsBelow.length > 0 ? <Box mt="xs"><WidgetPanel widgets={widgetsBelow} /></Box> : null}

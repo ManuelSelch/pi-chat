@@ -241,6 +241,33 @@
                           "text": {
                             "type": "string"
                           },
+                          "images": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "index": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "mimeType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "image/png",
+                                    "image/jpeg",
+                                    "image/webp",
+                                    "image/gif"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "index",
+                                "mimeType"
+                              ]
+                            }
+                          },
                           "thinking": {
                             "type": "string"
                           },
@@ -1408,6 +1435,33 @@
                               "text": {
                                 "type": "string"
                               },
+                              "images": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "index": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "mimeType": {
+                                      "type": "string",
+                                      "enum": [
+                                        "image/png",
+                                        "image/jpeg",
+                                        "image/webp",
+                                        "image/gif"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "index",
+                                    "mimeType"
+                                  ]
+                                }
+                              },
                               "thinking": {
                                 "type": "string"
                               },
@@ -2390,6 +2444,33 @@
                         },
                         "text": {
                           "type": "string"
+                        },
+                        "images": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "index": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "mimeType": {
+                                "type": "string",
+                                "enum": [
+                                  "image/png",
+                                  "image/jpeg",
+                                  "image/webp",
+                                  "image/gif"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "index",
+                              "mimeType"
+                            ]
+                          }
                         },
                         "thinking": {
                           "type": "string"

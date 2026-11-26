@@ -4,10 +4,11 @@ import { SessionBusyError, type ChatApplicationService } from "../application/ch
 import type { ServerPublisher } from "./server-publisher.js";
 import { ProjectPathError } from "../projects/project-path.js";
 import { V2OperationError, type V2Execution } from "./v2-connection.js";
+import { ImagePromptError, type AttachmentResolver } from "../runtime/contracts.js";
 import type { PluginRpc } from "./plugin-rpc.js";
 
 /** Validates/admit synchronously; no admitted work runs before its receipt. */
-export async function executeOperation(command: Exclude<Request, Request<"server.initialize">>, chat: ChatApplicationService, publisher: ServerPublisher, pluginRpc?: PluginRpc): Promise<V2Execution> {
+export async function executeOperation(command: Exclude<Request, Request<"server.initialize">>, chat: ChatApplicationService, publisher: ServerPublisher, pluginRpc?: PluginRpc, resolveAttachments?: AttachmentResolver): Promise<V2Execution> {
   const raw = command.sessionId ? publisher.rawId(command.sessionId, command.method === "session.close") : undefined;
   const completed = (result?: unknown, afterResponse?: () => Promise<void> | void): V2Execution => ({ kind: "completed", result: result === undefined ? { state: "completed" } : result, afterResponse });
   const accepted = (run: () => Promise<void>): V2Execution => ({ kind: "accepted", operationId: randomUUID(), run });
@@ -63,7 +64,19 @@ export async function executeOperation(command: Exclude<Request, Request<"server
       case "thinking.level":
         await chat.runFeature({ type: "runFeature", featureId: "thinking.level", sessionId: raw!, input: command.params });
         publisher.settingsChanged(raw!); return completed(publisher.settings(chat.captureSnapshot(raw!)), () => publisher.sendSnapshot(raw!));
-      case "message.send": return accepted(() => finishWork(() => chat.prompt(raw!, command.params.message)));
+      case "message.send": {
+        const references = command.params.attachments ?? [];
+        if (references.length && /^[!\/]/.test(command.params.message.trimStart())) throw new V2OperationError("invalidRequest", "Send attachments separately from shell or slash commands.");
+        if (references.length && !resolveAttachments) throw new V2OperationError("unsupportedOperation", "Attachments are not enabled on this server.");
+        const images = references.length ? await resolveAttachments!(command.sessionId, references) : [];
+        return accepted(() => finishWork(async () => {
+          try { return await chat.prompt(raw!, command.params.message, images); }
+          catch (error) {
+            if (error instanceof ImagePromptError) throw new V2OperationError("invalidRequest", error.message);
+            throw error;
+          }
+        }));
+      }
       case "run.abort": {
         const snapshot = chat.captureSnapshot(raw!);
         // Native command dialogs can wait outside the agent loop. Stop must

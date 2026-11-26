@@ -45,6 +45,7 @@ sequenceDiagram
 - [Chat backend](../packages/pi-chat/src/host/index.ts) awaits `createPiServer` before installing routes or listening.
 - Pi Server accepts explicit `plugins`, activates host entries once per server instance and resolves after readiness. It activates no defaults; Chat registers the file-opening, folder-opening and diff-viewer providers.
 - Startup precedes HTTP/WebSocket construction; failure rolls back rather than exposing a partially ready server. Server actions are available after readiness, not during setup.
+- Attachments use the same allowlisted RPC: the host registers the [attachments plugin](../plugins/attachments/README.md) and injects its resolver. Generic `sessionKey`/`readMessageImage` services resolve public runtime IDs; Server has no attachment-package dependency. Native Pi history retains sent bytes; snapshots carry only image indices/MIME types.
 - Server close owns transport, plugin and session teardown; Chat owns its injected logger, signals and PID records.
 - Session-level Pi extensions remain distinct from server-scoped plugin activation.
 - Host runtime implementation/tests belong to [Pi Server](../packages/pi-server/README.md), not Chat. See its [lifecycle guide](../packages/pi-server/docs/PLUGINS.md).

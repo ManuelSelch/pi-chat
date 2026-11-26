@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attachmentReferenceSchema, messageImageSchema } from "./attachments.js";
 import { promptPresentationShape, promptSubmissionSchema } from "./prompt-presentation.js";
 import { modelScopeSchema, validateModelScope } from "./model-scope.js";
 import { sessionThemeSchema } from "./theme.js";
@@ -42,7 +43,7 @@ export const runtimeSchema = z.object({ status: z.enum(["idle", "running", "abor
 // Browser-local notices are not authoritative history and never cross v2 wire.
 export const messageSchema = z.discriminatedUnion("role", [
   z.object({ ...bashMessageSchema.shape, id: idSchema, timestamp: z.number().finite().nonnegative().optional() }),
-  z.object({ id: idSchema, role: z.enum(["user", "assistant", "system"]), text: z.string(), thinking: z.string().optional(), skill: skillInvocationSchema.optional(), timestamp: z.number().finite().nonnegative().optional() }),
+  z.object({ id: idSchema, role: z.enum(["user", "assistant", "system"]), text: z.string(), images: z.array(messageImageSchema).max(100).optional(), thinking: z.string().optional(), skill: skillInvocationSchema.optional(), timestamp: z.number().finite().nonnegative().optional() }),
   z.object({ id: idSchema, role: z.literal("tool"), tool: v2ToolCardSchema, timestamp: z.number().finite().nonnegative().optional() }),
   z.object({ id: idSchema, role: z.literal("custom"), customType: z.string().min(1), text: z.string(), timestamp: z.number().finite().nonnegative().optional() }),
 ]);
@@ -83,7 +84,7 @@ export const operationSchemas = {
   "session.archive": server(z.object({ path: z.string().min(1), archived: z.boolean() }), completedSchema, "session.archive"),
   "project.list": server(empty, projectsSchema),
   "project.remove": server(z.object({ path: z.string().min(1) }), completedSchema, "project.remove"),
-  "message.send": session(z.object({ message: z.string().trim().min(1).max(1_048_576) }), acceptedSchema),
+  "message.send": session(z.object({ message: z.string().trim().max(1_048_576), attachments: z.array(attachmentReferenceSchema).max(4).optional() }).refine(value => value.message.length > 0 || (value.attachments?.length ?? 0) > 0, "A message or attachment is required."), acceptedSchema),
   "run.abort": session(empty, z.union([acceptedSchema, completedSchema])),
   "prompt.answer": session(z.object({ promptId: idSchema, result: promptResultSchema }), completedSchema),
   "model.select": session(z.object({ model: z.string().min(1) }), settingsSchema),
