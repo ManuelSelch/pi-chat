@@ -7,9 +7,7 @@ vi.mock("@manuelselch/pi-server", () => ({
   createPiServer: (options: unknown) => { createServer(options); return { httpServer: { listen, on: vi.fn() } }; },
   createFileLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }));
-vi.mock("../restart-service.js", () => ({
-  createRestartService: vi.fn(),
-}));
+vi.mock("../lifecycle/instance-route.js", () => ({ installInstanceRoute: vi.fn() }));
 
 afterEach(() => {
   vi.restoreAllMocks();

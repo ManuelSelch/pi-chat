@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": false, "customConditions": [], "rootDir": "src", "outDir": "dist" },
-  "include": ["src/host/**/*.ts", "src/shared/node/npm-command.ts"],
+  "compilerOptions": { "noEmit": false, "allowJs": true, "customConditions": [], "rootDir": "src", "outDir": "dist" },
+  "include": ["src/host/**/*.ts", "src/host/lifecycle/*.mjs", "src/shared/node/npm-command.ts"],
   "exclude": ["**/__test__/**"]
 }

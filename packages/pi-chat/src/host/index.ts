@@ -1,7 +1,6 @@
-import { renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { homedir } from "node:os";
-import { createRestartService } from "./restart-service.js";
+import { installInstanceRoute } from "./lifecycle/instance-route.js";
 import { createAttachmentsPlugin, attachmentsContract } from "@manuelselch/pi-plugin-attachments/host";
 import type { AttachmentResolver } from "@manuelselch/pi-server";
 import { createPiServer, createFileLogger } from "@manuelselch/pi-server";
@@ -19,7 +18,6 @@ const cwd = resolve(process.env.PI_CHAT_CWD ?? process.cwd());
 
 const isDevelopment = process.env.PI_CHAT_DEV === "1";
 const logger = createFileLogger();
-const restart = createRestartService({ build: async () => undefined, shutdown: () => void shutdown() });
 let resolveAttachments: AttachmentResolver;
 const server = await createPiServer({
   staticDirectory: isDevelopment ? undefined : resolve("dist/web"), logger,
@@ -33,29 +31,9 @@ const server = await createPiServer({
 });
 installVersionRoute(server.httpServer, packageVersion(import.meta.resolve("@manuelselch/pi-server")));
 
-// Signals do not acquire WebSocket control, so existing browsers can reconnect.
-process.on("SIGUSR2", () => {
-  if (!process.env.PI_CHAT_PID_FILE) {
-    logger.warn("server.restart_rejected", { message: "Signal restart requires a managed server." });
-    return;
-  }
-  void restart.restart().then(failure => {
-    if (failure) logger.error("server.restart_failed", { message: failure });
-  }).catch(error => {
-    logger.error("server.restart_failed", { message: error instanceof Error ? error.message : String(error) });
-  });
-});
+installInstanceRoute(server.httpServer);
 
 server.httpServer.listen(port, host, () => {
-  // Restarting from the browser replaces this process, so the pid the slash
-  // commands stop has to be rewritten by whoever is actually listening.
-  const pidFile = process.env.PI_CHAT_PID_FILE;
-  if (pidFile) {
-    // Publish atomically so restart observers never remove a partially written record.
-    const temporary = `${pidFile}.${process.pid}.tmp`;
-    writeFileSync(temporary, JSON.stringify({ pid: process.pid, port, cwd, nodePath: process.execPath, restartSignal: "SIGUSR2" }));
-    renameSync(temporary, pidFile);
-  }
   console.log(`Pi Chat server: http://${host}:${port}`);
   console.log(`Pi project: ${cwd}`);
   console.log(`Pi Chat log: ${resolve(process.env.PI_CHAT_LOG_DIR ?? `${homedir()}/.pi/agent/logs`, "pi-chat.log")}`);

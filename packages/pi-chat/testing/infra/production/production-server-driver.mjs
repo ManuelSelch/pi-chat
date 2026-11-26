@@ -28,9 +28,9 @@ async function freePort() {
 export class ProductionServerDriver {
   clients = new Set();
   constructor(directory, port) {
-    this.directory = directory; this.port = port; this.pidFile = join(directory, 'tmp/pi-chat-server.pid');
+    this.directory = directory; this.port = port; this.stateDirectory = join(directory, 'lifecycle');
     this.env = { ...process.env, PI_CHAT_HOME: directory, PI_CHAT_DEV: '0', PI_CHAT_HOST: '127.0.0.1',
-      PI_CHAT_LOG_DIR: join(directory, 'logs'), PI_CHAT_CWD: join(directory, 'project'), PI_CODING_AGENT_DIR: join(directory, 'agent'),
+      PI_CHAT_STATE_DIR: this.stateDirectory, PI_CHAT_LOG_DIR: join(directory, 'logs'), PI_CHAT_CWD: join(directory, 'project'), PI_CODING_AGENT_DIR: join(directory, 'agent'),
       TMPDIR: join(directory, 'tmp'), TMP: join(directory, 'tmp'), TEMP: join(directory, 'tmp') };
   }
   static async start() {
@@ -61,7 +61,11 @@ execFileSync(process.execPath, [${JSON.stringify(resolveNpmCli())}, 'run', 'buil
       { cwd: process.cwd(), env: this.env, timeout: 120000, maxBuffer: 4 * 1024 * 1024 });
     return stdout + stderr;
   }
-  pid() { return readFile(this.pidFile, 'utf8').then(JSON.parse); }
+  async pid() {
+    const config = JSON.parse(await readFile(join(this.stateDirectory, 'config.json'), 'utf8'));
+    const running = JSON.parse(await readFile(join(this.stateDirectory, 'running.json'), 'utf8'));
+    return { ...config, ...running };
+  }
   async healthy() {
     try { return (await fetch(`http://127.0.0.1:${this.port}/health`, { signal: AbortSignal.timeout(1000) })).ok; }
     catch { return false; }
@@ -76,7 +80,8 @@ execFileSync(process.execPath, [${JSON.stringify(resolveNpmCli())}, 'run', 'buil
     assert.deepEqual(await versionResponse.json(), { server: installed.version });
     const record = await this.pid();
     assert.equal(record.port, this.port); assert.equal(record.cwd, join(this.directory, 'project'));
-    assert.equal(record.restartSignal, 'SIGUSR2');
+    const identity = await (await fetch(`http://127.0.0.1:${this.port}/api/pi-chat/instance`)).json();
+    assert.deepEqual(identity, { id: record.id, pid: record.pid });
     process.kill(record.pid, 0);
   }
   async client() {
@@ -89,7 +94,8 @@ execFileSync(process.execPath, [${JSON.stringify(resolveNpmCli())}, 'run', 'buil
     await writeFile(join(this.directory, 'fail-build'), '1');
     const client = await this.client();
     const output = await this.launcher('restart');
-    assert.match(output, /restart failed during npm run build: simulated build failure/i);
+    assert.match(output, /restart failed: npm run build failed/i);
+    assert.match(await readFile(join(this.stateDirectory, 'operation.log'), 'utf8'), /simulated build failure/);
     await until('failed build process exit', async () => {
       try { return await readFile(join(this.directory, 'failed-build-finished'), 'utf8') === '1'; } catch { return false; }
     });

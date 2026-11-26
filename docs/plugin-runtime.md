@@ -46,7 +46,7 @@ sequenceDiagram
 - Pi Server accepts explicit `plugins`, activates host entries once per server instance and resolves after readiness. It activates no defaults; Chat registers the file-opening, folder-opening and diff-viewer providers.
 - Startup precedes HTTP/WebSocket construction; failure rolls back rather than exposing a partially ready server. Server actions are available after readiness, not during setup.
 - Attachments use the same allowlisted RPC: the host registers the [attachments plugin](../plugins/attachments/README.md) and injects its resolver. Generic `sessionKey`/`readMessageImage` services resolve public runtime IDs; Server has no attachment-package dependency. Native Pi history retains sent bytes; snapshots carry only image indices/MIME types.
-- Server close owns transport, plugin and session teardown; Chat owns its injected logger, signals and PID records.
+- Server close owns transport, plugin and session teardown; Chat owns its injected logger and shutdown signals; its detached lifecycle helper owns managed child records.
 - Session-level Pi extensions remain distinct from server-scoped plugin activation.
 - Host runtime implementation/tests belong to [Pi Server](../packages/pi-server/README.md), not Chat. See its [lifecycle guide](../packages/pi-server/docs/PLUGINS.md).
 - Chat passes `fileOpeningContract`, `folderOpeningContract` and `diffViewerContract` in `pluginRpcContracts`. Negotiated, server-scoped `plugin.call` uses `/ws`; only allowlisted contracts/revisions/methods are callable. Provider validation and sanitized RPC errors remain Server-owned.

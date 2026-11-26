@@ -19,7 +19,7 @@ flowchart LR
 
 | Owner | Responsibility |
 |---|---|
-| [Chat backend](../packages/pi-chat/src/host/index.ts) | Web assets, `PI_CHAT_*` environment wiring, PID/log/signal lifecycle and build-before-restart policy |
+| [Chat backend](../packages/pi-chat/src/host/index.ts) | Web assets, `PI_CHAT_*` environment wiring, instance identity and graceful shutdown; detached helper owns managed lifecycle |
 | [pi-server](../packages/pi-server/README.md) | HTTP/WebSocket hosting, client connections, session/runtime lifecycle, catalogue/persistence, native Pi UI presentation, file operations and server diagnostics |
 | [pi-sdk-typescript](../packages/pi-sdk-typescript/README.md) | Authoritative protocol schemas/artifacts, `PiClient`, request correlation, immutable projections, sequencing and recovery |
 | [pi-sdk-swift](https://github.com/ManuelSelch/pi-sdk-swift) | Native client, imported protocol artifacts and Swift-owned real-server compatibility testing |
@@ -226,14 +226,12 @@ stacked.
 
 ## Chat backend lifecycle and security
 
-[The Chat backend](../packages/pi-chat/src/host/index.ts) awaits server/plugin readiness before listening and embeds the server with explicit built web assets,
-log ownership and idempotent shutdown. Managed PID records are published
-atomically. The `/pi-chat restart` extension resolves npm beside its running Node,
-runs `npm ci` and `npm run build`, and reports failures before signaling the Chat backend.
-SIGUSR2 invokes guarded process replacement without acquiring a WebSocket
-controller. The extension observes a healthy successor with a deadline; a
-disconnect or timeout alone is not proof of restart success. The successor uses
-the Chat backend's original Node executable; if it is unavailable, stop and start again.
+- [Chat backend](../packages/pi-chat/src/host/index.ts) owns assets, logs, instance identity and graceful shutdown; it neither writes PID records nor starts successors.
+- [Lifecycle module](../packages/pi-chat/src/host/lifecycle/service.mjs) provides discovery and serialized start/stop/restart through a short-lived detached Node helper. Plain Node modules require no installed dependencies or TypeScript loader, so `npm ci` and host shutdown cannot remove their runtime.
+- Private state defaults to `~/.pi/agent/pi-chat`: durable launch configuration is separate from the child PID/incarnation and operation status. One managed server is shared across checkouts; restart always builds its registered checkout with its registered Node.
+- Restart installs/builds before stopping the old child, then starts and verifies a new incarnation plus health. Failed preparation retains the old server; failed startup remains visible with captured logs. Dead/stopped servers can be restarted from launch intent. Untracked listeners and unverified live PIDs are never adopted or signaled.
+- The helper survives its requesting Pi session. Commands observe atomic operation status for up to ten minutes; disconnect/timeout alone is not success. Active sessions/tools stop during replacement; automatic resume, rollback, a permanent supervisor and browser restart contributions are not implemented.
+- [Process scenarios](../packages/pi-chat/src/host/lifecycle/__test__/service.test.ts) cover detached operation, recovery, serialization, safety and failure logs. See [lifecycle configuration](../packages/pi-chat/docs/configuration.md#server-lifecycle).
 
 The server owns Pi runtime construction, including upstream codemode, tool-search
 and MCP extension registration. Credentials, subprocesses, discovery/trust and

@@ -30,9 +30,9 @@
 
 ## Runtime and extension development
 
-- The Chat backend owns `PI_CHAT_*` settings, assets, PID/log/signal lifecycle and the version route. Server owns execution, sessions, persistence and host plugins; SDK owns protocol and client projections.
+- The Chat backend owns `PI_CHAT_*` settings, assets, logs, identity/version routes and graceful shutdown. Its detached lifecycle helper owns launch intent, child records and replacement. Server owns execution, sessions, persistence and host plugins; SDK owns protocol and client projections.
 - Register the Pi extension from `packages/pi-chat` rather than the private workspace root. `PI_CHAT_HOME`, when set, points to that package directory.
-- Chat's managed restart still installs dependencies and builds before signaling replacement. Failed builds leave the current server running; install changes have no rollback guarantee.
+- Chat's managed restart installs dependencies and builds in the registered checkout before stopping/relaunching the child. The helper survives host shutdown and recovers stopped/crashed servers; failed builds retain the current server, but dependency changes have no rollback guarantee.
 - Consumers use compiled public package exports, never private source aliases. Chat's Vitest externalization preserves this boundary for workspace symlinks.
 - Server diagnostics live in `packages/pi-server/scripts`; Chat screenshot tooling lives in `packages/pi-chat/scripts`.
 

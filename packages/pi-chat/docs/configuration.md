@@ -7,23 +7,19 @@ package with `pi install ./packages/pi-chat`. This registers these Pi commands:
 
 - `/pi-chat start [--port N] [--cwd PATH] [--no-open]`: start the server.
 - `/pi-chat stop`: stop the managed server.
-- `/pi-chat restart`: install locked dependencies (`npm ci`), rebuild and restart the managed server without taking browser control.
+- `/pi-chat restart`: install locked dependencies (`npm ci`), rebuild and restart, or recover a stopped/crashed server, without taking browser control.
 - `/pi-chat`: show status.
 
-The old `/pi-chat-start` and `/pi-chat-stop` commands are removed. Subcommands
-support argument completion. Restart keeps the server's port, project and environment;
-it does not open a new browser tab. Dependency installation or build failure keeps the old server running.
-Restart installs the exact versions in `package-lock.json`, not newer registry releases.
-`npm ci` replaces the shared `node_modules` in place; failure does not roll dependencies back.
-The command waits up to 120 seconds for a healthy successor; if not confirmed,
-check the server logs and status before retrying. Restart does not automatically
-retry or terminate a slow build. A restart lock prevents overlapping commands;
-if its owner is forcibly killed, remove the reported stale lock only after
-confirming no restart is still running. Manually launched servers without a managed
-PID record cannot be restarted by this command. Do not use it under the development
-watcher; let the watcher own process replacement. A server that does not advertise its Node executable
-must be stopped and started once before command restart is available. Settings
-and session action menus do not offer restart.
+- Commands manage one production server across checkouts. Restart keeps its registered checkout, Node executable, port and project; the helper inherits the requesting process environment. It never opens another browser tab.
+- A short-lived detached helper owns replacement, so restarting from a hosted Pi session continues after that session disconnects. Active tools/sessions terminate; browser reconnection does not resume running tools.
+- Private state lives in `~/.pi/agent/pi-chat` (override with `PI_CHAT_STATE_DIR`). `config.json` retains launch intent after stop/crash; `running.json` identifies the child; `operation.json` records progress/outcome. `/pi-chat` shows the latest failure or progress.
+- `operation.log` captures the latest install/build; `server.log` captures child startup output. Inspect these when restart fails. Structured runtime logs retain their separate rotation policy below.
+- Installation/build failure leaves the old server running. `npm ci` uses the lockfile and replaces shared dependencies in place; there is no dependency rollback or automatic startup rollback.
+- Start, stop and restart share a lifecycle lock. A dead helper's lock is recoverable on the next command; an unknown/live owner is not overridden. Unknown-owner locks require manual inspection before removal.
+- Commands observe operation status for up to ten minutes; a timeout does not cancel the helper or prove success. Child readiness has a separate 60-second deadline. No slow build is automatically retried or killed.
+- Manually started servers and development watchers are not adopted. Stop an existing server from the old PID-file implementation with its original launcher before starting this implementation; temporary PID files are not migrated.
+- With no launch intent, restart installs/builds the extension's configured package and starts it. To select a different checkout/port/project, stop the managed server and explicitly start from the desired checkout/options.
+- Settings and session action menus do not offer restart; the shared lifecycle module is available for a later plugin contribution.
 
 `/pi-chat start` builds the production web UI and backend on each new start, then
 runs the compiled backend with Node. Generated `dist/` artifacts are local and
@@ -47,7 +43,7 @@ hosts without Chat’s metadata route do not report a version here.
 
 ## npm-backed operations
 
-Browser-triggered rebuilds, README capture and SDK package verification use the
+Managed rebuilds, README capture and SDK package verification use the
 npm CLI installed alongside the running Node executable on macOS/Linux. Standard
 Homebrew and Node/npm distributions may use a sibling `npm` symlink. Missing or
 unsupported layouts fail clearly rather than searching `PATH` or trusting
@@ -64,6 +60,7 @@ The installation, repository and downstream build-tool environment must remain t
 | `PI_CHAT_CWD` | Pi project directory for new sessions |
 | `PI_CHAT_MODEL` | Model override for this server |
 | `PI_CHAT_HOME` | Path to `packages/pi-chat`, when overriding the extension's package location |
+| `PI_CHAT_STATE_DIR` | Managed lifecycle state directory (default `~/.pi/agent/pi-chat`) |
 | `PI_CHAT_LOG_DIR` | Server log directory (default `~/.pi/agent/logs`) |
 | `PI_CHAT_LOG_MAX_BYTES` | Maximum size of the active log (default 5 MiB) |
 | `PI_CHAT_LOG_RETAINED_FILES` | Number of rotated log files to retain (default `3`) |

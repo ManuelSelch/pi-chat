@@ -17,7 +17,7 @@ flowchart LR
 | Part | Owns | Must not own |
 | --- | --- | --- |
 | [Chat](../packages/pi-chat/src/web/app/App.tsx) | React composition, navigation, input, rendering | Agent execution or another wire-state reducer |
-| [Chat backend](../packages/pi-chat/src/host/index.ts) | Assets, environment, plugin registration, logs/signals/PID lifecycle | A second session engine |
+| [Chat backend](../packages/pi-chat/src/host/index.ts) | Assets, environment, plugin registration, logs, identity/shutdown; helper-owned managed lifecycle | A second session engine |
 | [TypeScript SDK](../packages/pi-sdk-typescript/src/client.ts) | Protocol validation, requests, reconnect/recovery, synchronized projections | UI focus, navigation or durable history |
 | [Pi Server](../packages/pi-server/src/index.ts) | HTTP/WebSocket hosting, live runtimes, catalogue, host plugins | Browser preferences or model/tool implementation |
 | [Pi adapter](../packages/pi-server/src/runtime/pi/pi-runtime-adapter.ts) → Pi | Bridge to upstream agent execution, resources and persistence | A Chat-specific model scheduler |

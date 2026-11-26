@@ -8,188 +8,108 @@ afterEach(() => app.dispose());
 it("registers only pi-chat and completes lifecycle subcommands", async () => {
   await app.shouldOfferLifecycleCommands();
 });
-it("shows status with no arguments and never signals a restart", async () => {
+it.each(["", " \t\r\n\u00a0\u2003 "])("shows status without changing lifecycle for %j", async input => {
   app.withRunningServer();
 
-  await app.run("");
+  await app.run(input);
 
   app.shouldNotify("running on", "info");
   app.shouldNotHaveRequestedReplacement();
 });
-it("shows status with only spaces, tabs, line breaks and Unicode whitespace", async () => {
-  app.withRunningServer();
-
-  await app.run(" \t\r\n\u00a0\u2003 ");
-
-  app.shouldNotify("running on", "info");
-  app.shouldNotHaveRequestedReplacement();
-});
-it("rejects an unknown subcommand", async () => {
-  await app.run("invalid");
+it.each(["invalid", "stop extra", "restart extra", "stop\nextra", `restart${" ".repeat(100_000)}extra`])("rejects invalid command %.30s", async input => {
+  await app.run(input);
 
   app.shouldNotify("Usage:", "warning");
   app.shouldNotHaveSignaledProcesses();
   app.shouldNotHaveExecutedCommands();
 });
-it("rejects extra arguments after stop", async () => {
-  await app.run("stop extra");
-
-  app.shouldNotify("Usage:", "warning");
-  app.shouldNotHaveSignaledProcesses();
-  app.shouldNotHaveExecutedCommands();
-});
-it("rejects extra arguments after restart", async () => {
-  await app.run("restart extra");
-
-  app.shouldNotify("Usage:", "warning");
-  app.shouldNotHaveSignaledProcesses();
-  app.shouldNotHaveExecutedCommands();
-});
-it("rejects extra arguments separated from stop by a newline", async () => {
-  await app.run("stop\nextra");
-
-  app.shouldNotify("Usage:", "warning");
-  app.shouldNotHaveSignaledProcesses();
-  app.shouldNotHaveExecutedCommands();
-});
-it("rejects extra arguments after restart even with 100,000 separating spaces", async () => {
-  await app.run(`restart${" ".repeat(100_000)}extra`);
-
-  app.shouldNotify("Usage:", "warning");
-  app.shouldNotHaveSignaledProcesses();
-  app.shouldNotHaveExecutedCommands();
-});
-it("start preserves already-running behavior without a rebuild or browser when --no-open", async () => {
+it("start reuses the managed server without rebuilding or opening a browser with --no-open", async () => {
   app.withRunningServer();
 
   await app.run("start --no-open");
 
   app.shouldNotify("already runs", "info");
-  app.shouldNotHaveExecutedCommands();
+  app.shouldNotHaveRequestedReplacement();
   app.shouldNotHaveSpawnedProcesses();
 });
-it("start preserves port and project options when launching", async () => {
+it.each(["start --port 9988 --cwd /chosen --no-open", " \tstart\t\r\n\u00a0\u2003--port 9988 --cwd /chosen --no-open \n", `start${" ".repeat(100_000)}--port 9988 --cwd /chosen --no-open`])("preserves launch options %.30s", async input => {
   app.withFreePort();
 
-  await app.run("start --port 9988 --cwd /chosen --no-open");
+  await app.run(input);
 
   app.shouldHaveStartedOn(9988, "/chosen");
 });
-it("start accepts tabs, line breaks and Unicode whitespace before its options", async () => {
-  app.withFreePort();
+it("does not adopt a manually started Pi Chat", async () => {
+  app.withUnmanagedServer();
 
-  await app.run(" \tstart\t\r\n\u00a0\u2003--port 9988 --cwd /chosen --no-open \n");
+  await app.run("start --no-open");
 
-  app.shouldHaveStartedOn(9988, "/chosen");
+  app.shouldNotify("outside these commands", "info");
+  app.shouldNotHaveRequestedReplacement();
 });
-it("start accepts 100,000 spaces before its options", async () => {
-  app.withFreePort();
-
-  await app.run(`start${" ".repeat(100_000)}--port 9988 --cwd /chosen --no-open`);
-
-  app.shouldHaveStartedOn(9988, "/chosen");
-});
-it("stop terminates the managed process group", async () => {
+it("stop delegates to the independent helper", async () => {
   app.withRunningServer();
-  app.withUnhealthyServer();
 
   await app.run("stop");
 
-  app.shouldHaveStoppedProcessGroup();
-  app.shouldNotify("stopped", "info");
+  app.shouldHaveRequested("stop");
 });
-it.each([0, -1, 1.5, "12345", null])("rejects unsafe PID %s before probing or signaling it", async pid => {
-  app.withRunningServer({ pid });
+it("does not launch a helper for stop without a registration", async () => {
+  await app.run("stop");
 
-  await app.run("restart");
-
-  app.shouldNotHaveSignaledProcesses();
-  app.shouldNotify("managed", "warning");
+  app.shouldNotify("No managed", "warning");
+  app.shouldNotHaveRequestedReplacement();
 });
-it("does not start a concurrent restart when the lock is held", async () => {
+it("reports a concurrent lifecycle lock without direct execution", async () => {
   app.withRestartLockHeld();
 
   await app.run("restart");
 
-  app.shouldFinishWith("restart lock", "error");
+  app.shouldFinishWith("lifecycle lock", "error");
   app.shouldNotHaveExecutedCommands();
-  app.shouldNotHaveSignaledProcesses();
 });
-it("restart refuses unmanaged servers", async () => {
-  await app.run("restart");
-
-  app.shouldNotify("managed", "warning");
-  app.shouldNotHaveSignaledProcesses();
-});
-it("restart refuses a PID record without explicit signal support", async () => {
-  app.withoutSignalSupport();
+it("restart recovers a crashed managed server instead of refusing it", async () => {
+  app.withCrashedServer();
 
   await app.run("restart");
 
-  app.shouldNotify("support", "error");
-  app.shouldNotHaveRequestedReplacement();
-});
-it("refuses to replace a server whose Node executable is unavailable", async () => {
-  app.withRunningServer({ nodePath: "" });
-
-  await app.run("restart");
-
-  app.shouldNotHaveExecutedCommands();
-  app.shouldNotHaveRequestedReplacement();
-  app.shouldFinishWith("Node executable", "error");
-});
-it("restart refuses unhealthy servers", async () => {
-  app.withRunningServer();
-  app.withUnhealthyServer();
-
-  await app.run("restart");
-
-  app.shouldNotHaveRequestedReplacement();
-  app.shouldNotify("healthy", "error");
-});
-it("restart signals once and reports only a healthy successor", async () => {
-  app.withRunningServer();
-  app.withHealthySuccessor();
-
-  await app.run("restart");
-
-  app.shouldHaveRequestedReplacementOnce();
-  app.shouldHaveInstalledThenBuilt();
-  app.shouldNotHaveSpawnedProcesses();
+  app.shouldNotify("Restarting Pi Chat", "info");
+  app.shouldHaveRequested("restart");
   app.shouldFinishWith("restarted", "info");
 });
-it("reports installation failure without signaling the running server", async () => {
+it("restart uses the registered checkout and Node rather than this extension's checkout", async () => {
   app.withRunningServer();
-  app.withInstallFailure();
 
   await app.run("restart");
 
-  app.shouldHaveExecutedOneCommand();
-  app.shouldNotHaveRequestedReplacement();
-  app.shouldFinishWith("registry unavailable", "error");
+  app.shouldHaveRequested("restart");
+  app.shouldNotHaveExecutedCommands();
+  app.shouldFinishWith("restarted", "info");
 });
-it("reports build failure without signaling the running server", async () => {
-  app.withRunningServer();
-  app.withBuildFailure();
+it("reports helper failures with their diagnostic log", async () => {
+  app.withFailedOperation();
 
   await app.run("restart");
 
-  app.shouldNotHaveRequestedReplacement();
-  app.shouldFinishWith("compile failed", "error");
+  app.shouldFinishWith("operation.log", "error");
 });
-it("restart reports signaling errors without a retry", async () => {
-  app.withRunningServer();
-  app.withSignalFailure();
-
-  await app.run("restart");
-
-  app.shouldFinishWith("permission denied", "error");
-});
-it("restart times out honestly without killing the current server or repeating the request", async () => {
-  app.withRunningServer();
-
+it("reports incomplete operations without retrying replacement", async () => {
   await app.restartUntilDeadline();
 
-  app.shouldHaveOnlyRequestedReplacement();
   app.shouldFinishWith("not confirmed", "error");
+  app.shouldNotHaveExecutedCommands();
+});
+it("shows helper progress when status is requested", async () => {
+  app.withPendingOperation();
+
+  await app.run("");
+
+  app.shouldNotify("npm run build", "info");
+  app.shouldNotHaveRequestedReplacement();
+});
+it.each(["0", "65536", "1.5"])("rejects invalid launch port %s", async port => {
+  await app.run(`start --port ${port}`);
+
+  app.shouldNotify("port must", "error");
+  app.shouldNotHaveRequestedReplacement();
 });
