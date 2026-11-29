@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 const historicalText = "[Historical file](./report.pdf)";
-function Switch() { const chat = useAppController(); return <button onClick={() => chat.focusTab("second")}>Focus second</button>; }
+function Switch() { const chat = useAppController(); return <><button onClick={() => chat.focusTab("first")}>Focus first</button><button onClick={() => chat.focusTab("second")}>Focus second</button></>; }
 function start() {
   render(<MantineProvider><AppControllerProvider><Switch /><MessageListContainer footerHeight={100} /></AppControllerProvider></MantineProvider>);
   act(() => void vi.advanceTimersByTime(0));
@@ -32,6 +32,7 @@ function start() {
     { id: "custom", role: "custom", customType: "test", text: "[Custom file](./custom.md)" },
     { id: "user", role: "user", text: "[User file](./user.md)" },
   ] }), snapshotData({ sessionId: "second", projectPath: "/second", messages: [{ id: "second-old", role: "assistant", text: historicalText }] })]); });
+  fireEvent.click(screen.getByRole("button", { name: "Focus first" }));
   return socket;
 }
 describe("transcript file actions", () => {

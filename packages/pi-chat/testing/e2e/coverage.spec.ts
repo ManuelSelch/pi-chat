@@ -10,10 +10,11 @@ test("coverage retains executed scripts across a real browser reload", async ({ 
   const app = await PiChatBrowserDriver.start(page, {});
   try {
     await page.evaluate("(() => { function coverageBeforeReload() { return 41; } coverageBeforeReload(); })();\n//# sourceURL=coverage-probe-before.js");
-    await app.sessions.create({ responses: [{ prompt: "Before reload", reply: "Saved" }] });
+    const session = await app.sessions.create({ responses: [{ prompt: "Before reload", reply: "Saved" }] });
     await app.chat.sendPrompt("Before reload");
     await app.chat.shouldShowAssistantReply("Saved");
     await app.browser.reload();
+    await app.sessions.switchTo(session);
     await page.evaluate("(() => { function coverageAfterReload() { return 42; } coverageAfterReload(); })();\n//# sourceURL=coverage-probe-after.js");
     await app.chat.shouldShowAssistantReply("Saved");
     await pageCoverage.get(page)!.checkpoint();

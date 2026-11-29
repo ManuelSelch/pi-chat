@@ -47,6 +47,7 @@ test("AppTheme stays fixed while runtime themes color extension widgets and pres
     await app.theme.shouldUseAppTheme();
     await app.theme.rememberLegacyLightAppearance();
     await app.browser.reload();
+    await app.sessions.switchTo(second);
     await app.theme.shouldUseAppTheme();
 
     await app.sessions.close(second);

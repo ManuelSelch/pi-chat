@@ -12,7 +12,7 @@ test.afterEach(async () => {
 });
 
 test("steers a running Pi session and restores the queue after browser reload", async () => {
-  await app.sessions.create({ responses: [{ prompt: "Start working", reply: "Held response.", hold: true }] });
+  const session = await app.sessions.create({ responses: [{ prompt: "Start working", reply: "Held response.", hold: true }] });
   await app.chat.sendPrompt("Start working");
   await app.chat.shouldBeSteering();
   await app.chat.sendPrompt("Keep the existing shortcuts");
@@ -20,6 +20,7 @@ test("steers a running Pi session and restores the queue after browser reload", 
   await app.chat.sendPrompt("Use the native Pi queue");
   await app.chat.shouldHaveQueuedSteering(["Keep the existing shortcuts", "Use the native Pi queue"]);
   await app.browser.reload();
+  await app.sessions.switchTo(session);
   await app.chat.shouldBeSteering();
   await app.chat.shouldHaveQueuedSteering(["Keep the existing shortcuts", "Use the native Pi queue"]);
 });

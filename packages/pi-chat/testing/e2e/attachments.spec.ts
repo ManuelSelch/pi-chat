@@ -22,7 +22,8 @@ test("screenshots use minimal previews, stay with their draft and survive in sen
     await app.chat.shouldShowAssistantReply("Screenshot received.");
     await app.sessions.switchTo(second);
     await app.sessions.switchTo(first);
-    await app.attachments.reload();
+    await app.browser.reload();
+    await app.sessions.switchTo(first);
     await app.attachments.shouldShowSentImage();
     await app.restartBackend();
     await app.inbox.select("Fix this layout");

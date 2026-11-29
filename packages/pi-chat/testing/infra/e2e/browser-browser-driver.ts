@@ -12,8 +12,9 @@ export class BrowserBrowserDriver {
     await pageCoverage.get(this.page)?.checkpoint();
     await this.page.reload({ waitUntil: "networkidle" });
     const composer = this.page.getByRole("textbox", { name: "Message Pi" });
-    await expect(composer).toBeVisible();
-    await expect(composer).toBeEnabled();
+    await expect(this.page.getByRole("textbox", { name: "Search sessions and projects" })).toBeVisible();
+    await expect(composer).toHaveCount(0);
+    await expect(this.page.locator('[data-session-id] button[aria-current="true"]')).toHaveCount(0);
     await expect(this.page.getByText("Connecting…", { exact: true })).not.toBeVisible();
   }
 }

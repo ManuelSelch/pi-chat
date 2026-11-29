@@ -51,11 +51,12 @@ test("completion does not pull the reader away from earlier messages", async () 
   await app.chat.shouldKeepReplyOutsideViewport("Background completion while reading history.");
 });
 
-test("reloading a long conversation shows its latest reply", async () => {
+test("reopening a long conversation after reload shows its latest reply", async () => {
   await app.chat.shouldShowLatestReplyInViewport(latestReply);
   await app.chat.scrollUpInTranscript();
 
   await app.browser.reload();
+  await app.inbox.select("Long conversation");
 
   await app.chat.shouldShowLatestReplyInViewport(latestReply);
 });

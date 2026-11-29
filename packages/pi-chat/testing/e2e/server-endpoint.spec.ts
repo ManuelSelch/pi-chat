@@ -30,7 +30,7 @@ test("storage failure leaves the current connection and preference unchanged", a
 });
 
 test("a failed endpoint clears stale UI but leaves server runtimes alive and reset accessible", async () => {
-  await app.sessions.create({ responses: [] });
+  const session = await app.sessions.create({ responses: [] });
   await app.chat.editDraft("Unsent text must not be replayed");
   await app.settings.open();
   await app.settings.editEndpoint("unreachable");
@@ -41,6 +41,8 @@ test("a failed endpoint clears stale UI but leaves server runtimes alive and res
   await app.sessions.shouldHaveCount(0);
   await app.settings.resetEndpoint();
   await app.sessions.shouldHaveCount(1);
+  await app.home.shouldBeVisible();
+  await app.sessions.switchTo(session);
   await app.chat.shouldHaveDraft("");
   await app.chat.shouldNotShowMessage("Unsent text must not be replayed");
   await app.settings.open();
