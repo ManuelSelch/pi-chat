@@ -1,6 +1,39 @@
 import { test } from "../infra/e2e/coverage/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
+test("shared expanded review preserves comparison, selection and unsent drafts",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
+  try {
+    await app.changes.prepareExpandedReviewChanges();
+    await app.sessions.create({responses:[]});
+    await app.chat.editDraft("Keep my chat draft");
+    await app.changes.open();
+    await app.changes.beginCommentDraft("two.ts","Unfinished expanded review");
+    await app.changes.chooseFile("two.ts");
+    await app.changes.shouldKeepSelected("two.ts");
+    await app.changes.rememberScrollPosition();
+
+    await app.panel.expand();
+
+    await app.panel.shouldBeExpanded();
+    await app.changes.shouldDefaultToMain();
+    await app.changes.shouldKeepSelected("two.ts");
+    await app.changes.shouldHaveCommentDraft("Unfinished expanded review");
+    await app.changes.shouldKeepScrollPosition();
+    await app.panel.restore();
+
+    await app.panel.shouldBeSplit();
+    await app.changes.shouldHaveCommentDraft("Unfinished expanded review");
+    await app.chat.shouldHaveDraft("Keep my chat draft");
+    await app.changes.shouldKeepScrollPosition();
+    await app.panel.expand();
+    await app.changes.shouldKeepEditorEscapeLocal();
+    await app.panel.restoreWithEscape();
+    await app.panel.shouldBeSplit();
+    await app.changes.shouldKeepSelected("two.ts");
+  } finally { await app.dispose(); }
+});
+
 test("inline comments survive panel toggles and send one contextual batch without changing the composer",async({page})=>{
   const app=await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
   try {

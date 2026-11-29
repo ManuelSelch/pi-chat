@@ -30,12 +30,14 @@ import { createAttachmentsPlugin, UploadStore, attachmentsContract } from "@manu
 import type { AttachmentResolver } from "@manuelselch/pi-server";
 import { BrowserAttachmentsDriver } from "./browser-attachments-driver.js";
 import { BrowserDiffDriver } from "./browser-diff-driver.js";
+import { BrowserPanelDriver } from "./browser-panel-driver.js";
 
 /** Visible-browser application driver. Playwright types and selectors stay behind this API. */
 export class PiChatBrowserDriver {
   readonly attachments: BrowserAttachmentsDriver;
   readonly browser: BrowserBrowserDriver;
   readonly changes: BrowserDiffDriver;
+  readonly panel: BrowserPanelDriver;
   readonly theme: BrowserThemeDriver;
   readonly chat: BrowserChatDriver;
   readonly home: BrowserHomeDriver;
@@ -63,6 +65,7 @@ export class PiChatBrowserDriver {
     this.attachments = new BrowserAttachmentsDriver(page);
     this.browser = new BrowserBrowserDriver(page);
     this.changes = new BrowserDiffDriver(page,world.projectPath);
+    this.panel = new BrowserPanelDriver(page);
     this.theme = new BrowserThemeDriver(page);
     this.chat = new BrowserChatDriver(page, this.composer);
     this.home = new BrowserHomeDriver(page);

@@ -7,6 +7,29 @@ import { SidePanelProvider, SidePanelToggle, PluginSidePanel } from "../SidePane
 import { host } from "./plugin-fixture.js";
 
 afterEach(cleanup);
+it("expands and restores any contributed panel without remounting its state",()=>{
+  const plugins = [{id:"example",ui:{Provider:({children}:{children:React.ReactNode})=>children,contributions:[
+    {id:"example.one",placement:"side-panel" as const,label:"One",Icon:()=>null,Component:()=> <input aria-label="Panel draft" defaultValue=""/>},
+  ]}}];
+  render(<MantineProvider><PluginProvider plugins={plugins} host={host}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>);
+
+  expect(screen.queryByRole("button",{name:"Expand side panel"})).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Toggle side panel"}));
+  const draft = screen.getByRole("textbox",{name:"Panel draft"});
+  fireEvent.change(draft,{target:{value:"Keep review state"}});
+  fireEvent.click(screen.getByRole("button",{name:"Expand side panel"}));
+
+  expect(screen.queryByRole("button",{name:"Toggle side panel"})).toBeNull();
+  expect(screen.getByRole("button",{name:"Restore split view"})).toBe(document.activeElement);
+  expect(screen.getByRole("complementary").getAttribute("data-expanded")).toBe("true");
+  expect(screen.getByRole("textbox",{name:"Panel draft"})).toBe(draft);
+
+  fireEvent.click(screen.getByRole("button",{name:"Restore split view"}));
+
+  expect(screen.getByRole("button",{name:"Expand side panel"})).toBe(document.activeElement);
+  expect((draft as HTMLInputElement).value).toBe("Keep review state");
+  expect(screen.queryByRole("tablist")).toBeNull();
+});
 it("composes generic panel tabs, does not block the composer and removes its toggle without contributions",()=>{
   const plugins = [{id:"example",ui:{Provider:({children}:{children:React.ReactNode})=>children,contributions:[
     {id:"example.one",placement:"side-panel" as const,label:"One",Icon:()=>null,Component:()=> <div>First content</div>},
@@ -19,7 +42,11 @@ it("composes generic panel tabs, does not block the composer and removes its tog
   expect(screen.getByText("First content")).toBeTruthy();
   expect(screen.getByRole("tab",{name:"One"}).style.borderBottomColor).toBe("");
   fireEvent.click(screen.getByRole("tab",{name:"Two"}));
-  expect(screen.getByText("Second content")).toBeTruthy();
+  const second = screen.getByText("Second content");
+  fireEvent.click(screen.getByRole("button",{name:"Expand side panel"}));
+  expect(screen.getByText("Second content")).toBe(second);
+  fireEvent.click(screen.getByRole("button",{name:"Restore split view"}));
+  expect(screen.getByRole("tab",{name:"Two"}).getAttribute("aria-selected")).toBe("true");
   fireEvent.change(screen.getByRole("textbox",{name:"Composer"}),{target:{value:"Still usable"}});
   expect((screen.getByRole("textbox",{name:"Composer"}) as HTMLTextAreaElement).value).toBe("Still usable");
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -29,7 +56,8 @@ it("composes generic panel tabs, does not block the composer and removes its tog
   expect(screen.queryByRole("complementary",{name:"Side panel"})).toBeNull();
   view.rerender(content([{...plugins[0]!,ui:{...plugins[0]!.ui,contributions:[plugins[0]!.ui.contributions[0]!]}}]));
   fireEvent.click(screen.getByRole("button",{name:"Toggle side panel"}));
-  expect(screen.getByRole("tab",{name:"One"}).style.borderBottomColor).toBe("transparent");
+  expect(screen.queryByRole("tablist")).toBeNull();
+  expect(screen.getByText("First content")).toBeTruthy();
   view.rerender(content([]));
   expect(screen.queryByRole("button",{name:"Toggle side panel"})).toBeNull();
 });
@@ -58,7 +86,9 @@ it("filters panels by view and closes when none remain available",()=>{
 
   fireEvent.click(screen.getByRole("button",{name:"Toggle side panel"}));
   expect(screen.getByText("Transcript content")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Expand side panel"}));
   rendered.rerender(content("home"));
+  expect(screen.queryByRole("button",{name:"Restore split view"})).toBeNull();
   expect(screen.queryByRole("button",{name:"Toggle side panel"})).toBeNull();
   expect(screen.queryByText("Transcript content")).toBeNull();
   rendered.rerender(content("transcript"));

@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 import { workspaceLayout } from "../../utils/workspace-layout.js";
 
 describe("workspaceLayout", () => {
+  it.each([390, 1000, 1800])("expands within the available workspace at %ipx", width => {
+    expect(workspaceLayout(width, true, true, true)).toMatchObject({
+      right: 0, panelStacked: true, widgetsDocked: false,
+    });
+  });
+  it("does not expand a closed panel", () => {
+    expect(workspaceLayout(1800, false, false, true)).toMatchObject({
+      right: 0, panelStacked: false, widgetsDocked: true,
+    });
+  });
   it("stacks the plugin panel when navigation leaves too little room for parallel columns", () => {
     expect(workspaceLayout(1000, true, true)).toMatchObject({ right: 0, panelStacked: true, widgetsDocked: false });
     expect(workspaceLayout(1000, false, true)).toMatchObject({ right: 460, panelStacked: false, widgetsDocked: false });

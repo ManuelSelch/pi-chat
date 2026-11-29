@@ -1,24 +1,37 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PluginUIContext, PluginUIContribution } from "@manuelselch/pi-sdk/plugins";
 import { ActionIcon, Tabs } from "@mantine/core";
-import { IconLayoutSidebarRight } from "@tabler/icons-react";
+import { IconArrowsMaximize, IconArrowsMinimize, IconLayoutSidebarRight } from "@tabler/icons-react";
 import { usePluginSidePanels } from "./PluginProvider.js";
 
 type Panel = Extract<PluginUIContribution<ReactNode>, {placement:"side-panel"}>;
-const PanelState = createContext<{opened:boolean; available:boolean; panels:readonly Panel[]; toggle():void}>({ opened: false, available: false, panels:[], toggle() {} });
+type PanelMode = "closed" | "split" | "expanded";
+const PanelState = createContext<{opened:boolean; expanded:boolean; available:boolean; panels:readonly Panel[]; toggle():void; expand():void; restore():void}>({ opened: false, expanded:false, available: false, panels:[], toggle() {}, expand() {}, restore() {} });
 
 export function SidePanelProvider({children,view}:{children:ReactNode; view:PluginUIContext["view"]}) {
   const panels = usePluginSidePanels({view});
-  const [opened,setOpened] = useState(false);
-  useEffect(()=>{if (!panels.length) setOpened(false);},[panels.length]);
-  return <PanelState.Provider value={{opened:opened && panels.length>0,available:panels.length>0,panels,toggle:()=>setOpened(value=>!value)}}>{children}</PanelState.Provider>;
+  const [mode,setMode] = useState<PanelMode>("closed");
+  useEffect(()=>{if (!panels.length) setMode("closed");},[panels.length]);
+  return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,
+    toggle:()=>setMode(value=>value==="closed" ? "split" : "closed"),
+    expand:()=>setMode(value=>value==="split" ? "expanded" : value),
+    restore:()=>setMode(value=>value==="expanded" ? "split" : value)}}>{children}</PanelState.Provider>;
 }
 export const useSidePanel = () => useContext(PanelState);
 
 export function SidePanelToggle() {
   const panel = useSidePanel();
+  const resize = useRef<HTMLButtonElement>(null);
+  const wasExpanded = useRef(false);
+  useLayoutEffect(()=>{
+    if (panel.expanded || wasExpanded.current) resize.current?.focus();
+    wasExpanded.current = panel.expanded;
+  },[panel.expanded]);
   if (!panel.available) return null;
-  return <ActionIcon variant={panel.opened ? "light" : "subtle"} color="gray" aria-label="Toggle side panel" aria-expanded={panel.opened} aria-controls="plugin-side-panel" onClick={panel.toggle}><IconLayoutSidebarRight size={18}/></ActionIcon>;
+  return <div role="group" aria-label="Side panel layout" className="flex shrink-0 items-center gap-1 border-l border-(--mantine-color-default-border) pl-3">
+    {panel.opened && <ActionIcon ref={resize} variant="subtle" color="gray" aria-label={panel.expanded ? "Restore split view" : "Expand side panel"} aria-controls="plugin-side-panel" onClick={panel.expanded ? panel.restore : panel.expand}>{panel.expanded ? <IconArrowsMinimize size={18}/> : <IconArrowsMaximize size={18}/>}</ActionIcon>}
+    {!panel.expanded && <ActionIcon variant={panel.opened ? "light" : "subtle"} color="gray" aria-label="Toggle side panel" aria-expanded={panel.opened} aria-controls="plugin-side-panel" onClick={panel.toggle}><IconLayoutSidebarRight size={18}/></ActionIcon>}
+  </div>;
 }
 
 export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
@@ -27,12 +40,12 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const [active,setActive] = useState<string | null>(null);
   if (!panel.opened || !panels.length) return null;
   const value = panels.some(item=>item.id===active) ? active : panels[0]!.id;
-  return <aside id="plugin-side-panel" data-stacked={stacked} data-single-tab={panels.length===1} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
-    <Tabs value={value} onChange={setActive} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
+  return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={panels.length===1} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
+    {panels.length===1 ? <div className="flex min-h-0 flex-1 flex-col">{panels.map(item=><item.Component key={item.id}/>)}</div> : <Tabs value={value} onChange={setActive} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
       <div className="flex min-h-12 items-center justify-between px-3">
-        <Tabs.List aria-label="Panel views" className="min-w-0 flex-1">{panels.map(item=><Tabs.Tab key={item.id} value={item.id} leftSection={<item.Icon/>} style={panels.length===1 ? {borderBottomColor:"transparent"} : undefined}>{item.label}</Tabs.Tab>)}</Tabs.List>
+        <Tabs.List aria-label="Panel views" className="min-w-0 flex-1">{panels.map(item=><Tabs.Tab key={item.id} value={item.id} leftSection={<item.Icon/>}>{item.label}</Tabs.Tab>)}</Tabs.List>
       </div>
       {panels.map(item=><Tabs.Panel key={item.id} value={item.id} keepMounted={false} style={{flex:1}} className="flex min-h-0 flex-col"><item.Component/></Tabs.Panel>)}
-    </Tabs>
+    </Tabs>}
   </aside>;
 }

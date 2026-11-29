@@ -33,7 +33,6 @@ export function App() {
         <ConfirmDialogProvider>
           <OverlayController>
             <SessionActionsProvider>
-              <GlobalKeyboardController />
               <Workspace />
             </SessionActionsProvider>
           </OverlayController>
@@ -46,7 +45,7 @@ export function App() {
 function Workspace() {
   const {app} = useAppController();
   const view = app.activeSessionId && !app.viewClosed && !app.closingSessionIds.includes(app.activeSessionId) ? "transcript" : "home";
-  return <SidePanelProvider view={view}><WidgetDisclosureProvider><AppContent /></WidgetDisclosureProvider></SidePanelProvider>;
+  return <SidePanelProvider view={view}><GlobalKeyboardController /><WidgetDisclosureProvider><AppContent /></WidgetDisclosureProvider></SidePanelProvider>;
 }
 
 function AppContent() {
@@ -58,7 +57,7 @@ function AppContent() {
   const headerHeight = 58;
   const { width } = useViewportSize();
   const panel = useSidePanel();
-  const layout = workspaceLayout(width, overlays.state.projects, panel.opened);
+  const layout = workspaceLayout(width, overlays.state.projects, panel.opened, panel.expanded);
   const panelWidth = layout.right;
   const widgetsCanDock = layout.widgetsDocked;
   const { docked: widgetsDocked } = placeWidgets(state.widgets, widgetsCanDock);
@@ -74,7 +73,9 @@ function AppContent() {
       <AgentationFeedback />
       <HeaderContainer />
 
-      {home ? null : <WidgetDock widgets={widgetsDocked} />}
+      <div inert={layout.panelStacked || undefined} style={layout.panelStacked ? {visibility:"hidden"} : undefined}>
+        {home ? null : <WidgetDock widgets={widgetsDocked} />}
+      </div>
 
       <AppOverlays />
 

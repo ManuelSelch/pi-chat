@@ -13,7 +13,7 @@
 /* General plugin panel, independent of contributed feature content. */
 .pi-side-panel { position: fixed; top: var(--pi-header-height); right: 0; bottom: 0; width: var(--pi-workspace-right); display: flex; flex-direction: column; z-index: 101; }
 .pi-side-panel[data-stacked="true"] { left: var(--pi-workspace-left); width: auto; overflow: hidden; overscroll-behavior: contain; }
-.pi-side-panel[data-single-tab="true"] .mantine-Tabs-list::before { display: none; }
+.pi-side-panel[data-expanded="true"] { left: var(--pi-workspace-left); width: auto; border-left: 0; overflow: hidden; overscroll-behavior: contain; }
 
 /* Keep the minimal chat chrome clean while preserving wheel/touch scrolling. */
 html {

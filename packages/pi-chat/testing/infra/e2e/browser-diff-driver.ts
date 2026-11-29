@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { appendFile, mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type ElementHandle, type Page } from "@playwright/test";
 
 export class BrowserDiffDriver {
   private readonly workers:string[]=[];
+  private reviewPosition?:{stream:ElementHandle<HTMLElement | SVGElement>;top:number};
   constructor(private readonly page:Page,private readonly projectPath:string) { page.on("worker",worker=>this.workers.push(worker.url())); }
   private diff(path:string) { return this.page.locator("diffs-container").filter({has:this.page.locator("[data-diff-file]").filter({has:this.page.getByText(path,{exact:true})})}); }
   private stream() { return this.page.getByRole("region",{name:"All file diffs"}).locator(":scope > div").first(); }
@@ -23,6 +24,20 @@ export class BrowserDiffDriver {
     await this.page.getByRole("button",{name:"Comment on "+path,exact:true}).click();
     await this.page.getByRole("textbox",{name:"Review comment"}).fill(body);
   }
+  async rememberScrollPosition() {
+    const stream = await this.stream().elementHandle();
+    expect(stream).not.toBeNull();
+    this.reviewPosition = {stream:stream!,top:await stream!.evaluate(element=>element.scrollTop)};
+  }
+  async shouldKeepScrollPosition() {
+    const position = this.reviewPosition!;
+    expect(await position.stream.evaluate(element=>element.isConnected)).toBe(true);
+    await expect.poll(()=>this.stream().evaluate(element=>element.scrollTop)).toBeCloseTo(position.top,0);
+  }
+  async shouldKeepEditorEscapeLocal() {
+    await this.page.getByRole("textbox",{name:"Review comment"}).press("Escape");
+    await expect(this.page.getByRole("button",{name:"Restore split view",exact:true})).toBeVisible();
+  }
   async shouldHaveCommentDraft(body:string) { await expect(this.page.getByRole("textbox",{name:"Review comment"})).toHaveValue(body); }
   async cancelComment() { await this.page.getByRole("button",{name:"Cancel comment"}).click(); }
   async addLineComment(path:string,body:string) {
@@ -37,7 +52,7 @@ export class BrowserDiffDriver {
     await this.page.getByRole("button",{name:"Save comment",exact:true}).click();
     await expect(this.page.getByRole("textbox",{name:"Review comment"})).toHaveCount(0);
     await expect(diff.getByText(body,{exact:true})).toBeVisible();
-    await this.page.getByRole("tab",{name:"Changes",exact:true}).hover();
+    await this.page.getByRole("button",{name:"Wrap lines",exact:true}).hover();
     await expect(diff.getByRole("button",{name:"Add line comment",exact:true})).not.toBeVisible();
   }
   async editComment(original:string,replacement:string) {
@@ -69,6 +84,11 @@ export class BrowserDiffDriver {
     git("add","-A");git("commit","-m","Prepare viewer");
     await writeFile(join(this.projectPath,"one.ts"),Array.from({length:80},(_,i)=>"after "+i).join("\n")+"\n");
     await writeFile(join(this.projectPath,"two.ts"),"after\n");
+  }
+  async prepareExpandedReviewChanges() {
+    await this.prepareChanges();
+    // Keep the selected file taller than either viewport so resizing need not clamp its scroll offset.
+    await appendFile(join(this.projectPath,"two.ts"),Array.from({length:80},(_,index)=>"review line "+index).join("\n")+"\n");
   }
   async prepareGroupedChanges() {
     await this.prepareChanges();

@@ -1,0 +1,13 @@
+# Expanded diff review
+- Revision: 5. Status: approved.
+- Approval: user explicitly approved revision 5: “approved. how to implement this expand / fullscreen mode?” Implementation architecture to remain shared shell-owned, not diff-plugin-owned.
+- Goal: detailed review using the complete transcript-plus-panel area and available height below the existing app header, without browser fullscreen.
+- Single-panel layout omits the tab/header row entirely, including the Changes label and icon. Multi-tab shell behavior is outside this mockup scope.
+- Layout actions grouped in app header with spacing and a divider separating them from other header actions. Sidebar icon toggles panel visibility in chat/split mode and highlights when open; hidden in expanded mode. Adjacent maximize arrows appear in split mode; expanded mode shows only restore arrows. No X or Git comparison icon for panel visibility; session closing stays distinct and unchanged in production (not simulated here). All icon-only with accessible labels; wrap and refresh stay in comparison toolbar.
+- Expand replaces the split view with the same viewer. Restore or Escape returns to split view; Escape inside editors/popups belongs to that control first. Sidebar toggle in split mode hides changes and returns directly to chat; reopening starts split with drafts retained. Expanded mode must first restore split view (button or Escape) before hiding the panel.
+- Chat stays mounted but hidden. Comparison, wrapping, file selection, collapse and review drafts remain in local state. Expanded file rail is 240px, reducing to 120px at narrow widths. Existing responsive split behavior retained.
+- Focus moves to Restore on expansion, Expand on restore/reopen, and the persistent sidebar toggle when hiding changes.
+- Reuses approved comment-review fixtures and controls. This revision changes layout only; omitted production lifecycle, error and Git behavior are not removals.
+- Fake comparison choices, refresh and batch delivery; no Git, backend or persistence. Sending comments in expanded view updates the hidden fake transcript; Restore reveals them.
+- URLs: default split; ?view=closed opens chat only; ?view=expanded opens expanded; ?view=expanded&state=comments opens with a draft; ?view=expanded&state=large adds large fixture.
+- No tooltips, new animation or browser fullscreen permission. Agentation bottom-right supports copy/paste annotation batches.
