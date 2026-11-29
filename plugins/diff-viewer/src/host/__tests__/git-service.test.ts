@@ -18,6 +18,26 @@ it("combines staged, unstaged and untracked changes without ignored files", asyn
   git.shouldShowPatch("tracked.ts","-before\n+working");
   git.shouldHaveCounts("tracked.ts",1,1);
 });
+it("shows a staged rename and its content changes as one file", async()=>{
+  await git.write("old name","one\ntwo\nthree\nfour\n"); git.commit("Initial");
+  git.move("old name","new name"); await git.write("new name","one\ntwo\nthree\nchanged\n");
+
+  await git.compare();
+
+  git.shouldShowFiles(["new name"]);
+  git.shouldShowRename("new name","old name");
+  git.shouldShowPatch("new name","-four\n+changed");
+});
+it("shows a committed pure rename", async()=>{
+  await git.write("old","content\n"); git.commit("Initial");
+  git.move("old","new"); const sha=git.commit("Rename");
+
+  await git.compare({kind:"commit",sha});
+
+  git.shouldShowFiles(["new"]);
+  git.shouldShowRename("new","old");
+  git.shouldHaveCounts("new",0,0);
+});
 it("compares from a branch merge-base rather than its advanced tip", async()=>{
   await git.write("base","initial\n"); git.commit("Initial"); git.branch("feature");
   await git.write("feature","work\n"); git.commit("Feature");

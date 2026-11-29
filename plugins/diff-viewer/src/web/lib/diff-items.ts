@@ -8,7 +8,7 @@ export interface RenderFile {file:ChangedFile;diff:FileDiffMetadata;placeholder:
 export function prepareFile(file:ChangedFile):RenderFile {
   const start = file.patch.search(/^@@ /m);
   const placeholder = file.binary ? "Binary file changed. No text diff available." : start<0 ?
-    file.status==="A" ? "Empty file added." : file.status==="D" ? "Empty file deleted." : "File metadata changed." : null;
+    file.status==="A" ? "Empty file added." : file.status==="D" ? "Empty file deleted." : file.status==="R" ? "File renamed without content changes." : "File metadata changed." : null;
   const diff = placeholder ? parseDiffFromFile({name:file.path,contents:""},{name:file.path,contents:""}) :
     getSingularPatch("--- a/patch\n+++ b/patch\n"+file.patch.slice(start));
   diff.name = file.path;

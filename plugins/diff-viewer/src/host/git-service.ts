@@ -98,29 +98,32 @@ export class GitService {
     const diffCommand = commitDiffArgs && comparison.kind === "commit" && commitDiffArgs[0] === "--root" ? "diff-tree" : "diff";
     const diffArgs = commitDiffArgs ?? [baseCommit];
     const [names, untracked, branch] = await Promise.all([
-      runGit(root, [diffCommand, "--no-ext-diff", "--no-textconv", "--no-renames", "--name-status", "-z", ...diffArgs, "--"]),
+      runGit(root, [diffCommand, "--no-ext-diff", "--no-textconv", "--find-renames", "--name-status", "-z", ...diffArgs, "--"]),
       commitDiffArgs ? Promise.resolve("") : runGit(root, ["ls-files", "--others", "--exclude-standard", "-z"]), this.branch(root),
     ]);
-    const entries = new Map<string, ChangedFile["status"]>();
+    const entries = new Map<string, {status:ChangedFile["status"];oldPath?:string}>();
     const fields = names.split("\0");
-    for (let index = 0; index + 1 < fields.length; index += 2) {
-      const status = fields[index];
-      const path = fields[index + 1];
-      if (path && (status === "A" || status === "M" || status === "D" || status === "T")) entries.set(path, status);
+    for (let index = 0; index + 1 < fields.length;) {
+      const status = fields[index++];
+      const firstPath = fields[index++];
+      if (status && /^R\d+$/.test(status)) {
+        const path = fields[index++];
+        if (firstPath && path) entries.set(path, {status:"R",oldPath:firstPath});
+      } else if (firstPath && (status === "A" || status === "M" || status === "D" || status === "T")) entries.set(firstPath, {status});
     }
     const untrackedPaths = new Set(untracked.split("\0").filter(Boolean));
-    for (const path of untrackedPaths) if (!entries.has(path)) entries.set(path, "A");
+    for (const path of untrackedPaths) if (!entries.has(path)) entries.set(path, {status:"A"});
     if (entries.size > MAX_FILES) throw new GitError("tooLarge", "More than 200 files changed. Choose a more recent base.");
     const files: ChangedFile[] = [];
     let bytes = 0;
-    for (const [path, status] of [...entries].sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [path, {status,oldPath}] of [...entries].sort(([a], [b]) => a.localeCompare(b))) {
       const patch = untrackedPaths.has(path)
         ? await this.untrackedPatch(root, path)
-        : await runGit(root, [diffCommand, "--no-ext-diff", "--no-textconv", "--no-renames", ...(diffCommand === "diff-tree" ? ["-p"] : []), "--unified=3", ...diffArgs, "--", path]);
+        : await runGit(root, [diffCommand, "--no-ext-diff", "--no-textconv", "--find-renames", ...(diffCommand === "diff-tree" ? ["-p"] : []), "--unified=3", ...diffArgs, "--", ...(oldPath ? [oldPath, path] : [path])]);
       bytes += Buffer.byteLength(patch);
       if (bytes > MAX_BYTES) throw new GitError("tooLarge", "The comparison exceeds 2 MiB. Choose a more recent base.");
       const lines = parsePatch(patch);
-      files.push({ path, status, patch, binary: /^(?:Binary files |GIT binary patch)/m.test(patch),
+      files.push({ path, ...(oldPath ? {oldPath} : {}), status, patch, binary: /^(?:Binary files |GIT binary patch)/m.test(patch),
         added: lines.filter(line => line.kind === "add").length, removed: lines.filter(line => line.kind === "remove").length });
     }
     return { branch, baseCommit, files };

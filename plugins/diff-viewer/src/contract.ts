@@ -15,7 +15,7 @@ const result = <T extends z.ZodType>(value: T) => z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), value }), errorSchema,
 ]);
 export const changedFileSchema = z.object({
-  path: z.string(), status: z.enum(["A","M","D","T"]), patch: z.string(),
+  path: z.string(), oldPath: z.string().optional(), status: z.enum(["A","M","D","T","R"]), patch: z.string(),
   binary: z.boolean(), added: z.number().int().nonnegative(), removed: z.number().int().nonnegative(),
 });
 export const diffSnapshotSchema = z.object({

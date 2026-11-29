@@ -18,12 +18,14 @@ export class GitDriver {
   async write(path: string, content: string | Buffer) { await mkdir(dirname(join(this.root,path)),{recursive:true}); await writeFile(join(this.root,path),content); }
   async link(path: string, target: string) { await symlink(target,join(this.root,path)); }
   stage() { this.git("add","-A"); }
+  move(from:string,to:string) { this.git("mv","--",from,to); }
   commit(message: string) { this.stage(); this.git("commit","--allow-empty","-m",message); return this.git("rev-parse","HEAD"); }
   branch(name: string) { this.git("checkout","-b",name); }
   checkout(name: string) { this.git("checkout",name); }
   renameBranch(name:string) { this.git("branch","-m",name); }
   async compare(comparison: Comparison = {kind:"uncommitted"}) { this.snapshot = await this.service.diff(this.root,comparison); }
   shouldShowFiles(paths: string[]) { expect(this.snapshot?.files.map(file=>file.path).sort()).toEqual([...paths].sort()); }
+  shouldShowRename(path:string,oldPath:string) { expect(this.snapshot?.files.find(file=>file.path===path)).toMatchObject({status:"R",oldPath}); }
   shouldShowPatch(path: string, text: string) { expect(this.snapshot?.files.find(file=>file.path===path)?.patch).toContain(text); }
   shouldMarkBinary(path: string) { expect(this.snapshot?.files.find(file=>file.path===path)?.binary).toBe(true); }
   shouldHaveCounts(path: string, added: number, removed: number) { expect(this.snapshot?.files.find(file=>file.path===path)).toMatchObject({added,removed}); }
