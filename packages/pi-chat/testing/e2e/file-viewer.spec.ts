@@ -1,0 +1,65 @@
+import {test} from "../infra/e2e/coverage/fixtures.js";
+import {PiChatBrowserDriver} from "../infra/e2e/pi-chat-browser-driver.js";
+
+test("file tree and inline review survive navigation and deliver one batch without touching the composer",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareFiles();
+    const batch=await app.files.expectedReviewBatch();
+    await app.sessions.create({responses:[{prompt:batch,reply:"File feedback received."}]});
+    await app.chat.editDraft("Keep this chat draft");
+    await app.files.open();
+    await app.files.chooseSource();
+    await app.files.shouldShowHighlightedSource();
+    await app.files.beginComment("Handle empty values.");
+    await app.files.switchToReadme();
+    await app.files.chooseSource();
+    await app.files.shouldHaveDraft("Handle empty values.");
+    await app.files.close();
+    await app.files.open();
+    await app.files.shouldHaveDraft("Handle empty values.");
+    await app.files.saveComment();
+    await app.files.switchPanelTabs();
+    await app.files.shouldHaveComment("Handle empty values.");
+
+    await app.files.sendComments();
+
+    await app.files.shouldClearCommentsAndShowBatchOnce();
+    await app.chat.shouldShowAssistantReply("File feedback received.");
+    await app.chat.shouldHaveDraft("Keep this chat draft");
+  } finally {await app.dispose();}
+});
+test("stale and missing files retain comments, and unsupported files show an actionable error",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareFiles();
+    await app.sessions.create({responses:[]});
+    await app.files.open();
+    await app.files.chooseSource();
+    await app.files.beginComment("Keep this review");
+    await app.files.saveComment();
+
+    await app.files.changeSource();
+    await app.files.sendComments();
+
+    await app.files.shouldBlockStaleComments();
+    await app.files.removeOutdatedComment();
+    await app.files.removeSourceAndRefresh();
+    await app.files.shouldShowMissingFile();
+    await app.files.chooseBinaryAndCheckError();
+  } finally {await app.dispose();}
+});
+test("Files expands and retains the tree beside source on narrow screens",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareFiles();
+    await app.sessions.create({responses:[]});
+    await app.files.open();
+    await app.files.chooseSource();
+    await app.panel.expand();
+    await app.panel.shouldBeExpanded();
+    await app.panel.restore();
+    await app.panel.shouldBeSplit();
+    await app.files.shouldKeepTreeInCompactView();
+  } finally {await app.dispose();}
+});

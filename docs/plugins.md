@@ -62,7 +62,7 @@ flowchart TD
 - Chat reserves panel width for the transcript, fixed composer and widget gutters. Split mode uses 46% of the available workspace; below 760px available or when explicitly expanded it replaces chat and composer within the workspace below the app header, retaining navigation and the chat draft.
 - [Shared panel tests](../packages/pi-chat/src/web/app/plugins/__test__/side-panel.dom.test.tsx), [layout tests](../packages/pi-chat/src/web/app/components/__test__/workspace-layout.test.ts) and [diff-review browser scenarios](../packages/pi-chat/testing/e2e/diff-viewer.spec.ts) cover shell ownership and review preservation.
 - The shell knows no Git methods or diff state. Omitting all panel contributions removes the toggle; adding another tab needs no feature-specific shell button.
-- Browser consumers must scan contributed Tailwind classes; Chat explicitly scans the diff-viewer’s compiled web entry in its stylesheet, after the plugin build.
+- Browser consumers must scan contributed Tailwind classes; Chat explicitly scans both viewers’ compiled web entries and the shared code-review library in its stylesheet, after their builds.
 
 ## Features
 
@@ -72,5 +72,6 @@ flowchart TD
 - [Chimes](../plugins/chimes/README.md) contributes `chimes.enabled` at `settings.feature-toggles`; its provider owns browser-local preferences, transition tracking and audio cleanup independently of Settings visibility.
 - [Diff viewer](../plugins/diff-viewer/README.md) contributes `diff-viewer.changes` at `side-panel` only in transcript view; its package owns Git reads, comparison selection, the virtualized Diffs renderer and inline review drafts/batch delivery. [Review lifecycle](../plugins/diff-viewer/docs/review.md) documents anchors, state ownership and delivery confirmation. [Browser scenario](../packages/pi-chat/testing/e2e/diff-viewer.spec.ts) exercises real Git/RPC alongside chat.
 - [Attachments](../plugins/attachments/README.md) owns screenshot uploads, previews and staged-file cleanup; core SDK/Server owns structured message delivery and Pi history reads.
+- [File viewer](../plugins/file-viewer/README.md) contributes `file-viewer.files` beside Changes, with lazy project-tree browsing, read-only full-file rendering and session/project-scoped comments. It shares controls, theme/workers and delivery confirmation through the ordinary [code-review library](../packages/code-review/README.md), not through a dependency on diff-viewer. Markdown file links retain existing OS opening.
 - Host plugins and RPC allowlists are configured separately. Browser composition does not activate or disable server capabilities.
 - Native Pi prompts, widgets and footer status remain separate from browser plugin contributions.

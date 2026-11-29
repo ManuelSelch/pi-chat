@@ -6,8 +6,8 @@ import type { PluginUIHost } from "@manuelselch/pi-sdk/plugins";
 import type { Comparison, DiffSnapshot } from "../../../contract.js";
 import { DiffViewerProvider } from "../../stores/DiffViewerProvider.js";
 import { useReview } from "../use-review.js";
-import { sendReview } from "../../lib/send-review.js";
-vi.mock("../../lib/send-review.js",()=>({sendReview:vi.fn()}));
+import { sendReview } from "@manuelselch/pi-code-review/delivery";
+vi.mock("@manuelselch/pi-code-review/delivery",()=>({sendReview:vi.fn()}));
 
 const snapshot:DiffSnapshot={branch:"feature",baseCommit:"a".repeat(40),files:[{path:"test.ts",patch:"@@ -1 +1 @@\n-old\n+new\n",status:"M",binary:false,added:1,removed:1}]};
 const comparison:Comparison={kind:"uncommitted"};

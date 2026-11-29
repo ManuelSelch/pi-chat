@@ -1,0 +1,42 @@
+import { useCallback, useEffect, useMemo } from "react";
+import { isStale } from "../../domain/review.js";
+import { emptyState, makeScope, useFileViewer } from "../stores/FileViewerProvider.js";
+
+export function useFileViewerPanel() {
+  const store=useFileViewer();
+  const {host,load,change,begin,send,select,toggle}=store;
+  const scope=useMemo(()=>makeScope(host.activeSessionId,host.projectPath),[host.activeSessionId,host.projectPath]);
+  const state=scope ? store.states[scope.key] ?? emptyState : emptyState;
+  const path=state.selected;
+  useEffect(()=>{if(scope && host.connected) void load(scope,"","directory");},[scope,host.connected,load]);
+  useEffect(()=>{if(scope && host.connected && path) void load(scope,path,"file");},[scope,path,host.connected,load]);
+  const file=path ? state.files[path] : undefined;
+  const loading=!!(path && state.loading["file:"+path]);
+  const stale=state.comments.filter(comment=>isStale(comment,state.files[comment.path]));
+  const waiting=host.sessions.find(session=>session.sessionId===scope?.sessionId)?.status!=="idle";
+  const canSend=!!scope && host.connected && !waiting && !state.sending && !state.editor && !!state.comments.length && !stale.length && !Object.entries(state.loading).some(([key,loading])=>key.startsWith("file:") && loading);
+  const onBegin=useCallback((line:number)=>{if(scope) begin(scope,line);},[scope,begin]);
+  const remove=(id:string)=>{if(scope) change(scope,state=>({...state,comments:state.comments.filter(comment=>comment.id!==id),editor:state.editor?.id===id ? null : state.editor}));};
+  return {
+    host,scope,state,file,loading,stale,waiting,canSend,
+    onBegin,onRemove:remove,
+    onSelect:(path:string)=>{if(scope) select(scope,path);},
+    onToggle:(path:string)=>{if(scope) toggle(scope,path);},
+    onRetry:(path:string)=>{if(scope && host.connected) void load(scope,path,"directory");},
+    onRefresh:()=>{
+      if(!scope || !host.connected || state.sending) return;
+      void load(scope,"","directory");
+      for(const path of state.expanded) void load(scope,path,"directory");
+      if(state.selected) void load(scope,state.selected,"file");
+    },
+    onWrap:()=>{if(scope) change(scope,state=>({...state,wrap:!state.wrap}));},
+    onDraft:(body:string)=>{if(scope) change(scope,state=>({...state,editor:state.editor ? {...state.editor,body} : null}));},
+    onCancel:()=>{if(scope) change(scope,state=>({...state,comments:state.comments.filter(comment=>comment.id!==state.editor?.id || !!comment.body),editor:null}));},
+    onSave:()=>{if(scope) change(scope,state=>!state.editor?.body.trim() ? state : {...state,comments:state.comments.map(comment=>comment.id===state.editor!.id ? {...comment,body:state.editor!.body.trim()} : comment),editor:null});},
+    onEdit:(id:string)=>{if(scope) change(scope,state=>{
+      const comment=state.comments.find(comment=>comment.id===id);
+      return !comment || state.editor ? state : {...state,editor:{id,body:comment.body}};
+    });},
+    onSend:()=>{if(scope && canSend) void send(scope);},
+  };
+}

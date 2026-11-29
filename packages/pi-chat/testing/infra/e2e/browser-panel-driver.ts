@@ -19,7 +19,9 @@ export class BrowserPanelDriver {
     expect(box!.width).toBeCloseTo(viewport.width-box!.x,0);
     expect(box!.y).toBeCloseTo(58,0);
     expect(box!.height).toBeCloseTo(viewport.height-58,0);
-    await expect(panel.getByRole("tablist")).toHaveCount(0);
+    await expect(panel.getByRole("tablist")).toHaveCount(1);
+    await expect(panel.getByRole("tab", {name:"Changes",exact:true})).toBeVisible();
+    await expect(panel.getByRole("tab", {name:"Files",exact:true})).toBeVisible();
   }
   async shouldBeSplit() {
     await expect(this.page.getByRole("complementary",{name:"Side panel"})).toHaveAttribute("data-expanded","false");

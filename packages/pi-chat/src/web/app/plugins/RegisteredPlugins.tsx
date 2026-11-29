@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { diffViewerPlugin } from "@manuelselch/pi-plugin-diff-viewer";
+import { fileViewerPlugin } from "@manuelselch/pi-plugin-file-viewer";
 import { attachmentsPlugin } from "@manuelselch/pi-plugin-attachments";
 import { chimesPlugin } from "@manuelselch/pi-plugin-chimes";
 import { folderOpeningPlugin } from "@manuelselch/pi-plugin-folder-opening";
@@ -10,7 +11,7 @@ import { PluginProvider } from "./PluginProvider.js";
 
 import { loadPluginUIs } from "./load-plugin-ui.js";
 
-const plugins = await loadPluginUIs([folderOpeningPlugin, chimesPlugin, diffViewerPlugin, attachmentsPlugin]);
+const plugins = await loadPluginUIs([folderOpeningPlugin, chimesPlugin, diffViewerPlugin, fileViewerPlugin, attachmentsPlugin]);
 
 /** Explicit browser registration and implementations of the shell capabilities. */
 export function RegisteredPlugins({ children }: { children: ReactNode }) {

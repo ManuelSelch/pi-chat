@@ -17,7 +17,7 @@ export async function collectPackageCoverage() {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const reports = [];
   const plugins = await pluginWorkspaces();
-  for (const workspace of ['packages/pi-sdk-typescript', ...plugins.map(plugin => plugin.directory), 'packages/pi-server']) {
+  for (const workspace of ['packages/pi-sdk-typescript', 'packages/code-review', ...plugins.map(plugin => plugin.directory), 'packages/pi-server']) {
     const report = await readFile(resolve(root, workspace, 'coverage/lcov.info'), 'utf8');
     reports.push(workspaceLcov(report, workspace, root));
   }

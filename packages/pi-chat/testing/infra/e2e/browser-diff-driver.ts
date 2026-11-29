@@ -14,7 +14,7 @@ export class BrowserDiffDriver {
     await expect.poll(async()=>{await this.stream().evaluate(element=>{element.scrollTop=element.scrollHeight;});return line.isVisible();}).toBe(true);
     return line;
   }
-  async shouldUseBundledWorkers() { expect(this.workers.some(url=>url.includes("diff.worker"))).toBe(true); }
+  async shouldUseBundledWorkers() { expect(this.workers.some(url=>url.includes("highlight.worker"))).toBe(true); }
   async expectedReviewBatch() {
     const sha=execFileSync("git",["-C",this.projectPath,"merge-base","HEAD","main"],{encoding:"utf8"}).trim();
     return 'Please address these diff review comments.\nComparison: refs/heads/main\n\n"one.ts":1 (old)\nBase: '+sha+'\n> before 0\nHandle the empty case.\n\n"two.ts":1 (old)\nBase: '+sha+'\n> before\nKeep validation.';

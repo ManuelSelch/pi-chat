@@ -1,0 +1,75 @@
+import { constants } from "node:fs";
+import { opendir, open, realpath, stat } from "node:fs/promises";
+import { isAbsolute, relative, resolve, sep } from "node:path";
+import { createHash } from "node:crypto";
+import type { FileEntry, FileSnapshot, FileErrorCode } from "../contract.js";
+
+const MAX_BYTES=1024*1024;
+const MAX_ENTRIES=1000;
+const hiddenDirectories=new Set([".git","node_modules"]);
+export class FileReadError extends Error {
+  constructor(readonly code:FileErrorCode,message:string) {super(message);}
+}
+function safeError(error:unknown):FileReadError {
+  if(error instanceof FileReadError) return error;
+  const code=(error as NodeJS.ErrnoException)?.code;
+  if(code==="ENOENT" || code==="ENOTDIR") return new FileReadError("notFound","File or folder no longer exists. Refresh and choose another file.");
+  if(code==="EACCES" || code==="EPERM") return new FileReadError("permissionDenied","The server cannot read this file or folder.");
+  return new FileReadError("readFailed","Unable to read this file or folder. Refresh and try again.");
+}
+async function target(projectPath:string,path:string) {
+  if(!isAbsolute(projectPath) || isAbsolute(path) || path.includes("\\") || path.split("/").includes("..") || /[\u0000-\u001f\u007f]/.test(path))
+    throw new FileReadError("invalidPath","Choose a project-relative path.");
+  const root=await realpath(projectPath);
+  const full=await realpath(resolve(root,path));
+  const local=relative(root,full);
+  if(local===".." || local.startsWith(".."+sep) || isAbsolute(local))
+    throw new FileReadError("outsideProject","This file is outside the session project.");
+  return {full,path:local.split(sep).join("/")};
+}
+
+/** Bounded reads from the captured session's project; no Git or OS-opening effects. */
+export class FileService {
+  async list(projectPath:string,path:string):Promise<FileEntry[]> {
+    try {
+      const directory=await target(projectPath,path);
+      if(!(await stat(directory.full)).isDirectory()) throw new FileReadError("notDirectory","Choose a folder to browse.");
+      const entries:FileEntry[]=[];
+      const handle=await opendir(directory.full);
+      let visited=0;
+      for await(const entry of handle) {
+        if(++visited>MAX_ENTRIES) throw new FileReadError("tooLarge","This folder exceeds the 1,000-entry browsing limit.");
+        if(entry.isSymbolicLink() || (!entry.isDirectory() && !entry.isFile()) || (entry.isDirectory() && hiddenDirectories.has(entry.name))) continue;
+        entries.push({name:entry.name,path:[directory.path,entry.name].filter(Boolean).join("/"),kind:entry.isDirectory() ? "directory" : "file"});
+      }
+      return entries.sort((a,b)=>Number(b.kind==="directory")-Number(a.kind==="directory") || a.name.localeCompare(b.name));
+    } catch(error) {throw safeError(error);}
+  }
+  async read(projectPath:string,path:string):Promise<FileSnapshot> {
+    try {
+      const file=await target(projectPath,path);
+      if(!(await stat(file.full)).isFile()) throw new FileReadError("notFile","Choose a regular text file.");
+      const handle=await open(file.full,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+      try {
+        const info=await handle.stat();
+        if(!info.isFile()) throw new FileReadError("notFile","Choose a regular text file.");
+        if(info.size>MAX_BYTES) throw new FileReadError("tooLarge","This file exceeds the 1 MiB viewing limit. Open it in your IDE.");
+        const buffer=Buffer.alloc(MAX_BYTES+1);
+        let length=0;
+        while(length<buffer.length) {
+          const {bytesRead}=await handle.read(buffer,length,buffer.length-length,null);
+          if(!bytesRead) break;
+          length+=bytesRead;
+        }
+        if(length>MAX_BYTES) throw new FileReadError("tooLarge","This file exceeds the 1 MiB viewing limit. Open it in your IDE.");
+        const bytes=buffer.subarray(0,length);
+        let content:string;
+        try {
+          if(bytes.includes(0)) throw new Error("Binary");
+          content=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+        } catch {throw new FileReadError("unsupported","Only UTF-8 text files can be viewed here. Open this file in another application.");}
+        return {path:file.path,hash:createHash("sha256").update(bytes).digest("hex"),content};
+      } finally {await handle.close();}
+    } catch(error) {throw safeError(error);}
+  }
+}

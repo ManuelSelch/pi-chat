@@ -8,17 +8,12 @@ import { DiffSummary } from "./DiffSummary.js";
 import type { ReviewComment as Comment } from "../../domain/review.js";
 import type { ReviewActions } from "../hooks/use-review.js";
 import { prepareFile } from "../lib/diff-items.js";
-import { diffCSS, diffTheme } from "../lib/diff-theme.js";
+import { diffCSS, diffTheme, poolOptions, highlighterOptions } from "@manuelselch/pi-code-review/rendering";
 import { FileNavigation } from "./FileNavigation.js";
 import { DiffFileHeader } from "./DiffFileHeader.js";
-import { ReviewComment } from "./ReviewComment.js";
+import { ReviewComment } from "@manuelselch/pi-code-review/comments";
 import { DiffRendererBoundary } from "./DiffRendererBoundary.js";
 
-const poolOptions = {
-  workerFactory:()=>new Worker(new URL("../lib/diff.worker.js",import.meta.url),{type:"module"}),
-  poolSize:2, mainThreadMaxCharacters:0,workerInitializationTimeout:2000,totalASTLRUCacheSize:32,
-};
-const highlighterOptions = {theme:diffTheme};
 interface Props {files:ChangedFile[];wrap?:boolean;review?:ReviewActions}
 export function DiffStream(props:Props) {
   return <DiffRendererBoundary files={props.files}><WorkerPoolContextProvider poolOptions={poolOptions} highlighterOptions={highlighterOptions}><DiffStreamContent {...props}/></WorkerPoolContextProvider></DiffRendererBoundary>;

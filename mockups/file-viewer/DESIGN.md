@@ -1,0 +1,17 @@
+# Files panel mockup
+- Revision: 2. Status: approved for implementation.
+- Goal: quickly read source and annotate single lines alongside an agent conversation.
+- Files tab sits beside the existing Changes tab; no replacement or changes to the diff viewer.
+- Collapsible folders-first project file tree beside one visible file; selected-file highlight, wrapping toggle, manual refresh, gutter comments, batch send. No path input or Open button.
+- Tree stays visible in narrow and expanded layouts; tree and source scroll independently. Native folder/file buttons support keyboard activation.
+- Drafts survive file/tab switches and panel toggles in this preview. Batch includes comments across opened files; composer is untouched.
+- Narrow viewports show the panel in place of chat; header restores chat. Expansion uses the same panel.
+- States: [default](./), [empty](./?state=empty), [error](./?state=error), [stale](./?state=stale).
+- Fake tree contains src/review/send-review.ts, src/client.ts, README.md. Error state simulates a removed/unreadable file; selecting another file clears it.
+- Fake synchronous send updates local chat only; refresh reports unchanged. No agent, filesystem, delivery confirmation, hash validation or persistence.
+- Source styling approximates production highlighting; no renderer/library suitability claim.
+- File links remain text: future link routing is out of scope. External opening remains unchanged.
+- Production intent: separate file-viewer plugin and small shared code-review library; retain feature-owned anchors/state and confirmed delivery.
+- Review: collapse/expand folders, select another file, add a gutter comment, return to the first file, switch tabs/close panel, send the batch, inspect narrow/expanded layout.
+- Production scope now requires bounded project directory browsing in addition to file reads; file-tree navigation replaces the originally proposed path-entry flow.
+- Approval: user explicitly approved revision 2 with “approved. implement”.

@@ -1,0 +1,14 @@
+# File viewer
+- Independent `@manuelselch/pi-plugin-file-viewer` workspace; read-only **Files** side-panel tab while a conversation is open.
+- Collapsible project tree, one source file, line numbers, syntax highlighting, wrapping, manual refresh and inline single-line comments. No file edits or Git requirement.
+- Host `createFileViewerPlugin({ getSession })` resolves the explicit session's project. Register its provider and allowlist `fileViewerContract` separately; the browser loads `fileViewerPlugin`.
+- Directories load one level on expansion, folders first. Listings omit symlinks, special files, `.git` and `node_modules`; hidden regular files and other ignored/untracked files remain visible. More than 1,000 entries fails explicitly.
+- Reads accept project-relative paths, canonicalize symlinks and reject targets outside the project. Regular UTF-8 files up to 1 MiB only; binary/oversized/unreadable files show errors, never truncated previews. These local reads are not a transactional sandbox against hostile concurrent filesystem mutations.
+- Provider-owned in-memory selection, folder state, wrap preference, snapshots and review drafts are scoped by session/project. Closing/switching panels retains them; page reload discards them. `useDraftPresence` retains otherwise-empty conversations with unsent review work.
+- Gutter plus or the keyboard-accessible first-line comment action opens an editor. Enter/Cmd-or-Ctrl+Enter saves; Shift+Enter inserts a newline; Escape cancels. Edit/delete saved comments in place.
+- Comments capture canonical path, content SHA-256, line and original excerpt. Refresh and pre-send reads mark changed/missing files outdated; remove/recreate those comments rather than silently relocating them.
+- **Send comments** rechecks every referenced file, submits one contextual user message to the captured idle session and leaves the composer untouched. Drafts clear only after confirmed message echo; failures/unconfirmed delivery retain them without automatic retries.
+- Shared [code-review library](../../packages/code-review/README.md) owns comment controls, renderer theme/workers and delivery confirmation. File anchors/state stay here; Git anchors/state stay in diff-viewer.
+- `@pierre/diffs` renders full files read-only with virtualization; large files stay plain and render failure shows complete plain source. Browser consumers bundle the worker and scan this web entry plus the shared library's compiled classes with Tailwind.
+- Markdown links keep their existing OS-opening behavior. Sidebar file-link/line navigation is deferred.
+- [Browser scenarios](../../packages/pi-chat/testing/e2e/file-viewer.spec.ts) cover real filesystem/RPC/rendering, draft retention, delivery, stale/missing/binary errors and compact layout. Colocated unit/DOM tests cover contracts, host limits, scoped state and failure paths.

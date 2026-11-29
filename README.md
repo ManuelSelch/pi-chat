@@ -4,6 +4,7 @@
 - [Pi Server](packages/pi-server/README.md): HTTP/WebSocket hosting and Pi runtime integration.
 - [TypeScript SDK](packages/pi-sdk-typescript/README.md): protocol, client transport and synchronized state.
 - [Diff viewer plugin](plugins/diff-viewer/README.md): read-only Git comparisons in the optional right side panel.
+- [File viewer plugin](plugins/file-viewer/README.md): project file tree, source viewing and inline comments beside chat.
 - [Folder opening plugin](plugins/folder-opening/README.md): isolated contract, browser UI and host logic.
 - One npm workspace and lockfile; the root owns composition, CI and shared verification only.
 
@@ -14,7 +15,7 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-- `npm run build` builds SDK → folder plugin → Server → Chat; `npm start` starts Chat.
+- `npm run build` builds SDK → shared review library → plugins → Server → Chat; `npm start` starts Chat.
 - `npm test` runs Chat tests; `npm run test:packages` runs SDK/plugin/Server tests.
 - Run the root Pi pipeline for complete verification.
 - [Development](docs/development.md), [architecture](docs/architecture.md) and [workspace layout](docs/monorepo.md).

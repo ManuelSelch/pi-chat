@@ -1,0 +1,39 @@
+// @vitest-environment jsdom
+import {MantineProvider} from "@mantine/core";
+import {render,screen,fireEvent,cleanup} from "@testing-library/react";
+import {afterEach,expect,it,vi} from "vitest";
+import {FileTree} from "../FileTree.js";
+import {ReviewFooter} from "../ReviewFooter.js";
+afterEach(cleanup);
+it("renders named folder/file controls and selected state without a path input",()=>{
+  const onSelect=vi.fn(),onToggle=vi.fn();
+  render(<MantineProvider><FileTree directories={{"":[{name:"src",path:"src",kind:"directory"}],src:[{name:"one.ts",path:"src/one.ts",kind:"file"}]}} expanded={["src"]} selected="src/one.ts" loading={{}} errors={{}} onSelect={onSelect} onToggle={onToggle} onRetry={vi.fn()}/></MantineProvider>);
+  expect(screen.getByRole("button",{name:"src"}).getAttribute("aria-expanded")).toBe("true");
+  const file=screen.getByRole("button",{name:"src/one.ts"});
+  expect(file.getAttribute("aria-current")).toBe("page");
+  fireEvent.click(file);
+  fireEvent.click(screen.getByRole("button",{name:"src"}));
+  expect(onSelect).toHaveBeenCalledWith("src/one.ts");
+  expect(onToggle).toHaveBeenCalledWith("src");
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+it("offers directory retry and clear loading/empty states",()=>{
+  const onRetry=vi.fn();
+  const props={directories:{},expanded:[],selected:null,loading:{},errors:{"directory:":"Cannot read"},onSelect:vi.fn(),onToggle:vi.fn(),onRetry};
+  const view=render(<MantineProvider><FileTree {...props}/></MantineProvider>);
+  fireEvent.click(screen.getByRole("button",{name:"Retry"}));
+  expect(onRetry).toHaveBeenCalledWith("");
+  view.rerender(<MantineProvider><FileTree {...props} errors={{}} loading={{"directory:":true}}/></MantineProvider>);
+  expect(screen.getByRole("status").textContent).toContain("Loading");
+  view.rerender(<MantineProvider><FileTree {...props} errors={{}}/></MantineProvider>);
+  expect(screen.getByText("Empty folder")).toBeTruthy();
+});
+it("keeps stale comments removable and locks sending while unavailable",()=>{
+  const comment={id:"one",path:"src/one.ts",line:1,hash:"old",excerpt:"code",body:"Fix"};
+  const onRemove=vi.fn();
+  render(<MantineProvider><ReviewFooter comments={[comment]} stale={[comment]} error="Unconfirmed" sending={false} canSend={false} waiting={false} onSend={vi.fn()} onRemove={onRemove}/></MantineProvider>);
+  expect(screen.getByRole("button",{name:"Send comments"}).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByText("Unconfirmed")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Delete"}));
+  expect(onRemove).toHaveBeenCalledWith("one");
+});

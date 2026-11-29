@@ -3,7 +3,7 @@ import type { Comparison, DiffSnapshot } from "../../contract.js";
 import { createReviewComment, formatReview, isCommentStale, reviewScope, type ReviewComment } from "../../domain/review.js";
 import { useDiffViewer } from "../stores/DiffViewerProvider.js";
 import { emptyReview } from "../stores/review-state.js";
-import { sendReview } from "../lib/send-review.js";
+import { sendReview } from "@manuelselch/pi-code-review/delivery";
 
 export function useReview(snapshot:DiffSnapshot|null,comparison:Comparison|null) {
   const {host,reviews,updateReview} = useDiffViewer();

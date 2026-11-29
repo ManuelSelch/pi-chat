@@ -1,6 +1,6 @@
 import { ActionIcon, Group, Text, Textarea } from "@mantine/core";
 import { IconCheck, IconPencil, IconTrash, IconX } from "@tabler/icons-react";
-import type { ReviewComment as Comment } from "../../domain/review.js";
+interface Comment { id:string; body:string }
 
 interface Props {
   comment:Comment;

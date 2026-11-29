@@ -26,6 +26,8 @@ import { folderOpeningPlugin } from "@manuelselch/pi-plugin-folder-opening";
 import { folderOpeningContract } from "@manuelselch/pi-plugin-folder-opening";
 import { fileOpeningContract } from "@manuelselch/pi-plugin-file-opening";
 import { diffViewerPlugin, diffViewerContract } from "@manuelselch/pi-plugin-diff-viewer";
+import { createFileViewerPlugin, fileViewerContract } from "@manuelselch/pi-plugin-file-viewer/host";
+import { BrowserFilesDriver } from "./browser-files-driver.js";
 import { createAttachmentsPlugin, UploadStore, attachmentsContract } from "@manuelselch/pi-plugin-attachments/host";
 import type { AttachmentResolver } from "@manuelselch/pi-server";
 import { BrowserAttachmentsDriver } from "./browser-attachments-driver.js";
@@ -37,6 +39,7 @@ export class PiChatBrowserDriver {
   readonly attachments: BrowserAttachmentsDriver;
   readonly browser: BrowserBrowserDriver;
   readonly changes: BrowserDiffDriver;
+  readonly files: BrowserFilesDriver;
   readonly panel: BrowserPanelDriver;
   readonly theme: BrowserThemeDriver;
   readonly chat: BrowserChatDriver;
@@ -65,6 +68,7 @@ export class PiChatBrowserDriver {
     this.attachments = new BrowserAttachmentsDriver(page);
     this.browser = new BrowserBrowserDriver(page);
     this.changes = new BrowserDiffDriver(page,world.projectPath);
+    this.files = new BrowserFilesDriver(page,world.projectPath);
     this.panel = new BrowserPanelDriver(page);
     this.theme = new BrowserThemeDriver(page);
     this.chat = new BrowserChatDriver(page, this.composer);
@@ -103,10 +107,10 @@ export class PiChatBrowserDriver {
         plugins: services => {
           const attachments = createAttachmentsPlugin(services, new UploadStore(join(world.projectPath, ".attachment-uploads")));
           resolveAttachments = attachments.resolve;
-          return [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin, attachments.plugin];
+          return [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin, createFileViewerPlugin(services), attachments.plugin];
         },
         resolveAttachments: (sessionId, references) => resolveAttachments(sessionId, references),
-        pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, attachmentsContract],
+        pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, fileViewerContract, attachmentsContract],
         catalogue: {
           lister: { listAll: () => world.listSessions() },
           sessionsDirectory: world.sessionDir,
