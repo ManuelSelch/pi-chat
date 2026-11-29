@@ -50,6 +50,13 @@ export function readRunning(directory) {
 /** @param {string} directory @returns {Operation | undefined} */
 export function readOperation(directory) {
   const operation = read(join(directory, "operation.json"));
+  if (operation && ["succeeded", "failed"].includes(operation.phase) && existsSync(join(directory, "lifecycle-lock"))) {
+    const owner = read(join(directory, "lifecycle-lock/owner.json"));
+    // Keep terminal status private until a live helper has released its lock.
+    // A dead owner must remain recoverable rather than appearing active forever.
+    if (!owner || !Number.isSafeInteger(owner.pid) || owner.pid <= 0 || alive(owner.pid))
+      return { ...operation, phase: "finishing", message: "Finishing Pi Chat lifecycle operation…" };
+  }
   if (operation && !["succeeded", "failed"].includes(operation.phase)) {
     const owner = read(join(directory, "lifecycle-lock/owner.json"));
     if (!owner || !Number.isSafeInteger(owner.pid) || owner.pid <= 0 || !alive(owner.pid))

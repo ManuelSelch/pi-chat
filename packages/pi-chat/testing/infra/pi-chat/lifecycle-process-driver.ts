@@ -33,7 +33,10 @@ export class LifecycleProcessDriver {
 appendFileSync('stages', process.argv.slice(2).join(' ') + '\\n');
 if (existsSync('fail-install') && process.argv[2] === 'ci') { console.error('registry unavailable'); process.exit(1); }
 if (existsSync('fail-build') && process.argv[2] === 'run') { console.error('compile failed'); process.exit(1); }
-if (existsSync('slow-build') && process.argv[2] === 'run') await new Promise(done => setTimeout(done, 300));
+if (existsSync('hold-build') && process.argv[2] === 'run') {
+  appendFileSync('build-held', '1');
+  while (!existsSync('release-build')) await new Promise(done => setTimeout(done, 25));
+}
 console.error('nonfatal build warning');
 `);
     const serviceUrl = new URL("../../../src/host/lifecycle/service.mjs", import.meta.url).href;
@@ -79,14 +82,29 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
   failInstall() { writeFileSync(join(this.config.home, "fail-install"), "1"); }
   failStartup() { writeFileSync(join(this.config.home, "fail-start"), "1"); }
   useDifferentCallerCheckout() { this.config = { ...this.config, home: "/not/the/registered/checkout", cwd: "/different/project" }; }
+  shouldHideTerminalStatusUntilUnlocked() {
+    mkdirSync(join(this.state, "lifecycle-lock"), { recursive: true });
+    writeFileSync(join(this.state, "lifecycle-lock/owner.json"), JSON.stringify({ pid: process.pid }));
+    try {
+      for (const phase of ["succeeded", "failed"]) {
+        writeFileSync(join(this.state, "operation.json"), JSON.stringify({ id: "test", phase, message: "Done" }));
+        expect(readOperation(this.state)?.phase).toBe("finishing");
+      }
+    } finally {
+      rmSync(join(this.state, "lifecycle-lock"), { recursive: true, force: true });
+    }
+    expect(readOperation(this.state)?.phase).toBe("failed");
+  }
   async holdOperation() {
-    writeFileSync(join(this.config.home, "slow-build"), "1");
+    writeFileSync(join(this.config.home, "hold-build"), "1");
     this.operation = await requestOperation(this.state, "restart", this.config, this.npm);
+    await this.until(() => existsSync(join(this.config.home, "build-held")));
   }
   async shouldRejectConcurrentOperation() {
     await expect(requestOperation(this.state, "stop", this.config, this.npm)).rejects.toThrow("lock");
   }
   async shouldFinishPendingOperation() {
+    writeFileSync(join(this.config.home, "release-build"), "1");
     await this.until(() => readOperation(this.state)?.phase === "succeeded");
   }
   async restartFromShortLivedCaller() {
@@ -135,6 +153,7 @@ process.exit(0);`;
     expect(readFileSync(join(config.home, "stages"), "utf8").trim().split("\n").slice(-2)).toEqual(["ci", "run build"]);
   }
   async dispose() {
+    if (existsSync(join(this.config.home, "hold-build"))) writeFileSync(join(this.config.home, "release-build"), "1");
     // Wait for a detached helper even after assertion failure before removing its files.
     if (existsSync(join(this.state, "lifecycle-lock"))) await this.until(() => !existsSync(join(this.state, "lifecycle-lock")));
     const running = readRunning(this.state);

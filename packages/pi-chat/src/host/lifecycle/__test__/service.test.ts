@@ -93,6 +93,16 @@ it("treats stderr warnings as successful builds when the exit code is zero", asy
   app.shouldSucceed();
   app.shouldLog("nonfatal build warning");
 });
+it("does not report completion while the operation still owns the lock", () => {
+  app.shouldHideTerminalStatusUntilUnlocked();
+});
+it("accepts a new operation as soon as completion is reported", async () => {
+  await app.start();
+
+  await app.run("stop");
+
+  app.shouldSucceed();
+});
 it("serializes restart and stop instead of launching competing replacements", async () => {
   await app.start();
   await app.holdOperation();
