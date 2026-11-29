@@ -32,7 +32,7 @@ beforeEach(() => {
   Object.defineProperty(document, "fonts", { configurable: true, value: { addEventListener: vi.fn(), removeEventListener: vi.fn() } });
   const state = { ...initialChatState, sessionId: "one", status: "running" as const };
   controller = {
-    app: { ...initialAppState, serverInstanceId: "server", connection: "open", tabsKnown: true, activeSessionId: "one", sessions: { one: state },
+    app: { ...initialAppState, viewClosed: false, serverInstanceId: "server", connection: "open", tabsKnown: true, activeSessionId: "one", sessions: { one: state },
       tabs: [{ sessionId: "one", title: "One", projectPath: "/project", projectName: "project", status: "running" }] },
     state, serverEndpoint: { endpoint: "ws://localhost:3000/ws", override: "", hasStoredOverride: false },
     closeView: vi.fn(), showHome: vi.fn(),

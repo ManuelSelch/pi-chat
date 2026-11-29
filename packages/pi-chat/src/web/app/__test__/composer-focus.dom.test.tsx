@@ -48,7 +48,7 @@ beforeEach(() => {
   localStorage.clear();
   Object.defineProperty(document, "fonts", { configurable: true, value: { addEventListener: vi.fn(), removeEventListener: vi.fn() } });
   controller = {
-    app: { ...initialAppState, connection: "open", tabsKnown: true, activeSessionId: "s1", tabs: [tab()], sessions: { s1: session() },
+    app: { ...initialAppState, viewClosed: false, connection: "open", tabsKnown: true, activeSessionId: "s1", tabs: [tab()], sessions: { s1: session() },
       appFeatures: [{ id: "app.restart", group: "app", kind: "action", title: "Restart server", state: { label: "Restart" } }] },
     state: session(),
     serverEndpoint: { endpoint: "ws://localhost:3000/ws", override: "", hasStoredOverride: false },

@@ -35,12 +35,13 @@ it("rolls back optimistic open/close failures while offline", async () => {
   await act(async () => result.current.closeTab("s")); expect(result.current.app.closingSessionIds).toEqual([]);
 });
 it("restores a closing tab and focus when teardown fails", async () => {
-  const { result } = renderHook(() => usePiChat()); const socket = connect(); act(() => result.current.closeTab("s")); expect(result.current.app.closingSessionIds).toEqual(["s"]);
+  const { result } = renderHook(() => usePiChat()); const socket = connect(); act(() => result.current.focusTab("s")); act(() => result.current.closeTab("s")); expect(result.current.app.closingSessionIds).toEqual(["s"]);
   await act(async () => socket.reject("operationFailed", "Partial close; retry explicitly")); expect(result.current.app.closingSessionIds).toEqual([]); expect(result.current.app.activeSessionId).toBe("s"); expect(result.current.app.tabs).toHaveLength(1);
 });
 it("hides the active transcript while archive is pending and restores it on failure", async () => {
   const { result } = renderHook(() => usePiChat());
   const socket = connect([snapshotData({ sessionId: "s", sessionPath: "/saved.jsonl" })]);
+  act(() => result.current.focusTab("s"));
 
   let pending!: Promise<void>;
   act(() => { pending = result.current.inbox.archive("/saved.jsonl"); });
@@ -55,6 +56,7 @@ it("hides the active transcript while archive is pending and restores it on fail
 it("closes an empty idle runtime instead of retaining an empty Inbox session", async () => {
   const { result } = renderHook(() => usePiChat());
   const socket = connect();
+  act(() => result.current.focusTab("s"));
 
   act(() => result.current.closeView());
 
@@ -80,6 +82,7 @@ it("retains an otherwise empty runtime when a plugin reports an unsent draft", (
 it("closes a runtime containing only a bash command when closing its view", async () => {
   const { result } = renderHook(() => usePiChat());
   const socket = connect([snapshotData({ sessionId: "s", messages: [{ id: "b", role: "bash", bash: { command: "git push", output: "Done", status: "success", exitCode: 0, excludeFromContext: false, truncated: false } }] })]);
+  act(() => result.current.focusTab("s"));
 
   act(() => result.current.closeView());
 
@@ -94,6 +97,7 @@ it("closes a runtime containing only a bash command when closing its view", asyn
 it.each(["blocked", "nonempty"] as const)("only clears selection for a %s conversation", kind => {
   const { result } = renderHook(() => usePiChat());
   const socket = connect([snapshotData({ sessionId: "s", runtime: { status: "idle" }, prompts: kind === "blocked" ? [{ id: "p", title: "Answer", kind: "editor" }] : [], messages: kind === "nonempty" ? [{ id: "u", role: "user", text: "Hello" }] : [] })]);
+  act(() => result.current.focusTab("s"));
 
   act(() => result.current.closeView());
 
@@ -105,6 +109,7 @@ it.each(["blocked", "nonempty"] as const)("only clears selection for a %s conver
 it("closes an empty running runtime when closing its view", () => {
   const { result } = renderHook(() => usePiChat());
   const socket = connect([snapshotData({ sessionId: "s", runtime: { status: "running" } })]);
+  act(() => result.current.focusTab("s"));
 
   act(() => result.current.closeView());
 

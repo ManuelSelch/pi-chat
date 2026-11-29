@@ -30,7 +30,7 @@ for (const via of ["Enter", "Tab", "mouse"] as const) {
 }
 
 test("dismisses skill discovery, invokes without task text, and restores invocation/read cards after reload", async ({ page }) => {
-  await app.sessions.create({ skills: [fixture], responses: [{ prompt: "/skill:browser-briefing", readSkill: fixture.name, reply: "Fixture skill read" }] });
+  const session = await app.sessions.create({ skills: [fixture], responses: [{ prompt: "/skill:browser-briefing", readSkill: fixture.name, reply: "Fixture skill read" }] });
   await app.skills.type("/skill:");
   await app.skills.shouldOffer(fixture.name);
   await app.skills.dismissMenu();
@@ -49,6 +49,7 @@ test("dismisses skill discovery, invokes without task text, and restores invocat
   await app.skills.dismissMenu();
 
   await app.browser.reload();
+  await app.sessions.switchTo(session);
   await app.skills.shouldHaveInvocation(fixture.name);
   await page.screenshot({ path: test.info().outputPath("skill-cards-collapsed.png"), fullPage: true });
   await app.skills.shouldHaveRead(fixture.name, instructions);
@@ -73,6 +74,7 @@ test("keeps discovery tab-specific, including after browser reload", async () =>
   await app.skills.shouldOffer("first-skill");
   await app.skills.shouldNotOffer("second-skill");
   await app.browser.reload();
+  await app.sessions.switchTo(first);
   await app.skills.type("/skill:");
   await app.skills.shouldOffer("first-skill");
   await app.skills.shouldNotOffer("second-skill");
@@ -95,7 +97,7 @@ test("allows manual invocation when skill discovery is disabled", async () => {
 });
 
 test("selects and queues a skill command while streaming and restores it after reload", async () => {
-  await app.sessions.create({ skills: [fixture], responses: [{ prompt: "Start working", reply: "Held response", hold: true }] });
+  const session = await app.sessions.create({ skills: [fixture], responses: [{ prompt: "Start working", reply: "Held response", hold: true }] });
   await app.chat.sendPrompt("Start working");
   await app.chat.shouldBeSteering();
 
@@ -105,6 +107,7 @@ test("selects and queues a skill command while streaming and restores it after r
   await app.skills.shouldHaveNoInvocations();
   await app.chat.shouldBeSteering();
   await app.browser.reload();
+  await app.sessions.switchTo(session);
   await app.skills.shouldHaveQueuedInvocation(fixture.name, instructions, "steering task");
   await app.chat.shouldBeSteering();
 });

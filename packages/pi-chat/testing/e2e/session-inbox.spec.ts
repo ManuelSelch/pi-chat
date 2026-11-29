@@ -134,7 +134,7 @@ test("working sessions stay accessible in projects but enter Inbox only when rea
 
   await app.inbox.shouldHaveStatusCount("Working", 1);
   await app.inbox.shouldHaveStatus("Folding conversation", "Working");
-  await app.inbox.goHome();
+  await app.inbox.shouldShowHome();
   await app.inbox.shouldShowHomeActivity([], ["Folding conversation"]);
   await app.inbox.finishResponse("Folding conversation");
   await app.inbox.shouldShowHomeActivity(["Folding conversation"]);

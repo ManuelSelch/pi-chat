@@ -127,8 +127,8 @@ stopping background work. Empty idle runtimes are closed. Removing the selected
 runtime during a live connection (including parking or archiving it) also restores
 Home rather than selecting another runtime. Background session actions leave the
 current selection intact. SDK updates preserve deliberate deselection; runtime
-replacement transfers selection, while startup/reconnect retain their existing
-selection fallback. Later reconciliation removes missing/archived/external
+replacement transfers selection. A fresh page starts at Home; reconnect preserves
+the current selection when available and otherwise falls back to the first runtime. Later reconciliation removes missing/archived/external
 reopens only after authoritative catalogue availability.
 
 [SessionDraftProvider](../packages/pi-chat/src/web/features/sessions/drafts/stores/SessionDraftProvider.tsx)

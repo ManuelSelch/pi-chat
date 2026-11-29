@@ -105,6 +105,7 @@ export class PiChatDriver {
       };
       const app = new PiChatDriver(context, server, world);
       await client.ready("PiChatDriver.start");
+      if (!options.startAtHome && client.appState.tabs[0]) client.focus(client.appState.tabs[0].sessionId);
       return app;
     } catch (error) {
       try { await cleanup(client, server, world); }

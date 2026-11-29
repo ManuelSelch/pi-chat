@@ -25,7 +25,7 @@ vi.mock("../../../../app/AppControllerContext.js", () => ({ useAppController: ()
 beforeEach(() => {
   vi.clearAllMocks();
   Object.defineProperty(document, "fonts", { configurable: true, value: { addEventListener: vi.fn(), removeEventListener: vi.fn() } });
-  chat.app = { ...initialAppState, activeSessionId: "one", tabsKnown: true, connection: "open",
+  chat.app = { ...initialAppState, viewClosed: false, activeSessionId: "one", tabsKnown: true, connection: "open",
     tabs: [{ sessionId: "one", title: "One", projectPath: "/repo", projectName: "repo", status: "idle" }],
     catalogue: { projects: [{ path: "/repo", displayPath: "~/repo", name: "repo", exists: true, modified: 0, sessionCount: 1, sessions: [{ path: "/sessions/one", id: "one", title: "One", nameSource: "manual", modified: 0, created: 0, messageCount: 1 }] }] },
     appFeatures: [{ id: "app.restart", group: "app", kind: "action", title: "Restart server", state: { label: "Restart" } }],

@@ -5,6 +5,16 @@ import { createAppReducer } from "./sdk-harness.js";
 let harness: ReturnType<typeof createAppReducer>; let state: AppState;
 beforeEach(() => { harness = createAppReducer(); state = harness.initialize(initialAppState, [snapshotData({ sessionId: "a", messages: [{ id: "a-1", role: "user", text: "first" }] }), snapshotData({ sessionId: "b", messages: [{ id: "b-1", role: "user", text: "second" }] })]); });
 afterEach(() => harness.client.dispose());
+it("starts on Home with open sessions and allows explicit selection", () => {
+  expect(atHome(state)).toBe(true);
+  expect(state.activeSessionId).toBe("");
+  expect(activeSession(state).messages).toEqual([]);
+  expect(state.tabs.map(tab => tab.sessionId)).toEqual(["a", "b"]);
+
+  state = harness.reduce(state, { type: "focusSession", sessionId: "b" });
+  expect(atHome(state)).toBe(false);
+  expect(activeSession(state).messages[0]).toMatchObject({ text: "second" });
+});
 it("closes only the selected view and preserves deliberate deselection across SDK updates", () => {
   state = reduceAppMessage(state, { type: "closeView" });
 
@@ -84,6 +94,7 @@ it("restores local focus when the selected runtime survives reconnect and falls 
   expect(state.sessions.b).toBeUndefined();
 });
 it("returns Home when the selected runtime closes instead of selecting another conversation", () => {
+  state = harness.reduce(state, { type: "focusSession", sessionId: "a" });
   state = harness.reduce(state, coreEvent("session.closed", { reason: "requested" }, "a", 1));
 
   expect(state.sessions.a).toBeUndefined();
@@ -99,6 +110,7 @@ it("returns Home when the selected runtime closes instead of selecting another c
   expect(state.sessions.b?.draft?.text).toBe("background");
 });
 it("closing a background runtime preserves the selected conversation", () => {
+  state = harness.reduce(state, { type: "focusSession", sessionId: "a" });
   state = harness.reduce(state, coreEvent("session.closed", { reason: "requested" }, "b", 1));
 
   expect(state.activeSessionId).toBe("a");
@@ -128,6 +140,7 @@ it("does not restore runtime failure metadata into the composer from snapshots",
   state = harness.reduce(state, snapshotEvent({ sessionId: "a", throughSequence: 3, runtime: { status: "idle", lastError: "failed" } })); expect(state.sessions.a?.error).toBeUndefined();
 });
 it("hides a closing tab optimistically and restores it with original focus on failure", () => {
+  state = harness.reduce(state, { type: "focusSession", sessionId: "a" });
   state = harness.reduce(state, { type: "closePending", sessionId: "a" }); expect(visibleTabs(state).map(tab => tab.sessionId)).toEqual(["b"]); expect(state.tabs).toHaveLength(2);
   const once = state; expect(harness.reduce(state, { type: "closePending", sessionId: "a" })).toBe(once);
   state = harness.reduce(state, { type: "commandFailed", closingSessionId: "a", error: "partial close; retry" }); expect(visibleTabs(state)).toHaveLength(2); expect(state.activeSessionId).toBe("a");

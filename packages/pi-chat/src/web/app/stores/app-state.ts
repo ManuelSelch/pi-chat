@@ -34,7 +34,7 @@ export interface AppState {
 }
 
 export const initialAppState: AppState = {
-  tabs: [], activeSessionId: "", sessions: {}, sdkSessions: {}, sdkInventory: [], themes: {},
+  tabs: [], activeSessionId: "", viewClosed: true, sessions: {}, sdkSessions: {}, sdkInventory: [], themes: {},
   catalogue: { projects: [] }, appFeatures: [], openingTabs: 0, closingSessionIds: [],
   tabsKnown: false, catalogueKnown: false, connection: "connecting",
 };

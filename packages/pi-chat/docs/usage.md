@@ -19,6 +19,7 @@
 - The header close button and **Close Session** return Home. Empty idle runtimes are closed; nonempty sessions, background work and page-lifetime drafts remain available.
 - **Later** parks a saved idle conversation and closes its runtime if loaded. Membership is untimed and stored in this browser for this server. Resume explicitly reopens it; drafts survive parking/resuming until browser reload.
 - **Archive Session** preserves the saved transcript but hides the conversation from the sidebar, Home and Quick Switcher. There is no Archived section, restore control, success notice or Undo action in Chat. Archived files are not deleted.
+- Reloading the page starts at Home without closing open sessions. Reconnecting without a reload keeps the selected session when available.
 - Closing a view, parking or archiving the selected conversation returns Home even with other sessions open. Background actions leave the current selection unchanged.
 - New session, Close Session, Later, Archive Session, Open folder and Settings are shared by the composer and Quick Switcher. Type exact `/close`, `/later` or `/archive` commands, or use the action menu.
 - Later and Archive remain listed but disabled for unsaved, running or blocked conversations. Titles come from Pi; there is no custom rename or delete-session command.

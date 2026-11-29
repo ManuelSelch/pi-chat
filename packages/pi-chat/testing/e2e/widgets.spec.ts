@@ -1,4 +1,5 @@
 import { test } from "../infra/e2e/coverage/fixtures.js";
+import type { BrowserSessionHandle } from "../infra/e2e/browser-sessions-driver.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
 test.describe("widget grid above the composer", () => {
@@ -29,10 +30,11 @@ test.describe("widget grid above the composer", () => {
 for (const layout of ["docked", "composer"] as const) {
   test.describe(`${layout} widgets`, () => {
     let app: PiChatBrowserDriver;
+    let session: BrowserSessionHandle;
     test.beforeEach(async ({ page }) => {
       app = await PiChatBrowserDriver.start(page, {});
       await app.widgets.useLayout(layout);
-      await app.sessions.create({ responses: [] });
+      session = await app.sessions.create({ responses: [] });
     });
     test.afterEach(async () => { await app?.dispose(); });
 
@@ -47,6 +49,7 @@ for (const layout of ["docked", "composer"] as const) {
       await app.widgets.shouldUseLayout(layout);
 
       await app.browser.reload();
+      await app.sessions.switchTo(session);
       await widget.shouldHaveText("Status");
       await widget.shouldHaveColor("success");
       await widget.shouldHaveStyles(styles);

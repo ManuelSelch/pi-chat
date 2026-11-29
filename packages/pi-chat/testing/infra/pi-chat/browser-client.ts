@@ -17,7 +17,7 @@ export class BrowserClient {
   private readonly client: PiClient;
 
   constructor(server: PiServer, private readonly timeoutMs: number, activeSessionId = "") {
-    this.state = { ...initialAppState, activeSessionId };
+    this.state = { ...initialAppState, activeSessionId, viewClosed: !activeSessionId };
     const port = (server.httpServer.address() as AddressInfo).port;
     this.client = new PiClient({ endpoint: `ws://127.0.0.1:${port}/ws`, connectTimeoutMs: timeoutMs,
       transport: createWebSocketTransport((url) => {
