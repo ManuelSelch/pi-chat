@@ -1,0 +1,12 @@
+# Diff file boundaries and hotspots
+- Revision: 1. Status: in review; not approved for implementation.
+- Goal: make file boundaries and high-volume changes immediately visible without departing from the current dark viewer.
+- Scope: isolated Changes panel, distinct bordered file panels with 20px gaps; sticky neutral headers with bold filenames and muted full parent paths. Remove file-header comment button only.
+- Tree: exact additions/deletions for files and aggregated folder totals; restrained proportional green/red bars. File status and selection retained. Bar scale is shared, capped at 132 changed lines; folder bars may saturate while exact counts remain visible.
+- Interactions: folder collapse, file jump, scroll-linked selection, per-file collapse, collapse/expand all, wrapping. Narrow layouts use an overlay tree dismissed by selection or backdrop.
+- Fake data: 7 illustrative files, partial hunks with representative full-file totals; no repository access, comparison changes, backend, refresh or persistence.
+- Only Working tree shown. Files tab, branch label and app shell provide context, not functioning navigation. Existing comparison, kind grouping, inline commenting, comment delivery and panel lifecycle are omitted, not proposed removals.
+- Review: compare adjacent boundaries, scroll to check sticky identity, inspect large test-file hotspot, collapse folders and inspect totals, try narrow widths.
+- Agentation: development-only local copy/paste annotations. No browser automation or screenshots requested.
+- Verification: HTTP/module serving checks only; browser rendering and interactions remain for user review.
+- Approval: pending.
