@@ -20,7 +20,7 @@ export function FileTree(props:Props) {
       return <li key={entry.path}>
         <FileTreeRow path={entry.path} name={entry.name} depth={depth}
           expanded={folder ? expanded : undefined} selected={!folder && props.selected===entry.path}
-          icon={<FileKindIcon kind={fileKind(entry.path)}/>} fullPathTooltip
+          icon={<FileKindIcon kind={fileKind(entry.path)}/>}
           onClick={()=>folder ? props.onToggle(entry.path) : props.onSelect(entry.path)}/>
         {folder && expanded && <ul className="m-0 list-none p-0">{entries(entry.path,depth+1)}</ul>}
       </li>;

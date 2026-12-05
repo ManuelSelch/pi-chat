@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import {MantineProvider} from "@mantine/core";
-import {render,screen,fireEvent,cleanup} from "@testing-library/react";
+import {act,render,screen,fireEvent,cleanup} from "@testing-library/react";
 import {afterEach,expect,it,vi} from "vitest";
 import {FileTree} from "../FileTree.js";
 import {ReviewFooter} from "../ReviewFooter.js";
-afterEach(cleanup);
+afterEach(()=>{cleanup();vi.useRealTimers();});
 it("renders named folder/file controls and selected state without a path input",()=>{
   const onSelect=vi.fn(),onToggle=vi.fn();
   render(<MantineProvider><FileTree directories={{"":[{name:"src",path:"src",kind:"directory"}],src:[{name:"one.ts",path:"src/one.ts",kind:"file"}]}} expanded={["src"]} selected="src/one.ts" loading={{}} errors={{}} onSelect={onSelect} onToggle={onToggle} onRetry={vi.fn()}/></MantineProvider>);
@@ -17,6 +17,21 @@ it("renders named folder/file controls and selected state without a path input",
   expect(onToggle).toHaveBeenCalledWith("src");
   expect(screen.queryByRole("textbox")).toBeNull();
 });
+it("keeps full paths accessible without folder or file hover tooltips",async()=>{
+  vi.useFakeTimers();
+  render(<MantineProvider><FileTree directories={{"":[{name:"src",path:"src",kind:"directory"}],src:[{name:"one.ts",path:"src/one.ts",kind:"file"}]}} expanded={["src"]} selected="src/one.ts" loading={{}} errors={{}} onSelect={vi.fn()} onToggle={vi.fn()} onRetry={vi.fn()}/></MantineProvider>);
+
+  for(const path of ["src","src/one.ts"]) {
+    const row=screen.getByRole("button",{name:path});
+    fireEvent.mouseEnter(row);
+    await act(async()=>{await vi.advanceTimersByTimeAsync(1000);});
+
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(row.hasAttribute("title")).toBe(false);
+    fireEvent.mouseLeave(row);
+  }
+});
+
 it("distinguishes source, tests and docs with icons as well as color",()=>{
   render(<MantineProvider><FileTree directories={{"":[
     {name:"src",path:"src",kind:"directory"},
