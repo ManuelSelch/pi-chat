@@ -45,6 +45,39 @@ test("Browser keeps each session's preview and draft through panel and session n
   } finally { await app.dispose(); }
 });
 
+for (const layout of ["docked", "composer"] as const) {
+  test(`opens a ${layout} widget link in the session's Browser sidebar`, async ({ page }) => {
+    const app = await PiChatBrowserDriver.start(page);
+    try {
+      await app.widgets.useLayout(layout);
+      await app.preview.prepare();
+      const first = await app.sessions.create({ responses: [] });
+      await app.chat.editDraft("Keep my chat draft");
+      await app.widgets.named("Preview").showHyperlink("Frontend", app.preview.urlFor("first"));
+      await app.widgets.shouldUseLayout(layout);
+
+      await app.widgets.named("Preview").openInSidebar();
+
+      await app.preview.shouldShow("first");
+      await app.preview.shouldBeInteractive();
+      await app.preview.shouldOpenExternally("first");
+      await app.preview.close();
+      await app.widgets.named("Preview").shouldOpenLinkInNewTab("Frontend", app.preview.urlFor("first"));
+
+      await app.sessions.create({ responses: [] });
+      await app.preview.open();
+      await app.preview.shouldBeEmpty();
+      await app.preview.visit("second");
+      await app.preview.shouldShow("second");
+
+      await app.sessions.switchTo(first);
+      await app.preview.shouldShow("first");
+      await app.preview.close();
+      await app.chat.shouldHaveDraft("Keep my chat draft");
+    } finally { await app.dispose(); }
+  });
+}
+
 test("Browser offers an external fallback for sites that prohibit embedding", async ({ page }) => {
   const app = await PiChatBrowserDriver.start(page);
   try {

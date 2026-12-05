@@ -53,6 +53,7 @@ export class BrowserPreviewDriver {
     await this.address().fill(this.origin + "/" + which);
     await this.address().press("Enter");
   }
+  urlFor(which: "first" | "second") { return this.origin + "/" + which; }
   async editAddress(value: string) { await this.address().fill(value); }
   async shouldHaveAddress(value: string) { await expect(this.address()).toHaveValue(value); }
   async shouldShow(which: "first" | "second") {
@@ -96,7 +97,7 @@ export class BrowserPreviewDriver {
     } finally { await popup.close(); }
   }
   async shouldOfferEmbeddingFallback() {
-    await expect(this.panel().getByText(/If embedding is blocked, open externally/)).toBeVisible();
+    await expect(this.panel().getByText(/Trusted previews only/)).toHaveCount(0);
     await expect(this.panel().getByRole("link", { name: "Open preview externally" })).toBeVisible();
   }
   async clear() { await this.panel().getByRole("button", { name: "Clear preview" }).click(); }

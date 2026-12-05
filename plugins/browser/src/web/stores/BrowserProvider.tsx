@@ -19,6 +19,13 @@ function useBrowserStore(sessionId: string | null) {
   return {
     sessionId,
     preview: sessionId ? previews.get(sessionId) ?? emptyPreview : emptyPreview,
+    openUrl: (targetSessionId: string, input: string, origin: string) => {
+      const url = previewUrl(input, origin);
+      setPreviews(current => {
+        const previous = current.get(targetSessionId) ?? emptyPreview;
+        return new Map(current).set(targetSessionId, { address: url, url, revision: previous.revision + 1, error: null });
+      });
+    },
     editAddress: (address: string) => update(state => ({ ...state, address, error: null })),
     navigate: (origin: string) => update(state => {
       try {

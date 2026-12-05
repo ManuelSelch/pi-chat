@@ -57,10 +57,11 @@ test("embeds the submitted URL with scripts, forms, storage and clipboard suppor
   expect(screen.getByTitle("Session preview")).not.toBe(frame);
 });
 
-test("shows validation errors and honest embedding/Agentation guidance", () => {
+test("shows validation errors without persistent footer guidance", () => {
   props.preview.error = "Enter a full http:// or https:// preview URL.";
   render(view());
   expect(screen.getByText(props.preview.error)).toBeTruthy();
-  expect(screen.getByText(/If embedding is blocked, open externally/)).toBeTruthy();
-  expect(screen.getByText(/Run Agentation inside the preview app/)).toBeTruthy();
+  expect(screen.queryByText(/Trusted previews only/)).toBeNull();
+  expect(screen.queryByText(/If embedding is blocked/)).toBeNull();
+  expect(screen.queryByText(/Run Agentation inside the preview app/)).toBeNull();
 });
