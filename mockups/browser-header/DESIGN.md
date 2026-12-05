@@ -1,0 +1,12 @@
+# Browser header
+- Revision: 1. Status: in review.
+- Goal: reclaim the permanent URL row for preview-first browser use.
+- A: side-panel tabs and globe/reload/external/clear controls share a 42px row.
+- B: same row, with a truncated host chip instead of the globe-only address control.
+- Address editing: popover with selected current address; Enter applies HTTP(S) URL, Escape/outside click cancels. No Go button.
+- Preserve reload, external-open intent, clear, tab switching and a reachable empty-state URL editor.
+- Narrow layout: reduce tab spacing and hide tab icons; URL chip truncates. Comparison stacks below 1150px.
+- Simulated: no actual browsing, persistence, network navigation or external window. Reload resets the fake app counter; external action shows local status. Fake German-language app matches the supplied screenshot's visual context.
+- Review: compare density, URL discoverability, address editing and narrow sidebar fit. No browser automation performed.
+- Production integration into the shared tab header remains a technical question; no production files changed.
+- Approval: pending.
