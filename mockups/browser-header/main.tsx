@@ -17,7 +17,6 @@ function BrowserHeader() {
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState("browser");
   const [reload, setReload] = useState(0);
-  const [external, setExternal] = useState(false);
   const openEditor = () => { setDraft(url); setEditing(true); };
   return <section className="panel" aria-label="Side panel">
     <div className="panel-header">
@@ -29,17 +28,15 @@ function BrowserHeader() {
         <Popover opened={editing} onChange={setEditing} position="bottom-end" width={320} shadow="md" withinPortal>
           <Popover.Target><ActionIcon variant="subtle" color="gray" size={28} aria-label="Edit preview URL" onClick={openEditor}><IconWorld size={16}/></ActionIcon></Popover.Target>
           <Popover.Dropdown className="address-popover">
-            <form onSubmit={event => { event.preventDefault(); if (!/^https?:\/\//i.test(draft)) return; setUrl(draft); setEditing(false); setReload(reload + 1); setExternal(false); }}>
+            <form onSubmit={event => { event.preventDefault(); if (!/^https?:\/\//i.test(draft)) return; setUrl(draft); setEditing(false); setReload(reload + 1); }}>
               <TextInput autoFocus aria-label="Preview URL" placeholder="http://localhost:5173/" value={draft} onChange={event => setDraft(event.currentTarget.value)} onFocus={event => event.currentTarget.select()} onKeyDown={event => { if (event.key === "Escape") setEditing(false); }} error={draft && !/^https?:\/\//i.test(draft) ? "Use an HTTP or HTTPS URL" : undefined} size="xs"/>
             </form>
           </Popover.Dropdown>
         </Popover>
-        <ActionIcon variant="subtle" color="gray" size={28} aria-label="Reload preview" disabled={!url} onClick={() => { setReload(reload + 1); setExternal(false); }}><IconReload size={15}/></ActionIcon>
-        <ActionIcon variant="subtle" color="gray" size={28} aria-label="Open externally (simulated)" disabled={!url} onClick={() => setExternal(true)}><IconExternalLink size={15}/></ActionIcon>
-        <ActionIcon variant="subtle" color="gray" size={28} aria-label="Clear preview" disabled={!url} onClick={() => { setUrl(""); setExternal(false); }}><IconX size={15}/></ActionIcon>
+        <ActionIcon variant="subtle" color="gray" size={28} aria-label="Reload preview" disabled={!url} onClick={() => setReload(reload + 1)}><IconReload size={15}/></ActionIcon>
       </div>}
     </div>
-    {tab !== "browser" ? <div className="empty-panel">{tab === "changes" ? "No changes" : "No files"}</div> : url ? <><PreviewPage key={reload}/>{external && <div role="status" className="simulation-status">External open simulated</div>}</> : <div className="empty-panel"><IconBrowser size={28}/><Button variant="subtle" color="gray" onClick={openEditor}>Enter a URL</Button></div>}
+    {tab !== "browser" ? <div className="empty-panel">{tab === "changes" ? "No changes" : "No files"}</div> : url ? <PreviewPage key={reload}/> : <div className="empty-panel"><IconBrowser size={28}/><Button variant="subtle" color="gray" onClick={openEditor}>Enter a URL</Button></div>}
   </section>;
 }
 
