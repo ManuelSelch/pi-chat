@@ -49,7 +49,7 @@ export function InboxView(p: InboxViewProps) {
     });
   }
   const content = <div className="flex h-full min-h-0 flex-col gap-3 p-3">
-    <Group justify="flex-end"><ActionIcon color="gray" variant="subtle" aria-label="Close sessions" onClick={p.onClose}><IconX size={18} /></ActionIcon></Group>
+    {p.presentation === "drawer" && <Group justify="flex-end"><ActionIcon color="gray" variant="subtle" aria-label="Close sessions" onClick={p.onClose}><IconX size={18} /></ActionIcon></Group>}
     {p.error && <Alert color="red" role="alert">{p.error}</Alert>}
     <ScrollArea className="min-h-0 flex-1">
       <Group justify="space-between" px={10} py={8}><Text size="10px" c="dimmed" tt="uppercase" lts="0.1em">Projects</Text><Text size="10px" c="dimmed">{projects.size}</Text></Group>

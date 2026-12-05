@@ -90,14 +90,15 @@ describe("desktop projects sidebar focus", () => {
     expect(projects()).toBeTruthy();
   });
 
-  it("toggles from the header and returns focus after closing inside the sidebar", () => {
+  it("toggles from the header and returns focus after sidebar Escape", () => {
     mountDesktop();
     openProjects();
     openProjects();
     expect(screen.queryByRole("navigation", { name: "Sessions" })).toBeNull();
 
     openProjects();
-    click(within(projects()).getByRole("button", { name: "Close sessions" }));
+    within(projects()).getByRole("button", { name: "Settings" }).focus();
+    escape();
     expect(document.activeElement).toBe(composer());
   });
 
@@ -105,7 +106,7 @@ describe("desktop projects sidebar focus", () => {
     mountDesktop();
     update({ status: "running" });
     openProjects();
-    within(projects()).getByRole("button", { name: "Close sessions" }).focus();
+    within(projects()).getByRole("button", { name: "Settings" }).focus();
 
     escape();
 
@@ -119,7 +120,7 @@ describe("desktop projects sidebar focus", () => {
   it("keeps navigation focus across background updates and gives a real modal ownership", async () => {
     mountDesktop();
     openProjects();
-    const folder = within(projects()).getByRole("button", { name: "Close sessions" });
+    const folder = within(projects()).getByRole("button", { name: "Settings" });
     folder.focus();
 
     update({ status: "running", steeringMessages: ["Keep working"] });
@@ -169,7 +170,8 @@ describe("desktop projects sidebar focus", () => {
     expect(projects().contains(document.activeElement)).toBe(true);
     expect(screen.queryByRole("dialog", { name: "Sessions" })).toBeNull();
     expect(document.body.hasAttribute("data-scroll-locked")).toBe(false);
-    click(within(projects()).getByRole("button", { name: "Close sessions" }));
+    within(projects()).getByRole("button", { name: "Settings" }).focus();
+    escape();
     expect(document.activeElement).toBe(composer());
   });
 
@@ -180,7 +182,8 @@ describe("desktop projects sidebar focus", () => {
     mountDesktop();
     openProjects();
 
-    click(within(projects()).getByRole("button", { name: "Close sessions" }));
+    within(projects()).getByRole("button", { name: "Settings" }).focus();
+    escape();
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Sessions" }));
   });

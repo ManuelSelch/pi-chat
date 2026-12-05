@@ -24,6 +24,21 @@ it.each(["sidebar", "drawer"] as const)("omits redundant Home and Inbox destinat
   expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
 });
 
+it("omits the redundant close button from the sidebar", () => {
+  render(<MantineProvider><InboxView {...props()} /></MantineProvider>);
+
+  expect(screen.queryByRole("button", { name: "Close sessions" })).toBeNull();
+});
+
+it("retains the phone drawer close button", () => {
+  const p = props();
+  render(<MantineProvider><InboxView {...p} presentation="drawer" /></MantineProvider>);
+
+  fireEvent.click(screen.getByRole("button", { name: "Close sessions" }));
+
+  expect(p.onClose).toHaveBeenCalledOnce();
+});
+
 it.each(["sidebar", "drawer"] as const)("renders session rows without native title tooltips in the %s", presentation => {
   render(<MantineProvider><InboxView {...props()} presentation={presentation} laterOpen /></MantineProvider>);
 
