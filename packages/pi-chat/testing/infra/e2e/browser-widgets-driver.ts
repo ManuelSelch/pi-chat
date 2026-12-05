@@ -40,6 +40,15 @@ export class BrowserWidgetDriver {
     await this.show(hyperlink(label, url));
   }
 
+  async openInSidebar(): Promise<void> {
+    const action = this.content().getByRole("button", { name: "Open in sidebar" });
+    await expect(action).toBeVisible();
+    await expect(action).toHaveText("");
+    await expect(action).not.toHaveAttribute("title");
+    await action.focus();
+    await action.press("Enter");
+  }
+
   async shouldOpenLinkInNewTab(label: string, url: string): Promise<void> {
     const link = this.content().getByRole("link", { name: label, exact: true });
     await expect(link).toBeVisible();

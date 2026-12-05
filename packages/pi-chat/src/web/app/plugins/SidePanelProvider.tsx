@@ -6,13 +6,20 @@ import { usePluginSidePanels } from "./PluginProvider.js";
 
 type Panel = Extract<PluginUIContribution<ReactNode>, {placement:"side-panel"}>;
 type PanelMode = "closed" | "split" | "expanded";
-const PanelState = createContext<{opened:boolean; expanded:boolean; available:boolean; panels:readonly Panel[]; toggle():void; expand():void; restore():void}>({ opened: false, expanded:false, available: false, panels:[], toggle() {}, expand() {}, restore() {} });
+const PanelState = createContext<{opened:boolean; expanded:boolean; available:boolean; panels:readonly Panel[]; active:string | null; select(id:string | null):void; openPanel(id:string):boolean; toggle():void; expand():void; restore():void}>({ opened: false, expanded:false, available: false, panels:[], active:null, select() {}, openPanel() { return false; }, toggle() {}, expand() {}, restore() {} });
 
 export function SidePanelProvider({children,view}:{children:ReactNode; view:PluginUIContext["view"]}) {
   const panels = usePluginSidePanels({view});
   const [mode,setMode] = useState<PanelMode>("closed");
+  const [active,setActive] = useState<string | null>(null);
   useEffect(()=>{if (!panels.length) setMode("closed");},[panels.length]);
-  return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,
+  return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,active,select:setActive,
+    openPanel:id=>{
+      if (!panels.some(panel=>panel.id===id)) return false;
+      setActive(id);
+      setMode(value=>value==="closed" ? "split" : value);
+      return true;
+    },
     toggle:()=>setMode(value=>value==="closed" ? "split" : "closed"),
     expand:()=>setMode(value=>value==="split" ? "expanded" : value),
     restore:()=>setMode(value=>value==="expanded" ? "split" : value)}}>{children}</PanelState.Provider>;
@@ -37,11 +44,11 @@ export function SidePanelToggle() {
 export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const panel = useSidePanel();
   const {panels} = panel;
-  const [active,setActive] = useState<string | null>(null);
+  const {active,select} = panel;
   if (!panel.opened || !panels.length) return null;
   const value = panels.some(item=>item.id===active) ? active : panels[0]!.id;
   return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={panels.length===1} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
-    {panels.length===1 ? <div className="flex min-h-0 flex-1 flex-col">{panels.map(item=><item.Component key={item.id}/>)}</div> : <Tabs value={value} onChange={setActive} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
+    {panels.length===1 ? <div className="flex min-h-0 flex-1 flex-col">{panels.map(item=><item.Component key={item.id}/>)}</div> : <Tabs value={value} onChange={select} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
       <div className="flex min-h-12 items-center justify-between px-3">
         <Tabs.List aria-label="Panel views" className="min-w-0 flex-1">{panels.map(item=><Tabs.Tab key={item.id} value={item.id} leftSection={<item.Icon/>}>{item.label}</Tabs.Tab>)}</Tabs.List>
       </div>

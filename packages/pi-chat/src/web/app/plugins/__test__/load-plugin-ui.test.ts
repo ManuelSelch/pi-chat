@@ -115,6 +115,29 @@ it.each(["outside", "duplicate", "unknown placement"])("rejects %s UI contributi
   await expect(loadComposition([{ ...plugin, ui }])).rejects.toThrow(kind === "outside" ? "must use the example namespace" : kind === "duplicate" ? "Duplicate contribution" : "Unknown UI placement");
 });
 
+it.each(["outside", "duplicate", "missing label", "missing icon", "missing hook"])("rejects %s widget-link actions before rendering", async kind => {
+  const { plugin } = examplePlugin();
+  const action = {
+    id: kind === "outside" ? "other.open" : "example.open-link",
+    label: kind === "missing label" ? "" : "Open",
+    Icon: () => null,
+    useAction: () => null,
+  };
+  if (kind === "missing icon") Object.defineProperty(action, "Icon", { value: undefined });
+  if (kind === "missing hook") Object.defineProperty(action, "useAction", { value: undefined });
+  const ui = { ...plugin.ui, widgetLinkActions: kind === "duplicate" ? [action, action] : [action] };
+
+  await expect(loadComposition([{ id: plugin.id, ui }])).rejects.toThrow(kind === "outside" ? "must use the example namespace" : kind === "duplicate" ? "Duplicate widget-link action" : "needs a label, icon and action hook");
+});
+
+it("rejects widget-link action collisions across nested namespaces", async () => {
+  const outer = examplePlugin().plugin;
+  const nested = examplePlugin("example.nested").plugin;
+  const widgetLinkActions = [{ id: "example.nested.open-link", label: "Open", Icon: () => null, useAction: () => null }];
+
+  await expect(loadComposition([outer, nested].map(plugin => ({ ...plugin, ui: { ...plugin.ui, widgetLinkActions } })))).rejects.toThrow("Duplicate widget-link action");
+});
+
 it("rejects contribution collisions across nested plugin namespaces", async () => {
   const outer = examplePlugin().plugin;
   const nested = examplePlugin("example.nested").plugin;

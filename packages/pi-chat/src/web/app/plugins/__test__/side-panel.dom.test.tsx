@@ -3,10 +3,27 @@ import { afterEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { PluginProvider } from "../PluginProvider.js";
-import { SidePanelProvider, SidePanelToggle, PluginSidePanel } from "../SidePanelProvider.js";
+import { SidePanelProvider, SidePanelToggle, PluginSidePanel, useSidePanel } from "../SidePanelProvider.js";
 import { host } from "./plugin-fixture.js";
 
 afterEach(cleanup);
+it("does not open unavailable panels or change an existing selection", () => {
+  const plugins = [{id:"example",ui:{Provider:({children}:{children:React.ReactNode})=>children,contributions:[
+    {id:"example.one",placement:"side-panel" as const,label:"One",Icon:()=>null,Component:()=> <div>First content</div>},
+  ]}}];
+  function OpenMissing() {
+    const panel = useSidePanel();
+    return <button onClick={()=>{expect(panel.openPanel("missing")).toBe(false);}}>Open missing</button>;
+  }
+  render(<MantineProvider><PluginProvider plugins={plugins} host={host}><SidePanelProvider view="transcript"><OpenMissing/><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>);
+
+  fireEvent.click(screen.getByRole("button", {name:"Open missing"}));
+  expect(screen.queryByRole("complementary")).toBeNull();
+  fireEvent.click(screen.getByRole("button", {name:"Toggle side panel"}));
+  fireEvent.click(screen.getByRole("button", {name:"Open missing"}));
+  expect(screen.getByText("First content")).toBeTruthy();
+});
+
 it("expands and restores any contributed panel without remounting its state",()=>{
   const plugins = [{id:"example",ui:{Provider:({children}:{children:React.ReactNode})=>children,contributions:[
     {id:"example.one",placement:"side-panel" as const,label:"One",Icon:()=>null,Component:()=> <input aria-label="Panel draft" defaultValue=""/>},

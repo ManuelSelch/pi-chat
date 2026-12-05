@@ -1,7 +1,8 @@
 import { Box, Group, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { useWidgetDisclosure } from "../stores/WidgetDisclosureProvider.js";
-import { AnsiHtml } from "fancy-ansi/react";
+import { WidgetContent } from "./WidgetContent.js";
+import { WidgetLinkActions } from "../../../../app/plugins/WidgetLinkActions.js";
 import type { Widget } from "../../../../types/view-types.js";
 import { Panel } from "../../../../components/Panel.js";
 
@@ -55,7 +56,9 @@ function WidgetBlockView({ widget, grid, span, open, onToggle }: {
           aria-label={`${title} widget`}
           style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "var(--mantine-font-family-monospace)" }}
         >
-          <AnsiHtml text={widget.lines.join("\n")} hyperlinks={{ target: "_blank" }} />
+          <WidgetContent text={widget.lines.join("\n")} renderLink={(url, label) => <>
+            <a href={url} target="_blank" rel="noopener noreferrer nofollow">{label}</a><WidgetLinkActions url={url}/>
+          </>}/>
         </Box>
       ) : null}
     </Panel>

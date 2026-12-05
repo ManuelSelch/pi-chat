@@ -53,6 +53,7 @@ export class BrowserPreviewDriver {
     await this.address().fill(this.origin + "/" + which);
     await this.address().press("Enter");
   }
+  urlFor(which: "first" | "second") { return this.origin + "/" + which; }
   async editAddress(value: string) { await this.address().fill(value); }
   async shouldHaveAddress(value: string) { await expect(this.address()).toHaveValue(value); }
   async shouldShow(which: "first" | "second") {

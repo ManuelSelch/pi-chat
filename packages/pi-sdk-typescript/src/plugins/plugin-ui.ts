@@ -57,6 +57,23 @@ export interface PluginCommandDefinition extends Omit<PluginCommand, "run" | "di
   useAction(): Pick<PluginCommand, "run" | "disabled">;
 }
 
+/** Explicit widget destination and shell capability; no widget-text parsing or host RPC. */
+export interface PluginWidgetLinkContext {
+  readonly sessionId: string | null;
+  readonly url: string;
+  readonly applicationOrigin: string;
+  /** Opens an available panel by contribution ID, retaining expanded mode. */
+  openPanel(id: string): boolean;
+}
+
+export interface PluginWidgetLinkAction<View> {
+  readonly id: string;
+  readonly label: string;
+  Icon(): View;
+  /** Return null when this destination/session is not supported. */
+  useAction(context: PluginWidgetLinkContext): { run(): void } | null;
+}
+
 export interface PluginUIProviderProps<View> {
   readonly host: PluginUIHost;
   readonly children: View;
@@ -66,6 +83,7 @@ export interface PluginUIProviderProps<View> {
 export interface PluginUI<View = unknown> {
   Provider(props: PluginUIProviderProps<View>): View;
   readonly commands?: readonly PluginCommandDefinition[];
+  readonly widgetLinkActions?: readonly PluginWidgetLinkAction<View>[];
   readonly contributions?: readonly PluginUIContribution<View>[];
   /** Keep an unsent plugin draft reachable when closing an otherwise empty view. */
   useDraftPresence?(sessionId: string): boolean;

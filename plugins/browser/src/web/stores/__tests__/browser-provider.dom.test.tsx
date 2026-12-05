@@ -86,6 +86,23 @@ test("reload and resubmitting the same address remount only the current preview"
   expect(view.result.current.preview).toEqual({ address: "", url: null, revision: 0, error: null });
 });
 
+test("opens an explicit session destination without a separate address edit", () => {
+  const view = setup();
+  const open = view.result.current.openUrl;
+  host = { ...host, activeSessionId: "two" };
+  view.rerender();
+
+  act(() => open("one", "http://localhost:5173/new", origin));
+
+  expect(view.result.current.preview.url).toBeNull();
+  host = { ...host, activeSessionId: "one" };
+  view.rerender();
+  expect(view.result.current.preview).toEqual({ address: "http://localhost:5173/new", url: "http://localhost:5173/new", revision: 1, error: null });
+
+  expect(() => view.result.current.openUrl("one", "javascript:alert(1)", origin)).toThrow();
+  expect(view.result.current.preview.url).toBe("http://localhost:5173/new");
+});
+
 test("requires its provider", () => {
   expect(() => renderHook(useBrowser)).toThrow("Missing browser provider");
 });

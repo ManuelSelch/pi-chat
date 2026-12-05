@@ -46,6 +46,14 @@ flowchart TD
 - `PluginUI.MessageImages` optionally renders message image metadata; the host chooses the first registered renderer. Without one, transcript images retain a text placeholder. Image bytes are fetched only on demand, not included in snapshots.
 - [Attachments](../plugins/attachments/README.md) implements both boundaries. Draft/host lifetime, limits and uncertainty are documented with that feature.
 
+## Widget-link actions
+
+- `PluginUI.widgetLinkActions` declares namespaced IDs, accessible labels, icons and action hooks. Hooks receive the explicit session ID, HTTP(S) link destination, application origin and `openPanel(id)`; returning null omits the action. Startup validates namespaces, uniqueness and required metadata.
+- Chat renders compact icon-only actions beside existing OSC-8 widget links, without tooltips. Ordinary links retain external opening; literal URLs/Markdown are not linkified. No plugin means no extra controls.
+- Widget content uses FancyAnsi's escaped HTML, projected into React text/style/link nodes so actions remain ordinary React siblings. Raw widget text never becomes HTML; styling, wrapping and disclosure remain unchanged.
+- Browser validates destinations using its existing policy, updates the originating session's preview and asks the shell to reveal `browser.preview`. The shell owns tab selection and layout; opening an unavailable panel returns false without changing selection or layout.
+- This is UI composition only: no widget-title matching, extension messaging bridge, preview discovery or server lifecycle ownership. The native Preview extension stays unchanged.
+
 ## Settings contributions
 
 - `PluginUI.contributions` declares `{ id, placement, Component }`. IDs belong to the plugin namespace; placement names belong to the host. Settings uses `settings.feature-toggles`; side-panel tabs use the separate placement below.
@@ -56,7 +64,7 @@ flowchart TD
 ## Side-panel contributions
 
 - `PluginUI.contributions` with `placement: "side-panel"` requires a label and an `Icon` component as well as ID/content. An optional `available({ view })` predicate restricts availability to Home or transcript; absent predicates are always available. IDs remain plugin-namespaced; startup validates required metadata.
-- [SidePanelProvider](../packages/pi-chat/src/web/app/plugins/SidePanelProvider.tsx) filters tabs by view and owns page-local closed/split/expanded layout state; the panel outlet owns active-tab selection. Header controls group expand/restore with the sidebar toggle, separate from session actions. Expanded mode shows only restore; one contribution omits the tab strip, multiple contributions retain tabs.
+- [SidePanelProvider](../packages/pi-chat/src/web/app/plugins/SidePanelProvider.tsx) filters tabs by view and owns page-local closed/split/expanded layout state; the provider also owns active-tab selection and explicit opening by contribution ID, retaining expanded mode. Header controls group expand/restore with the sidebar toggle, separate from session actions. Expanded mode shows only restore; one contribution omits the tab strip, multiple contributions retain tabs.
 - Expansion resizes the existing outlet without remounting content or changing plugin contracts. Transcript/composer/widgets stay mounted but hidden and inert. Restore returns focus to expand; Escape restores unless an editor, popup, prompt or overlay owns it, and does not abort the agent while expanded.
 - Closing or losing all available tabs unmounts panel content; provider-owned preferences remain. The panel stays closed when tabs become available again. No browser Fullscreen API, modal focus trap or persisted layout preference is introduced.
 - Chat reserves panel width for the transcript, fixed composer and widget gutters. Split mode uses 46% of the available workspace; below 760px available or when explicitly expanded it replaces chat and composer within the workspace below the app header, retaining navigation and the chat draft.
@@ -73,6 +81,6 @@ flowchart TD
 - [Diff viewer](../plugins/diff-viewer/README.md) contributes `diff-viewer.changes` at `side-panel` only in transcript view; its package owns Git reads, comparison selection, the virtualized Diffs renderer and inline review drafts/batch delivery. [Review lifecycle](../plugins/diff-viewer/docs/review.md) documents anchors, state ownership and delivery confirmation. [Browser scenario](../packages/pi-chat/testing/e2e/diff-viewer.spec.ts) exercises real Git/RPC alongside chat.
 - [Attachments](../plugins/attachments/README.md) owns screenshot uploads, previews and staged-file cleanup; core SDK/Server owns structured message delivery and Pi history reads.
 - [File viewer](../plugins/file-viewer/README.md) contributes `file-viewer.files` beside Changes, with lazy project-tree browsing, read-only full-file rendering and session/project-scoped comments. It shares controls, theme/workers and delivery confirmation through the ordinary [code-review library](../packages/code-review/README.md), not through a dependency on diff-viewer. Markdown file links retain existing OS opening.
-- [Browser](../plugins/browser/README.md) contributes `browser.preview` beside Changes and Files. Its browser provider owns manually entered HTTP(S) destinations and address drafts per live session for the page lifetime; the iframe runs trusted preview apps, including their own Agentation integration. It has no host RPC, script injection, annotation routing or preview-process ownership.
+- [Browser](../plugins/browser/README.md) contributes `browser.preview` beside Changes and Files. Its browser provider owns manually entered or explicitly opened widget-link HTTP(S) destinations and address drafts per live session for the page lifetime; the iframe runs trusted preview apps, including their own Agentation integration. It has no host RPC, script injection, annotation routing or preview-process ownership.
 - Host plugins and RPC allowlists are configured separately. Browser composition does not activate or disable server capabilities.
 - Native Pi prompts, widgets and footer status remain separate from browser plugin contributions.

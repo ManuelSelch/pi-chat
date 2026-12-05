@@ -1,0 +1,12 @@
+body { margin: 0; background: #171719; color: #ddd; }
+.workspace { max-width: 1440px; margin: auto; height: 100dvh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 24px; padding: 16px 24px; border-bottom: 1px solid #343438; }
+header > :last-child { margin-left: auto; }
+.columns { display: flex; flex: 1; min-height: 0; }
+main { flex: 1; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.transcript { flex: 1; }
+.widget { border: 1px solid #343438; background: #202023; border-radius: 6px; padding: 8px; }
+.widget a { color: #8ab4f8; font: 13px ui-monospace, monospace; display: inline-flex; align-items: center; gap: 6px; }
+aside { width: 46%; min-width: 340px; border-left: 1px solid #343438; padding: 12px; background: #1d1d20; display: flex; flex-direction: column; }
+.fake-app { background: #f7f7f8; color: #202023; flex: 1; margin-top: 12px; border-radius: 4px; padding: 32px; }
+@media (max-width: 760px) { .columns:has(aside) main { display: none; } aside { width: 100%; min-width: 0; } header { gap: 12px; padding: 12px; } }

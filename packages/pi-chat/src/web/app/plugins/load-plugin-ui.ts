@@ -27,6 +27,7 @@ export async function loadPluginUIs(plugins: readonly Plugin<ReactNode>[]): Prom
 function validatePluginUIs(plugins: readonly LoadedPluginUI[]): void {
   const commandIds = new Set<string>();
   const contributionIds = new Set<string>();
+  const widgetActionIds = new Set<string>();
   for (const plugin of plugins) {
     for (const contribution of plugin.ui.contributions ?? []) {
       if (!contribution.id.startsWith(`${plugin.id}.`)) throw new Error(`Contribution ${contribution.id} must use the ${plugin.id} namespace.`);
@@ -36,6 +37,13 @@ function validatePluginUIs(plugins: readonly LoadedPluginUI[]): void {
       if (placement !== "settings.feature-toggles" && placement !== "side-panel") throw new Error(`Unknown UI placement: ${placement}`);
       if (contribution.placement === "side-panel" && (!contribution.label?.trim() || typeof contribution.Icon !== "function"))
         throw new Error(`Side-panel contribution ${contribution.id} needs a label and icon.`);
+    }
+    for (const action of plugin.ui.widgetLinkActions ?? []) {
+      if (!action.id.startsWith(`${plugin.id}.`)) throw new Error(`Widget-link action ${action.id} must use the ${plugin.id} namespace.`);
+      if (widgetActionIds.has(action.id)) throw new Error(`Duplicate widget-link action: ${action.id}`);
+      widgetActionIds.add(action.id);
+      if (!action.label?.trim() || typeof action.Icon !== "function" || typeof action.useAction !== "function")
+        throw new Error(`Widget-link action ${action.id} needs a label, icon and action hook.`);
     }
     for (const command of plugin.ui.commands ?? []) {
       if (!command.id.startsWith(`${plugin.id}.`)) throw new Error(`Command ${command.id} must use the ${plugin.id} namespace.`);

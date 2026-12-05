@@ -6,11 +6,12 @@ import type { LoadedPluginUI } from "./load-plugin-ui.js";
 
 interface PluginContextValue {
   plugins: readonly LoadedPluginUI[];
+  sessionId: string | null;
   commands: readonly PluginCommand[];
   blocking: boolean;
   hasDraft: boolean;
 }
-const PluginContext = createContext<PluginContextValue>({ plugins: [], commands: [], blocking: false, hasDraft: false });
+const PluginContext = createContext<PluginContextValue>({ plugins: [], sessionId: null, commands: [], blocking: false, hasDraft: false });
 
 /** Compose UIs validated by loadPluginUIs before reading their command/overlay context.
  * Memoization only skips unrelated shell renders; it is not needed for correctness.
@@ -20,7 +21,7 @@ export const PluginProvider = memo(function PluginProvider({ plugins, host, chil
     <PluginBindings key={plugin.id} plugin={plugin} sessionId={host.activeSessionId ?? ""}>{content}</PluginBindings>, children);
   const provided = plugins.reduceRight<ReactNode>((content, plugin) =>
     <plugin.ui.Provider key={plugin.id} host={host}>{content}</plugin.ui.Provider>, bound);
-  return <PluginContext.Provider value={{ plugins, commands: [], blocking: false, hasDraft: false }}>{provided}</PluginContext.Provider>;
+  return <PluginContext.Provider value={{ plugins, sessionId: host.activeSessionId, commands: [], blocking: false, hasDraft: false }}>{provided}</PluginContext.Provider>;
 });
 
 function PluginBindings({ plugin, sessionId, children }: { plugin: LoadedPluginUI; sessionId: string; children: ReactNode }) {
@@ -36,6 +37,11 @@ function DraftPresenceBinding({ useDraftPresence, sessionId, children }: { useDr
   const parent = useContext(PluginContext);
   const hasDraft = useDraftPresence(sessionId);
   return <PluginContext.Provider value={{ ...parent, hasDraft: parent.hasDraft || hasDraft }}>{children}</PluginContext.Provider>;
+}
+
+export function usePluginWidgetLinks() {
+  const { plugins, sessionId } = useContext(PluginContext);
+  return { sessionId, actions: plugins.flatMap(plugin => plugin.ui.widgetLinkActions ?? []) };
 }
 
 export function usePluginDraftPresence(): boolean { return useContext(PluginContext).hasDraft; }
