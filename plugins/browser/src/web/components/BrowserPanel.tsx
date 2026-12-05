@@ -33,8 +33,5 @@ export function BrowserPanel({ preview, frameKey, onAddressChange, onNavigate, o
           <Text size="sm" fw={500}>Preview this session’s app</Text>
           <Text size="xs" c="dimmed">Start a development server or mockup, then paste its URL above. Each session keeps its own address.</Text>
         </div>}
-    <div className="shrink-0 border-t border-(--mantine-color-default-border) px-3 py-2">
-      <Text size="xs" c="dimmed">Trusted previews only. If embedding is blocked, open externally. Run Agentation inside the preview app.</Text>
-    </div>
   </section>;
 }

@@ -96,7 +96,7 @@ export class BrowserPreviewDriver {
     } finally { await popup.close(); }
   }
   async shouldOfferEmbeddingFallback() {
-    await expect(this.panel().getByText(/If embedding is blocked, open externally/)).toBeVisible();
+    await expect(this.panel().getByText(/Trusted previews only/)).toHaveCount(0);
     await expect(this.panel().getByRole("link", { name: "Open preview externally" })).toBeVisible();
   }
   async clear() { await this.panel().getByRole("button", { name: "Clear preview" }).click(); }
