@@ -5,6 +5,7 @@
 - `packages/pi-sdk-typescript`: authoritative protocol/artifacts, client transport and synchronized projections.
 - `packages/code-review`: ordinary shared comment-control, rendering and delivery library consumed by both viewers; not a plugin.
 - `plugins/file-viewer`: bounded session-project browsing/reads, Files side-panel UI and full-file comment anchors/state.
+- `plugins/browser`: browser-only, session-scoped iframe previews and address drafts; no preview-process or annotation-server ownership.
 - Root: private workspace composition, one lockfile, CI, Pi pipeline, coverage aggregation, system architecture and development docs.
 - `plugins/chimes`: browser-only audio/preferences and a contributed Feature Toggles control; no Server dependency or RPC.
 - `plugins/file-opening`: independent contract, browser file-link actions, host provider, filesystem validation and OS opening. Chat composes its public exports; Server supplies only generic session lookup.

@@ -47,6 +47,14 @@
 - Use Refresh to reread Git. There is no editing, staging, reverting or automatic polling. Large comparisons fail with an actionable limit message.
 - Comparison choices survive panel toggling and project switching during the page lifetime, but not browser reloads.
 
+## Browser previews
+
+- Open a conversation, toggle the header's side panel, then select **Browser**. Start a mockup/development server and enter its full HTTP(S) URL; press Enter or **Go**.
+- Each live session keeps its submitted URL and unsubmitted address during this page lifetime, including panel/tab switches. Page reload or reopening history as a new runtime resets it. There is no automatic preview discovery.
+- Use Reload, Open externally or Clear preview. Expand/restore uses the shared panel controls. Clearing/closing the preview does not stop its server.
+- Use trusted apps on a different origin from Chat. Embedding restrictions and mixed-content rules still apply; open externally if the frame is blank or blocked. Remote users need a URL reachable from their browser, not the Pi host's loopback address.
+- Install Agentation in the preview app to annotate it. Chat's Agentation toggle does not inject it or route its annotations; configure delivery to the appropriate agent separately. See [Browser boundaries](../../../plugins/browser/README.md).
+
 ## UI feedback
 
 - Enable **Settings → Feature Toggles → Agentation UI feedback** to show the annotation toolbar. It is off by default and remembered in this browser.
