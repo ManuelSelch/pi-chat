@@ -33,6 +33,7 @@ import type { AttachmentResolver } from "@manuelselch/pi-server";
 import { BrowserAttachmentsDriver } from "./browser-attachments-driver.js";
 import { BrowserDiffDriver } from "./browser-diff-driver.js";
 import { BrowserPanelDriver } from "./browser-panel-driver.js";
+import { BrowserPreviewDriver } from "./browser-preview-driver.js";
 
 /** Visible-browser application driver. Playwright types and selectors stay behind this API. */
 export class PiChatBrowserDriver {
@@ -41,6 +42,7 @@ export class PiChatBrowserDriver {
   readonly changes: BrowserDiffDriver;
   readonly files: BrowserFilesDriver;
   readonly panel: BrowserPanelDriver;
+  readonly preview: BrowserPreviewDriver;
   readonly theme: BrowserThemeDriver;
   readonly chat: BrowserChatDriver;
   readonly home: BrowserHomeDriver;
@@ -70,6 +72,7 @@ export class PiChatBrowserDriver {
     this.changes = new BrowserDiffDriver(page,world.projectPath);
     this.files = new BrowserFilesDriver(page,world.projectPath);
     this.panel = new BrowserPanelDriver(page);
+    this.preview = new BrowserPreviewDriver(page);
     this.theme = new BrowserThemeDriver(page);
     this.chat = new BrowserChatDriver(page, this.composer);
     this.home = new BrowserHomeDriver(page);
@@ -165,6 +168,9 @@ export class PiChatBrowserDriver {
   }
 
   dispose(): Promise<void> {
-    return this.disposed ??= this.cleanup();
+    return this.disposed ??= (async () => {
+      try { await this.preview.dispose(); }
+      finally { await this.cleanup(); }
+    })();
   }
 }
