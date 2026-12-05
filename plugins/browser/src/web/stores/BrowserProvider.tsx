@@ -16,9 +16,10 @@ function useBrowserStore(sessionId: string | null) {
     if (!sessionId) return;
     setPreviews(current => new Map(current).set(sessionId, change(current.get(sessionId) ?? emptyPreview)));
   };
+  const preview = sessionId ? previews.get(sessionId) ?? emptyPreview : emptyPreview;
   return {
     sessionId,
-    preview: sessionId ? previews.get(sessionId) ?? emptyPreview : emptyPreview,
+    preview,
     openUrl: (targetSessionId: string, input: string, origin: string) => {
       const url = previewUrl(input, origin);
       setPreviews(current => {
@@ -27,14 +28,17 @@ function useBrowserStore(sessionId: string | null) {
       });
     },
     editAddress: (address: string) => update(state => ({ ...state, address, error: null })),
-    navigate: (origin: string) => update(state => {
+    navigate: (origin: string) => {
+      if (!sessionId) return false;
       try {
-        const url = previewUrl(state.address, origin);
-        return { address: url, url, revision: state.revision + 1, error: null };
+        const url = previewUrl(preview.address, origin);
+        update(state => ({ address: url, url, revision: state.revision + 1, error: null }));
+        return true;
       } catch (error) {
-        return { ...state, error: (error as Error).message };
+        update(state => ({ ...state, error: (error as Error).message }));
+        return false;
       }
-    }),
+    },
     reload: () => update(state => state.url ? { ...state, revision: state.revision + 1 } : state),
     clear: () => update(() => emptyPreview),
   };

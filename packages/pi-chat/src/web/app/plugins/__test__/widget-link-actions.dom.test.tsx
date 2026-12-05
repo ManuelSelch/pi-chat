@@ -39,7 +39,7 @@ it("renders another plugin's icon action without Browser-specific shell behavior
   expect(run).toHaveBeenCalledOnce();
   expect(screen.queryByRole("button", { name: "Open in sidebar" })).toBeNull();
 });
-it("opens Browser from a widget link with an icon-only action and preserves external opening", () => {
+it("opens Browser from a widget link with an icon-only action and preserves external opening", async () => {
   render(content());
   const external = screen.getByRole("link", { name: "Frontend" });
   expect(external.getAttribute("href")).toBe(url);
@@ -52,7 +52,9 @@ it("opens Browser from a widget link with an icon-only action and preserves exte
 
   expect(screen.getByRole("tab", { name: "Browser" }).getAttribute("aria-selected")).toBe("true");
   expect(screen.getByTitle("Session preview").getAttribute("src")).toBe(url);
-  expect((screen.getByRole("textbox", { name: "Preview URL" }) as HTMLInputElement).value).toBe(url);
+  expect(screen.queryByRole("textbox", { name: "Preview URL" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Edit preview URL" }));
+  expect((await screen.findByRole("textbox", { name: "Preview URL" }) as HTMLInputElement).value).toBe(url);
 });
 it("selects Browser from another open tab and keeps destinations session-scoped", () => {
   const view = render(content());

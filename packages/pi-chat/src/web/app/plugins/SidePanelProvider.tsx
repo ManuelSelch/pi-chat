@@ -47,10 +47,12 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const {active,select} = panel;
   if (!panel.opened || !panels.length) return null;
   const value = panels.some(item=>item.id===active) ? active : panels[0]!.id;
+  const Header = panels.find(item => item.id === value)?.Header;
   return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={panels.length===1} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
-    {panels.length===1 ? <div className="flex min-h-0 flex-1 flex-col">{panels.map(item=><item.Component key={item.id}/>)}</div> : <Tabs value={value} onChange={select} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
-      <div className="flex min-h-12 items-center justify-between px-3">
-        <Tabs.List aria-label="Panel views" className="min-w-0 flex-1">{panels.map(item=><Tabs.Tab key={item.id} value={item.id} leftSection={<item.Icon/>}>{item.label}</Tabs.Tab>)}</Tabs.List>
+    {panels.length===1 ? <div className="flex min-h-0 flex-1 flex-col">{Header && <div className="flex h-[42px] shrink-0 items-center justify-end border-b border-(--mantine-color-default-border) px-3"><Header/></div>}{panels.map(item=><item.Component key={item.id}/>)}</div> : <Tabs value={value} onChange={select} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
+      <div className={`@container flex shrink-0 items-center justify-between gap-2 px-3 ${Header ? "h-[42px] border-b border-(--mantine-color-default-border)" : "min-h-12"}`}>
+        <Tabs.List aria-label="Panel views" className="min-w-0 flex-1 flex-nowrap!">{panels.map(item=><Tabs.Tab key={item.id} value={item.id} className="@max-[440px]:px-2! @max-[380px]:px-1.5! @max-[380px]:[&_.mantine-Tabs-tabSection]:hidden!" leftSection={<item.Icon/>}>{item.label}</Tabs.Tab>)}</Tabs.List>
+        {Header && <div className="flex shrink-0 items-center"><Header/></div>}
       </div>
       {panels.map(item=><Tabs.Panel key={item.id} value={item.id} keepMounted={false} style={{flex:1}} className="flex min-h-0 flex-col"><item.Component/></Tabs.Panel>)}
     </Tabs>}

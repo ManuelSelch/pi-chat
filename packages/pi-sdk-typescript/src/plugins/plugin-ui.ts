@@ -25,6 +25,8 @@ export type PluginUIContribution<View> = {
   readonly label: string;
   readonly available?: (context: PluginUIContext) => boolean;
   Icon(): View;
+  /** Actions rendered beside the selected panel's tabs, or alone for a single panel. */
+  Header?(): View;
 });
 
 export interface PluginCommand {
