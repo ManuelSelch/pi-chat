@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { afterEach, expect, it, vi } from "vitest";
 import type { CodeViewProps, CodeViewHandle } from "@pierre/diffs/react";
@@ -29,6 +29,22 @@ it("uses the multi-file virtualized surface and navigates without replacing its 
   const props=received.mock.calls.at(-1)![0] as CodeViewProps<ReviewComment,undefined>;
   expect(props.items?.map(item=>item.id)).toEqual(["first.ts","last.ts"]);
   expect(props.options?.overflow).toBe("wrap");
+});
+it("shows each filename only in its diff header outside the file tree",()=>{
+  const {container}=render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files}/></MantineProvider>);
+  const navigation=screen.getByRole("navigation",{name:"Changed files"});
+  const filenames=screen.getAllByText("first.ts").filter(node=>!navigation.contains(node));
+
+  expect(filenames).toHaveLength(1);
+  expect(container.querySelector("[data-diff-file='first.ts']")?.contains(filenames[0]!)).toBe(true);
+  const toggle=screen.getByRole("button",{name:"Toggle file tree"});
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+
+  fireEvent.click(within(navigation).getByRole("button",{name:"last.ts"}));
+
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(scrollTo).toHaveBeenCalledWith({type:"item",id:"last.ts",align:"start",behavior:"instant"});
 });
 it("publishes versioned collapsed state and preserves deleted counts",()=>{
   render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={[{...files[0]!,status:"D"}]}/></MantineProvider>);

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { CodeView, WorkerPoolContextProvider, type CodeViewHandle, type CodeViewItem, type CodeViewReactOptions, type CodeViewAnnotationArgs } from "@pierre/diffs/react";
 import type { ChangedFile } from "../../contract.js";
-import { FileBrowserLayout, FileIdentity, type FileOrganization } from "@manuelselch/pi-code-review/navigation";
+import { FileBrowserLayout, type FileOrganization } from "@manuelselch/pi-code-review/navigation";
 import { Text, TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { groupFiles } from "../../domain/file-navigation.js";
@@ -59,7 +59,7 @@ function DiffStreamContent({files,wrap=true,review,organization,onOrganizationCh
       <FileNavigation organization={organization} onOrganizationChange={onOrganizationChange} files={visibleFiles} selected={active} onSelect={path=>{clicked.current=true;setSelected(path);viewer.current?.scrollTo({type:"item",id:path,align:"start",behavior:"instant"});close();}}/>
     </>}>
     {toggle=><>
-    <div className="hidden min-h-[62px] shrink-0 items-center gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2 @max-[760px]/file-browser:flex">{toggle}<div className="min-w-0 flex-1">{active ? <FileIdentity path={active}/> : <Text size="xs" c="dimmed">No matching files</Text>}</div></div>
+    <div className="hidden shrink-0 items-center gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-1 @max-[760px]/file-browser:flex">{toggle}<Text size="xs" c="dimmed">Changed files</Text></div>
     <div role="region" aria-label="All file diffs" className="min-h-0 min-w-0 flex-1 overflow-hidden"
       onWheel={()=>{clicked.current=false;}} onTouchMove={()=>{clicked.current=false;}} onPointerDown={()=>{clicked.current=false;}}
       onKeyDown={event=>{if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(event.key)) clicked.current=false;}}>
