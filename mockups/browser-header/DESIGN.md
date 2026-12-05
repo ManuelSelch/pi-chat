@@ -1,12 +1,13 @@
 # Browser header
-- Revision: 1. Status: in review.
+- Revision: 2. Status: in review.
 - Goal: reclaim the permanent URL row for preview-first browser use.
-- A: side-panel tabs and globe/reload/external/clear controls share a 42px row.
-- B: same row, with a truncated host chip instead of the globe-only address control.
-- Address editing: popover with selected current address; Enter applies HTTP(S) URL, Escape/outside click cancels. No Go button.
-- Preserve reload, external-open intent, clear, tab switching and a reachable empty-state URL editor.
-- Narrow layout: reduce tab spacing and hide tab icons; URL chip truncates. Comparison stacks below 1150px.
-- Simulated: no actual browsing, persistence, network navigation or external window. Reload resets the fake app counter; external action shows local status. Fake German-language app matches the supplied screenshot's visual context.
-- Review: compare density, URL discoverability, address editing and narrow sidebar fit. No browser automation performed.
-- Production integration into the shared tab header remains a technical question; no production files changed.
-- Approval: pending.
+- Selected direction: icon-only address editing; user said “the icon only variant is good” and requested realistic Pi Chat sidebar context. This is not final implementation approval.
+- Context follows current InboxHeader, SidePanelProvider and Pi Chat palette: 58px global bar, project/branch breadcrumb, Ready status, session actions, expand/restore and panel toggle. Transcript and preview widget sit left of the right-hand panel.
+- Proposed change: panel tabs and globe/reload/external/clear share one 42px row. No permanent URL row or Go button. Existing shell currently uses a separate 48px tab row; merging browser actions needs shared-shell integration.
+- Remove the fake app's vertical navigation, which was confused with Pi Chat chrome. Preview content fills the panel below its header, like the existing iframe.
+- Address editing: popover with selected current address; Enter applies HTTP(S) URL, Escape/outside click cancels.
+- Local interactions: tab switching, address editing, clear/empty state, fake-app counter, reload resets counter, expand/restore, hide/show panel, Sessions drawer and preview-widget browser action.
+- Responsive approximation: panel takes workspace width below 900px; tab spacing reduces on narrow screens. This mockup does not prove production layout breakpoints.
+- Simulated/omitted: no actual browsing, persistence, network navigation or external window. External action shows local status. Session lifecycle buttons and composer do not execute actions. File/Changes panes are placeholders.
+- Review: realistic header density, popover and split/expanded views. No browser automation performed.
+- Approval: pending for revision 2. Production files unchanged.
