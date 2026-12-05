@@ -8,6 +8,10 @@
     "README.md"
   ],
   "exports": {
+    "./file-tree": {
+      "types": "./dist/navigation/file-tree.d.ts",
+      "import": "./dist/navigation/file-tree.js"
+    },
     "./file-kind": {
       "types": "./dist/navigation/file-kind.d.ts",
       "import": "./dist/navigation/file-kind.js"

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { CodeView, WorkerPoolContextProvider, type CodeViewHandle, type CodeViewItem, type CodeViewReactOptions, type CodeViewAnnotationArgs } from "@pierre/diffs/react";
 import type { ChangedFile } from "../../contract.js";
-import { FileBrowserLayout, FileIdentity } from "@manuelselch/pi-code-review/navigation";
+import { FileBrowserLayout, FileIdentity, type FileOrganization } from "@manuelselch/pi-code-review/navigation";
 import { Text, TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { groupFiles } from "../../domain/file-navigation.js";
@@ -15,11 +15,11 @@ import { DiffFileHeader } from "./DiffFileHeader.js";
 import { ReviewComment } from "@manuelselch/pi-code-review/comments";
 import { DiffRendererBoundary } from "./DiffRendererBoundary.js";
 
-interface Props {files:ChangedFile[];wrap?:boolean;review?:ReviewActions}
+interface Props {organization:FileOrganization;onOrganizationChange(value:FileOrganization):void;files:ChangedFile[];wrap?:boolean;review?:ReviewActions}
 export function DiffStream(props:Props) {
   return <DiffRendererBoundary files={props.files}><WorkerPoolContextProvider poolOptions={poolOptions} highlighterOptions={highlighterOptions}><DiffStreamContent {...props}/></WorkerPoolContextProvider></DiffRendererBoundary>;
 }
-function DiffStreamContent({files,wrap=true,review}:Props) {
+function DiffStreamContent({files,wrap=true,review,organization,onOrganizationChange}:Props) {
   const viewer = useRef<CodeViewHandle<Comment,undefined>>(null);
   const clicked = useRef(false);
   const [selected,setSelected] = useState(files[0]?.path ?? "");
@@ -56,7 +56,7 @@ function DiffStreamContent({files,wrap=true,review}:Props) {
   return <>
   <FileBrowserLayout variant="changes" navigation={close=><>
       <TextInput aria-label="Filter files by path" placeholder="Filter files…" size="xs" leftSection={<IconSearch size={13}/>} value={query} onChange={event=>{clicked.current=false;setQuery(event.currentTarget.value);viewer.current?.scrollTo({type:"position",position:0,behavior:"instant"});}} className="shrink-0 px-2.5 py-2.5"/>
-      <FileNavigation files={visibleFiles} selected={active} onSelect={path=>{clicked.current=true;setSelected(path);viewer.current?.scrollTo({type:"item",id:path,align:"start",behavior:"instant"});close();}}/>
+      <FileNavigation organization={organization} onOrganizationChange={onOrganizationChange} files={visibleFiles} selected={active} onSelect={path=>{clicked.current=true;setSelected(path);viewer.current?.scrollTo({type:"item",id:path,align:"start",behavior:"instant"});close();}}/>
     </>}>
     {toggle=><>
     <div className="hidden min-h-[62px] shrink-0 items-center gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2 @max-[760px]/file-browser:flex">{toggle}<div className="min-w-0 flex-1">{active ? <FileIdentity path={active}/> : <Text size="xs" c="dimmed">No matching files</Text>}</div></div>

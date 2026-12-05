@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, writeFile, symlink, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { beforeEach, afterEach, expect, it } from "vitest";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { FileService } from "../file-service.js";
 
 let root:string;
@@ -56,6 +56,49 @@ it("rechecks ignore rules on refresh and handles literal unusual filenames",asyn
 
   await writeFile(join(project,".gitignore"),"");
   expect((await service.list(project,"")).map(entry=>entry.name)).toEqual(["src","-cache.tmp","README.md","two words.tmp","visible file.ts"]);
+});
+
+it("scans nested files without reading contents and respects the same hidden/ignore exclusions",async()=>{
+  execFileSync("git",["init","--quiet",project]);
+  await writeFile(join(project,".gitignore"),"dist/\n");
+  await mkdir(join(project,"dist"));
+  await writeFile(join(project,"dist","generated.js"),"ignored");
+  await mkdir(join(project,"src","__tests__"));
+  await writeFile(join(project,"src","__tests__","main.test.ts"),"test");
+  const read=vi.spyOn(service,"read");
+
+  const files=await service.scan(project);
+
+  expect(files.map(file=>file.path).sort()).toEqual(["README.md","src/__tests__/main.test.ts","src/main.ts"]);
+  expect(files.every(file=>file.kind==="file")).toBe(true);
+  expect(read).not.toHaveBeenCalled();
+});
+
+it("fails an entire scan on inaccessible folders instead of returning partial categories",async()=>{
+  vi.spyOn(service,"list").mockImplementation(async(_project,path)=>{
+    if(path==="src") throw new Error("Cannot list");
+    return [{name:"src",path:"src",kind:"directory"},{name:"README.md",path:"README.md",kind:"file"}];
+  });
+
+  await expect(service.scan(project)).rejects.toMatchObject({code:"readFailed"});
+});
+
+it("bounds whole-project category discovery instead of silently truncating",async()=>{
+  vi.spyOn(service,"list").mockImplementation(async(_project,path)=>path==="" ?
+    Array.from({length:11},(_,index)=>({name:"folder"+index,path:"folder"+index,kind:"directory" as const})) :
+    Array.from({length:1000},(_,index)=>({name:index+".ts",path:path+"/"+index+".ts",kind:"file" as const})));
+
+  await expect(service.scan(project)).rejects.toMatchObject({code:"tooLarge"});
+});
+
+it("bounds folder-only scans and checks elapsed time between listings",async()=>{
+  const listing=vi.spyOn(service,"list").mockImplementation(async(_project,path)=>[{name:"next",path:path+"/next",kind:"directory"}]);
+  await expect(service.scan(project)).rejects.toMatchObject({code:"tooLarge"});
+
+  listing.mockImplementation(async()=>{vi.spyOn(Date,"now").mockReturnValue(20000);return [];});
+  const now=vi.spyOn(Date,"now").mockReturnValue(0);
+  try {await expect(service.scan(project)).rejects.toMatchObject({code:"tooLarge"});}
+  finally {now.mockRestore();}
 });
 
 it("returns full text and a content hash that changes even for same-sized edits",async()=>{

@@ -87,6 +87,20 @@ test("file kinds preserve folder structure and filter the continuous diff stream
   } finally { await app.dispose(); }
 });
 
+test("Changes switches between folders and categories without losing review drafts",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
+  try {
+    await app.changes.prepareChanges();
+    await app.sessions.create({responses:[]});
+    await app.changes.open();
+    await app.changes.beginCommentDraft("two.ts","Organization draft");
+    await app.changes.chooseFile("two.ts");
+    await app.changes.shouldKeepSelected("two.ts");
+
+    await app.changes.shouldSwitchOrganizationWithoutLosingReview();
+  } finally {await app.dispose();}
+});
+
 test("large comparisons highlight on demand and keep generated files responsive",async({page})=>{
   const app = await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
   try {

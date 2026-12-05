@@ -31,6 +31,27 @@ async function target(projectPath:string,path:string) {
 
 /** Bounded reads from the captured session project; Git is only used to filter listings. */
 export class FileService {
+  async scan(projectPath:string):Promise<FileEntry[]> {
+    const pending=[""];
+    const files:FileEntry[]=[];
+    const deadline=Date.now()+15000;
+    let directories=0;
+    try {
+      while(pending.length) {
+        if(++directories>1000 || Date.now()>deadline)
+          throw new FileReadError("tooLarge","Category scan exceeds 1,000 folders or 15 seconds. Use Folders to browse this project.");
+        const entries=await this.list(projectPath,pending.pop()!);
+        if(Date.now()>deadline) throw new FileReadError("tooLarge","Category scan exceeded 15 seconds. Use Folders to browse this project.");
+        for(const entry of entries) {
+          if(entry.kind==="directory") pending.push(entry.path);
+          else files.push(entry);
+          if(files.length>10000 || pending.length+directories>1000)
+            throw new FileReadError("tooLarge","Category scan exceeds 10,000 files or 1,000 folders. Use Folders to browse this project.");
+        }
+      }
+      return files.sort((a,b)=>a.path.localeCompare(b.path));
+    } catch(error) {throw safeError(error);}
+  }
   async list(projectPath:string,path:string):Promise<FileEntry[]> {
     try {
       const directory=await target(projectPath,path);

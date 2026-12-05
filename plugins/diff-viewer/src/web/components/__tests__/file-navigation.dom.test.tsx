@@ -8,12 +8,13 @@ afterEach(()=>{cleanup();vi.useRealTimers();});
 
 it("groups files by kind with compact folders and no Files header",()=>{
   const files = ["src/checkout/Pay.tsx","src/checkout/__tests__/Pay.test.tsx","docs/checkout.md","package.json"].map(path=>({path,status:"M" as const,binary:false,patch:"",added:0,removed:0}));
-  render(<MantineProvider><FileNavigation files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
+  render(<MantineProvider><FileNavigation organization="categories" onOrganizationChange={vi.fn()} files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
   const nav = screen.getByRole("navigation",{name:"Changed files"});
 
   expect(within(nav).getByRole("button",{name:"Source"}).getAttribute("aria-expanded")).toBe("true");
-  expect(within(nav).getByRole("button",{name:"Tests"})).toBeTruthy();
-  expect(within(nav).getByRole("button",{name:"Docs"})).toBeTruthy();
+  expect(within(nav).getByRole("button",{name:"Tests"}).getAttribute("aria-expanded")).toBe("false");
+  expect(within(nav).getByRole("button",{name:"Docs"}).getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(within(nav).getByRole("button",{name:"Tests"}));
   expect(within(nav).getByRole("button",{name:"Config"})).toBeTruthy();
   expect(within(nav).getByText("src/checkout")).toBeTruthy();
   expect(within(nav).queryByText("Files")).toBeNull();
@@ -34,7 +35,7 @@ it("shows file and aggregated folder LOC counts even when folders collapse",()=>
     {path:"src/cart/pay.ts",status:"M" as const,binary:false,patch:"",added:84,removed:26},
     {path:"src/cart/refund.ts",status:"D" as const,binary:false,patch:"",added:0,removed:8},
   ];
-  render(<MantineProvider><FileNavigation files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
+  render(<MantineProvider><FileNavigation organization="categories" onOrganizationChange={vi.fn()} files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
   const folder = screen.getByRole("button",{name:"Folder src/cart"});
   const row = screen.getByRole("button",{name:files[0]!.path});
 
@@ -50,11 +51,29 @@ it("shows file and aggregated folder LOC counts even when folders collapse",()=>
   expect(within(folder).getByText("−34")).toBeTruthy();
 });
 
+it("aggregates across categories in Folders view and preserves filtered totals",()=>{
+  const files = [
+    {path:"src/cart/pay.ts",status:"M" as const,binary:false,patch:"",added:84,removed:26},
+    {path:"src/cart/pay.test.ts",status:"A" as const,binary:false,patch:"",added:128,removed:4},
+  ];
+  const view=render(<MantineProvider><FileNavigation organization="folders" onOrganizationChange={vi.fn()} files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
+  const folder=screen.getByRole("button",{name:"Folder src/cart"});
+
+  expect(within(folder).getByText("+212")).toBeTruthy();
+  expect(within(folder).getByText("−30")).toBeTruthy();
+  expect(screen.getByRole("button",{name:files[1]!.path})).toBeTruthy();
+
+  view.rerender(<MantineProvider><FileNavigation organization="folders" onOrganizationChange={vi.fn()} files={files.slice(1)} selected={files[1]!.path} onSelect={vi.fn()}/></MantineProvider>);
+
+  expect(within(screen.getByRole("button",{name:"Folder src/cart"})).getByText("+128")).toBeTruthy();
+  expect(screen.queryByRole("button",{name:files[0]!.path})).toBeNull();
+});
+
 it("keeps full paths accessible without hover tooltips",async()=>{
   vi.useFakeTimers();
   const select = vi.fn();
   const path = "src/deeply/nested/file.ts";
-  render(<MantineProvider><FileNavigation files={[{path,status:"M",binary:false,patch:"",added:0,removed:0}]} selected={path} onSelect={select}/></MantineProvider>);
+  render(<MantineProvider><FileNavigation organization="categories" onOrganizationChange={vi.fn()} files={[{path,status:"M",binary:false,patch:"",added:0,removed:0}]} selected={path} onSelect={select}/></MantineProvider>);
   const button = screen.getByRole("button",{name:path});
 
   fireEvent.mouseEnter(button);

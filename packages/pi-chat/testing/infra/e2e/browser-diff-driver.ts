@@ -122,7 +122,11 @@ export class BrowserDiffDriver {
   async shouldGroupByKind() {
     await this.showTree();
     const nav = this.page.getByRole("navigation",{name:"Changed files"});
-    for (const name of ["Source","Tests","Docs","Config"]) await expect(nav.getByRole("button",{name,exact:true})).toHaveAttribute("aria-expanded","true");
+    for (const name of ["Source","Config"]) await expect(nav.getByRole("button",{name,exact:true})).toHaveAttribute("aria-expanded","true");
+    for (const name of ["Tests","Docs"]) {
+      await expect(nav.getByRole("button",{name,exact:true})).toHaveAttribute("aria-expanded","false");
+      await nav.getByRole("button",{name,exact:true}).click();
+    }
     await expect(nav.getByRole("button",{name:"Folder src/features/checkout",exact:true})).toBeVisible();
     await expect(nav.getByRole("button",{name:"src/styles/global.css",exact:true})).toBeVisible();
     await expect(nav.getByText("Files",{exact:true})).toHaveCount(0);
@@ -140,6 +144,25 @@ export class BrowserDiffDriver {
       expect(positions).toEqual([...positions].sort((a,b)=>a-b));
     }
     await this.chooseFile(paths[0]!);
+  }
+  async shouldSwitchOrganizationWithoutLosingReview() {
+    await this.showTree();
+    await this.page.getByRole("tabpanel",{name:"Changes",exact:true}).locator("label").filter({hasText:/^Folders$/}).click();
+    await expect(this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"Source",exact:true})).toHaveCount(0);
+    await this.hideTree();
+    await this.shouldKeepSelected("two.ts");
+    await this.shouldHaveCommentDraft("Organization draft");
+    await this.showTree();
+    await this.page.getByRole("tabpanel",{name:"Changes",exact:true}).locator("label").filter({hasText:/^Categories$/}).click();
+    await this.hideTree();
+    await this.shouldKeepSelected("two.ts");
+    await this.shouldHaveCommentDraft("Organization draft");
+
+    await this.close();
+    await this.open();
+    await this.showTree();
+    await expect(this.page.getByRole("radio",{name:"Categories",exact:true})).toBeChecked();
+    await this.hideTree();
   }
   async collapseSourceGroup() {
     await this.showTree();

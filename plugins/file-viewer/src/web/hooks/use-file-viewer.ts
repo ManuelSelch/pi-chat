@@ -4,12 +4,15 @@ import { emptyState, makeScope, useFileViewer } from "../stores/FileViewerProvid
 
 export function useFileViewerPanel() {
   const store=useFileViewer();
-  const {host,load,change,begin,send,select,toggle}=store;
+  const {host,load,scan,change,begin,send,select,toggle,organization,setOrganization}=store;
   const scope=useMemo(()=>makeScope(host.activeSessionId,host.projectPath),[host.activeSessionId,host.projectPath]);
   const state=scope ? store.states[scope.key] ?? emptyState : emptyState;
   const path=state.selected;
   useEffect(()=>{if(scope && host.connected) void load(scope,"","directory");},[scope,host.connected,load]);
   useEffect(()=>{if(scope && host.connected && path) void load(scope,path,"file");},[scope,path,host.connected,load]);
+  useEffect(()=>{
+    if(scope && host.connected && organization==="categories" && state.categoryFiles===null && !state.scanning && !state.scanError) void scan(scope);
+  },[scope,host.connected,organization,state.categoryFiles,state.scanning,state.scanError,scan]);
   const file=path ? state.files[path] : undefined;
   const loading=!!(path && state.loading["file:"+path]);
   const stale=state.comments.filter(comment=>isStale(comment,state.files[comment.path]));
@@ -18,13 +21,15 @@ export function useFileViewerPanel() {
   const onBegin=useCallback((line:number)=>{if(scope) begin(scope,line);},[scope,begin]);
   const remove=(id:string)=>{if(scope) change(scope,state=>({...state,comments:state.comments.filter(comment=>comment.id!==id),editor:state.editor?.id===id ? null : state.editor}));};
   return {
-    host,scope,state,file,loading,stale,waiting,canSend,
+    host,scope,state,file,loading,stale,waiting,canSend,organization,onOrganizationChange:setOrganization,
+    onScanRetry:()=>{if(scope && host.connected) void scan(scope);},
     onBegin,onRemove:remove,
     onSelect:(path:string)=>{if(scope) select(scope,path);},
     onToggle:(path:string)=>{if(scope) toggle(scope,path);},
     onRetry:(path:string)=>{if(scope && host.connected) void load(scope,path,"directory");},
     onRefresh:()=>{
       if(!scope || !host.connected || state.sending) return;
+      if(organization==="categories") void scan(scope);
       void load(scope,"","directory");
       for(const path of state.expanded) void load(scope,path,"directory");
       if(state.selected) void load(scope,state.selected,"file");

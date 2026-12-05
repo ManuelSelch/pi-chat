@@ -12,12 +12,14 @@ vi.mock("@manuelselch/pi-code-review/delivery",()=>({sendReview:vi.fn()}));
 let host:PluginUIHost;
 let read:ReturnType<typeof vi.fn>;
 let list:ReturnType<typeof vi.fn>;
+let scan:ReturnType<typeof vi.fn>;
 let contents:Record<string,{hash:string;content:string}>;
 beforeEach(()=>{
   contents={"one.ts":{hash:"one",content:"first\nsecond"},"two.ts":{hash:"two",content:"other"}};
   read=vi.fn(async({path}:{path:string})=>({ok:true,value:{path,...contents[path]}}));
   list=vi.fn(async()=>({ok:true,value:[]}));
-  const client={plugin:()=>({read,list})} as unknown as PiClient;
+  scan=vi.fn(async()=>({ok:true,value:[{name:"one.ts",path:"one.ts",kind:"file"}]}));
+  const client={plugin:()=>({read,list,scan})} as unknown as PiClient;
   host={activeSessionId:"session",projectPath:"/project",connected:true,sessions:[{sessionId:"session",status:"idle"},{sessionId:"other",status:"idle"}],request:async invoke=>invoke(client),createSession:vi.fn(),useOverlayFocus:()=>({returnFocus:false,onExitTransitionEnd:vi.fn()})};
   vi.mocked(sendReview).mockReset().mockResolvedValue();
 });
@@ -47,6 +49,50 @@ it("keeps file selection, comments and unfinished editors above panel mounts",as
   act(()=>view.result.current.panel.onSave());
   expect(view.result.current.panel.state.comments[0]).toMatchObject({line:2,excerpt:"second",body:"Unfinished"});
 });
+it("scans only on category selection, caches success, and preserves selection and drafts",async()=>{
+  const view=setup();
+  await open(view);
+  act(()=>view.result.current.panel.onBegin(1));
+  act(()=>view.result.current.panel.onDraft("Keep draft"));
+  expect(scan).not.toHaveBeenCalled();
+
+  act(()=>view.result.current.panel.onOrganizationChange("categories"));
+  await waitFor(()=>expect(view.result.current.panel.state.categoryFiles).toHaveLength(1));
+
+  expect(scan).toHaveBeenCalledOnce();
+  expect(view.result.current.panel.state.selected).toBe("one.ts");
+  expect(view.result.current.panel.state.editor?.body).toBe("Keep draft");
+
+  act(()=>view.result.current.panel.onOrganizationChange("folders"));
+  act(()=>view.result.current.panel.onOrganizationChange("categories"));
+  expect(scan).toHaveBeenCalledOnce();
+
+  act(()=>view.result.current.panel.onRefresh());
+  await waitFor(()=>expect(scan).toHaveBeenCalledTimes(2));
+});
+
+it("retains scan errors until explicit retry and isolates project preferences",async()=>{
+  const view=setup();
+  scan.mockResolvedValueOnce({ok:false,error:{message:"Scan limit reached. Use Folders."}});
+
+  act(()=>view.result.current.panel.onOrganizationChange("categories"));
+  await waitFor(()=>expect(view.result.current.panel.state.scanError).toContain("Scan limit"));
+  expect(view.result.current.panel.state.categoryFiles).toBeNull();
+  expect(scan).toHaveBeenCalledOnce();
+
+  act(()=>view.result.current.panel.onScanRetry());
+  await waitFor(()=>expect(view.result.current.panel.state.categoryFiles).toHaveLength(1));
+
+  host={...host,projectPath:"/other-project"};
+  view.rerender();
+  expect(view.result.current.panel.organization).toBe("folders");
+  expect(view.result.current.panel.state.categoryFiles).toBeNull();
+  host={...host,projectPath:"/project"};
+  view.rerender();
+  expect(view.result.current.panel.organization).toBe("categories");
+  expect(scan).toHaveBeenCalledTimes(2);
+});
+
 it("validates every file before sending one captured-session batch and locks duplicate clicks",async()=>{
   const view=setup();await open(view);comment(view);
   await open(view,"two.ts");comment(view,"Other note");
