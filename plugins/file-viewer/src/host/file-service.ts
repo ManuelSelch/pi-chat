@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { opendir, open, realpath, stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
+import { ignoredEntries } from "./ignored-entries.js";
 import type { FileEntry, FileSnapshot, FileErrorCode } from "../contract.js";
 
 const MAX_BYTES=1024*1024;
@@ -28,7 +29,7 @@ async function target(projectPath:string,path:string) {
   return {full,path:local.split(sep).join("/")};
 }
 
-/** Bounded reads from the captured session's project; no Git or OS-opening effects. */
+/** Bounded reads from the captured session project; Git is only used to filter listings. */
 export class FileService {
   async list(projectPath:string,path:string):Promise<FileEntry[]> {
     try {
@@ -39,10 +40,11 @@ export class FileService {
       let visited=0;
       for await(const entry of handle) {
         if(++visited>MAX_ENTRIES) throw new FileReadError("tooLarge","This folder exceeds the 1,000-entry browsing limit.");
-        if(entry.isSymbolicLink() || (!entry.isDirectory() && !entry.isFile()) || (entry.isDirectory() && hiddenDirectories.has(entry.name))) continue;
+        if(entry.isSymbolicLink() || (!entry.isDirectory() && !entry.isFile()) || entry.name.startsWith(".") || (entry.isDirectory() && hiddenDirectories.has(entry.name))) continue;
         entries.push({name:entry.name,path:[directory.path,entry.name].filter(Boolean).join("/"),kind:entry.isDirectory() ? "directory" : "file"});
       }
-      return entries.sort((a,b)=>Number(b.kind==="directory")-Number(a.kind==="directory") || a.name.localeCompare(b.name));
+      const ignored=await ignoredEntries(directory.full,entries.map(entry=>entry.name));
+      return entries.filter(entry=>!ignored.has(entry.name)).sort((a,b)=>Number(b.kind==="directory")-Number(a.kind==="directory") || a.name.localeCompare(b.name));
     } catch(error) {throw safeError(error);}
   }
   async read(projectPath:string,path:string):Promise<FileSnapshot> {

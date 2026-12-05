@@ -49,7 +49,18 @@ test("stale and missing files retain comments, and unsupported files show an act
     await app.files.chooseBinaryAndCheckError();
   } finally {await app.dispose();}
 });
-test("Files expands and retains the tree beside source on narrow screens",async({page})=>{
+test("Files hides hidden and ignored noise and distinguishes source, tests and docs",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareExplorerFiles();
+    await app.sessions.create({responses:[]});
+    await app.files.open();
+    await app.files.chooseSource();
+
+    await app.files.shouldShowCleanCompactExplorer();
+  } finally {await app.dispose();}
+});
+test("Files expands and gives source full width with overlay navigation on narrow panels",async({page})=>{
   const app=await PiChatBrowserDriver.start(page);
   try {
     await app.files.prepareFiles();
@@ -60,6 +71,6 @@ test("Files expands and retains the tree beside source on narrow screens",async(
     await app.panel.shouldBeExpanded();
     await app.panel.restore();
     await app.panel.shouldBeSplit();
-    await app.files.shouldKeepTreeInCompactView();
+    await app.files.shouldKeepSourceReadableInCompactView();
   } finally {await app.dispose();}
 });

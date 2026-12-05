@@ -1,0 +1,35 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ActionIcon, UnstyledButton } from "@mantine/core";
+import { IconListTree } from "@tabler/icons-react";
+
+interface Props {
+  navigation(close:()=>void):ReactNode;
+  children(toggle:ReactNode):ReactNode;
+}
+
+/** Container width, rather than viewport width, governs explorer visibility. */
+export function FileBrowserLayout({navigation,children}:Props) {
+  const [open,setOpen]=useState(false);
+  const toggleRef=useRef<HTMLButtonElement>(null);
+  const navigationRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(open) navigationRef.current?.querySelector<HTMLElement>("button,input")?.focus();
+  },[open]);
+  function close() {
+    setOpen(false);
+    if(open) toggleRef.current?.focus();
+  }
+  const toggle=<ActionIcon ref={toggleRef} variant={open ? "light" : "subtle"} color="gray"
+    aria-label="Toggle file tree" aria-expanded={open} onClick={()=>open ? close() : setOpen(true)}
+    className="hidden shrink-0 @max-[620px]/file-browser:inline-flex"><IconListTree size={17}/></ActionIcon>;
+  return <div className="@container/file-browser relative flex min-h-0 min-w-0 flex-1"
+    onKeyDown={event=>{if(event.key!=="Escape" || !open) return;event.stopPropagation();close();}}>
+    {open && <UnstyledButton aria-label="Close file tree" onClick={close}
+      className="absolute inset-0 z-20 hidden bg-black/35! @max-[620px]/file-browser:block"/>}
+    <div ref={navigationRef}
+      className={"z-30 flex min-h-0 w-[160px] min-w-[135px] max-w-[40%] shrink-0 resize-x flex-col overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-r border-(--mantine-color-default-border) bg-(--pi-sidebar-bg) min-[1400px]:w-[180px] @max-[620px]/file-browser:absolute @max-[620px]/file-browser:inset-y-0 @max-[620px]/file-browser:left-0 @max-[620px]/file-browser:w-[210px] @max-[620px]/file-browser:max-w-[80%] @max-[620px]/file-browser:resize-none @max-[620px]/file-browser:shadow-xl "+(!open ? "@max-[620px]/file-browser:hidden" : "")}>
+      {navigation(close)}
+    </div>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children(toggle)}</div>
+  </div>;
+}

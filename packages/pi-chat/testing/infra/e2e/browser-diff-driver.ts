@@ -7,7 +7,18 @@ export class BrowserDiffDriver {
   private readonly workers:string[]=[];
   private reviewPosition?:{stream:ElementHandle<HTMLElement | SVGElement>;top:number};
   constructor(private readonly page:Page,private readonly projectPath:string) { page.on("worker",worker=>this.workers.push(worker.url())); }
-  private diff(path:string) { return this.page.locator("diffs-container").filter({has:this.page.locator("[data-diff-file]").filter({has:this.page.getByText(path,{exact:true})})}); }
+  private diff(path:string) { return this.page.locator("diffs-container").filter({has:this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`)}); }
+  private async showTree() {
+    const toggle=this.page.getByRole("button",{name:"Toggle file tree",exact:true});
+    const nav=this.page.getByRole("navigation",{name:"Changed files",includeHidden:true});
+    await expect(nav).toHaveCount(1);
+    if(await toggle.isVisible() && await toggle.getAttribute("aria-expanded")==="false") await toggle.click();
+    await expect(this.page.getByRole("navigation",{name:"Changed files"})).toBeVisible();
+  }
+  private async hideTree() {
+    const backdrop=this.page.getByRole("button",{name:"Close file tree",exact:true});
+    if(await backdrop.isVisible()) await backdrop.click();
+  }
   private stream() { return this.page.getByRole("region",{name:"All file diffs"}).locator(":scope > div").first(); }
   private async revealEndLine(path:string,text:string) {
     const line=this.diff(path).locator("[data-line]").filter({hasText:text});
@@ -100,16 +111,18 @@ export class BrowserDiffDriver {
     }
   }
   async shouldGroupByKind() {
+    await this.showTree();
     const nav = this.page.getByRole("navigation",{name:"Changed files"});
     for (const name of ["Source","Tests","Docs","Config"]) await expect(nav.getByRole("button",{name,exact:true})).toHaveAttribute("aria-expanded","true");
     await expect(nav.getByRole("button",{name:"Folder src/features/checkout",exact:true})).toBeVisible();
     await expect(nav.getByRole("button",{name:"src/styles/global.css",exact:true})).toBeVisible();
     await expect(nav.getByText("Files",{exact:true})).toHaveCount(0);
-    await expect(nav.getByText("Checkout.tsx",{exact:true})).toHaveCSS("font-size","11px");
-    await expect(nav.getByRole("button",{name:"Folder src/features/checkout",exact:true}).locator("span").first()).toHaveCSS("font-size","11px");
+    await expect(nav.getByText("Checkout.tsx",{exact:true})).toHaveCSS("font-size","12px");
+    await expect(nav.getByRole("button",{name:"Folder src/features/checkout",exact:true}).locator("span").first()).toHaveCSS("font-size","12px");
     await expect(nav.getByRole("button",{name:"Source",exact:true}).locator("strong")).toHaveCSS("font-size","11px");
     const paths = await nav.locator("[aria-pressed]").evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-label")));
     expect(paths).toHaveLength(9);
+    await this.hideTree();
     for (const path of paths) {
       await this.chooseFile(path!);
       await expect(this.page.getByRole("region",{name:"Diff for "+path,exact:true})).toBeVisible();
@@ -120,17 +133,22 @@ export class BrowserDiffDriver {
     await this.chooseFile(paths[0]!);
   }
   async collapseSourceGroup() {
+    await this.showTree();
     await this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"Source",exact:true}).click();
   }
   async shouldCollapseNavigationOnly() {
+    await this.showTree();
     const nav = this.page.getByRole("navigation",{name:"Changed files"});
     await expect(nav.getByRole("button",{name:"src/features/checkout/Checkout.tsx",exact:true})).toHaveCount(0);
     await expect(this.page.getByRole("region",{name:"Diff for src/features/checkout/Checkout.tsx",exact:true})).toHaveCount(1);
     await expect(this.page.getByText("9 files changed",{exact:true})).toBeVisible();
     await expect(nav.getByRole("button",{name:"src/features/checkout/__tests__/Checkout.test.tsx",exact:true})).toBeVisible();
+    await this.hideTree();
   }
   async filterFiles(query:string) {
+    await this.showTree();
     await this.page.getByRole("textbox",{name:"Filter files by path"}).fill(query);
+    await this.hideTree();
   }
   async shouldShowFilteredCheckoutChanges() {
     const stream = this.page.getByRole("region",{name:"All file diffs"});
@@ -140,11 +158,14 @@ export class BrowserDiffDriver {
     await expect(this.page.getByRole("region",{name:"Diff for src/styles/global.css",exact:true})).toHaveCount(0);
   }
   async shouldKeepUnmatchedFilterUsable() {
+    await this.showTree();
     await expect(this.page.getByRole("textbox",{name:"Filter files by path"})).toBeVisible();
     await expect(this.page.getByRole("status")).toHaveText("No matching diffs");
     await expect(this.page.getByText("0 files changed",{exact:true})).toBeVisible();
+    await this.hideTree();
   }
   async shouldRestoreAllGroupedChanges() {
+    await this.showTree();
     await expect(this.page.getByText("9 files changed",{exact:true})).toBeVisible();
     const nav=this.page.getByRole("navigation",{name:"Changed files"});
     const source=nav.getByRole("button",{name:"Source",exact:true});
@@ -172,8 +193,16 @@ export class BrowserDiffDriver {
     await writeFile(join(this.projectPath,"zz-generated.ts"),Array.from({length:2200},(_,line)=>"export const generated"+line+" = "+line+";").join("\n")+"\n");
   }
   async shouldDeferOffscreenHighlighting() {
+    await this.showTree();
     await expect(this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"perf-23.ts",exact:true})).toBeVisible();
     await expect(this.diff("perf-23.ts").locator("[data-line]")).toHaveCount(0);
+    const nav=this.page.getByRole("navigation",{name:"Changed files"});
+    await expect(nav).toHaveCSS("scrollbar-width","none");
+    await nav.focus();
+    await nav.press("End");
+    await expect.poll(()=>nav.evaluate(element=>element.scrollTop)).toBeGreaterThan(0);
+    await nav.press("Home");
+    await this.hideTree();
   }
   async shouldHighlightSelectedFile() {
     const keyword=this.diff("perf-00.ts").locator('[data-line] span').filter({hasText:/^export$/}).first();
@@ -266,7 +295,7 @@ export class BrowserDiffDriver {
     await expect(this.diff("deleted.ts").locator("[data-line]").filter({hasText:"deleted content"})).toBeVisible();
   }
   async shouldUseCompactDiffLabels() {
-    await expect(this.diff("one.ts").getByRole("button",{name:"Collapse one.ts",exact:true}).getByText("one.ts",{exact:true})).toHaveCSS("font-size","11px");
+    await expect(this.diff("one.ts").getByRole("button",{name:"Collapse one.ts",exact:true}).getByText("one.ts",{exact:true})).toHaveCSS("font-size","13px");
   }
   async shouldHaveNoTooltips() {
     const panel = this.page.getByRole("complementary",{name:"Side panel"});
@@ -281,12 +310,18 @@ export class BrowserDiffDriver {
   }
   async open() { await this.page.getByRole("button",{name:"Toggle side panel"}).click(); }
   async close() { await this.page.getByRole("button",{name:"Toggle side panel"}).click(); }
-  async chooseFile(path:string) { await this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:path,exact:true}).click(); }
+  async chooseFile(path:string) {
+    await this.showTree();
+    await this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:path,exact:true}).click();
+    await this.hideTree();
+  }
   async shouldShowEveryDiff() {
+    await this.showTree();
     await expect(this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"one.ts",exact:true})).toBeVisible();
     await expect(this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"two.ts",exact:true})).toBeVisible();
     await expect(this.diff("one.ts").locator("[data-line]").first()).toBeVisible();
     await expect(this.page.getByText("2 files changed",{exact:true})).toBeVisible();
+    await this.hideTree();
   }
   async shouldScrollDiffWithoutScrollingChat() {
     const stream=this.stream();
@@ -297,7 +332,9 @@ export class BrowserDiffDriver {
     expect(await this.page.evaluate(()=>window.scrollY)).toBe(before);
   }
   async shouldKeepSelected(path:string) {
+    await this.showTree();
     await expect(this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:path,exact:true})).toHaveAttribute("aria-pressed","true");
+    await this.hideTree();
   }
   async shouldLeaveChatUsable() {
     const composer = this.page.getByRole("textbox",{name:"Message Pi",exact:true});
@@ -420,6 +457,34 @@ export class BrowserDiffDriver {
     const box = await panel.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y + box!.height).toBeCloseTo(this.page.viewportSize()!.height, 0);
+  }
+  async shouldUseResponsiveNavigation() {
+    await this.page.setViewportSize({width:1400,height:900});
+    const nav=this.page.getByRole("navigation",{name:"Changed files"});
+    const panel=this.page.getByRole("complementary",{name:"Side panel"});
+    const content=this.page.getByRole("region",{name:"All file diffs"});
+    await expect(panel).toHaveAttribute("data-stacked","false");
+    expect((await panel.boundingBox())!.width).toBeLessThan(620);
+    await expect(nav).toBeHidden();
+    expect((await content.boundingBox())!.width).toBeGreaterThan((await panel.boundingBox())!.width-4);
+
+    await this.chooseFile("two.ts");
+
+    await expect(nav).toBeHidden();
+    await expect(this.diff("two.ts").locator("[data-line]").first()).toBeVisible();
+    await this.showTree();
+    await this.page.getByRole("textbox",{name:"Filter files by path"}).press("Escape");
+    await expect(nav).toBeHidden();
+    await expect(this.page.getByRole("button",{name:"Toggle file tree",exact:true})).toBeFocused();
+    await this.page.setViewportSize({width:820,height:900});
+    await expect(nav).toBeHidden();
+    expect((await content.boundingBox())!.width).toBeGreaterThan((await panel.boundingBox())!.width-4);
+
+    await this.page.setViewportSize({width:2000,height:1000});
+
+    await expect(nav).toBeVisible();
+    await expect(this.page.getByRole("button",{name:"Toggle file tree",exact:true})).toBeHidden();
+    await expect(nav.getByRole("button",{name:"two.ts",exact:true})).toHaveAttribute("aria-current","page");
   }
   async shouldBeUnavailable() {
     await expect(this.page.getByRole("button",{name:"Toggle side panel"})).toHaveCount(0);

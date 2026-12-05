@@ -8,6 +8,14 @@
     "README.md"
   ],
   "exports": {
+    "./file-kind": {
+      "types": "./dist/navigation/file-kind.d.ts",
+      "import": "./dist/navigation/file-kind.js"
+    },
+    "./navigation": {
+      "types": "./dist/navigation/index.d.ts",
+      "import": "./dist/navigation/index.js"
+    },
     "./comments": {
       "types": "./dist/comments/ReviewComment.d.ts",
       "import": "./dist/comments/ReviewComment.js"

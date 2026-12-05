@@ -107,6 +107,17 @@ test("large comparisons highlight on demand and keep generated files responsive"
   } finally { await app.dispose(); }
 });
 
+test("narrow Changes panels give content full width and retain selection through overlay navigation",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
+  try {
+    await app.changes.prepareChanges();
+    await app.sessions.create({responses:[]});
+    await app.changes.open();
+
+    await app.changes.shouldUseResponsiveNavigation();
+  } finally {await app.dispose();}
+});
+
 test("diff readability supports wrapping, fixed gutters and collapsed deleted files",async({page})=>{
   const app = await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
   try {

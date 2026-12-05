@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -8,11 +9,50 @@ export class BrowserFilesDriver {
   constructor(private readonly page:Page,private readonly projectPath:string) {}
   private tree() {return this.page.getByRole("navigation",{name:"Project files",exact:true});}
   private source(path="src/main.ts") {return this.page.getByRole("region",{name:"Source for "+path,exact:true});}
+  private async showTree() {
+    const toggle=this.page.getByRole("button",{name:"Toggle file tree",exact:true});
+    if(await toggle.isVisible() && await toggle.getAttribute("aria-expanded")==="false") await toggle.click();
+    await expect(this.tree()).toBeVisible();
+  }
+  private async hideTree() {
+    const backdrop=this.page.getByRole("button",{name:"Close file tree",exact:true});
+    if(await backdrop.isVisible()) await backdrop.click();
+  }
   async prepareFiles() {
     await mkdir(join(this.projectPath,"src"),{recursive:true});
     await writeFile(join(this.projectPath,"src","main.ts"),'export const value = "hello";\nexport const next = 2;\n');
     await writeFile(join(this.projectPath,"README.md"),"# Example\n");
     await writeFile(join(this.projectPath,"binary.dat"),Buffer.from([65,0,66]));
+  }
+  async prepareExplorerFiles() {
+    await this.prepareFiles();
+    execFileSync("git",["init","--quiet",this.projectPath]);
+    await mkdir(join(this.projectPath,"tests"));
+    await mkdir(join(this.projectPath,"docs"));
+    await mkdir(join(this.projectPath,"dist"));
+    await mkdir(join(this.projectPath,".cache"));
+    await writeFile(join(this.projectPath,".env"),"SECRET=example");
+    await writeFile(join(this.projectPath,".gitignore"),"dist/\n*.log\n");
+    await writeFile(join(this.projectPath,"build.log"),"generated");
+    await writeFile(join(this.projectPath,"tests","main.test.ts"),"// Test\n");
+    await writeFile(join(this.projectPath,"docs","review.md"),"# Review\n");
+  }
+  async shouldShowCleanCompactExplorer() {
+    await this.showTree();
+    await expect(this.tree()).toHaveCSS("scrollbar-width","none");
+    for(const path of [".env",".gitignore",".cache","dist","build.log"])
+      await expect(this.tree().getByRole("button",{name:path,exact:true})).toHaveCount(0);
+    for(const [path,icon] of [["src","code"],["tests","test-pipe"],["docs","book"]])
+      await expect(this.tree().getByRole("button",{name:path,exact:true}).locator(".tabler-icon-"+icon)).toBeVisible();
+    const row=this.tree().getByRole("button",{name:"src/main.ts",exact:true});
+    await expect(row).toHaveAttribute("aria-current","page");
+    expect(await row.evaluate(element=>getComputedStyle(element).fontSize)).toBe("12px");
+    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(26);
+    const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
+    await expect(viewer.getByText("main.ts",{exact:true})).toBeVisible();
+    await expect(viewer.getByText("src",{exact:true})).toBeVisible();
+    await expect(this.tree().getByRole("switch")).toHaveCount(0);
+    await this.hideTree();
   }
   async expectedReviewBatch() {
     const bytes=await readFile(join(this.projectPath,"src","main.ts"));
@@ -22,10 +62,12 @@ export class BrowserFilesDriver {
   async open() {
     await this.page.getByRole("button",{name:"Toggle side panel",exact:true}).click();
     await this.page.getByRole("tab",{name:"Files",exact:true}).click();
-    await expect(this.tree()).toBeVisible();
+    await this.showTree();
+    await this.hideTree();
   }
   async close() {await this.page.getByRole("button",{name:"Toggle side panel",exact:true}).click();}
   async chooseSource() {
+    await this.showTree();
     const folder=this.tree().getByRole("button",{name:"src",exact:true});
     if(await folder.getAttribute("aria-expanded")==="false") await folder.click();
     await this.tree().getByRole("button",{name:"src/main.ts",exact:true}).click();
@@ -36,7 +78,9 @@ export class BrowserFilesDriver {
     await expect(keyword).toBeVisible();
     await expect.poll(()=>keyword.evaluate(element=>getComputedStyle(element).color!==getComputedStyle(element.parentElement!).color)).toBe(true);
     await expect(this.source().locator("[data-line]").first()).toHaveText('export const value = "hello";');
+    await this.showTree();
     await expect(this.tree().getByRole("button",{name:"src/main.ts",exact:true})).toHaveAttribute("aria-current","page");
+    await this.hideTree();
     await expect(this.page.getByRole("textbox",{name:"Project-relative file path"})).toHaveCount(0);
     await expect(this.page.getByRole("button",{name:"Open",exact:true})).toHaveCount(0);
   }
@@ -54,6 +98,7 @@ export class BrowserFilesDriver {
   async saveComment() {await this.page.getByRole("button",{name:"Save comment",exact:true}).click();}
   async shouldHaveDraft(body:string) {await expect(this.page.getByRole("textbox",{name:"Review comment",exact:true})).toHaveValue(body);}
   async switchToReadme() {
+    await this.showTree();
     await this.tree().getByRole("button",{name:"README.md",exact:true}).click();
     await expect(this.source("README.md")).toBeVisible();
   }
@@ -83,16 +128,29 @@ export class BrowserFilesDriver {
     await expect(this.page.getByRole("button",{name:"Retry",exact:true})).toBeVisible();
   }
   async chooseBinaryAndCheckError() {
+    await this.showTree();
     await this.tree().getByRole("button",{name:"binary.dat",exact:true}).click();
     await expect(this.page.getByRole("alert").filter({hasText:"Only UTF-8 text"})).toBeVisible();
   }
-  async shouldKeepTreeInCompactView() {
+  async shouldKeepSourceReadableInCompactView() {
     await this.page.setViewportSize({width:600,height:800});
-    await expect(this.tree()).toBeVisible();
+    await expect(this.page.getByRole("dialog",{name:"Sessions",exact:true})).toBeVisible();
+    await this.page.getByRole("button",{name:"Close sessions",exact:true}).click();
+    await expect(this.tree()).toBeHidden();
     await expect(this.source()).toBeVisible();
-    const tree=await this.tree().boundingBox(),source=await this.source().boundingBox();
-    expect(tree).not.toBeNull();expect(source).not.toBeNull();
-    expect(tree!.x+tree!.width).toBeLessThanOrEqual(source!.x+1);
-    expect(source!.width).toBeGreaterThan(200);
+    const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
+    expect((await this.source().boundingBox())!.width).toBeGreaterThan((await viewer.boundingBox())!.width-4);
+
+    await this.showTree();
+    await expect(this.tree().getByRole("button",{name:"src/main.ts",exact:true})).toHaveAttribute("aria-current","page");
+    await this.tree().getByRole("button",{name:"README.md",exact:true}).click();
+
+    await expect(this.tree()).toBeHidden();
+    await expect(this.source("README.md")).toBeVisible();
+    await expect(viewer.getByText("README.md",{exact:true})).toBeVisible();
+    await this.showTree();
+    await this.page.getByRole("button",{name:"README.md",exact:true}).press("Escape");
+    await expect(this.tree()).toBeHidden();
+    await expect(this.page.getByRole("button",{name:"Toggle file tree",exact:true})).toBeFocused();
   }
 }

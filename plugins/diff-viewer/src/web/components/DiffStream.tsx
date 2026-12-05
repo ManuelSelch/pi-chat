@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { CodeView, WorkerPoolContextProvider, type CodeViewHandle, type CodeViewItem, type CodeViewReactOptions, type CodeViewAnnotationArgs } from "@pierre/diffs/react";
 import type { ChangedFile } from "../../contract.js";
+import { FileBrowserLayout, FileIdentity } from "@manuelselch/pi-code-review/navigation";
 import { Text, TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { groupFiles } from "../../domain/file-navigation.js";
@@ -53,12 +54,13 @@ function DiffStreamContent({files,wrap=true,review}:Props) {
   const complete = useCallback((action:()=>void)=>{action();viewer.current?.clearSelectedLines();},[]);
   const active = visibleFiles.some(file=>file.path===selected) ? selected : visibleFiles[0]?.path ?? "";
   return <>
-  <div className="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)]">
-    <aside className="flex min-h-0 w-[205px] min-w-[170px] max-w-[min(420px,55vw)] resize-x flex-col overflow-auto border-r border-(--mantine-color-default-border) bg-(--pi-sidebar-bg) min-[1200px]:w-[270px]">
+  <FileBrowserLayout navigation={close=><>
       <TextInput aria-label="Filter files by path" placeholder="Filter files…" size="xs" leftSection={<IconSearch size={13}/>} value={query} onChange={event=>{clicked.current=false;setQuery(event.currentTarget.value);viewer.current?.scrollTo({type:"position",position:0,behavior:"instant"});}} className="shrink-0 px-2.5 py-2.5"/>
-      <FileNavigation files={visibleFiles} selected={active} onSelect={path=>{clicked.current=true;setSelected(path);viewer.current?.scrollTo({type:"item",id:path,align:"start",behavior:"instant"});}}/>
-    </aside>
-    <div role="region" aria-label="All file diffs" className="min-h-0 min-w-0 overflow-hidden"
+      <FileNavigation files={visibleFiles} selected={active} onSelect={path=>{clicked.current=true;setSelected(path);viewer.current?.scrollTo({type:"item",id:path,align:"start",behavior:"instant"});close();}}/>
+    </>}>
+    {toggle=><>
+    <div className="hidden min-h-[62px] shrink-0 items-center gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2 @max-[620px]/file-browser:flex">{toggle}<div className="min-w-0 flex-1">{active ? <FileIdentity path={active}/> : <Text size="xs" c="dimmed">No matching files</Text>}</div></div>
+    <div role="region" aria-label="All file diffs" className="min-h-0 min-w-0 flex-1 overflow-hidden"
       onWheel={()=>{clicked.current=false;}} onTouchMove={()=>{clicked.current=false;}} onPointerDown={()=>{clicked.current=false;}}
       onKeyDown={event=>{if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(event.key)) clicked.current=false;}}>
       {!visibleFiles.length ? <Text role="status" size="xs" c="dimmed" className="p-6 text-center">No matching diffs</Text> : <CodeView<Comment> ref={viewer} className="h-full min-h-0 overflow-auto overscroll-contain bg-(--mantine-color-body)" items={items} options={options}
@@ -78,7 +80,8 @@ function DiffStreamContent({files,wrap=true,review}:Props) {
           onDraft={review.draft} onSave={()=>complete(review.save)} onCancel={()=>complete(review.cancel)} onEdit={()=>review.edit(annotation.metadata.id)} onDelete={()=>review.remove(annotation.metadata.id)}/>;}}
       />}
     </div>
-  </div>
+    </>}
+  </FileBrowserLayout>
   <DiffSummary files={visibleFiles}/>
   </>;
 }

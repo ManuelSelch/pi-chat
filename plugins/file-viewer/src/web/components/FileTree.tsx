@@ -1,5 +1,5 @@
-import { UnstyledButton, Text, Button } from "@mantine/core";
-import { IconChevronDown, IconChevronRight, IconFile, IconFolder, IconFolderOpen } from "@tabler/icons-react";
+import { Text, Button } from "@mantine/core";
+import { FileTreeRow, FileKindIcon, fileKind } from "@manuelselch/pi-code-review/navigation";
 import type { FileEntry } from "../../contract.js";
 
 interface Props {
@@ -18,16 +18,13 @@ export function FileTree(props:Props) {
       const folder=entry.kind==="directory";
       const expanded=props.expanded.includes(entry.path);
       return <li key={entry.path}>
-        <UnstyledButton aria-label={entry.path} aria-expanded={folder ? expanded : undefined} aria-current={!folder && props.selected===entry.path ? "page" : undefined}
-          onClick={()=>folder ? props.onToggle(entry.path) : props.onSelect(entry.path)}
-          className="flex min-h-[30px] w-full items-center gap-1.5 pr-2 text-xs text-(--mantine-color-text) hover:bg-(--mantine-color-default-hover) aria-[current=page]:bg-(--mantine-color-default-hover) aria-[current=page]:font-semibold"
-          style={{paddingLeft:10+depth*14}}>
-          {folder ? <>{expanded ? <IconChevronDown size={12} className="shrink-0"/> : <IconChevronRight size={12} className="shrink-0"/>}{expanded ? <IconFolderOpen size={15} className="shrink-0"/> : <IconFolder size={15} className="shrink-0"/>}</> : <><span className="w-3 shrink-0"/><IconFile size={15} className="shrink-0"/></>}
-          <span className="whitespace-nowrap">{entry.name}</span>
-        </UnstyledButton>
+        <FileTreeRow path={entry.path} name={entry.name} depth={depth}
+          expanded={folder ? expanded : undefined} selected={!folder && props.selected===entry.path}
+          icon={<FileKindIcon kind={fileKind(entry.path)}/>} fullPathTooltip
+          onClick={()=>folder ? props.onToggle(entry.path) : props.onSelect(entry.path)}/>
         {folder && expanded && <ul className="m-0 list-none p-0">{entries(entry.path,depth+1)}</ul>}
       </li>;
     });
   };
-  return <nav aria-label="Project files" className="min-h-0 w-[185px] min-w-[135px] max-w-[40%] shrink-0 resize-x overflow-auto border-r border-(--mantine-color-default-border) bg-(--pi-sidebar-bg) py-2 min-[1400px]:w-[220px] max-[520px]:w-[135px]"><ul className="m-0 list-none p-0">{entries("",0)}</ul></nav>;
+  return <nav tabIndex={0} aria-label="Project files" className="min-h-0 flex-1 overflow-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><ul className="m-0 list-none p-0">{entries("",0)}</ul></nav>;
 }

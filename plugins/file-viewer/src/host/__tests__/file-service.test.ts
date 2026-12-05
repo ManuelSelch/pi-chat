@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, writeFile, symlink, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -23,6 +24,40 @@ it("browses one level, directories first, including unchanged files without Git"
   ]);
   expect(await service.list(project,"src")).toEqual([{name:"main.ts",path:"src/main.ts",kind:"file"}]);
 });
+it("hides dotfiles and dotfolders even outside Git",async()=>{
+  await writeFile(join(project,".env"),"SECRET=example");
+  await mkdir(join(project,".config"));
+
+  expect((await service.list(project,"")).map(entry=>entry.name)).toEqual(["src","README.md"]);
+});
+
+it("uses Git ignore rules, nested overrides and negations without hiding ordinary untracked files",async()=>{
+  execFileSync("git",["init","--quiet",project]);
+  await writeFile(join(project,".gitignore"),"dist/\n*.log\n!keep.log\n");
+  await mkdir(join(project,"dist"));
+  await writeFile(join(project,"build.log"),"ignored");
+  await writeFile(join(project,"keep.log"),"visible");
+  await writeFile(join(project,"notes.txt"),"untracked");
+  await writeFile(join(project,"src",".gitignore"),"*.generated.ts\n!keep.generated.ts\n");
+  await writeFile(join(project,"src","api.generated.ts"),"ignored");
+  await writeFile(join(project,"src","keep.generated.ts"),"visible");
+
+  expect((await service.list(project,"")).map(entry=>entry.name)).toEqual(["src","keep.log","notes.txt","README.md"]);
+  expect((await service.list(project,"src")).map(entry=>entry.name)).toEqual(["keep.generated.ts","main.ts"]);
+});
+
+it("rechecks ignore rules on refresh and handles literal unusual filenames",async()=>{
+  execFileSync("git",["init","--quiet",project]);
+  await writeFile(join(project,".gitignore"),"*.tmp\n");
+  await writeFile(join(project,"-cache.tmp"),"ignored");
+  await writeFile(join(project,"two words.tmp"),"ignored");
+  await writeFile(join(project,"visible file.ts"),"visible");
+  expect((await service.list(project,"")).map(entry=>entry.name)).toEqual(["src","README.md","visible file.ts"]);
+
+  await writeFile(join(project,".gitignore"),"");
+  expect((await service.list(project,"")).map(entry=>entry.name)).toEqual(["src","-cache.tmp","README.md","two words.tmp","visible file.ts"]);
+});
+
 it("returns full text and a content hash that changes even for same-sized edits",async()=>{
   const first=await service.read(project,"src/main.ts");
   expect(first).toMatchObject({path:"src/main.ts",content:"export const value = 1;\n"});

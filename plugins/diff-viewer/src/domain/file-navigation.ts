@@ -1,20 +1,12 @@
 import type { ChangedFile } from "../contract.js";
 
-export type FileKind = "Source" | "Tests" | "Docs" | "Config";
+import { fileKind, type FileKind } from "@manuelselch/pi-code-review/file-kind";
+export { fileKind, type FileKind };
 export type FileNode = { type:"file"; path:string; name:string; file:ChangedFile };
 export type FolderNode = { type:"folder"; path:string; name:string; children:NavigationNode[]; count:number };
 export type NavigationNode = FileNode | FolderNode;
 export interface FileGroup { kind:FileKind; files:ChangedFile[]; nodes:NavigationNode[] }
 const kinds:FileKind[] = ["Source","Tests","Docs","Config"];
-
-export function fileKind(path:string):FileKind {
-  const lower = path.toLowerCase();
-  const name = lower.split("/").at(-1)!;
-  if (/(^|\/)(__tests__|__test__|tests?|testing|e2e|specs?)(\/|$)/.test(lower) || /[.-](test|spec)\.[^.]+$/.test(name)) return "Tests";
-  if (/(^|\/)(docs?|documentation)(\/|$)/.test(lower) || /\.(md|mdx|rst|adoc)$/.test(name) || /^(readme|changelog|license|contributing)(\.|$)/.test(name)) return "Docs";
-  if (/(^|\/)(\.github|\.gitlab|config)(\/|$)/.test(lower) || /(^|[.-])config([.-]|$)/.test(name) || /^(tsconfig|jsconfig)(\.|$)/.test(name) || /\.(json|jsonc|ya?ml|toml|ini|lock)$/.test(name) || /^(\.[^.]+|\.env.*|dockerfile.*|makefile|yarn\.lock|bun\.lockb)$/.test(name)) return "Config";
-  return "Source";
-}
 
 function buildTree(files:ChangedFile[]):NavigationNode[] {
   const root:FolderNode = {type:"folder",path:"",name:"",children:[],count:files.length};

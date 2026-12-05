@@ -17,6 +17,22 @@ it("renders named folder/file controls and selected state without a path input",
   expect(onToggle).toHaveBeenCalledWith("src");
   expect(screen.queryByRole("textbox")).toBeNull();
 });
+it("distinguishes source, tests and docs with icons as well as color",()=>{
+  render(<MantineProvider><FileTree directories={{"":[
+    {name:"src",path:"src",kind:"directory"},
+    {name:"tests",path:"tests",kind:"directory"},
+    {name:"docs",path:"docs",kind:"directory"},
+    {name:"README.md",path:"README.md",kind:"file"},
+    {name:"main.test.ts",path:"main.test.ts",kind:"file"},
+  ]}} expanded={[]} selected={null} loading={{}} errors={{}} onSelect={vi.fn()} onToggle={vi.fn()} onRetry={vi.fn()}/></MantineProvider>);
+
+  expect(screen.getByRole("button",{name:"src"}).querySelector(".tabler-icon-code")).not.toBeNull();
+  expect(screen.getByRole("button",{name:"tests"}).querySelector(".tabler-icon-test-pipe")).not.toBeNull();
+  expect(screen.getByRole("button",{name:"docs"}).querySelector(".tabler-icon-book")).not.toBeNull();
+  expect(screen.getByRole("button",{name:"README.md"}).querySelector(".tabler-icon-book")).not.toBeNull();
+  expect(screen.getByRole("button",{name:"main.test.ts"}).querySelector(".tabler-icon-test-pipe")).not.toBeNull();
+});
+
 it("offers directory retry and clear loading/empty states",()=>{
   const onRetry=vi.fn();
   const props={directories:{},expanded:[],selected:null,loading:{},errors:{"directory:":"Cannot read"},onSelect:vi.fn(),onToggle:vi.fn(),onRetry};

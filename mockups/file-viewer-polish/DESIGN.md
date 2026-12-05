@@ -1,0 +1,17 @@
+# Files viewer polish
+- Revision: 5. Status: approved for implementation.
+- Scope: compact explorer typography, clearer opened-file identity, stronger selection, hidden/ignored filtering. Existing approved mockup preserved in [file-viewer](../file-viewer/DESIGN.md).
+- Scrollbars: user additionally requested hidden tree scrollbars in both production viewers; wheel/trackpad/keyboard scrolling remains enabled.
+- Tree: explicit 12px type, 25px rows, tighter indentation, 160px default width / 180px wide screens / 135px mobile. Long filenames truncate with native full-path tooltips.
+- Categories: source uses code icons / blue, tests use test-tube icons / lavender, docs use book icons / sand. Distinct shapes avoid relying on color alone. Illustrative path/extension classification; no separate grouped tree or file relocation.
+- Filtering: hide dotfiles/dotfolders and Git-ignored files; no visibility toggle, per user feedback. Mock data simulates ignore rules with dist/; production must use actual project ignore rules, not a hardcoded directory list. Previously excluded unsafe/special entries remain excluded.
+- Selection: persistent blue-tinted row, bold filename and 3px accent indicator distinct from hover.
+- File header: bold filename, muted parent directory, file icon; full path available on hover. Filename remains visible when the path is long.
+- Responsive addition: at panel widths ≤620px, source uses full panel width. A tree button opens a 210px overlay; selecting a file or clicking the backdrop dismisses it. At wider panel widths the tree remains alongside source. The breakpoint follows the panel, not the browser viewport. Apply the same interaction to Changes while retaining kind groups, status badges and full changed-file set.
+- Preserve tree selection, folder expansion, wrapping, refresh, inline comments, cross-file batch, panel toggling and expansion. No production behavior removals proposed.
+- Fake data and interactions inherited from the earlier mockup; no filesystem, backend, delivery confirmation or persistence. Prototype refresh and send remain simulated.
+- States: default, ?state=empty, ?state=error, ?state=stale. Narrow viewport uses panel-only layout; narrow panels hide the tree behind an overlay toggle; header toggle restores chat.
+- Other suggestions (toolbar tooltips, comment badges) deferred. Native production tree resizing is preserved when the tree is alongside source.
+- Review: switch files and folders; compare selected versus hovered rows; inspect filename/path at narrow and expanded widths.
+- Verification: HTTP/module serving only; browser rendering and interactions for user review.
+- Approval: user approved revision 4 with “approved. implement”. User explicitly approved revision 5 for both viewers with “approved”. User additionally requested shared tree components and styling in Changes; retain existing diff grouping and all changed files.
