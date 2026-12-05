@@ -29,6 +29,27 @@ it("groups files by kind with compact folders and no Files header",()=>{
   expect(within(nav).queryByRole("button",{name:"src/checkout/Pay.tsx"})).toBeNull();
 });
 
+it("shows file and aggregated folder LOC counts even when folders collapse",()=>{
+  const files = [
+    {path:"src/cart/pay.ts",status:"M" as const,binary:false,patch:"",added:84,removed:26},
+    {path:"src/cart/refund.ts",status:"D" as const,binary:false,patch:"",added:0,removed:8},
+  ];
+  render(<MantineProvider><FileNavigation files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
+  const folder = screen.getByRole("button",{name:"Folder src/cart"});
+  const row = screen.getByRole("button",{name:files[0]!.path});
+
+  expect(within(row).getByText("+84")).toBeTruthy();
+  expect(within(row).getByText("−26")).toBeTruthy();
+  expect(within(folder).getByText("+84")).toBeTruthy();
+  expect(within(folder).getByText("−34")).toBeTruthy();
+  expect(within(screen.getByRole("button",{name:"Source"})).getByText("−34")).toBeTruthy();
+
+  fireEvent.click(folder);
+
+  expect(screen.queryByRole("button",{name:files[0]!.path})).toBeNull();
+  expect(within(folder).getByText("−34")).toBeTruthy();
+});
+
 it("keeps full paths accessible without hover tooltips",async()=>{
   vi.useFakeTimers();
   const select = vi.fn();

@@ -7,6 +7,7 @@ import type { CodeViewProps, CodeViewHandle } from "@pierre/diffs/react";
 import type { ReviewComment } from "../../../domain/review.js";
 import { DiffStream } from "../DiffStream.js";
 import type { ChangedFile } from "../../../contract.js";
+import type { ReviewActions } from "../../hooks/use-review.js";
 
 const {scrollTo,clearSelectedLines,received}=vi.hoisted(()=>({scrollTo:vi.fn(),clearSelectedLines:vi.fn(),received:vi.fn()}));
 vi.mock("@pierre/diffs/react",()=>({
@@ -34,7 +35,7 @@ it("publishes versioned collapsed state and preserves deleted counts",()=>{
   let props=received.mock.calls.at(-1)![0] as CodeViewProps<ReviewComment,undefined>;
   const firstVersion=props.items?.[0]?.version;
   expect(props.items?.[0]?.collapsed).toBe(true);
-  expect(screen.getAllByText("−1")).toHaveLength(2);
+  expect(screen.getByRole("button",{name:"Expand first.ts"}).parentElement?.textContent).toContain("−1");
 
   fireEvent.click(screen.getByRole("button",{name:"Expand first.ts"}));
 
@@ -42,6 +43,20 @@ it("publishes versioned collapsed state and preserves deleted counts",()=>{
   expect(props.items?.[0]?.collapsed).toBe(false);
   expect(props.items?.[0]?.version).toBeGreaterThan(firstVersion!);
 });
+it("separates virtualized file panels and keeps commenting in the gutter, not the header",()=>{
+  const begin = vi.fn();
+  const review:ReviewActions = {enabled:true,state:{comments:[],editor:null,sending:false,error:null},stale:[],canSend:false,waitingForIdle:false,
+    begin,cancel:vi.fn(),send:vi.fn(),edit:vi.fn(),draft:vi.fn(),save:vi.fn(),remove:vi.fn()};
+  render(<MantineProvider><DiffStream files={files} review={review}/></MantineProvider>);
+  const props = received.mock.calls.at(-1)![0] as CodeViewProps<ReviewComment,undefined>;
+
+  expect(props.options?.layout).toEqual({paddingTop:16,paddingBottom:20,gap:20});
+  expect(props.options?.stickyHeaders).toBe(true);
+  expect(props.options?.enableGutterUtility).toBe(true);
+  expect(screen.queryByRole("button",{name:"Comment on first.ts"})).toBeNull();
+  expect(screen.getByRole("button",{name:"Collapse first.ts"})).toBeTruthy();
+});
+
 it("changes wrapping without rebuilding parsed file metadata",()=>{
   const view=render(<MantineProvider><DiffStream files={files}/></MantineProvider>);
   const original=(received.mock.calls.at(-1)![0] as CodeViewProps<ReviewComment,undefined>).items?.[0];

@@ -45,25 +45,25 @@ function DiffStreamContent({files,wrap=true,review}:Props) {
     diffStyle:"unified",theme:diffTheme,themeType:"dark",overflow:wrap ? "wrap" : "scroll",
     tokenizeMaxLength:128_000,tokenizeMaxLineLength:4096,
     enableLineSelection:true,enableGutterUtility:!!canComment,stickyHeaders:true,
-    layout:{paddingTop:0,paddingBottom:8,gap:0},itemMetrics:{lineHeight:24},
+    layout:{paddingTop:16,paddingBottom:20,gap:20},itemMetrics:{lineHeight:24},
     ...(canComment ? {onGutterUtilityClick:(range,context)=>begin?.(context.item.id,range.side ?? "additions",range.start)} : {}),
     onPostRender:(node,_instance,_phase,context)=>{node.setAttribute("role","region");node.setAttribute("aria-label","Diff for "+context.item.id);},
     onLineEnter:line=>{(line.lineElement.getRootNode() as ShadowRoot).querySelector("[data-utility-button]")?.setAttribute("aria-label","Add line comment");},
-    unsafeCSS:diffCSS,
+    unsafeCSS:diffCSS+`\n:host { outline:1px solid var(--mantine-color-default-border); border-radius:6px; }\n[data-diffs-header] { border-radius:6px 6px 0 0; }\n`,
   }),[wrap,canComment,begin]);
   const complete = useCallback((action:()=>void)=>{action();viewer.current?.clearSelectedLines();},[]);
   const active = visibleFiles.some(file=>file.path===selected) ? selected : visibleFiles[0]?.path ?? "";
   return <>
-  <FileBrowserLayout navigation={close=><>
+  <FileBrowserLayout variant="changes" navigation={close=><>
       <TextInput aria-label="Filter files by path" placeholder="Filter files…" size="xs" leftSection={<IconSearch size={13}/>} value={query} onChange={event=>{clicked.current=false;setQuery(event.currentTarget.value);viewer.current?.scrollTo({type:"position",position:0,behavior:"instant"});}} className="shrink-0 px-2.5 py-2.5"/>
       <FileNavigation files={visibleFiles} selected={active} onSelect={path=>{clicked.current=true;setSelected(path);viewer.current?.scrollTo({type:"item",id:path,align:"start",behavior:"instant"});close();}}/>
     </>}>
     {toggle=><>
-    <div className="hidden min-h-[62px] shrink-0 items-center gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2 @max-[620px]/file-browser:flex">{toggle}<div className="min-w-0 flex-1">{active ? <FileIdentity path={active}/> : <Text size="xs" c="dimmed">No matching files</Text>}</div></div>
+    <div className="hidden min-h-[62px] shrink-0 items-center gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2 @max-[760px]/file-browser:flex">{toggle}<div className="min-w-0 flex-1">{active ? <FileIdentity path={active}/> : <Text size="xs" c="dimmed">No matching files</Text>}</div></div>
     <div role="region" aria-label="All file diffs" className="min-h-0 min-w-0 flex-1 overflow-hidden"
       onWheel={()=>{clicked.current=false;}} onTouchMove={()=>{clicked.current=false;}} onPointerDown={()=>{clicked.current=false;}}
       onKeyDown={event=>{if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(event.key)) clicked.current=false;}}>
-      {!visibleFiles.length ? <Text role="status" size="xs" c="dimmed" className="p-6 text-center">No matching diffs</Text> : <CodeView<Comment> ref={viewer} className="h-full min-h-0 overflow-auto overscroll-contain bg-(--mantine-color-body)" items={items} options={options}
+      {!visibleFiles.length ? <Text role="status" size="xs" c="dimmed" className="p-6 text-center">No matching diffs</Text> : <CodeView<Comment> ref={viewer} className="h-full min-h-0 overflow-auto overscroll-contain bg-(--pi-sidebar-bg) px-3 @max-[400px]/file-browser:px-2" items={items} options={options}
         onScroll={(_top,instance)=>{
           if (clicked.current || instance.getScrollHeight()<=instance.getHeight()) return;
           const anchor = instance.getScrollAnchor(instance.getScrollTop());
@@ -73,8 +73,7 @@ function DiffStreamContent({files,wrap=true,review}:Props) {
           const entry=entries.find(entry=>entry.file.path===item.id)!;
           const closed=collapsed[item.id] ?? entry.file.status==="D";
           return <DiffFileHeader entry={entry} collapsed={closed}
-            onToggle={()=>setCollapsed(current=>({...current,[item.id]:!closed}))}
-            onComment={canComment ? review.begin : undefined}/>;
+            onToggle={()=>setCollapsed(current=>({...current,[item.id]:!closed}))}/>;
         }}
         renderAnnotation={(...args:CodeViewAnnotationArgs<Comment>)=>{const annotation=args[0];return review && <ReviewComment comment={annotation.metadata} editor={review.state.editor} disabled={review.state.sending}
           onDraft={review.draft} onSave={()=>complete(review.save)} onCancel={()=>complete(review.cancel)} onEdit={()=>review.edit(annotation.metadata.id)} onDelete={()=>review.remove(annotation.metadata.id)}/>;}}

@@ -29,6 +29,21 @@ it("opens navigation, closes on selection or Escape and returns keyboard focus",
   expect(screen.getByText("Source stays mounted")).toBe(source);
 });
 
+it("keeps Changes overlay dismissal and focus behavior independent of Files",()=>{
+  render(<MantineProvider><FileBrowserLayout variant="changes" navigation={close=><button onClick={close}>Choose change</button>}>{toggle=><>{toggle}<p>Diff stays mounted</p></>}</FileBrowserLayout></MantineProvider>);
+  const toggle=screen.getByRole("button",{name:"Toggle file tree"});
+  const source=screen.getByText("Diff stays mounted");
+
+  fireEvent.click(toggle);
+
+  expect(document.activeElement).toBe(screen.getByRole("button",{name:"Choose change"}));
+  fireEvent.keyDown(document.activeElement!,{key:"Escape"});
+
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(toggle);
+  expect(screen.getByText("Diff stays mounted")).toBe(source);
+});
+
 it("dismisses navigation from the backdrop",()=>{
   render(<MantineProvider><FileBrowserLayout navigation={()=><button>File</button>}>{toggle=>toggle}</FileBrowserLayout></MantineProvider>);
   const toggle=screen.getByRole("button",{name:"Toggle file tree"});

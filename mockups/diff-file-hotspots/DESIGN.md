@@ -1,5 +1,5 @@
 # Diff file boundaries and hotspots
-- Revision: 2. Status: in review; not approved for implementation.
+- Revision: 2. Status: approved for implementation.
 - Goal: make file boundaries and high-volume changes immediately visible without departing from the current dark viewer.
 - Scope: Changes panel alongside a simulated transcript, distinct bordered file panels with 20px gaps; sticky neutral headers with bold filenames and muted parent paths. Remove file-header comment button only.
 - Tree: exact additions/deletions for files and aggregated folder totals; restrained proportional green/red bars. File status and selection retained. Bar scale is shared, capped at 132 changed lines; folder bars may saturate while exact counts remain visible.
@@ -12,4 +12,4 @@
 - Review: drag Viewer width with the transcript alongside; compare narrow overlay, medium tree and wide hotspots. Try Full, scroll sticky headers, inspect large test-file changes and collapsed-folder totals.
 - Agentation: development-only local copy/paste annotations. No browser automation or screenshots requested.
 - Verification: HTTP/module serving checks only; browser rendering and interactions remain for user review.
-- Approval: pending.
+- Approval: user explicitly approved revision 2 with “approved. implement”. Production scope excludes mockup-only transcript and width controls; preserve existing comparison, inline-comment and panel journeys except the explicitly removed file-header comment button.

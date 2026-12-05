@@ -30,6 +30,26 @@ it("groups in kind order and flattens the same folder-first order used by naviga
   expect(files.map(item=>item.path)).toEqual(original);
 });
 
+it("aggregates line counts through nested and compact folders without mixing kinds",()=>{
+  const files = [
+    {...file("src/cart/pay.ts"),added:84,removed:26},
+    {...file("src/cart/refund.ts"),added:31,removed:8},
+    {...file("src/root.ts"),added:0,removed:3},
+    {...file("src/cart/pay.test.ts"),added:128,removed:4},
+  ];
+
+  const groups = groupFiles(files);
+
+  expect(groups[0]).toMatchObject({added:115,removed:37,nodes:[{
+    path:"src",added:115,removed:37,children:[
+      {path:"src/cart",added:115,removed:34,count:2},
+      {path:"src/root.ts",file:{added:0,removed:3}},
+    ],
+  }]});
+  expect(groups[1]).toMatchObject({added:128,removed:4,nodes:[{path:"src/cart",added:128,removed:4}]});
+  expect(groupFiles(files.filter(item=>item.path.includes("refund")))[0]).toMatchObject({added:31,removed:8,nodes:[{path:"src/cart",added:31,removed:8}]});
+});
+
 it("compacts single-child folders without dropping the shared path",()=>{
   const groups = groupFiles(["packages/cart/src/pay.ts","packages/cart/src/refund.ts"].map(file));
 

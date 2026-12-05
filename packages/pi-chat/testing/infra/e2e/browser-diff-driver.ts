@@ -17,7 +17,10 @@ export class BrowserDiffDriver {
   }
   private async hideTree() {
     const backdrop=this.page.getByRole("button",{name:"Close file tree",exact:true});
-    if(await backdrop.isVisible()) await backdrop.click();
+    if(await backdrop.isVisible()) {
+      const box=await backdrop.boundingBox();
+      await backdrop.click({position:{x:box!.width-4,y:box!.height/2}});
+    }
   }
   private stream() { return this.page.getByRole("region",{name:"All file diffs"}).locator(":scope > div").first(); }
   private async revealEndLine(path:string,text:string) {
@@ -32,7 +35,12 @@ export class BrowserDiffDriver {
   }
   async beginCommentDraft(path:string,body:string) {
     await this.chooseFile(path);
-    await this.page.getByRole("button",{name:"Comment on "+path,exact:true}).click();
+    const diff=this.diff(path);
+    const gutter=diff.locator("[data-column-number]").first();
+    await gutter.evaluate(element=>element.scrollIntoView({block:"center",inline:"nearest"}));
+    await expect(diff).toHaveCSS("pointer-events","auto");
+    await gutter.hover();
+    await diff.getByRole("button",{name:"Add line comment",exact:true}).click();
     await this.page.getByRole("textbox",{name:"Review comment"}).fill(body);
   }
   async rememberScrollPosition() {
@@ -56,6 +64,7 @@ export class BrowserDiffDriver {
     const diff=this.diff(path);
     const gutter=diff.locator("[data-column-number]").first();
     await gutter.evaluate(element=>element.scrollIntoView({block:"center",inline:"nearest"}));
+    await expect(diff).toHaveCSS("pointer-events","auto");
     await gutter.hover();
     await diff.getByRole("button",{name:"Add line comment",exact:true}).click();
     const editor=this.page.getByRole("textbox",{name:"Review comment"});
@@ -464,7 +473,7 @@ export class BrowserDiffDriver {
     const panel=this.page.getByRole("complementary",{name:"Side panel"});
     const content=this.page.getByRole("region",{name:"All file diffs"});
     await expect(panel).toHaveAttribute("data-stacked","false");
-    expect((await panel.boundingBox())!.width).toBeLessThan(620);
+    expect((await panel.boundingBox())!.width).toBeLessThan(760);
     await expect(nav).toBeHidden();
     expect((await content.boundingBox())!.width).toBeGreaterThan((await panel.boundingBox())!.width-4);
 
@@ -485,6 +494,38 @@ export class BrowserDiffDriver {
     await expect(nav).toBeVisible();
     await expect(this.page.getByRole("button",{name:"Toggle file tree",exact:true})).toBeHidden();
     await expect(nav.getByRole("button",{name:"two.ts",exact:true})).toHaveAttribute("aria-current","page");
+    const width=(await panel.boundingBox())!.width;
+    expect(width).toBeGreaterThan(760);
+    expect(width).toBeLessThanOrEqual(1100);
+    await expect(nav.locator("[data-change-volume]").first()).toBeHidden();
+    await expect(nav.getByRole("button",{name:"two.ts",exact:true}).getByText("+1",{exact:true})).toBeVisible();
+
+    await this.page.getByRole("button",{name:"Expand side panel",exact:true}).click();
+
+    expect((await panel.boundingBox())!.width).toBeGreaterThan(1100);
+    await expect(nav.locator("[data-change-volume]").first()).toBeVisible();
+    await expect(nav.getByRole("button",{name:"two.ts",exact:true})).toHaveAttribute("aria-current","page");
+  }
+  async shouldShowFilePanelsAndHotspots() {
+    await this.showTree();
+    const nav=this.page.getByRole("navigation",{name:"Changed files"});
+    const source=nav.getByRole("button",{name:"Source",exact:true});
+    await expect(source.getByText("+81",{exact:true})).toBeVisible();
+    await expect(source.getByText("−81",{exact:true})).toBeVisible();
+    await expect(nav.getByRole("button",{name:"one.ts",exact:true}).getByText("+80",{exact:true})).toBeVisible();
+    await this.hideTree();
+    await expect(this.page.getByRole("button",{name:/^Comment on /})).toHaveCount(0);
+    const first=this.diff("one.ts");
+    await expect(first).toHaveCSS("outline-style","solid");
+    await expect(first).toHaveCSS("border-radius","6px");
+    await this.stream().evaluate(element=>{element.scrollTop=element.scrollHeight;});
+    const second=this.diff("two.ts");
+    await expect(second).toBeVisible();
+    const firstBox=await first.boundingBox();
+    const secondBox=await second.boundingBox();
+    if(firstBox && secondBox) expect(secondBox.y-(firstBox.y+firstBox.height)).toBeCloseTo(20,0);
+    await expect(second.getByText("+1",{exact:true})).toBeVisible();
+    await expect(second.getByText("−1",{exact:true})).toBeVisible();
   }
   async shouldBeUnavailable() {
     await expect(this.page.getByRole("button",{name:"Toggle side panel"})).toHaveCount(0);
