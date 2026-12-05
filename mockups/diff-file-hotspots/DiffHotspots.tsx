@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { ActionIcon, Button, Group, SegmentedControl, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Button, Group, SegmentedControl, Slider, Textarea, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronRight, IconCode, IconFile, IconFolder, IconGitBranch, IconGitCompare, IconListTree, IconTextWrap } from "@tabler/icons-react";
 import { files, stats, type DiffFile } from "./data";
 
@@ -60,7 +60,17 @@ function FilePanel({ file, collapsed, onToggle }: { file: DiffFile; collapsed: b
   </section>;
 }
 
+function Transcript() {
+  return <section className="transcript" aria-label="Conversation transcript"><div className="messages"><div className="user-message">Make it easier to distinguish files and find the biggest changes.</div><div className="assistant-message"><p>I’m updating the shared file tree and diff headers.</p><div className="tool-result"><IconCode size={14}/><span>Read 7 files</span></div><p>The largest change is in <code>file-navigation.test.ts</code>. Folder totals help you spot it without opening every file.</p></div><div className="user-message">Keep the transcript next to the review.</div><div className="assistant-message"><p>The viewer adapts to the space available. You can keep reviewing without leaving this conversation.</p></div></div><div className="composer"><Textarea aria-label="Mock message draft" placeholder="Message Pi…" variant="unstyled" minRows={2} autosize/><span>Claude Sonnet</span></div></section>;
+}
+
 export function DiffHotspots() {
+  const query = new URLSearchParams(location.search);
+  const [layout, setLayout] = useState(query.get("layout") === "full" ? "full" : "split");
+  const [panelWidth, setPanelWidth] = useState(() => {
+    const width = Number(query.get("width") ?? 48);
+    return Number.isFinite(width) ? Math.min(80, Math.max(30, width)) : 48;
+  });
   const [selected, setSelected] = useState(files[0].path);
   const [collapsed, setCollapsed] = useState(new Set<string>());
   const [treeOpen, setTreeOpen] = useState(false);
@@ -73,9 +83,12 @@ export function DiffHotspots() {
     if (panel && stream.current) stream.current.scrollTop += panel.getBoundingClientRect().top - stream.current.getBoundingClientRect().top - 16;
   }
   return <div className="shell">
-    <header className="shell-header"><Group gap={9}><IconCode size={20}/><strong>Pi Chat</strong><span className="project">pi-chat / feat-diff-viewer-files</span></Group><span className="mock-label">Mockup</span></header>
+    <header className="shell-header"><Group gap={9}><IconCode size={20}/><strong>Pi Chat</strong><span className="project">pi-chat / feat-diff-viewer-files</span></Group><Group className="preview-controls" gap={14}>{layout === "split" && <div className="width-control"><span>Viewer {panelWidth}%</span><Slider aria-label="Viewer width" value={panelWidth} onChange={setPanelWidth} min={30} max={80} size="xs" color="gray" label={value => `${value}%`}/></div>}<SegmentedControl aria-label="Preview layout" size="xs" value={layout} onChange={setLayout} data={[{label:"Split",value:"split"},{label:"Full",value:"full"}]}/><span className="mock-label">Mockup</span></Group></header>
+    <div className="review-layout" data-layout={layout}>
+    {layout === "split" && <Transcript/>}
+    <aside className="viewer" aria-label="Changes viewer" style={{width: layout === "split" ? `${panelWidth}%` : "100%"}} onKeyDown={event => { if (event.key === "Escape") setTreeOpen(false); }}>
     <div className="view-tabs"><span className="active"><IconGitCompare size={16}/>Changes</span><span className="inactive"><IconFile size={16}/>Files</span></div>
-    <div className="toolbar"><ActionIcon className="tree-toggle" variant="subtle" color="gray" aria-label="Toggle changed files" onClick={() => setTreeOpen(!treeOpen)}><IconListTree size={18}/></ActionIcon><SegmentedControl size="xs" value="working" data={[{label:"Working tree",value:"working"}]}/><span className="branch"><IconGitBranch size={14}/>feat-diff-viewer-files</span><div className="toolbar-right"><Counts {...totals}/><ActionIcon variant={wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={wrap} onClick={() => setWrap(!wrap)}><IconTextWrap size={17}/></ActionIcon><Button variant="subtle" size="compact-xs" color="gray" onClick={() => setCollapsed(collapsed.size === files.length ? new Set() : new Set(files.map(f => f.path)))}>{collapsed.size === files.length ? "Expand all" : "Collapse all"}</Button></div></div>
+    <div className="toolbar"><ActionIcon className="tree-toggle" variant="subtle" color="gray" aria-label="Toggle changed files" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><IconListTree size={18}/></ActionIcon><SegmentedControl size="xs" value="working" data={[{label:"Working tree",value:"working"}]}/><span className="branch"><IconGitBranch size={14}/>feat-diff-viewer-files</span><div className="toolbar-right"><Counts {...totals}/><ActionIcon variant={wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={wrap} onClick={() => setWrap(!wrap)}><IconTextWrap size={17}/></ActionIcon><Button variant="subtle" size="compact-xs" color="gray" onClick={() => setCollapsed(collapsed.size === files.length ? new Set() : new Set(files.map(f => f.path)))}>{collapsed.size === files.length ? "Expand all" : "Collapse all"}</Button></div></div>
     <div className="workspace" data-tree-open={treeOpen} data-wrap={wrap}>
       {treeOpen && <UnstyledButton className="tree-backdrop" aria-label="Close tree" onClick={() => setTreeOpen(false)}/>}
       <ChangeTree selected={selected} onSelect={jump}/>
@@ -88,6 +101,8 @@ export function DiffHotspots() {
       }}>
         {files.map(file => <FilePanel key={file.path} file={file} collapsed={collapsed.has(file.path)} onToggle={() => setCollapsed(current => {const next = new Set(current); next.has(file.path) ? next.delete(file.path) : next.add(file.path); return next;})}/>)}
       </main>
+    </div>
+    </aside>
     </div>
   </div>;
 }
