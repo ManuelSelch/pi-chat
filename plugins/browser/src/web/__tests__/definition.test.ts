@@ -11,4 +11,5 @@ test("contributes a browser-only preview tab in transcript views", () => {
   expect(contribution.available({ view: "home" })).toBe(false);
   expect(contribution.available({ view: "transcript" })).toBe(true);
   expect(contribution.Icon()).toBeTruthy();
+  expect(typeof contribution.Header).toBe("function");
 });

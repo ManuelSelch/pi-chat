@@ -43,22 +43,80 @@ export class BrowserPreviewDriver {
 
   private panel() { return this.page.getByRole("complementary", { name: "Side panel" }); }
   private frame() { return this.page.frameLocator('iframe[title="Session preview"]'); }
-  private address() { return this.panel().getByRole("textbox", { name: "Preview URL" }); }
+  private address() { return this.page.getByRole("textbox", { name: "Preview URL" }); }
+  private async edit() {
+    const globe = this.panel().getByRole("button", { name: "Edit preview URL" });
+    if (await globe.getAttribute("aria-expanded") !== "true") await globe.click();
+    await expect(this.address()).toBeVisible();
+  }
 
   async open() {
     if (!await this.panel().isVisible()) await this.page.getByRole("button", { name: "Toggle side panel" }).click();
     await this.panel().getByRole("tab", { name: "Browser", exact: true }).click();
   }
   async visit(which: "first" | "second" | "blocked") {
+    await this.edit();
     await this.address().fill(this.origin + "/" + which);
     await this.address().press("Enter");
+    await expect(this.address()).toHaveCount(0);
   }
   urlFor(which: "first" | "second") { return this.origin + "/" + which; }
-  async editAddress(value: string) { await this.address().fill(value); }
-  async shouldHaveAddress(value: string) { await expect(this.address()).toHaveValue(value); }
+  async editAddress(value: string) { await this.edit(); await this.address().fill(value); }
+  async cancelAddress() {
+    await this.address().press("Escape");
+    await expect(this.address()).toHaveCount(0);
+  }
+  async shouldHaveAddress(value: string) {
+    await this.edit();
+    await expect(this.address()).toHaveValue(value);
+    await this.cancelAddress();
+  }
+  async useNarrowViewport() {
+    await this.page.setViewportSize({ width: 360, height: 800 });
+    await expect(this.panel()).toHaveAttribute("data-stacked", "true");
+    const close = this.page.getByRole("button", { name: "Close sessions", exact: true });
+    if (await close.isVisible()) await close.click();
+  }
+  async dismissAddress() {
+    await this.panel().getByRole("tab", { name: "Browser", exact: true }).click();
+    await expect(this.address()).toHaveCount(0);
+  }
+  async shouldHaveMinimalHeader() {
+    await expect(this.address()).toHaveCount(0);
+    await expect(this.panel().getByRole("button", { name: "Go", exact: true })).toHaveCount(0);
+    await expect(this.panel().getByRole("button", { name: "Clear preview" })).toHaveCount(0);
+    await expect(this.panel().getByRole("link", { name: "Open preview externally" })).toHaveCount(0);
+    for (const name of ["Edit preview URL", "Reload preview"]) {
+      await expect.poll(async () => {
+        const tab = await this.panel().getByRole("tab", { name: "Browser", exact: true }).boundingBox();
+        const action = await this.panel().getByRole("button", { name }).boundingBox();
+        return Math.abs(action!.y + action!.height / 2 - tab!.y - tab!.height / 2);
+      }).toBeLessThan(3);
+      const tab = await this.panel().getByRole("tab", { name: "Browser", exact: true }).boundingBox();
+      const action = await this.panel().getByRole("button", { name }).boundingBox();
+      const panel = await this.panel().boundingBox();
+      expect(action!.x).toBeGreaterThanOrEqual(panel!.x);
+      expect(action!.x + action!.width).toBeLessThanOrEqual(panel!.x + panel!.width);
+      expect(action!.x).toBeGreaterThanOrEqual(tab!.x + tab!.width);
+    }
+  }
+  async shouldFocusAddress() {
+    await this.edit();
+    await expect(this.address()).toBeFocused();
+    expect(await this.address().evaluate((element: HTMLInputElement) => [element.selectionStart, element.selectionEnd])).toEqual([0, (await this.address().inputValue()).length]);
+  }
+  async shouldRejectAddress() {
+    await this.address().press("Enter");
+    await expect(this.page.getByText("Enter a full http:// or https:// preview URL.", { exact: true })).toBeVisible();
+    await expect(this.address()).toBeVisible();
+  }
+  async shouldReturnFocusToGlobe() {
+    await expect(this.panel().getByRole("button", { name: "Edit preview URL" })).toBeFocused();
+    await expect(this.address()).toHaveCount(0);
+  }
   async shouldShow(which: "first" | "second") {
     await expect(this.frame().getByRole("heading", { name: which === "first" ? "First preview" : "Second preview" })).toBeVisible();
-    await expect(this.panel().getByRole("link", { name: "Open preview externally" })).toHaveAttribute("href", this.origin + "/" + which);
+    await expect(this.panel().locator("iframe")).toHaveAttribute("src", this.origin + "/" + which);
     await expect(this.frame().locator("#storage")).toHaveText("available");
     const box = await this.panel().locator("iframe").boundingBox();
     expect(box!.height).toBeGreaterThan(100);
@@ -72,7 +130,7 @@ export class BrowserPreviewDriver {
   async shouldBeEmpty() {
     await expect(this.panel().getByText("Preview this session’s app")).toBeVisible();
     await expect(this.panel().locator("iframe")).toHaveCount(0);
-    await expect(this.address()).toHaveValue("");
+    await this.shouldHaveAddress("");
   }
   async switchTabs() {
     await this.panel().getByRole("tab", { name: "Files", exact: true }).click();
@@ -87,20 +145,6 @@ export class BrowserPreviewDriver {
     await expect(this.frame().locator("body")).not.toHaveAttribute("data-load", this.previousLoad!);
     await expect(this.frame().getByRole("button", { name: "Clicked 0" })).toBeVisible();
   }
-  async shouldOpenExternally(which: "first" | "second" | "blocked") {
-    const popupPromise = this.page.waitForEvent("popup");
-    await this.panel().getByRole("link", { name: "Open preview externally" }).click();
-    const popup = await popupPromise;
-    try {
-      await expect(popup).toHaveURL(this.origin + "/" + which);
-      await expect(popup.getByRole("heading")).toBeVisible();
-    } finally { await popup.close(); }
-  }
-  async shouldOfferEmbeddingFallback() {
-    await expect(this.panel().getByText(/Trusted previews only/)).toHaveCount(0);
-    await expect(this.panel().getByRole("link", { name: "Open preview externally" })).toBeVisible();
-  }
-  async clear() { await this.panel().getByRole("button", { name: "Clear preview" }).click(); }
 
   async dispose() {
     if (!this.server) return;

@@ -27,7 +27,7 @@ test("keeps the submitted destination separate from the address draft", () => {
   act(() => view.result.current.editAddress("http://localhost:5173"));
   expect(view.result.current.preview.url).toBeNull();
 
-  act(() => view.result.current.navigate(origin));
+  act(() => { expect(view.result.current.navigate(origin)).toBe(true); });
   expect(view.result.current.preview.url).toBe("http://localhost:5173/");
   expect(view.result.current.preview.address).toBe("http://localhost:5173/");
 
@@ -64,7 +64,7 @@ test("keeps the previous destination on validation failure and clears errors on 
   act(() => view.result.current.editAddress("http://localhost:5173"));
   act(() => view.result.current.navigate(origin));
   act(() => view.result.current.editAddress("data:text/html,hi"));
-  act(() => view.result.current.navigate(origin));
+  act(() => { expect(view.result.current.navigate(origin)).toBe(false); });
   expect(view.result.current.preview).toMatchObject({ url: "http://localhost:5173/", revision: 1 });
   expect(view.result.current.preview.error).toBeTruthy();
 

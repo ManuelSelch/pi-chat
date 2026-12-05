@@ -7,6 +7,28 @@ import { SidePanelProvider, SidePanelToggle, PluginSidePanel, useSidePanel } fro
 import { host } from "./plugin-fixture.js";
 
 afterEach(cleanup);
+it("renders only the selected panel's header actions beside its tabs and with a single contribution", () => {
+  const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: React.ReactNode }) => children, contributions: [
+    { id: "example.one", placement: "side-panel" as const, label: "One", Icon: () => null, Header: () => <button>First action</button>, Component: () => <div>First content</div> },
+    { id: "example.two", placement: "side-panel" as const, label: "Two", Icon: () => null, Component: () => <div>Second content</div> },
+  ] } }];
+  const content = (registered = plugins) => <MantineProvider><PluginProvider plugins={registered} host={host}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>;
+  const view = render(content());
+
+  fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
+
+  const action = screen.getByRole("button", { name: "First action" });
+  expect(action.parentElement?.parentElement?.contains(screen.getByRole("tablist"))).toBe(true);
+  fireEvent.click(screen.getByRole("tab", { name: "Two" }));
+  expect(screen.queryByRole("button", { name: "First action" })).toBeNull();
+
+  view.rerender(content([{ ...plugins[0]!, ui: { ...plugins[0]!.ui, contributions: [plugins[0]!.ui.contributions[0]!] } }]));
+
+  expect(screen.queryByRole("tablist")).toBeNull();
+  expect(screen.getByRole("button", { name: "First action" })).toBeTruthy();
+  expect(screen.getByText("First content")).toBeTruthy();
+});
+
 it("does not open unavailable panels or change an existing selection", () => {
   const plugins = [{id:"example",ui:{Provider:({children}:{children:React.ReactNode})=>children,contributions:[
     {id:"example.one",placement:"side-panel" as const,label:"One",Icon:()=>null,Component:()=> <div>First content</div>},
