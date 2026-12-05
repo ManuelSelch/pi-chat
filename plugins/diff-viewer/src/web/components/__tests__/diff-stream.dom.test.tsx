@@ -21,7 +21,7 @@ vi.mock("@pierre/diffs/react",()=>({
 const files:ChangedFile[]=["first.ts","last.ts"].map(path=>({path,status:"M",patch:"@@ -1 +1 @@\n-old\n+new\n",binary:false,added:1,removed:1}));
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it("uses the multi-file virtualized surface and navigates without replacing its items",()=>{
-  render(<MantineProvider><DiffStream files={files}/></MantineProvider>);
+  render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files}/></MantineProvider>);
   fireEvent.click(screen.getByRole("button",{name:"last.ts"}));
   expect(scrollTo).toHaveBeenCalledWith({type:"item",id:"last.ts",align:"start",behavior:"instant"});
   expect(screen.getByRole("button",{name:"last.ts"}).getAttribute("aria-pressed")).toBe("true");
@@ -30,7 +30,7 @@ it("uses the multi-file virtualized surface and navigates without replacing its 
   expect(props.options?.overflow).toBe("wrap");
 });
 it("publishes versioned collapsed state and preserves deleted counts",()=>{
-  render(<MantineProvider><DiffStream files={[{...files[0]!,status:"D"}]}/></MantineProvider>);
+  render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={[{...files[0]!,status:"D"}]}/></MantineProvider>);
   let props=received.mock.calls.at(-1)![0] as CodeViewProps<ReviewComment,undefined>;
   const firstVersion=props.items?.[0]?.version;
   expect(props.items?.[0]?.collapsed).toBe(true);
@@ -43,15 +43,15 @@ it("publishes versioned collapsed state and preserves deleted counts",()=>{
   expect(props.items?.[0]?.version).toBeGreaterThan(firstVersion!);
 });
 it("changes wrapping without rebuilding parsed file metadata",()=>{
-  const view=render(<MantineProvider><DiffStream files={files}/></MantineProvider>);
+  const view=render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files}/></MantineProvider>);
   const original=(received.mock.calls.at(-1)![0] as CodeViewProps<ReviewComment,undefined>).items?.[0];
-  view.rerender(<MantineProvider><DiffStream files={files} wrap={false}/></MantineProvider>);
+  view.rerender(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files} wrap={false}/></MantineProvider>);
   const props=received.mock.calls.at(-1)![0] as CodeViewProps<ReviewComment,undefined>;
   expect(props.options?.overflow).toBe("scroll");
   expect(props.items?.[0]).toBe(original);
 });
 it("keeps explicit binary and metadata placeholders",()=>{
-  render(<MantineProvider><DiffStream files={[{...files[0]!,binary:true},{...files[1]!,patch:"old mode 100644\nnew mode 100755"}]}/></MantineProvider>);
+  render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={[{...files[0]!,binary:true},{...files[1]!,patch:"old mode 100644\nnew mode 100755"}]}/></MantineProvider>);
   expect(screen.getByText("Binary file changed. No text diff available.")).toBeTruthy();
   expect(screen.getByText("File metadata changed.")).toBeTruthy();
 });

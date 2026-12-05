@@ -30,7 +30,7 @@ export function DiffViewerContainer() {
   return <>
     <ComparisonControls wrap={wrap} onToggleWrap={()=>setWrap(current=>!current)} context={context}
       preferences={data.preferences} update={data.update} commits={commits} loading={available && !!comparison && diff.status==="loading"} disabled={!available} onRefresh={data.refresh}/>
-    <DiffViewer key={JSON.stringify([host.activeSessionId,host.projectPath,comparison,snapshot?.baseCommit])} wrap={wrap} snapshot={snapshot} review={review} message={message} error={available && (context.status==="error" || (!!comparison && diff.status==="error"))} onRetry={data.refresh}/>
+    <DiffViewer key={JSON.stringify([host.activeSessionId,host.projectPath,comparison,snapshot?.baseCommit])} wrap={wrap} snapshot={snapshot} review={review} organization={data.organization} onOrganizationChange={data.setOrganization} message={message} error={available && (context.status==="error" || (!!comparison && diff.status==="error"))} onRetry={data.refresh}/>
     <ReviewFooter review={review}/>
   </>;
 }

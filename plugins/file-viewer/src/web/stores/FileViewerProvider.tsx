@@ -3,17 +3,20 @@ import type { PluginUIHost, PluginUIProviderProps } from "@manuelselch/pi-sdk/pl
 import type { FileEntry, FileSnapshot } from "../../contract.js";
 import { fileViewerContract } from "../../contract.js";
 import { createComment, formatReview, isStale, reviewScope, type FileComment, type CommentEditor } from "../../domain/review.js";
+import type { FileOrganization } from "@manuelselch/pi-code-review/navigation";
 import { sendReview } from "@manuelselch/pi-code-review/delivery";
 
 export interface Scope {key:string;sessionId:string;projectPath:string}
 export interface ViewerState {
   selected:string|null; expanded:string[]; directories:Record<string,FileEntry[]>;
   files:Record<string,FileSnapshot>; loading:Record<string,boolean>; errors:Record<string,string>;
+  categoryFiles:FileEntry[]|null; scanning:boolean; scanError:string|null;
   comments:FileComment[]; editor:CommentEditor|null; sending:boolean; error:string|null; wrap:boolean;
 }
-export const emptyState:ViewerState={selected:null,expanded:[],directories:{},files:{},loading:{},errors:{},comments:[],editor:null,sending:false,error:null,wrap:true};
+export const emptyState:ViewerState={selected:null,expanded:[],directories:{},categoryFiles:null,scanning:false,scanError:null,files:{},loading:{},errors:{},comments:[],editor:null,sending:false,error:null,wrap:true};
 type Update=(state:ViewerState)=>ViewerState;
 function useViewerStore(host:PluginUIHost) {
+  const [organizations,setOrganizations]=useState<Record<string,FileOrganization>>({});
   const [states,setStates]=useState<Record<string,ViewerState>>({});
   const current=useRef(states);
   const hostRef=useRef(host);hostRef.current=host;
@@ -54,6 +57,17 @@ function useViewerStore(host:PluginUIHost) {
       if(versions.current.get(key)===version) update(scope,state=>({...state,loading:{...state.loading,[query]:false}}));
     }
   },[read,update]);
+  const scan=useCallback(async(scope:Scope)=>{
+    if(current.current[scope.key]?.scanning) return;
+    update(scope,state=>({...state,scanning:true,scanError:null}));
+    try {
+      const result=await hostRef.current.request(client=>client.plugin(fileViewerContract).scan({sessionId:scope.sessionId}));
+      if(!result.ok) throw new Error(result.error.message);
+      update(scope,state=>({...state,categoryFiles:result.value}));
+    } catch(error) {
+      update(scope,state=>({...state,categoryFiles:null,scanError:error instanceof Error ? error.message : String(error)}));
+    } finally {update(scope,state=>({...state,scanning:false}));}
+  },[update]);
   const select=useCallback((scope:Scope,path:string)=>update(scope,state=>({...state,selected:path})),[update]);
   const toggle=useCallback((scope:Scope,path:string)=>{
     const state=current.current[scope.key] ?? emptyState;
@@ -98,7 +112,10 @@ function useViewerStore(host:PluginUIHost) {
       update(scope,state=>({...state,sending:false,error:error instanceof Error ? error.message : String(error)}));
     }
   },[read,update]);
-  return {host,states,load,select,toggle,change,begin,send};
+  const project=host.projectPath ?? "";
+  return {host,states,load,scan,select,toggle,change,begin,send,organization:organizations[project] ?? "folders" as FileOrganization,
+    setOrganization:(value:FileOrganization)=>setOrganizations(current=>({...current,[project]:value})),
+  };
 }
 const Context=createContext<ReturnType<typeof useViewerStore>|null>(null);
 export function FileViewerProvider({host,children}:PluginUIProviderProps<ReactNode>) {

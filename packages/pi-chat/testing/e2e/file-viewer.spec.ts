@@ -60,6 +60,27 @@ test("Files hides hidden and ignored noise and distinguishes source, tests and d
     await app.files.shouldShowCleanCompactExplorer();
   } finally {await app.dispose();}
 });
+test("Files discovers categories on demand and preserves the open file and draft through organization and tab changes",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareExplorerFiles();
+    await app.sessions.create({responses:[]});
+    await app.files.open();
+    await app.files.chooseSource();
+    await app.files.beginComment("Keep category draft");
+
+    await app.files.useCategories();
+    await app.files.shouldShowWholeProjectCategories();
+    await app.files.shouldHaveDraft("Keep category draft");
+    await app.files.useFolders();
+    await app.files.shouldHaveDraft("Keep category draft");
+    await app.files.useCategories();
+    await app.files.switchPanelTabs();
+
+    await app.files.shouldRememberCategories();
+    await app.files.shouldHaveDraft("Keep category draft");
+  } finally {await app.dispose();}
+});
 test("Files expands and gives source full width with overlay navigation on narrow panels",async({page})=>{
   const app=await PiChatBrowserDriver.start(page);
   try {

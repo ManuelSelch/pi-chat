@@ -4,7 +4,7 @@ import { useDiffViewer } from "../stores/DiffViewerProvider.js";
 import { useRemoteQuery } from "./use-remote-query.js";
 
 export function useDiffData() {
-  const {host,preferences,update} = useDiffViewer();
+  const {host,preferences,update,organization,setOrganization} = useDiffViewer();
   const {request,connected,projectPath} = host;
   const [revision,setRevision] = useState(0);
   const comparison = useMemo<Comparison | null>(()=>preferences.mode==="uncommitted" ? {kind:"uncommitted"} :
@@ -24,5 +24,5 @@ export function useDiffData() {
   },[request,projectPath,comparison]);
   const context = useRemoteQuery(key,enabled,loadContext);
   const diff = useRemoteQuery(key+JSON.stringify(comparison),enabled && comparison!==null,loadDiff);
-  return {host,preferences,update,comparison,context,diff,revision,refresh:()=>setRevision(value=>value+1)};
+  return {host,preferences,update,organization,setOrganization,comparison,context,diff,revision,refresh:()=>setRevision(value=>value+1)};
 }

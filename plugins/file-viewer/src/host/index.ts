@@ -5,7 +5,7 @@ export * from "../contract.js";
 export { FileService, FileReadError } from "./file-service.js";
 
 export interface FileViewerServices {getSession(sessionId:string):Promise<{projectPath:string}>}
-export function createFileViewerPlugin(services:FileViewerServices,files:Pick<FileService,"list"|"read">=new FileService()) {
+export function createFileViewerPlugin(services:FileViewerServices,files:Pick<FileService,"list"|"read"|"scan">=new FileService()) {
   async function safely<T>(sessionId:string,read:(projectPath:string)=>Promise<T>) {
     let projectPath:string;
     try {projectPath=(await services.getSession(sessionId)).projectPath;}
@@ -17,6 +17,7 @@ export function createFileViewerPlugin(services:FileViewerServices,files:Pick<Fi
     id:"file-viewer",provides:[fileViewerContract],host:()=>({setup(ctx) {
       ctx.provide(fileViewerContract,{
         list:input=>safely(input.sessionId,project=>files.list(project,input.path)),
+        scan:input=>safely(input.sessionId,project=>files.scan(project)),
         read:input=>safely(input.sessionId,project=>files.read(project,input.path)),
       });
     }}),

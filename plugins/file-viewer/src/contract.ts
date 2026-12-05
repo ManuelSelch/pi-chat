@@ -11,6 +11,7 @@ const result = <T extends z.ZodType>(value:T)=>z.discriminatedUnion("ok",[z.obje
 export const fileViewerContract = defineRemoteContract({
   id:"file-viewer",version:1,methods:{
     list:{input:z.object({sessionId:idSchema,path}),output:result(z.array(entry))},
+    scan:{input:z.object({sessionId:idSchema}),output:result(z.array(entry))},
     read:{input:z.object({sessionId:idSchema,path}),output:result(snapshot)},
   },
 });

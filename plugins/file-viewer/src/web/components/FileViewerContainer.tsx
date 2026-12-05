@@ -3,7 +3,7 @@ import { ActionIcon, Button, Group, Text } from "@mantine/core";
 import { IconFile, IconMessagePlus, IconRefresh, IconTextWrap } from "@tabler/icons-react";
 import { FileBrowserLayout, FileIdentity } from "@manuelselch/pi-code-review/navigation";
 import { useFileViewerPanel } from "../hooks/use-file-viewer.js";
-import { FileTree } from "./FileTree.js";
+import { FileNavigation } from "./FileNavigation.js";
 import { ReviewFooter } from "./ReviewFooter.js";
 const SourceView=lazy(()=>import("./SourceView.js").then(module=>({default:module.SourceView})));
 
@@ -15,7 +15,7 @@ export function FileViewerContainer() {
   const currentComments=file ? state.comments.filter(comment=>comment.path===file.path && comment.hash===file.hash) : [];
   return <div className="flex min-h-0 flex-1 flex-col">
     {!view.host.connected && <Text role="status" size="xs" c="dimmed" p="xs">Disconnected. Reconnect to read files or send comments.</Text>}
-    <FileBrowserLayout navigation={close=><FileTree directories={state.directories} expanded={state.expanded} selected={state.selected} loading={state.loading} errors={state.errors} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
+    <FileBrowserLayout navigation={close=><FileNavigation state={state} organization={view.organization} connected={view.host.connected} onOrganizationChange={view.onOrganizationChange} onScanRetry={view.onScanRetry} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
       {toggle=><section aria-label="File viewer" className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-h-[62px] shrink-0 items-center justify-between gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2">
           {toggle}<div className="min-w-0 flex-1">{state.selected ? <FileIdentity path={state.selected}/> : <Text size="xs" c="dimmed">Select a file</Text>}</div>

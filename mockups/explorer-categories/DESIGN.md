@@ -1,0 +1,14 @@
+# Explorer categories
+- Revision: 3. Status: approved for implementation, including on-demand whole-project scanning.
+- Goal: optionally organize the Files explorer like Changes without replacing folder browsing.
+- Icon-only segmented control above the scrollable tree: folder icon for Folders, grouped-list icon for Categories; accessible labels retained, no tooltips. Folders is the default.
+- Categories: Source / Tests / Docs / Config, with distinct icons, file counts and collapsible folder trees. Hide empty categories. Tests and Docs start collapsed, per approval feedback. Colocated tests move into Tests while retaining their actual paths.
+- Switching organization retains the opened file, selection and comment drafts. Folder/group expansion is independent per mode; mode survives panel/tab switches in this mockup. No tree tooltips or visible scrollbars.
+- Preserve the existing narrow-panel tree overlay, filename/parent-path header, wrapping and comment interactions. User requested the same icon-only Folders / Categories switch in Changes, with Tests and Docs initially collapsed in both viewers. Preserve diff status badges, all changed files, filtering and review state.
+- Direct entries: [Folders](./), [Categories](./?view=categories). Existing ?state=empty/error/stale remain simulated source-view states.
+- Fake project data, approximate highlighting and synchronous fake sending only; no filesystem, Git, backend, credentials or application persistence. Config examples are visible regular files; dotfiles and simulated dist/ remain excluded.
+- Intended production preference: remember organization per project; prototype only retains it in local React state and restores query-selected mode on reload.
+- Classifier copied from current shared production rules solely for fake-data consistency; production reuses the shared helper. User explicitly approved scanning the whole project only when Categories is selected, with loading feedback and explicit size limits. Folder mode remains lazy; scans must not show incomplete groups as complete.
+- Review: switch modes with a file open and a draft comment, collapse categories/folders, open colocated versus external tests, inspect narrow-panel overlay.
+- Verification: HTTP/module serving checks only; visual and interaction review belongs to the user.
+- Approval: user approved revision 2 and explicitly requested reuse in Changes plus Tests/Docs collapsed by default; recorded as revision 3. User resolved discovery with “yes do it only when I select categories. approved. implement”. Tests/Docs default collapse and the same controls apply to both viewers.

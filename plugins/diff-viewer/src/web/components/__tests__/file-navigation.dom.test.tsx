@@ -8,12 +8,13 @@ afterEach(()=>{cleanup();vi.useRealTimers();});
 
 it("groups files by kind with compact folders and no Files header",()=>{
   const files = ["src/checkout/Pay.tsx","src/checkout/__tests__/Pay.test.tsx","docs/checkout.md","package.json"].map(path=>({path,status:"M" as const,binary:false,patch:"",added:0,removed:0}));
-  render(<MantineProvider><FileNavigation files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
+  render(<MantineProvider><FileNavigation organization="categories" onOrganizationChange={vi.fn()} files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
   const nav = screen.getByRole("navigation",{name:"Changed files"});
 
   expect(within(nav).getByRole("button",{name:"Source"}).getAttribute("aria-expanded")).toBe("true");
-  expect(within(nav).getByRole("button",{name:"Tests"})).toBeTruthy();
-  expect(within(nav).getByRole("button",{name:"Docs"})).toBeTruthy();
+  expect(within(nav).getByRole("button",{name:"Tests"}).getAttribute("aria-expanded")).toBe("false");
+  expect(within(nav).getByRole("button",{name:"Docs"}).getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(within(nav).getByRole("button",{name:"Tests"}));
   expect(within(nav).getByRole("button",{name:"Config"})).toBeTruthy();
   expect(within(nav).getByText("src/checkout")).toBeTruthy();
   expect(within(nav).queryByText("Files")).toBeNull();
@@ -33,7 +34,7 @@ it("keeps full paths accessible without hover tooltips",async()=>{
   vi.useFakeTimers();
   const select = vi.fn();
   const path = "src/deeply/nested/file.ts";
-  render(<MantineProvider><FileNavigation files={[{path,status:"M",binary:false,patch:"",added:0,removed:0}]} selected={path} onSelect={select}/></MantineProvider>);
+  render(<MantineProvider><FileNavigation organization="categories" onOrganizationChange={vi.fn()} files={[{path,status:"M",binary:false,patch:"",added:0,removed:0}]} selected={path} onSelect={select}/></MantineProvider>);
   const button = screen.getByRole("button",{name:path});
 
   fireEvent.mouseEnter(button);

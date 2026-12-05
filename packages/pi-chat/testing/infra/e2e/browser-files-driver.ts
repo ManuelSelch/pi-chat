@@ -54,6 +54,32 @@ export class BrowserFilesDriver {
     await expect(this.tree().getByRole("switch")).toHaveCount(0);
     await this.hideTree();
   }
+  async useCategories() {
+    await this.showTree();
+    await this.page.getByRole("tabpanel",{name:"Files",exact:true}).locator("label").filter({hasText:/^Categories$/}).click();
+    await expect(this.tree().getByRole("button",{name:"Source",exact:true})).toBeVisible();
+    await this.hideTree();
+  }
+  async useFolders() {
+    await this.showTree();
+    await this.page.getByRole("tabpanel",{name:"Files",exact:true}).locator("label").filter({hasText:/^Folders$/}).click();
+    await this.hideTree();
+  }
+  async shouldShowWholeProjectCategories() {
+    await this.showTree();
+    await expect(this.tree().getByRole("button",{name:"Tests",exact:true})).toHaveAttribute("aria-expanded","false");
+    await expect(this.tree().getByRole("button",{name:"Docs",exact:true})).toHaveAttribute("aria-expanded","false");
+    await this.tree().getByRole("button",{name:"Tests",exact:true}).click();
+    await expect(this.tree().getByRole("button",{name:"tests/main.test.ts",exact:true})).toBeVisible();
+    await expect(this.tree().getByRole("button",{name:"src/main.ts",exact:true})).toHaveAttribute("aria-current","page");
+    await this.hideTree();
+  }
+  async shouldRememberCategories() {
+    await this.showTree();
+    await expect(this.page.getByRole("radio",{name:"Categories",exact:true})).toBeChecked();
+    await expect(this.tree().getByRole("button",{name:"Source",exact:true})).toBeVisible();
+    await this.hideTree();
+  }
   async expectedReviewBatch() {
     const bytes=await readFile(join(this.projectPath,"src","main.ts"));
     const hash=createHash("sha256").update(bytes).digest("hex");
