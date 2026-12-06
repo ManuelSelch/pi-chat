@@ -71,6 +71,56 @@ describe("SessionRegistry", () => {
     expect(registry.has("a")).toBe(false);
   });
 
+  it("disposes every runtime and permits repeated disposal after success", async () => {
+    const registry = new SessionRegistry(() => {});
+    const first = adapterWith({ sessionId: "first" });
+    const second = adapterWith({ sessionId: "second" });
+    registry.add(first);
+    registry.add(second);
+    const disposeFirst = vi.spyOn(first, "dispose");
+    const disposeSecond = vi.spyOn(second, "dispose");
+
+    await registry.dispose();
+    await registry.dispose();
+
+    expect(disposeFirst).toHaveBeenCalledOnce();
+    expect(disposeSecond).toHaveBeenCalledOnce();
+    expect(registry.list()).toEqual([]);
+  });
+
+  it("attempts every runtime disposal, aggregates failures and retains failed runtimes for retry", async () => {
+    const registry = new SessionRegistry(() => {});
+    const first = adapterWith({ sessionId: "first" });
+    const second = adapterWith({ sessionId: "second" });
+    const third = adapterWith({ sessionId: "third" });
+    registry.add(first);
+    registry.add(second);
+    registry.add(third);
+    const firstError = new Error("synchronous teardown failure");
+    const secondError = new Error("asynchronous teardown failure");
+    const disposeFirst = vi.spyOn(first, "dispose").mockImplementationOnce(() => { throw firstError; });
+    const disposeSecond = vi.spyOn(second, "dispose").mockRejectedValueOnce(secondError);
+    const disposeThird = vi.spyOn(third, "dispose");
+
+    await expect(registry.dispose()).rejects.toMatchObject({
+      name: "AggregateError",
+      errors: [firstError, secondError],
+    });
+
+    expect(disposeFirst).toHaveBeenCalledOnce();
+    expect(disposeSecond).toHaveBeenCalledOnce();
+    expect(disposeThird).toHaveBeenCalledOnce();
+    expect(registry.list().map(session => session.sessionId)).toEqual(["first", "second"]);
+
+    await registry.close("first");
+    await registry.close("second");
+
+    expect(disposeFirst).toHaveBeenCalledTimes(2);
+    expect(disposeSecond).toHaveBeenCalledTimes(2);
+    expect(disposeThird).toHaveBeenCalledOnce();
+    expect(registry.list()).toEqual([]);
+  });
+
   it("closes a runtime and unsubscribes it without changing server-side focus", async () => {
     const events: string[] = [];
     const registry = new SessionRegistry((sessionId) => events.push(sessionId));

@@ -121,7 +121,12 @@ export class SessionRegistry {
   }
 
   async dispose(): Promise<void> {
-    for (const entry of [...this.entries]) await this.close(entry.sessionId);
+    const errors: unknown[] = [];
+    for (const entry of [...this.entries]) {
+      try { await this.close(entry.sessionId); }
+      catch (error) { errors.push(error); }
+    }
+    if (errors.length) throw new AggregateError(errors, "Runtime cleanup failed.");
   }
 
 }

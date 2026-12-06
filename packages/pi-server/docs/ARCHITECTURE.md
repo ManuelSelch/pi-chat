@@ -44,7 +44,7 @@ External boundaries, intentionally not diagram boxes:
 - Full publisher refreshes are single-flight with one coalesced follow-up; superseded results are not published. Targeted results are discarded after another checkout refresh or a change in live runtime paths. Failed discovery retains cached metadata or leaves a new directory ungrouped. Transport shutdown invalidates in-flight results and prevents follow-up discovery.
 - Regression tests: [blocked history and checkout metadata](../test/modules/server/projects/live-checkout-metadata.test.ts), [publication races](../test/modules/server/transport/snapshot-publication.test.ts), and [session replacement](../test/modules/server/transport/session-replacement.test.ts).
 
-Host `close()` is idempotent: terminate transport connections, close HTTP, dispose host plugins, then application runtimes. All teardown steps are attempted even if one fails. Startup failure rolls back owned resources; see [plugin lifecycle](PLUGINS.md).
+Host `close()` is idempotent: terminate transport connections, close HTTP, dispose host plugins, then application runtimes. All teardown steps, including every registered runtime, are attempted even if one fails; errors are aggregated after cleanup. Failed runtime entries remain registered for explicit close retries. Startup failure rolls back owned resources; see [plugin lifecycle](PLUGINS.md).
 Embedding callers own flushing/closing injected loggers. The CLI owns signals, PID/log setup and standalone restart; embedding may inject restart behavior, including an explicit build callback.
 A failed explicit restart build leaves the existing process serving.
 
