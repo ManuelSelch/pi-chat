@@ -1,3 +1,4 @@
+import { selectKeyboard } from "../stores/chat-selectors.js";
 import { useLayoutEffect, useRef } from "react";
 import { useAppController } from "../AppControllerContext.js";
 import { useOverlays } from "../overlays/OverlayController.js";
@@ -5,12 +6,12 @@ import { useSidePanel } from "../plugins/SidePanelProvider.js";
 import { escapeIntent } from "./shortcuts.js";
 
 export function GlobalKeyboardController() {
-  const chat = useAppController();
+  const chat = useAppController(selectKeyboard);
   const overlays = useOverlays();
   const panel = useSidePanel();
   const state = useRef({ overlayOpen: false, menuOpen: false, promptPending: false, busy: false, abort: chat.abort, sidebarOpen: false, closeProjects: () => {}, panelExpanded: false, restorePanel: panel.restore });
   state.current = {
-    overlayOpen: overlays.anyOpen || (chat.state.prompts.length > 0 && !chat.promptPresentation.minimized),
+    overlayOpen: overlays.anyOpen || (chat.state.prompts.length > 0 && !chat.minimized),
     promptPending: chat.state.prompts.length > 0,
     menuOpen: false,
     busy: chat.state.status === "running" || chat.state.status === "aborting",

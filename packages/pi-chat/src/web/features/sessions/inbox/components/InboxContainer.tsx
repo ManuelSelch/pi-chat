@@ -1,3 +1,4 @@
+import { selectNavigation } from "../../../../app/stores/chat-selectors.js";
 import { useEffect, useRef, useState } from "react";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { useOverlays } from "../../../../app/overlays/OverlayController.js";
@@ -6,7 +7,7 @@ import { useInboxRows } from "../hooks/use-inbox-rows.js";
 import { InboxView } from "./InboxView.js";
 
 export function InboxContainer() {
-  const chat = useAppController();
+  const chat = useAppController(selectNavigation);
   const overlays = useOverlays();
   const [laterOpen, setLaterOpen] = useState(false);
   const rows = useInboxRows(chat.app, chat.inbox.later, chat.inbox.archivingPaths);

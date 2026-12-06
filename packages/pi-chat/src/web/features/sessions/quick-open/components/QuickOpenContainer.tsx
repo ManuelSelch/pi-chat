@@ -1,3 +1,4 @@
+import { selectNavigation } from "../../../../app/stores/chat-selectors.js";
 import { useMemo } from "react";
 import { useHotkeys } from "@mantine/hooks";
 import { useAppController } from "../../../../app/AppControllerContext.js";
@@ -7,7 +8,7 @@ import { useSessionActions } from "../../actions/stores/SessionActionsProvider.j
 import { QuickOpen } from "./QuickOpen.js";
 
 export function QuickOpenContainer({ inline = false }: { inline?: boolean }) {
-  const { app, openSession, openProject, newSession, inbox, focusTab } = useAppController();
+  const { app, openSession, openProject, newSession, inbox, focusTab } = useAppController(selectNavigation);
   const { actions } = useSessionActions();
   const overlays = useOverlays();
   const opened = overlays.state.quickOpen;

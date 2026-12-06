@@ -1,3 +1,4 @@
+import { selectNavigation } from "../stores/chat-selectors.js";
 import { atHome, visibleTabs } from "../stores/app-state.js";
 import { useAppController } from "../AppControllerContext.js";
 import { useOverlays } from "../overlays/OverlayController.js";
@@ -7,7 +8,7 @@ import { usePluginDraftPresence } from "../plugins/PluginProvider.js";
 import { InboxHeader } from "../../features/sessions/inbox/components/InboxHeader.js";
 
 export function HeaderContainer() {
-  const chat = useAppController();
+  const chat = useAppController(selectNavigation);
   const hasPluginDraft = usePluginDraftPresence();
   const overlays = useOverlays();
   const { app } = chat;

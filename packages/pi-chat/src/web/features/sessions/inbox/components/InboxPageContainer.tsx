@@ -1,10 +1,11 @@
+import { selectNavigation } from "../../../../app/stores/chat-selectors.js";
 import { useState } from "react";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { useInboxRows } from "../hooks/use-inbox-rows.js";
 import { InboxPage } from "./InboxPage.js";
 
 export function InboxPageContainer() {
-  const chat = useAppController();
+  const chat = useAppController(selectNavigation);
   const rows = useInboxRows(chat.app, chat.inbox.later, chat.inbox.archivingPaths);
   const [laterOpen, setLaterOpen] = useState(false);
   return <InboxPage rows={rows} later={chat.inbox.later} pending={chat.inbox.pending || chat.app.connection !== "open"} error={chat.inbox.error}

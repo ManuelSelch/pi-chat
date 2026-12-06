@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { UiPrompt, UiPromptResult } from "../../../../types/view-types.js";
 import { createPromptDraft, promptDraftKey, reconcilePromptDrafts, type PromptDraft } from "../utils/prompt-drafts.js";
 
@@ -17,7 +17,7 @@ export function usePromptPresentation(input: Input) {
   const server = input.serverInstanceId ?? "";
   const prompt = input.sessions[input.activeSessionId]?.prompts.at(-1);
   const key = prompt ? promptDraftKey(server, input.activeSessionId, prompt.id) : undefined;
-  const draft = prompt && key ? drafts[key] ?? createPromptDraft(prompt) : undefined;
+  const draft = useMemo(() => prompt && key ? drafts[key] ?? createPromptDraft(prompt) : undefined, [prompt, key, drafts]);
   const lastTop = useRef<{ key: string; server: string; session: string; prompt: UiPrompt; draft: PromptDraft } | undefined>(undefined);
   const latest = useRef(input);
   latest.current = input;
@@ -62,6 +62,6 @@ export function usePromptPresentation(input: Input) {
       setDrafts(current => current[key] ? { ...current, [key]: { ...current[key], submitting: false } } : current);
     });
   }
-  return { prompt, draft, update, respond, disabled: input.connection !== "open" || Boolean(draft?.submitting),
-    minimized: Boolean(draft?.minimized), minimize: () => update({ minimized: true }), reopen: () => update({ minimized: false }) };
+  return useMemo(() => ({ prompt, draft, update, respond, disabled: input.connection !== "open" || Boolean(draft?.submitting),
+    minimized: Boolean(draft?.minimized), minimize: () => update({ minimized: true }), reopen: () => update({ minimized: false }) }), [input, prompt, key, draft]);
 }

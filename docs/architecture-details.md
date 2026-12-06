@@ -42,12 +42,11 @@ Chat extension points. The SDK's `/protocol` entry is the contract authority.
 session-action providers, global keyboard routing and responsive workspace.
 [Frontend organization](../packages/pi-chat/docs/development.md#frontend-organization) describes application composition, feature modules and shared folders.
 
-[usePiChat](../packages/pi-chat/src/web/app/hooks/use-pi-chat.ts) creates one `PiClient` per mounted
-controller, supplies the selected endpoint and browser transport, exposes typed
-operations and disposes subscriptions/client state on unmount.
-[bindPiChat](../packages/pi-chat/src/web/app/lib/sdk-binding.ts) projects SDK state and
-notifications into browser-owned views. Chat does not implement another wire
-session reducer or request tracker.
+- [usePiChatStore](../packages/pi-chat/src/web/app/hooks/use-pi-chat.ts) owns one `PiClient` lifetime, endpoint, transport and browser lifecycle hooks; unmount disposes subscriptions/client state.
+- [Chat store](../packages/pi-chat/src/web/app/stores/chat-store.ts) provides stable commands that read current selection. Context holds the store, not changing application state.
+- [Cached selectors](../packages/pi-chat/src/web/app/stores/chat-selectors.ts) use `useSyncExternalStore`: text deltas update only the selected transcript, not Settings, navigation, composer or prompt reconciliation. Provider ancestry remains stable for drafts, panels and focus.
+- [bindPiChat](../packages/pi-chat/src/web/app/lib/sdk-binding.ts) coordinates SDK state and message delivery, preserving replacement/notice ordering. Components never independently subscribe to SDK events.
+- The store retains the prior SDK source privately for reference comparisons. Single-session events project only that session; inventory/initialization/replacement reconcile broader state. Browser state retains cached presentation and closing-runtime paths, not duplicate SDK session/inventory/theme caches.
 
 - SDK state owns runtime inventory, authoritative session projections, catalogue,
   prompt lists, operation outcomes and runtime theme caches.

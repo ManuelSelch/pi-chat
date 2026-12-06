@@ -19,9 +19,8 @@ export interface AppState {
   viewClosed?: boolean;
   /** Views share SDK projections, adding browser-owned transient transcript notices. */
   sessions: Record<string, ChatState>;
-  sdkSessions: ReadonlyDeep<ClientState["sessions"]>;
-  sdkInventory: ReadonlyDeep<ClientState["inventory"]>;
-  themes: ReadonlyDeep<ClientState["themes"]>;
+  /** Closing runtime paths needed to reconcile browser-owned Later membership. */
+  closingRuntimePaths: readonly string[];
   catalogue: ReadonlyDeep<ProjectCatalogue>;
   appFeatures: ReadonlyDeep<WebFeature[]>;
   openingTabs: number;
@@ -34,18 +33,18 @@ export interface AppState {
 }
 
 export const initialAppState: AppState = {
-  tabs: [], activeSessionId: "", viewClosed: true, sessions: {}, sdkSessions: {}, sdkInventory: [], themes: {},
+  tabs: [], activeSessionId: "", viewClosed: true, sessions: {}, closingRuntimePaths: [],
   catalogue: { projects: [] }, appFeatures: [], openingTabs: 0, closingSessionIds: [],
   tabsKnown: false, catalogueKnown: false, connection: "connecting",
 };
 
-export function atHome(state: AppState): boolean {
+export function atHome(state: Pick<AppState, "tabsKnown" | "openingTabs" | "viewClosed" | "tabs" | "closingSessionIds">): boolean {
   return state.tabsKnown && state.openingTabs === 0 && (state.viewClosed === true || visibleTabs(state).length === 0);
 }
-export function visibleError(state: AppState, session: ChatState): string | undefined {
+export function visibleError(state: Pick<AppState, "error">, session: Pick<ChatState, "error">): string | undefined {
   return state.error ?? session.error;
 }
-export function visibleTabs(state: AppState): ReadonlyDeep<AppTab>[] {
+export function visibleTabs(state: Pick<AppState, "tabs" | "closingSessionIds">): ReadonlyDeep<AppTab>[] {
   return state.tabs.filter((tab) => !state.closingSessionIds.includes(tab.sessionId));
 }
 export function activeSession(state: AppState): ChatState {
@@ -55,7 +54,7 @@ export function activeSession(state: AppState): ChatState {
 }
 
 /** Application presentation only; PiClient is the sole wire/projection owner. */
-export function reduceAppMessage(state: AppState, action: AppAction): AppState {
+export function reduceAppMessage(state: AppState, action: AppAction, source?: ReadonlyDeep<ClientState>): AppState {
   if (action.type === "closeView") return { ...state, activeSessionId: "", viewClosed: true };
   if (action.type === "focusSession") return state.tabs.some(tab => tab.sessionId === action.sessionId) ? { ...state, activeSessionId: action.sessionId, viewClosed: false } : state;
   if (action.type === "sessionOpened") return { ...state, activeSessionId: action.sessionId, viewClosed: false, error: undefined, openingTabs: Math.max(0, state.openingTabs - 1) };
@@ -71,14 +70,30 @@ export function reduceAppMessage(state: AppState, action: AppAction): AppState {
   if (action.type === "clearError") return state.error === undefined ? state : { ...state, error: undefined };
 
   const { state: sdk, message } = action;
-  const sessions = Object.fromEntries(Object.entries(sdk.sessions).map(([id, next]) => {
-    const source = Object.hasOwn(state.sdkSessions, id) ? state.sdkSessions[id] : undefined;
-    const previous = Object.hasOwn(state.sessions, id) ? state.sessions[id] : undefined;
-    const event = message && "sessionId" in message && message.sessionId === id ? message : undefined;
-    if (source === next && previous) return [id, previous];
-    return [id, projectChatState(next, previous, event, source)];
-  }));
-  const tabs = sdk.inventory === state.sdkInventory ? state.tabs : sdk.inventory.map(tab => ({ ...tab, status: tab.status === "closing" ? "blocked" as const : tab.status }));
+  if (sdk === source) return state;
+  let sessions = state.sessions;
+  if (sdk.sessions !== source?.sessions) {
+    const id = message?.type === "event" && "sessionId" in message ? message.sessionId : undefined;
+    const singleSession = id && source && sdk.serverInstanceId === source.serverInstanceId
+      && message?.type === "event" && message.event !== "session.replaced" && message.event !== "session.closed";
+    if (singleSession) {
+      const next = sdk.sessions[id];
+      if (next && next !== source.sessions[id])
+        sessions = { ...sessions, [id]: projectChatState(next, sessions[id], message, source.sessions[id]) };
+    } else {
+      sessions = Object.fromEntries(Object.entries(sdk.sessions).map(([sessionId, next]) => {
+        const previous = Object.hasOwn(state.sessions, sessionId) ? state.sessions[sessionId] : undefined;
+        const previousSource = source?.sessions[sessionId];
+        const event = message && "sessionId" in message && message.sessionId === sessionId ? message : undefined;
+        return [sessionId, previousSource === next && previous ? previous : projectChatState(next, previous, event, previousSource)];
+      }));
+    }
+  }
+  const inventoryChanged = sdk.inventory !== source?.inventory;
+  if (!inventoryChanged && sdk.connection === source?.connection && sdk.catalogue === source?.catalogue && sdk.projectsRevision === source?.projectsRevision && sdk.features === source?.features && sdk.serverInstanceId === source?.serverInstanceId)
+    return sessions === state.sessions ? state : { ...state, sessions };
+  const tabs = inventoryChanged ? sdk.inventory.map(tab => ({ ...tab, status: tab.status === "closing" ? "blocked" as const : tab.status })) : state.tabs;
+  const closingRuntimePaths = inventoryChanged ? sdk.inventory.flatMap(tab => tab.status === "closing" && tab.sessionPath ? [tab.sessionPath] : []) : state.closingRuntimePaths;
   // A runtime switch replaces the selected identity; transfer focus before
   // treating a missing selected runtime as a closed conversation.
   const replacement = message?.type === "event" && message.event === "session.replaced" ? message.data : undefined;
@@ -87,9 +102,9 @@ export function reduceAppMessage(state: AppState, action: AppAction): AppState {
     && state.tabs.some(tab => tab.sessionId === state.activeSessionId)
     && !tabs.some(tab => tab.sessionId === selectedId);
   const viewClosed = state.viewClosed || selectedRemoved;
-  let next: AppState = { ...state, serverInstanceId: sdk.serverInstanceId, sessions, sdkSessions: sdk.sessions, sdkInventory: sdk.inventory, themes: sdk.themes,
+  let next: AppState = { ...state, serverInstanceId: sdk.serverInstanceId, sessions, closingRuntimePaths,
     tabs, viewClosed, activeSessionId: viewClosed ? "" : tabs.some(tab => tab.sessionId === selectedId) ? selectedId : tabs[0]?.sessionId ?? "",
-    closingSessionIds: state.closingSessionIds.filter(id => tabs.some(tab => tab.sessionId === id)),
+    closingSessionIds: tabs === state.tabs ? state.closingSessionIds : state.closingSessionIds.filter(id => tabs.some(tab => tab.sessionId === id)),
     catalogue: sdk.catalogue, catalogueKnown: sdk.projectsRevision > 0, appFeatures: sdk.features };
   if (sdk.connection.phase === "ready") next = { ...next, tabsKnown: true, connection: "open", error: state.connection === "open" ? state.error : undefined };
   else {

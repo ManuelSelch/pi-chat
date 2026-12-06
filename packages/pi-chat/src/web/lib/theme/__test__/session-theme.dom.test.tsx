@@ -7,6 +7,7 @@ import { FakeBrowserWebSocket as Socket } from "../../../../../testing/infra/fak
 import { initializeResult, snapshotData, snapshotEvent, summary, themeData } from "../../../../../testing/infra/v2-fixtures.js";
 
 let controller: AppController;
+let sdk: import("@manuelselch/pi-sdk").PiClient;
 function Probe() {
   controller = useAppController();
   const theme = useMantineTheme();
@@ -16,6 +17,7 @@ function mount() {
   render(<AppControllerProvider><Probe /></AppControllerProvider>);
   act(() => void vi.advanceTimersByTime(0));
   act(() => { Socket.current.acceptConnection(); Socket.current.initialize([]); });
+  void controller.request(client => { sdk = client; return Promise.resolve(); });
 }
 async function open(id: string, appearance: "dark" | "light" = "dark") {
   act(() => controller.newSession("/project"));
@@ -36,12 +38,12 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); vi.unstub
 
 it("caches runtime palettes without recoloring the app on switching, snapshots or reconnect", async () => {
   mount();
-  expect(controller!.app.themes).toEqual({});
+  expect(sdk.getState().themes).toEqual({});
   shouldUseAppTheme();
 
   const dark = await open("a");
   const light = await open("b", "light");
-  expect(controller!.app.themes).toEqual({ a: dark, b: light });
+  expect(sdk.getState().themes).toEqual({ a: dark, b: light });
   shouldUseAppTheme();
   expect(document.getElementById("root")?.contains(screen.getByRole("dialog")) ?? false).toBe(false);
 
@@ -53,10 +55,10 @@ it("caches runtime palettes without recoloring the app on switching, snapshots o
   act(() => Socket.current.deliver(snapshotEvent({ sessionId: "b", throughSequence: 1 })));
   shouldUseAppTheme();
   act(() => Socket.current.deliver(snapshotEvent({ sessionId: "a", throughSequence: 1 })));
-  expect(controller!.app.themes.a).toEqual(dark);
+  expect(sdk.getState().themes.a).toEqual(dark);
 
   act(() => { Socket.current.close(); vi.advanceTimersByTime(250); Socket.current.acceptConnection(); Socket.current.initialize([snapshotData({ sessionId: "a" }), snapshotData({ sessionId: "b" })]); });
-  expect(controller!.app.themes).toEqual({ a: dark, b: light });
+  expect(sdk.getState().themes).toEqual({ a: dark, b: light });
   shouldUseAppTheme();
 });
 
@@ -65,18 +67,18 @@ it("clears SDK caches on replacement, close and server-instance change without c
   await open("a");
 
   act(() => Socket.current.deliver({ version: 2, type: "event", serverInstanceId: "process", event: "session.replaced", data: { previousSessionId: "a", snapshot: snapshotData({ sessionId: "replacement" }) } }));
-  expect(controller!.app.themes).toEqual({});
+  expect(sdk.getState().themes).toEqual({});
   shouldUseAppTheme();
 
   await open("b", "light");
   act(() => Socket.current.deliver({ version: 2, type: "event", serverInstanceId: "process", sessionId: "b", sequence: 1, event: "session.closed", data: { reason: "requested" } }));
-  expect(controller!.app.themes).toEqual({});
+  expect(sdk.getState().themes).toEqual({});
   shouldUseAppTheme();
 
   await open("c");
   act(() => { Socket.current.close(); vi.advanceTimersByTime(250); Socket.current.acceptConnection(); });
   act(() => Socket.current.reply({ ...initializeResult([snapshotData({ sessionId: "c" })]), serverInstanceId: "new-process" }));
-  expect(controller!.app.themes).toEqual({});
+  expect(sdk.getState().themes).toEqual({});
   shouldUseAppTheme();
 });
 
@@ -87,7 +89,7 @@ it.each([undefined, null, { ...themeData(), colors: { ...themeData().colors, acc
 
   await act(async () => Socket.current.reply({ summary: summary(snapshot), snapshot, theme }));
 
-  expect(controller!.app.themes).toEqual({});
+  expect(sdk.getState().themes).toEqual({});
   expect(controller!.app.error).toBeTruthy();
   shouldUseAppTheme();
 });
@@ -102,7 +104,7 @@ it("a rejected runtime theme cannot affect app appearance or populate an SDK cac
 
   await act(async () => Socket.current.reply({ summary: summary(snapshot), snapshot, theme: invalid }));
 
-  expect(controller!.app.themes).toEqual({});
+  expect(sdk.getState().themes).toEqual({});
   expect(controller!.app.error).toBeTruthy();
   shouldUseAppTheme();
   expect(localStorage.getItem("pi-chat:lastTheme")).toBeNull();
@@ -113,6 +115,6 @@ it("keeps AppTheme when initialization restores sessions without palettes", () =
 
   act(() => { Socket.current.close(); vi.advanceTimersByTime(250); Socket.current.acceptConnection(); Socket.current.initialize([snapshotData({ sessionId: "existing" })]); });
 
-  expect(controller!.app.themes).toEqual({});
+  expect(sdk.getState().themes).toEqual({});
   shouldUseAppTheme();
 });

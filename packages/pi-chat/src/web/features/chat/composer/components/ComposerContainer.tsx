@@ -4,6 +4,7 @@ import { argumentContext, applyArgumentCompletion } from "../utils/argument-comp
 import { useArgumentCompletion } from "../hooks/use-argument-completion.js";
 import { commandQuery, filterCommands, menuItems, type MenuItem } from "../utils/command-menu.js";
 import { atHome, visibleError } from "../../../../app/stores/app-state.js";
+import { selectComposer } from "../../../../app/stores/chat-selectors.js";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { useSessionActions } from "../../../sessions/actions/stores/SessionActionsProvider.js";
 import { useOverlays } from "../../../../app/overlays/OverlayController.js";
@@ -23,7 +24,7 @@ interface ComposerContainerProps {
 const DEFAULT_FOOTER_HEIGHT = 170;
 
 export function ComposerContainer(props: ComposerContainerProps) {
-  const chat = useAppController();
+  const chat = useAppController(selectComposer);
   const draft = useSessionDrafts(chat.app.activeSessionId, chat.state.sessionPath);
   const [sending, setSending] = useState<Record<string, boolean>>({});
   const submitting = sending[draft.key] ?? false;
@@ -33,7 +34,7 @@ export function ComposerContainer(props: ComposerContainerProps) {
 }
 
 function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitting }: ComposerContainerProps & { submitting: boolean; setSubmitting(value: boolean): void }) {
-  const chat = useAppController();
+  const chat = useAppController(selectComposer);
   const overlays = useOverlays();
   const { actions: sessionActions } = useSessionActions();
   const { app, state } = chat;

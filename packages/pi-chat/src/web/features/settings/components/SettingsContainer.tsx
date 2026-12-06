@@ -1,3 +1,4 @@
+import { selectSettings } from "../../../app/stores/chat-selectors.js";
 import { useAppController } from "../../../app/AppControllerContext.js";
 import { useOverlays } from "../../../app/overlays/OverlayController.js";
 import { useAgentation } from "../preferences/hooks/use-agentation.js";
@@ -8,7 +9,7 @@ import { ServerSettingsContainer } from "../server/index.js";
 import { VersionsContainer } from "../versions/components/VersionsContainer.js";
 
 export function SettingsContainer() {
-  const chat = useAppController();
+  const chat = useAppController(selectSettings);
   const overlays = useOverlays();
   const { app } = chat;
   const agentation = useAgentation();

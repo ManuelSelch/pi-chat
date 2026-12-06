@@ -5,6 +5,22 @@ import { createAppReducer } from "./sdk-harness.js";
 let harness: ReturnType<typeof createAppReducer>; let state: AppState;
 beforeEach(() => { harness = createAppReducer(); state = harness.initialize(initialAppState, [snapshotData({ sessionId: "a", messages: [{ id: "a-1", role: "user", text: "first" }] }), snapshotData({ sessionId: "b", messages: [{ id: "b-1", role: "user", text: "second" }] })]); });
 afterEach(() => harness.client.dispose());
+it("projects only the addressed SDK session on a text delta", () => {
+  const source = harness.client.getState();
+  let backgroundReads = 0;
+  const sdk = { ...source, sessions: {
+    a: { ...source.sessions.a!, sequence: 1, draft: { runId: "r", text: "token", thinking: "" } },
+    get b() { backgroundReads++; return source.sessions.b!; },
+  } };
+
+  const next = reduceAppMessage(state, { type: "sdkState", state: sdk, message: coreEvent("message.delta", { runId: "r", delta: "token" }, "a", 1) }, source);
+
+  expect(backgroundReads).toBe(0);
+  expect(next.sessions.b).toBe(state.sessions.b);
+  expect(next.tabs).toBe(state.tabs);
+  expect(next.sessions.a?.draft?.text).toBe("token");
+});
+
 it("starts on Home with open sessions and allows explicit selection", () => {
   expect(atHome(state)).toBe(true);
   expect(state.activeSessionId).toBe("");

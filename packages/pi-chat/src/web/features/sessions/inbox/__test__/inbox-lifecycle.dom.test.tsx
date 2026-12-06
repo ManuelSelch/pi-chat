@@ -191,7 +191,7 @@ it("leaves uncertain parking durable until a new authoritative inventory reconci
   expect(loadLater(endpoint)).toEqual([{ path: "/a", phase: "parking" }]);
   expect(result.current.error).toContain("No retry was sent");
 
-  app = { ...app, tabs: [], sdkInventory: [] };
+  app = { ...app, tabs: [], closingRuntimePaths: [] };
   rerender();
   expect(loadLater(endpoint)).toEqual([{ path: "/a", phase: "parked" }]);
   expect(operations.close).toHaveBeenCalledTimes(1);
@@ -294,7 +294,7 @@ it("does not restore archived Later membership against stale catalogue or invent
   const { result, rerender } = mount();
 
   await act(async () => result.current.archive("/a"));
-  app = { ...app, tabs: [], sdkInventory: [] };
+  app = { ...app, tabs: [], closingRuntimePaths: [] };
   rerender();
 
   expect(loadLater(endpoint)).toEqual([]);

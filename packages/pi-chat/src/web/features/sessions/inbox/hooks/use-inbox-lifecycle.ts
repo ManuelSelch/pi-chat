@@ -14,7 +14,7 @@ const errorText = (cause: unknown) => cause && typeof cause === "object" && "mes
 const unknownOutcome = (cause: unknown) => cause !== null && typeof cause === "object" && "outcome" in cause && cause.outcome === "unknown";
 
 /** Browser membership only. PiClient remains the authoritative runtime owner. */
-export function useInboxLifecycle(app: AppState, endpoint: string, operations: InboxOperations) {
+export function useInboxLifecycle(app: Pick<AppState, "connection" | "tabsKnown" | "catalogueKnown" | "tabs" | "catalogue" | "closingRuntimePaths">, endpoint: string, operations: InboxOperations) {
   const [initial] = useState(() => {
     try { return { entries: loadLater(endpoint), error: undefined as string | undefined, readable: true }; }
     catch (cause) { return { entries: [] as LaterEntry[], error: errorText(cause), readable: false }; }
@@ -43,12 +43,12 @@ export function useInboxLifecycle(app: AppState, endpoint: string, operations: I
     if (waitForTabs.current === app.tabs) return;
     waitForTabs.current = undefined;
     uncertain.current = false;
-    const closing = new Set(app.sdkInventory.filter(tab => tab.status === "closing").flatMap(tab => tab.sessionPath ? [tab.sessionPath] : []));
+    const closing = new Set(app.closingRuntimePaths);
     const next = reconcileLater(entriesRef.current, app.tabs, app.catalogue, closing);
     if (JSON.stringify(next) === JSON.stringify(entriesRef.current)) return;
     try { persist(next); uncertain.current = false; }
     catch (cause) { setError(errorText(cause)); }
-  }, [app.sdkInventory, app.tabs, app.catalogue, app.connection, app.tabsKnown, app.catalogueKnown, pending]);
+  }, [app.closingRuntimePaths, app.tabs, app.catalogue, app.connection, app.tabsKnown, app.catalogueKnown, pending]);
 
   useEffect(() => {
     setArchivingPaths(paths => paths.filter(path => hasSavedSession(app.catalogue, path) || app.tabs.some(tab => sameSessionPath(tab.sessionPath, path))));
@@ -116,9 +116,10 @@ export function useInboxLifecycle(app: AppState, endpoint: string, operations: I
     const saved = new Set(entries.map(entry => entry.path));
     return historyRows(app.catalogue, app.tabs).filter(row => saved.has(row.path));
   }, [entries, app.catalogue, app.tabs]);
-  return {
+  const busy = pending || uncertain.current || entries.some(entry => entry.phase === "parking" && app.closingRuntimePaths.some(path => sameSessionPath(path, entry.path)));
+  return useMemo(() => ({
     later, archivingPaths,
-    pending: pending || uncertain.current || entries.some(entry => entry.phase === "parking" && app.sdkInventory.some(tab => sameSessionPath(tab.sessionPath, entry.path) && tab.status === "closing")), error,
+    pending: busy, error,
     select, park, resume, archive, dismissError: () => setError(undefined),
-  };
+  }), [later, archivingPaths, busy, error]);
 }

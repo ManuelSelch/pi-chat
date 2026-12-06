@@ -1,3 +1,4 @@
+import { selectLayout } from "./stores/chat-selectors.js";
 import { useState, type CSSProperties } from "react";
 import { AgentationFeedback } from "../features/settings/components/AgentationFeedback.js";
 import { AppShell } from "@mantine/core";
@@ -43,13 +44,13 @@ export function App() {
 }
 
 function Workspace() {
-  const {app} = useAppController();
+  const {app} = useAppController(selectLayout);
   const view = app.activeSessionId && !app.viewClosed && !app.closingSessionIds.includes(app.activeSessionId) ? "transcript" : "home";
   return <SidePanelProvider view={view}><GlobalKeyboardController /><WidgetDisclosureProvider><AppContent /></WidgetDisclosureProvider></SidePanelProvider>;
 }
 
 function AppContent() {
-  const chat = useAppController();
+  const chat = useAppController(selectLayout);
   const { app, state } = chat;
   const overlays = useOverlays();
   const [footerHeight, setFooterHeight] = useState(170);

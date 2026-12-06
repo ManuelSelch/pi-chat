@@ -1,13 +1,14 @@
 import type { AddressInfo } from "node:net";
 import WebSocket from "ws";
 import { PiClient, createWebSocketTransport, serverMessageSchema, type ServerMessage } from "@manuelselch/pi-sdk";
-import { activeSession, atHome, initialAppState, reduceAppMessage, type AppState } from "../../../src/web/app/stores/app-state.js";
-import { bindPiChat } from "../../../src/web/app/lib/sdk-binding.js";
+import { activeSession, atHome, initialAppState, type AppState } from "../../../src/web/app/stores/app-state.js";
+import { createChatStore } from "../../../src/web/app/stores/chat-store.js";
 import type { PiServer } from "@manuelselch/pi-server";
 
 /** Private implementation detail: domain tests never send protocol messages. */
 export class BrowserClient {
-  private state: AppState = initialAppState;
+  private readonly store: ReturnType<typeof createChatStore>;
+  private get state(): AppState { return this.store.getApp(); }
   private readonly messages: ServerMessage[] = [];
   private readonly changed = new Set<() => void>();
   private failure?: Error;
@@ -17,8 +18,10 @@ export class BrowserClient {
   private readonly client: PiClient;
 
   constructor(server: PiServer, private readonly timeoutMs: number, activeSessionId = "") {
-    this.state = { ...initialAppState, activeSessionId, viewClosed: !activeSessionId };
     const port = (server.httpServer.address() as AddressInfo).port;
+    const endpoint = `ws://127.0.0.1:${port}/ws`;
+    this.store = createChatStore({ endpoint, override: "", hasStoredOverride: false }, { ...initialAppState, activeSessionId, viewClosed: !activeSessionId });
+    this.store.subscribe(() => this.notify());
     this.client = new PiClient({ endpoint: `ws://127.0.0.1:${port}/ws`, connectTimeoutMs: timeoutMs,
       transport: createWebSocketTransport((url) => {
         const socket = new WebSocket(url); this.socket = socket;
@@ -33,7 +36,7 @@ export class BrowserClient {
         return socket;
       }),
     });
-    bindPiChat(this.client, (action) => { this.state = reduceAppMessage(this.state, action); this.notify(); });
+    this.store.bind(this.client);
     this.client.onMessage((message) => {
       this.messages.push(serverMessageSchema.parse(message));
       if (message.type === "protocolError") this.failure = new Error(message.error.message);
@@ -45,7 +48,7 @@ export class BrowserClient {
 
   dismissError(): void {
     this.failure = undefined;
-    this.state = reduceAppMessage(this.state, { type: "clearError" });
+    this.store.dispatch({ type: "clearError" });
     this.notify();
   }
 
@@ -70,11 +73,11 @@ export class BrowserClient {
   }
 
   get sdk(): PiClient { return this.client; }
-  focus(sessionId: string): void { this.state = reduceAppMessage(this.state, { type: "focusSession", sessionId }); this.notify(); }
+  focus(sessionId: string): void { this.store.getSnapshot().focusTab(sessionId); }
   private async openRuntime(invoke: () => Promise<string>): Promise<string> {
-    this.state = reduceAppMessage(this.state, { type: "openPending" }); this.notify();
-    try { const sessionId = await invoke(); this.state = reduceAppMessage(this.state, { type: "sessionOpened", sessionId }); this.notify(); return sessionId; }
-    catch (error) { this.state = reduceAppMessage(this.state, { type: "commandFailed", opening: true, error: error instanceof Error ? error.message : String(error) }); this.notify(); throw error; }
+    this.store.dispatch({ type: "openPending" });
+    try { const sessionId = await invoke(); this.store.dispatch({ type: "sessionOpened", sessionId }); return sessionId; }
+    catch (error) { this.store.dispatch({ type: "commandFailed", opening: true, error: error instanceof Error ? error.message : String(error) }); throw error; }
   }
   create(projectPath?: string): Promise<string> { return this.openRuntime(() => this.client.createSession(projectPath)); }
   open(sessionPath: string): Promise<string> { return this.openRuntime(() => this.client.openSession(sessionPath)); }

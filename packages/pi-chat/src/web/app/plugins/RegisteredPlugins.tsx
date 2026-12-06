@@ -1,3 +1,4 @@
+import { selectPlugins } from "../stores/chat-selectors.js";
 import { useMemo, type ReactNode } from "react";
 import { diffViewerPlugin } from "@manuelselch/pi-plugin-diff-viewer";
 import { fileViewerPlugin } from "@manuelselch/pi-plugin-file-viewer";
@@ -16,7 +17,7 @@ const plugins = await loadPluginUIs([folderOpeningPlugin, chimesPlugin, diffView
 
 /** Explicit browser registration and implementations of the shell capabilities. */
 export function RegisteredPlugins({ children }: { children: ReactNode }) {
-  const chat = useAppController();
+  const chat = useAppController(selectPlugins);
   const sessions = useMemo(() => chat.app.tabs.map(({ sessionId, status }) => ({ sessionId, status })), [chat.app.tabs]);
   const host = useMemo<PluginUIHost>(() => ({
     sessions,

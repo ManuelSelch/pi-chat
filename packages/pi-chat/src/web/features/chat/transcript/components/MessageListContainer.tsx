@@ -1,3 +1,4 @@
+import { selectTranscript } from "../../../../app/stores/chat-selectors.js";
 import type { MessageImage } from "@manuelselch/pi-sdk";
 import { PluginMessageImages } from "../../../../app/plugins/PluginProvider.js";
 import { Container } from "@mantine/core";
@@ -13,7 +14,7 @@ interface MessageListContainerProps {
 }
 
 export function MessageListContainer({ footerHeight }: MessageListContainerProps) {
-  const { state } = useAppController();
+  const { state } = useAppController(selectTranscript);
   const { density } = useTranscriptDensity();
   const openFile = useFileAction();
   const onLocalLink = useCallback((path: string) => openFile(state.sessionId, path), [openFile, state.sessionId]);

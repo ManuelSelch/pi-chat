@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useControllerFixtureStore } from "../../../../../../testing/infra/ui/use-controller-fixture-store.js";
 import { MantineProvider } from "@mantine/core";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +9,7 @@ import { initialAppState } from "../../../../app/stores/app-state.js";
 import { initialChatState, type ChatState } from "../../../../app/stores/chat-state.js";
 import { finishUiTransitions } from "../../../../../../testing/infra/ui/finish-ui-transitions.js";
 
-vi.mock("../../../../app/hooks/use-pi-chat.js", () => ({ usePiChat: () => controller }));
+vi.mock("../../../../app/hooks/use-pi-chat.js", () => ({ usePiChatStore: () => useControllerFixtureStore(controller) }));
 let controller: ReturnType<typeof usePiChat>;
 let view: ReturnType<typeof render>;
 const question = { id: "question", kind: "editor" as const, title: "Explain", prefill: "Start" };

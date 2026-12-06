@@ -1,3 +1,4 @@
+import { selectNavigation } from "../../../../app/stores/chat-selectors.js";
 import { createContext, useContext, useRef, type ReactNode } from "react";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { atHome } from "../../../../app/stores/app-state.js";
@@ -10,7 +11,7 @@ const SessionActionsContext = createContext<{ actions: SessionAction[] } | undef
 
 /** Composer and Quick Switcher share actions; Inbox owns lifecycle errors. */
 export function SessionActionsProvider({ children }: { children: ReactNode }) {
-  const chat = useAppController();
+  const chat = useAppController(selectNavigation);
   const overlays = useOverlays();
   const commands = usePluginCommands("menus");
   const hasPluginDraft = usePluginDraftPresence();

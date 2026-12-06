@@ -10,7 +10,7 @@ the outcome: protocol projections cannot prove focus, geometry or rendering.
 
 [PiChatDriver](../../testing/infra/pi-chat/pi-chat-driver.ts) starts an embedded
 public server, harness-backed real Pi sessions and a WebSocket client using
-`PiClient` plus the production `bindPiChat`/application-state binding. It does
+`PiClient` plus the production `createChatStore`/`bindPiChat` boundary. It does
 not render React or implement another wire-session reducer. Only model replies
 are scripted; messages flow through Pi/runtime/server/SDK machinery.
 

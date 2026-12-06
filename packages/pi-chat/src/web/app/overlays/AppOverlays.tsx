@@ -1,3 +1,4 @@
+import { selectPrompts } from "../stores/chat-selectors.js";
 import { InboxContainer } from "../../features/sessions/inbox/components/InboxContainer.js";
 import { useAppController } from "../AppControllerContext.js";
 import { PromptModal } from "../../features/extensions/prompts/components/PromptModal.js";
@@ -7,7 +8,7 @@ import { SettingsContainer } from "../../features/settings/components/SettingsCo
 
 /** App-level assembly only; each feature retains its own overlay behavior. */
 export function AppOverlays() {
-  const chat = useAppController();
+  const chat = useAppController(selectPrompts);
   return (
     <>
       <PromptModal key={JSON.stringify([chat.app.serverInstanceId, chat.app.activeSessionId])} prompt={chat.promptPresentation.prompt} draft={chat.promptPresentation.draft}

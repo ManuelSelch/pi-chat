@@ -54,8 +54,8 @@ flowchart LR
 1. Optional launcher: [extension/pi-chat.ts](../packages/pi-chat/extension/pi-chat.ts) starts/builds the managed process.
 2. [host/index.ts](../packages/pi-chat/src/host/index.ts) registers host plugins, awaits [createPiServer](../packages/pi-server/src/index.ts), then listens. Server readiness does not create an agent by default.
 3. [main.tsx](../packages/pi-chat/src/web/app/main.tsx) → [App](../packages/pi-chat/src/web/app/App.tsx) / [AppControllerProvider](../packages/pi-chat/src/web/app/AppControllerContext.tsx) compose React and browser plugins.
-4. [usePiChat](../packages/pi-chat/src/web/app/hooks/use-pi-chat.ts) starts one [PiClient](../packages/pi-sdk-typescript/src/client.ts); [transport](../packages/pi-server/src/transport/websocket-transport.ts) initializes it with inventory/snapshots and catalogue state.
-5. [bindPiChat](../packages/pi-chat/src/web/app/lib/sdk-binding.ts) → [app reducer](../packages/pi-chat/src/web/app/stores/app-state.ts) builds the visible projection. Catalogue discovery may finish after initial readiness.
+4. [usePiChatStore](../packages/pi-chat/src/web/app/hooks/use-pi-chat.ts) starts one [PiClient](../packages/pi-sdk-typescript/src/client.ts); [transport](../packages/pi-server/src/transport/websocket-transport.ts) initializes it with inventory/snapshots and catalogue state.
+5. One [Chat store](../packages/pi-chat/src/web/app/stores/chat-store.ts) coordinates [bindPiChat](../packages/pi-chat/src/web/app/lib/sdk-binding.ts) and the [app reducer](../packages/pi-chat/src/web/app/stores/app-state.ts). Context provides this stable store; cached `useSyncExternalStore` selectors isolate navigation, Settings, transcript, composer and prompt presentation. Catalogue discovery may finish after initial readiness.
 
 ### 2. Send a message: command down, events back
 
@@ -76,7 +76,7 @@ flowchart LR
 ## Rules worth remembering
 
 - Disconnecting a browser does not close agent runtimes; reconnect resynchronizes rather than replaying mutations.
-- SDK snapshots/events own wire state. Chat's reducer adds presentation, not a competing protocol implementation.
+- SDK snapshots/events own wire state. Chat caches presentation, not a competing protocol implementation. Single-session events project only that session; commands read current selection when invoked.
 - Preserve definite-failure rollback and uncertain-outcome handling; timeouts do not prove the server did nothing.
 - The server has no application authentication. Use loopback or a trusted authenticated proxy/VPN; Pi runs with the host user's permissions.
 - Further reading: [protocol](protocol.md), [Server internals](../packages/pi-server/docs/ARCHITECTURE.md), [behavior/lifetime details](architecture-details.md), [usage](../packages/pi-chat/docs/usage.md).

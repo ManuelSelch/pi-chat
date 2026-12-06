@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useControllerFixtureStore } from "../../../../testing/infra/ui/use-controller-fixture-store.js";
 import { MantineProvider } from "@mantine/core";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +12,7 @@ import { ComposerFocusDriver } from "../../../../testing/infra/ui/composer-focus
 
 // Only the transport/controller boundary is replaced. App, providers, composer,
 // dialogs, drawers, portals and Mantine focus/transition behavior are real.
-vi.mock("../hooks/use-pi-chat.js", () => ({ usePiChat: () => controller }));
+vi.mock("../hooks/use-pi-chat.js", () => ({ usePiChatStore: () => useControllerFixtureStore(controller) }));
 
 let controller: ReturnType<typeof usePiChat> & { browseDirectories: () => Promise<import("@manuelselch/pi-sdk/protocol").DirectoryListing> };
 let view: ReturnType<typeof render>;
