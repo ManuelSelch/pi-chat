@@ -51,6 +51,22 @@ describe("quick open", () => {
     expect(sessions.some(item => item.title === "Ping")).toBe(false);
   });
 
+  it("keeps case-distinct saved results and applies live and Later status by exact path", () => {
+    const history = { projects: [{
+      ...catalogue.projects[0]!, sessions: [
+        { ...catalogue.projects[0]!.sessions[0]!, path: "/s/notes.jsonl", title: "Lower notes" },
+        { ...catalogue.projects[0]!.sessions[0]!, path: "/s/Notes.jsonl", id: "upper", title: "Upper notes" },
+      ],
+    }] };
+
+    const results = buildQuickOpenItems(history, [tab("/s/Notes.jsonl", "running")], [], new Set(["/s/notes.jsonl"])).filter(item => item.kind === "session");
+
+    expect(results).toHaveLength(2);
+    expect(results.find(item => item.path === "/s/Notes.jsonl")).toMatchObject({ isOpen: true, sessionId: "/s/Notes.jsonl", status: "running" });
+    expect(results.find(item => item.path === "/s/notes.jsonl")).toMatchObject({ isOpen: false, title: "Lower notes", status: "later" });
+    expect(rankQuickOpen(results, "@NOTES")).toHaveLength(2);
+  });
+
   it("flattens sessions and projects, marking the ones already in a tab", () => {
     expect(items.filter((item) => item.kind === "session")).toHaveLength(3);
     expect(items.filter((item) => item.kind === "project")).toHaveLength(2);

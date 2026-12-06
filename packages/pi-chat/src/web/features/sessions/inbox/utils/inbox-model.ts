@@ -1,5 +1,5 @@
 import type { ProjectCatalogue, Tab, TabStatus } from "../../../../types/view-types.js";
-import { projectSessions, sameSessionPath, sessionPathKey } from "../../utils/session-projection.js";
+import { projectSessions, sameSessionPath } from "../../utils/session-projection.js";
 
 export interface LaterEntry { path: string; phase: "parking" | "parked" }
 export interface InboxRow {
@@ -17,11 +17,11 @@ export interface InboxRow {
 export const INBOX_STATUS_LABEL: Record<TabStatus, string> = { blocked: "Needs you", idle: "Ready", running: "Working" };
 
 function checkoutConversationCounts(catalogue: ProjectCatalogue, tabs: readonly Tab[]) {
-  const archived = new Set(catalogue.projects.flatMap(project => project.sessions.filter(session => session.archivedAt !== undefined).map(session => sessionPathKey(session.path))));
+  const archived = new Set(catalogue.projects.flatMap(project => project.sessions.filter(session => session.archivedAt !== undefined).map(session => session.path)));
   return new Map(catalogue.projects.map(project => {
-    const paths = new Set(project.sessions.filter(session => session.archivedAt === undefined).map(session => sessionPathKey(session.path)));
-    const live = tabs.filter(tab => tab.projectPath === project.path && (!tab.sessionPath || !archived.has(sessionPathKey(tab.sessionPath))));
-    const unsaved = new Set(live.filter(tab => !tab.sessionPath || !paths.has(sessionPathKey(tab.sessionPath))).map(tab => tab.sessionId));
+    const paths = new Set(project.sessions.filter(session => session.archivedAt === undefined).map(session => session.path));
+    const live = tabs.filter(tab => tab.projectPath === project.path && (!tab.sessionPath || !archived.has(tab.sessionPath)));
+    const unsaved = new Set(live.filter(tab => !tab.sessionPath || !paths.has(tab.sessionPath)).map(tab => tab.sessionId));
     return [project.path, paths.size + unsaved.size];
   }));
 }
@@ -46,31 +46,30 @@ export function hasSavedSession(catalogue: ProjectCatalogue, path: string | unde
 
 export function inboxRows(tabs: readonly Tab[], catalogue: ProjectCatalogue, laterPaths: ReadonlySet<string>): InboxRow[] {
   const counts = checkoutConversationCounts(catalogue, tabs);
-  const history = new Map(historyRows(catalogue, tabs).map(row => [sessionPathKey(row.path), row]));
+  const history = new Map(historyRows(catalogue, tabs).map(row => [row.path, row]));
   const projected = projectSessions(catalogue, tabs);
   const live: InboxRow[] = projected.filter(entry => entry.tab !== undefined && ![...laterPaths].some(path => sameSessionPath(path, entry.tab?.sessionPath))).map(({ tab: runtime, project }) => {
     const tab = runtime!;
     return {
-      ...(tab.sessionPath ? history.get(sessionPathKey(tab.sessionPath)) : undefined), key: tab.sessionId, sessionId: tab.sessionId, path: tab.sessionPath ? history.get(sessionPathKey(tab.sessionPath))?.path : undefined,
+      ...(tab.sessionPath ? history.get(tab.sessionPath) : undefined), key: tab.sessionId, sessionId: tab.sessionId, path: tab.sessionPath ? history.get(tab.sessionPath)?.path : undefined,
       title: tab.title, project: project?.repositoryName ?? project?.name ?? tab.projectName,
       ...rowLabels(tab.title, project?.worktree, counts.get(tab.projectPath) ?? 0),
       branch: project?.worktree?.branch,
       status: tab.status,
     };
   });
-  const saved = projected.flatMap(({ tab, session }) => !tab && session && ![...laterPaths].some(path => sameSessionPath(path, session.path)) ? [history.get(sessionPathKey(session.path))!] : []);
+  const saved = projected.flatMap(({ tab, session }) => !tab && session && ![...laterPaths].some(path => sameSessionPath(path, session.path)) ? [history.get(session.path)!] : []);
   return [...live, ...saved]
     .toSorted((a, b) => (b.modified ?? Number.MAX_SAFE_INTEGER) - (a.modified ?? Number.MAX_SAFE_INTEGER));
 }
 
 export function reconcileLater(entries: readonly LaterEntry[], tabs: readonly Tab[], catalogue: ProjectCatalogue, closingPaths: ReadonlySet<string> = new Set()): LaterEntry[] {
-  const history = new Set(historyRows(catalogue).map(row => sessionPathKey(row.path)));
-  const open = new Set(tabs.flatMap(tab => tab.sessionPath ? [sessionPathKey(tab.sessionPath)] : []));
-  const closing = new Set([...closingPaths].map(sessionPathKey));
+  const history = new Set(historyRows(catalogue).map(row => row.path));
+  const open = new Set(tabs.flatMap(tab => tab.sessionPath ? [tab.sessionPath] : []));
   return entries.flatMap(entry => {
-    const key = sessionPathKey(entry.path);
+    const key = entry.path;
     if (!history.has(key)) return [];
-    if (entry.phase === "parking" && closing.has(key)) return [entry];
+    if (entry.phase === "parking" && closingPaths.has(key)) return [entry];
     return open.has(key) ? [] : [{ ...entry, phase: "parked" as const }];
   });
 }

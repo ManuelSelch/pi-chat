@@ -35,9 +35,13 @@ initialized connection. Opaque `sessionId` identifies a runtime incarnation;
 `sessionPath` identifies saved server-local history. Closing/reopening or runtime
 replacement can change the runtime ID. Same-runtime reconnect and in-place
 resource reload retain it. Stale IDs must not be retargeted to another runtime.
-Chat compares session paths case-insensitively when joining history and runtimes;
-this assumes a case-insensitive server filesystem. Original paths remain intact
-for server operations.
+
+- Chat compares server-supplied `sessionPath` values exactly when joining history
+  and runtimes, reconciling Later, archiving and restoring drafts.
+- Filesystem canonicalization belongs to the server; the browser never lowercases
+  paths or infers server filesystem case rules. Case-distinct paths remain separate.
+- No additional saved-history identity field or path migration is introduced;
+  stored Later entries and drafts retain their original paths.
 
 Common typed operations used by Chat:
 

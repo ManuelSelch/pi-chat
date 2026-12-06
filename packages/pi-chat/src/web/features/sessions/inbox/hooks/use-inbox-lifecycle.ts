@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppState } from "../../../../app/stores/app-state.js";
 import { hasSavedSession, historyRows, reconcileLater, type LaterEntry } from "../utils/inbox-model.js";
 import { loadLater, saveLater } from "../lib/later-storage.js";
-import { sameSessionPath, sessionPathKey } from "../../utils/session-projection.js";
+import { sameSessionPath } from "../../utils/session-projection.js";
 
 interface InboxOperations {
   close(id: string): Promise<void>;
@@ -113,8 +113,8 @@ export function useInboxLifecycle(app: AppState, endpoint: string, operations: I
   });
 
   const later = useMemo(() => {
-    const saved = new Set(entries.map(entry => sessionPathKey(entry.path)));
-    return historyRows(app.catalogue, app.tabs).filter(row => saved.has(sessionPathKey(row.path)));
+    const saved = new Set(entries.map(entry => entry.path));
+    return historyRows(app.catalogue, app.tabs).filter(row => saved.has(row.path));
   }, [entries, app.catalogue, app.tabs]);
   return {
     later, archivingPaths,

@@ -44,6 +44,36 @@ it("parks an unloaded saved conversation without opening or closing a runtime", 
   expect(operations.open).not.toHaveBeenCalled();
 });
 
+it.each(["resume", "archive"] as const)("keeps case-distinct Later membership when %s changes only one history", async action => {
+  app = { ...app, tabs: [], catalogue: { projects: app.catalogue.projects.map(project => ({
+    ...project, sessionCount: 2, sessions: [history, { ...history, path: "/A", id: "upper", title: "Upper A" }],
+  })) } };
+  saveLater(endpoint, [{ path: "/a", phase: "parked" }, { path: "/A", phase: "parked" }]);
+  const { result } = mount();
+
+  expect(result.current.later.map(row => row.path)).toEqual(["/a", "/A"]);
+
+  await act(async () => result.current[action]("/a"));
+
+  expect(loadLater(endpoint)).toEqual([{ path: "/A", phase: "parked" }]);
+  expect(result.current.later.map(row => row.path)).toEqual(["/A"]);
+  expect(operations.close).not.toHaveBeenCalled();
+  if (action === "resume") expect(operations.open).toHaveBeenCalledExactlyOnceWith("/a");
+  else expect(operations.archive).toHaveBeenCalledExactlyOnceWith("/a", true);
+});
+
+it("parks unloaded history without closing a case-distinct live runtime", async () => {
+  app = { ...app, tabs: [{ ...app.tabs[0]!, sessionPath: "/A" }] };
+  const { result } = mount();
+
+  await act(async () => result.current.park("/a"));
+
+  expect(loadLater(endpoint)).toEqual([{ path: "/a", phase: "parked" }]);
+  expect(result.current.later.map(row => row.path)).toEqual(["/a"]);
+  expect(operations.close).not.toHaveBeenCalled();
+  expect(operations.open).not.toHaveBeenCalled();
+});
+
 it("retains Later subtitles while an unsaved sibling exists and compacts when it closes", () => {
   app = { ...app, tabs: [{ ...app.tabs[0]!, sessionId: "unsaved", sessionPath: undefined, title: "New conversation" }], catalogue: { projects: app.catalogue.projects.map(project => ({ ...project, worktree: { primary: false, detached: false, branch: "feat/worktree" } })) } };
   saveLater(endpoint, [{ path: "/a", phase: "parked" }]);
@@ -74,25 +104,26 @@ it("selects unloaded Ready history by path and focuses a loaded runtime without 
   expect(operations.focus).toHaveBeenLastCalledWith("new");
 });
 
-it("focuses and archives the loaded idle session when path casing differs", async () => {
+it("opens exact saved history instead of focusing a case-distinct runtime", async () => {
   app = { ...app, tabs: [{ ...app.tabs[0]!, sessionPath: "/A" }] };
   const { result } = mount();
 
   await act(async () => result.current.select("/a"));
   await act(async () => result.current.archive("/a"));
 
-  expect(operations.focus).toHaveBeenCalledWith("a");
-  expect(operations.open).not.toHaveBeenCalled();
+  expect(operations.focus).toHaveBeenCalledExactlyOnceWith("new");
+  expect(operations.open).toHaveBeenCalledExactlyOnceWith("/a");
   expect(operations.archive).toHaveBeenCalledExactlyOnceWith("/a", true);
 });
 
-it("does not archive a running session when path casing differs", async () => {
+it("allows archiving saved history when only a case-distinct runtime is running", async () => {
   app = { ...app, tabs: [{ ...app.tabs[0]!, sessionPath: "/A", status: "running" }] };
   const { result } = mount();
 
   await act(async () => result.current.archive("/a"));
 
-  expect(operations.archive).not.toHaveBeenCalled();
+  expect(operations.archive).toHaveBeenCalledExactlyOnceWith("/a", true);
+  expect(operations.close).not.toHaveBeenCalled();
 });
 
 it("archives an unloaded Ready conversation without creating a runtime", async () => {

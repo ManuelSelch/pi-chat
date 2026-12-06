@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { historyRows, inboxRows, reconcileLater, type LaterEntry } from "../utils/inbox-model.js";
+import { hasSavedSession, historyRows, inboxRows, reconcileLater, type LaterEntry } from "../utils/inbox-model.js";
 import { loadLater, saveLater, laterStorageKey } from "../lib/later-storage.js";
 import type { ProjectCatalogue, Tab } from "../../../../types/view-types.js";
 
@@ -9,11 +9,45 @@ const catalogue: ProjectCatalogue = { projects: [{ path: "/p", displayPath: "/p"
 ] }] };
 const tab: Tab = { sessionId: "runtime", sessionPath: "/a", projectPath: "/p", projectName: "Project", title: "Open A", status: "idle" };
 
-it("joins a live session to saved history when path casing differs", () => {
+it("does not join a live runtime to a differently cased history path", () => {
   const rows = inboxRows([{ ...tab, sessionPath: "/A" }], catalogue, new Set());
 
-  expect(rows).toHaveLength(2);
-  expect(rows.find(row => row.sessionId === "runtime")).toMatchObject({ path: "/a", status: "idle", modified: 10 });
+  expect(rows).toHaveLength(3);
+  expect(rows.find(row => row.sessionId === "runtime")).toMatchObject({ path: undefined, status: "idle" });
+  expect(rows.find(row => row.path === "/a")).toMatchObject({ title: "Saved A", modified: 10 });
+  expect(hasSavedSession(catalogue, "/A")).toBe(false);
+  expect(hasSavedSession(catalogue, "/a")).toBe(true);
+});
+
+it("keeps case-distinct saved conversations separate and joins only the exact live path", () => {
+  const history = { projects: catalogue.projects.map(project => ({
+    ...project, sessions: [...project.sessions, { ...project.sessions[0]!, path: "/A", id: "upper", title: "Upper A", modified: 20 }],
+  })) };
+
+  const rows = inboxRows([tab], history, new Set());
+
+  expect(rows).toHaveLength(3);
+  expect(rows.find(row => row.sessionId === "runtime")).toMatchObject({ path: "/a", title: "Open A", modified: 10 });
+  expect(rows.find(row => row.path === "/A")).toMatchObject({ title: "Upper A", modified: 20 });
+});
+
+it("does not apply archive or Later membership to a case-distinct runtime", () => {
+  const archived = { projects: catalogue.projects.map(project => ({
+    ...project, sessions: project.sessions.map(session => ({ ...session, archivedAt: 20 })),
+  })) };
+  const upper = { ...tab, sessionPath: "/A" };
+
+  expect(inboxRows([upper], archived, new Set())).toMatchObject([{ sessionId: "runtime", path: undefined }]);
+  expect(inboxRows([upper], catalogue, new Set(["/a"])).map(row => row.key)).toEqual(["runtime", "/b"]);
+});
+
+it("reconciles Later only against exact history, open and closing paths", () => {
+  const parked: LaterEntry[] = [{ path: "/a", phase: "parked" }];
+  const parking: LaterEntry[] = [{ path: "/a", phase: "parking" }];
+
+  expect(reconcileLater(parked, [{ ...tab, sessionPath: "/A" }], catalogue)).toEqual(parked);
+  expect(reconcileLater([{ path: "/A", phase: "parked" }], [], catalogue)).toEqual([]);
+  expect(reconcileLater(parking, [tab], catalogue, new Set(["/A"]))).toEqual([]);
 });
 
 it("uses real runtime status and catalogue context, without marking completed responses unread", () => {
