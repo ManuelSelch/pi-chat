@@ -36,7 +36,9 @@ export class BrowserInboxDriver {
     await expect(this.panel()).toBeVisible();
   }
   async close(): Promise<void> {
-    await this.panel().getByRole("button", { name: "Close sessions", exact: true }).click();
+    const drawer = this.page.getByRole("dialog", { name: "Sessions", exact: true });
+    if (await drawer.isVisible()) await drawer.getByRole("button", { name: "Close sessions", exact: true }).click();
+    else await this.page.getByRole("banner").getByRole("button", { name: "Sessions", exact: true }).click();
     await expect(this.panel()).toHaveCount(0);
   }
   async select(title: string): Promise<void> {
