@@ -26,6 +26,14 @@
     "./host": {
       "types": "./dist/host/index.d.ts",
       "import": "./dist/host/index.js"
+    },
+    "./catalog/host": {
+      "types": "./dist/catalog/host.d.ts",
+      "import": "./dist/catalog/host.js"
+    },
+    "./catalog/web": {
+      "types": "./dist/catalog/web.d.ts",
+      "import": "./dist/catalog/web.js"
     }
   },
   "scripts": {
@@ -73,5 +81,14 @@
     "jsdom": "^30.0.1",
     "eslint": "^9.39.5",
     "typescript-eslint": "^8.72.1"
+  },
+  "piPlugin": {
+    "id": "file-viewer",
+    "name": "File Viewer",
+    "description": "Read-only project files and inline comments",
+    "defaultEnabled": true,
+    "order": 3,
+    "host": "./catalog/host",
+    "web": "./catalog/web"
   }
 }

@@ -20,6 +20,8 @@ export class FolderPluginDriver {
     render(<MantineProvider><App /></MantineProvider>);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     act(() => { Socket.current.acceptConnection(); Socket.current.initialize([]); });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await this.settleTransitions();
   }
 
   async openPicker() {

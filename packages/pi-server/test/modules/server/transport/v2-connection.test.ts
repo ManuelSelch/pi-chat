@@ -3,7 +3,7 @@ import type { Result } from "@manuelselch/pi-sdk/protocol";
 import { V2Connection, type V2ConnectionHost } from "../../../../src/transport/v2-connection.js";
 
 const request = (method = "server.initialize", id = "r1", params: object = {}, sessionId?: string) => JSON.stringify({ version: 2, type: "request", requestId: id, method, params: method === "server.initialize" ? { client: { name: "test", version: "1" }, capabilities: ["presentation", "future"] } : params, ...(sessionId ? { sessionId } : {}) });
-const initialized: Result<"server.initialize"> = { protocolVersion: 2, serverVersion: "0", serverInstanceId: "server", connectionId: "connection", capabilities: ["presentation"], inventory: { revision: 0, sessions: [] }, projects: { revision: 0, catalogue: { projects: [] } }, snapshots: [] };
+const initialized: Result<"server.initialize"> = { protocolVersion: 2, serverVersion: "0", serverInstanceId: "server", connectionId: "connection", capabilities: ["presentation"], inventory: { revision: 0, sessions: [] }, projects: { revision: 0, catalogue: { projects: [] } }, plugins: { revision: 0, plugins: [] }, snapshots: [] };
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
 function setup(overrides: Partial<V2ConnectionHost> = {}, limits: import("../../../../src/transport/v2-connection.js").V2ConnectionLimits = {}) {
   const sent: any[] = [];

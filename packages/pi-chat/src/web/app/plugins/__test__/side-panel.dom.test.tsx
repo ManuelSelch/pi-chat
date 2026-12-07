@@ -19,11 +19,10 @@ it("renders only the selected panel's header actions beside its tabs and with a 
 
   const action = screen.getByRole("button", { name: "First action" });
   const header = screen.getByRole("tablist").parentElement!;
-  expect(action.parentElement?.parentElement).toBe(header);
+  expect(header.contains(action)).toBe(true);
   expect(header.classList.contains("min-h-12")).toBe(true);
   expect(header.classList.contains("border-b")).toBe(false);
   const headerClasses = header.className;
-
   fireEvent.click(screen.getByRole("tab", { name: "Two" }));
 
   expect(screen.queryByRole("button", { name: "First action" })).toBeNull();

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { pluginFixtureRequest } from "../../../../../../testing/infra/ui/plugin-client-fixture.js";
 import { MantineProvider } from "@mantine/core";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { initialAppState, type AppState } from "../../../../app/stores/app-state.js";
 import { initialChatState, type ChatState } from "../../../../app/stores/chat-state.js";
@@ -14,6 +15,8 @@ import { ComposerContainer } from "../../../chat/composer/components/ComposerCon
 import { QuickOpenContainer } from "../../quick-open/components/QuickOpenContainer.js";
 
 const chat = vi.hoisted(() => ({
+  serverEndpoint: { endpoint: "ws://test/ws" }, request: undefined as unknown as typeof pluginFixtureRequest,
+  createAndFocusSession: vi.fn(),
   promptPresentation: { minimized: false, prompt: undefined },
   app: {} as AppState, state: {} as ChatState,
   inbox: { park: vi.fn(), archive: vi.fn(), later: [] as { path: string }[] },
@@ -24,6 +27,7 @@ const chat = vi.hoisted(() => ({
 vi.mock("../../../../app/AppControllerContext.js", () => ({ useAppController: () => chat }));
 beforeEach(() => {
   vi.clearAllMocks();
+  chat.request = pluginFixtureRequest;
   Object.defineProperty(document, "fonts", { configurable: true, value: { addEventListener: vi.fn(), removeEventListener: vi.fn() } });
   chat.app = { ...initialAppState, viewClosed: false, activeSessionId: "one", tabsKnown: true, connection: "open",
     tabs: [{ sessionId: "one", title: "One", projectPath: "/repo", projectName: "repo", status: "idle" }],
@@ -46,6 +50,7 @@ function mount() {
   return render(<MantineProvider><ConfirmDialogProvider><RegisteredPlugins><OverlayController><Contents /></OverlayController></RegisteredPlugins></ConfirmDialogProvider></MantineProvider>);
 }
 async function select(menu: "composer" | "palette", name: string) {
+  await act(async () => { await vi.dynamicImportSettled(); });
   if (menu === "composer") fireEvent.change(screen.getByRole("textbox", { name: "Message Pi" }), { target: { value: "/" } });
   else {
     fireEvent.click(screen.getByText("Open palette"));

@@ -2072,6 +2072,116 @@
         },
         "event": {
           "type": "string",
+          "const": "server.plugins"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "plugins": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "disabled",
+                      "starting",
+                      "active",
+                      "stopping",
+                      "failed"
+                    ]
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "error": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "blockedBy": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "description",
+                  "enabled",
+                  "status",
+                  "generation"
+                ]
+              }
+            }
+          },
+          "required": [
+            "revision",
+            "plugins"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "type",
+        "serverInstanceId",
+        "event",
+        "data"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number",
+          "const": 2
+        },
+        "type": {
+          "type": "string",
+          "const": "event"
+        },
+        "serverInstanceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "sessionId": {
+          "not": {}
+        },
+        "sequence": {
+          "not": {}
+        },
+        "event": {
+          "type": "string",
           "const": "server.stopping"
         },
         "data": {

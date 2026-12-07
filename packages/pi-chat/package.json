@@ -13,8 +13,9 @@
   },
   "scripts": {
     "predev": "npm --prefix ../.. run build:packages",
-    "dev": "concurrently -k -n server,web 'npm:dev:server' 'npm:dev:web'",
-    "dev:server": "PI_CHAT_DEV=1 PI_CHAT_PORT=8787 tsx watch --include '../../plugins/*/dist/**/*.js' --include '../pi-server/dist/**/*.js' --include '../pi-sdk-typescript/dist/**/*.js' src/host/index.ts",
+    "dev": "concurrently -k -n server,web,catalog 'npm:dev:server' 'npm:dev:web' 'npm:dev:catalog'",
+    "dev:catalog": "node ../../scripts/plugin-catalog.mjs --watch",
+    "dev:server": "PI_CHAT_DEV=1 PI_CHAT_PORT=8787 tsx watch --include 'src/generated/plugin-catalog-host.ts' --include '../../plugins/*/dist/**/*.js' --include '../pi-server/dist/**/*.js' --include '../pi-sdk-typescript/dist/**/*.js' src/host/index.ts",
     "dev:web": "PI_CHAT_DEV=1 PI_CHAT_PORT=8787 PI_CHAT_WEB_PORT=5174 vite",
     "build:harness": "node scripts/compile-test-harness.mjs",
     "prebuild": "npm --prefix ../.. run build:packages && npm run build:harness",
@@ -30,6 +31,7 @@
     "test:production-smoke": "npm run build && node scripts/production-server-smoke.mjs",
     "verify:dependencies": "node scripts/verify-dependencies.mjs",
     "capture:readme": "tsx scripts/capture-readme.ts",
+    "pretest:watch": "npm --prefix ../.. run generate:plugins",
     "test:watch": "vitest",
     "lint": "eslint src testing extension vite.config.ts --max-warnings 0",
     "test:tooling": "node --test testing/tooling/*.check.mjs"
@@ -73,11 +75,11 @@
     "ws": "^8.21.3",
     "@manuelselch/pi-plugin-folder-opening": "0.1.0",
     "@manuelselch/pi-plugin-chimes": "0.1.0",
-    "@manuelselch/pi-plugin-file-opening": "0.1.0",
     "@manuelselch/pi-plugin-diff-viewer": "0.1.0",
     "@manuelselch/pi-plugin-file-viewer": "0.1.0",
     "@manuelselch/pi-plugin-browser": "0.1.0",
-    "@manuelselch/pi-plugin-attachments": "0.1.0"
+    "@manuelselch/pi-plugin-attachments": "0.1.0",
+    "@manuelselch/pi-plugin-file-opening": "0.1.0"
   },
   "devDependencies": {
     "@earendil-works/pi-agent-core": "1.4.0",

@@ -8,7 +8,9 @@ const json = async path => JSON.parse(await readFile(new URL(path, root), 'utf8'
 test('folder opening is an independent vertical plugin with runtime-specific public entries', async () => {
   const plugin = await json('plugins/folder-opening/package.json');
   assert.equal(plugin.name, '@manuelselch/pi-plugin-folder-opening');
-  assert.deepEqual(Object.keys(plugin.exports), ['.', './web', './host']);
+  for (const entry of ['.', './web', './host', './catalog/host', './catalog/web']) assert.ok(plugin.exports[entry]);
+  assert.equal(plugin.piPlugin.host, './catalog/host');
+  assert.equal(plugin.piPlugin.web, './catalog/web');
   assert.deepEqual(plugin.exports['.'], {
     browser: { types: './dist/web/index.d.ts', default: './dist/web/index.js' },
     node: { types: './dist/host/index.d.ts', default: './dist/host/index.js' },

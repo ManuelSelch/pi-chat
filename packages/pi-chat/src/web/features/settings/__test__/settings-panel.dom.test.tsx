@@ -18,6 +18,7 @@ function renderDialog(transcriptDensity: "comfortable" | "compact" = "compact", 
         agentationEnabled={false}
         setAgentationEnabled={noop}
         pluginFeatureToggles={<Switch label="Example plugin" />}
+        plugins={<div>Plugin management</div>}
         transcriptDensity={transcriptDensity}
         setTranscriptDensity={setTranscriptDensity}
         {...overrides}

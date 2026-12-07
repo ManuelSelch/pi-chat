@@ -5,6 +5,7 @@ import { useAgentation } from "../preferences/hooks/use-agentation.js";
 import { PluginUIOutlet } from "../../../app/plugins/PluginProvider.js";
 import { useTranscriptDensity } from "../preferences/hooks/use-transcript-density.js";
 import { SettingsPanel } from "./SettingsPanel.js";
+import { PluginSettingsContainer } from "../plugins/components/PluginSettingsContainer.js";
 import { ServerSettingsContainer } from "../server/index.js";
 import { VersionsContainer } from "../versions/components/VersionsContainer.js";
 
@@ -20,6 +21,7 @@ export function SettingsContainer({ render }: { render: (content: ReactNode) => 
     serverSettings={<ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} />}
     versions={<VersionsContainer />}
     pluginFeatureToggles={<PluginUIOutlet placement="settings.feature-toggles" />}
+    plugins={<PluginSettingsContainer/>}
     transcriptDensity={transcript.density}
     setTranscriptDensity={transcript.setDensity}
   />);

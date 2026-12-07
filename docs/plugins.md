@@ -5,15 +5,23 @@
 - [Plugin development tooling](plugin-development.md) shares build/test defaults while preserving package-local dependencies, exports and behavioral tests.
 - [Host integration](plugin-runtime.md), [SDK contracts](../packages/pi-sdk-typescript/docs/PLUGINS.md) and [Server lifecycle](../packages/pi-server/docs/PLUGINS.md) cover the non-UI boundaries.
 
+## Bundled catalog and plugin management
+
+- [Generated catalogs](../packages/pi-chat/src/generated/) are the single source of available plugins. Each `plugins/<name>` manifest declares `piPlugin` metadata and dedicated `catalog/host`/`catalog/web` export entries; [discovery](../scripts/plugin-catalog.mjs) validates them without importing plugin code and writes host/web catalogs atomically.
+- [loadPluginUIs](../packages/pi-chat/src/web/app/plugins/load-plugin-ui.ts) is the per-entry loader used by the manager; it validates each declaration before any of its UI is composed.
+- [RegisteredPlugins](../packages/pi-chat/src/web/app/plugins/RegisteredPlugins.tsx) reads the browser catalog, supplies `PluginUIHost` and passes server snapshots into [ManagedPlugins](../packages/pi-chat/src/web/app/plugins/ManagedPlugins.tsx). Browser-only enablement is endpoint-scoped in local storage; host plugins follow the server snapshot.
+- Settings owns a core Plugins section (inside the workspace modal's Settings panel) that lists every catalog entry with scope, status, failure text and restart, independently of the plugin providers it controls. Disabling a plugin hides its contributions, not its management row or saved preferences.
+- Disabled entries are not loaded; activation failures isolate to one plugin and stay retryable. Stopping a plugin that owns unsent work is blocked locally, and a stop from another client suspends contributions while retaining browser draft state.
+
 ## Browser contributions
 
 - [Plugin](../packages/pi-sdk-typescript/src/plugins/plugin.ts) is the SDK declaration for host and UI entry loaders, which may return values or promises. Defining a plugin does not invoke its loaders. Its web loader returns UI contributions without a second ID, rather than imperative setup.
-- [PluginUI](../packages/pi-sdk-typescript/src/plugins/plugin-ui.ts) declares a **Provider** and optional static **commands**, placed UI **contributions**, an **Overlay** component and an overlay-open hook. Settings-only plugins omit commands and overlays. It has no identity of its own.
-- [loadPluginUIs](../packages/pi-chat/src/web/app/plugins/load-plugin-ui.ts) loads explicit declarations before the first app render, retaining `{ id, ui }` for composition. It skips host-only entries, preserves order and rejects duplicate IDs before loading. After loading, it validates command/contribution namespaces, uniqueness and supported placements once per composition, not on host-data renders. Load/validation failures reject startup rather than silently dropping contributions.
+- [PluginUI](../packages/pi-sdk-typescript/src/plugins/plugin-ui.ts) declares a **Provider** and optional static **commands**, placed UI **contributions**, an **Overlay** component, an overlay-open hook and an optional file-navigation hook. Settings-only plugins omit commands and overlays. It has no identity of its own.
+- [loadPluginUIs](../packages/pi-chat/src/web/app/plugins/load-plugin-ui.ts) loads one catalog entry's declaration on activation and retains `{ id, ui }` plus its generation for composition. It skips host-only entries, preserves catalog order and rejects duplicate IDs. After loading, it validates command/contribution namespaces, uniqueness and supported placements; failures stay confined to that plugin instead of rejecting startup.
 
 ```mermaid
 flowchart TD
-    Chat["Chat: plugin declarations + PluginUIHost"]
+    Chat["Generated web catalog + PluginUIHost"]
     Composition["PluginProvider<br/>ordinary React composition"]
     State["FolderOpeningProvider<br/>private opened state + host context"]
     Command["Open folder command"]
@@ -31,17 +39,18 @@ flowchart TD
     Picker -->|browse, create session, restore focus| Chat
 ```
 
-- [RegisteredPlugins](../packages/pi-chat/src/web/app/plugins/RegisteredPlugins.tsx) loads the explicit declarations and supplies `PluginUIHost`: read-only session ID/status summaries, explicit active-session ID (null outside a session), connection/project context, current-client requests, session creation/navigation and shared modal focus handling.
-- [PluginProvider](../packages/pi-chat/src/web/app/plugins/PluginProvider.tsx) nests the registered providers. Small context bindings read command actions and overlay-open state inside those providers; nothing is published or synchronized through effects.
+- [RegisteredPlugins](../packages/pi-chat/src/web/app/plugins/RegisteredPlugins.tsx) consumes the browser catalog and supplies `PluginUIHost`: read-only session ID/status summaries, explicit active-session ID (null outside a session), connection/project context, current-client requests, session creation/navigation and shared modal focus handling.
+- [PluginProvider](../packages/pi-chat/src/web/app/plugins/PluginProvider.tsx) mounts keyed sibling activations beside the shell. Plugin hooks run beneath their own provider; layout-effect publication and `useSyncExternalStore` expose command, overlay and draft snapshots before paint.
 - Static command definitions contain namespaced IDs, labels, placements and an action hook reading plugin-local context. Current action menus receive ordinary actions, including disabled state. The declaration still permits `projects`, but its legacy Projects UI consumer has been retired.
 - The outlet mounts each plugin's Overlay component. Overlay-open hooks feed generic keyboard/focus guards; exiting dialogs retain DOM focus ownership until removal.
-- Registration is static application composition, not an install/uninstall API. Changing provider ancestry follows normal React remount rules; callbacks are ordinary render-bound handlers, not persistent command handles.
-- No contribution registry state, effect-based registration, stale-callback dispatcher, dynamic installation or browser event-hook framework is needed. Memoization only avoids unrelated shell/list rerenders; correctness does not depend on it.
+- Shell-owned DOM outlets receive context-bound portals from each activation: settings, overlays, side-panel content/icons/headers, widget actions, composer controls and message images retain plugin-local context. Removing any activation leaves shell and unrelated provider state mounted.
+- `LoadedPluginUI.generation` keys activation restarts. `active: false` retains the provider and all-session draft checks while suppressing commands and contribution outlets. The manager must retain suspended roots and guard local removal using `usePluginDraftIds()` or `usePluginHasDraft(id)`; these hooks include drafts in inactive sessions.
+- Render failures withdraw only that activation and invoke optional `onPluginError(id)`; recovery requires a new generation. Retained command handles become inert on suspension, failure or removal. This is React lifetime isolation, not a security sandbox.
 
 ## Composer contributions
 
 - `PluginUI.useComposer(context)` is bound beneath its provider to an explicit session/draft key and enabled state. It returns declarative `actions` and `attachments` outlets, readiness/reference snapshots, a synchronous file-claim handler and a delivery callback. Hooks mount as ordinary components; there is no document-wide listener or imperative registration.
-- `PluginUI.useDraftPresence(sessionId)` supplies a render-bound retention flag: closing an empty view with an unsent plugin draft returns Home without tearing down that runtime. Explicit lifecycle actions remain host-owned.
+- `PluginUI.useDraftPresence(sessionId)` is checked for every `host.sessions` entry and the active session. `usePluginDraftPresence()` retains its active-view meaning; per-plugin draft guards include all sessions and suspended roots. Explicit lifecycle actions remain manager-owned.
 - Chat owns textarea paste/drop events, command/keyboard behavior, submission and delivery confirmation. Plugins own acquisition, preview state and upload policy; they never add a second sender. The first claiming file handler wins; ordinary text paste/drop stays native.
 - `PluginUI.MessageImages` optionally renders message image metadata; the host chooses the first registered renderer. Without one, transcript images retain a text placeholder. Image bytes are fetched only on demand, not included in snapshots.
 - [Attachments](../plugins/attachments/README.md) implements both boundaries. Draft/host lifetime, limits and uncertainty are documented with that feature.
@@ -58,7 +67,7 @@ flowchart TD
 
 - `PluginUI.contributions` declares `{ id, placement, Component }`. IDs belong to the plugin namespace; placement names belong to the host. Settings uses `settings.feature-toggles`; side-panel tabs use the separate placement below.
 - `loadPluginUIs` rejects duplicate/out-of-namespace contribution IDs and unsupported placements before mounting. `PluginUIOutlet` renders matching components in declaration order beneath the same plugin providers, with host-owned spacing.
-- Settings passes the generic outlet into the existing Preferences section; it has no plugin-specific props, state, labels or persistence. Omitting a plugin removes its controls. No imperative registration or effect-synchronized registry is involved.
+- Settings passes the generic outlet into the existing Preferences section; it has no plugin-specific props, state, labels or persistence. Omitting a plugin removes its controls. Context-bound outlets preserve provider state independently of Settings mounting.
 - Providers own page-lifetime effects and preferences independently of contributed controls mounting/unmounting. Plugins may persist their own preferences; no generic settings database or server setting is introduced.
 
 ## Side-panel contributions
@@ -83,11 +92,11 @@ flowchart TD
 
 - [Folder opening](../plugins/folder-opening/docs/architecture.md) registers `folder-opening.open`. [FolderOpeningProvider](../plugins/folder-opening/src/web/stores/FolderOpeningProvider.tsx) owns dialog state; the command and picker read the same private context.
 - The plugin owns its container, browsing client and error handling. Chat has no picker import, feature overlay field or folder RPC methods.
-- [File opening](../plugins/file-opening/README.md) owns its contract, browser actions and host/filesystem implementation in a standalone workspace; Chat explicitly composes `createFileOpeningActions(request)` rather than registering an empty browser provider.
+- [File opening](../plugins/file-opening/README.md) owns its contract, host/filesystem implementation and browser request actions in a standalone workspace; transcript links are bound to the viewer plugin's `useFileLink` capability instead, and the shell composes no feature-specific opening logic.
 - [Chimes](../plugins/chimes/README.md) contributes `chimes.enabled` at `settings.feature-toggles`; its provider owns browser-local preferences, transition tracking and audio cleanup independently of Settings visibility.
 - [Diff viewer](../plugins/diff-viewer/README.md) contributes `diff-viewer.changes` at `side-panel` only in transcript view; its package owns Git reads, comparison selection, the virtualized Diffs renderer and inline review drafts/batch delivery. [Review lifecycle](../plugins/diff-viewer/docs/review.md) documents anchors, state ownership and delivery confirmation. [Browser scenario](../packages/pi-chat/testing/e2e/diff-viewer.spec.ts) exercises real Git/RPC alongside chat.
 - [Attachments](../plugins/attachments/README.md) owns screenshot uploads, previews and staged-file cleanup; core SDK/Server owns structured message delivery and Pi history reads.
 - [File viewer](../plugins/file-viewer/README.md) contributes `file-viewer.files` beside Changes, with lazy project-tree browsing, read-only full-file rendering and session/project-scoped comments. It shares controls, theme/workers and delivery confirmation through the ordinary [code-review library](../packages/code-review/README.md), not through a dependency on diff-viewer. Transcript file links use its `useFileLink` hook and server reads to select files and navigate `#L42`/`#L42-L46` targets, preserving review drafts. Missing/unsupported/outside-project targets show inline errors with no OS fallback.
 - [Browser](../plugins/browser/README.md) contributes `browser.preview` beside Changes and Files. Its browser provider owns manually entered or explicitly opened widget-link HTTP(S) destinations and address drafts per live session for the page lifetime; the iframe runs trusted preview apps, including their own Agentation integration. It has no host RPC, script injection, annotation routing or preview-process ownership.
-- Host plugins and RPC allowlists are configured separately. Browser composition does not activate or disable server capabilities.
+- Host enablement is server-owned and shared by every connected client; browser-only enablement stays local to the endpoint. Catalog entries declare which contracts they expose, and a disabled host plugin withdraws its RPC exposure.
 - Native Pi prompts, widgets and footer status remain separate from browser plugin contributions.

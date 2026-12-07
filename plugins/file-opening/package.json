@@ -19,6 +19,10 @@
     "./host": {
       "types": "./dist/host/index.d.ts",
       "import": "./dist/host/index.js"
+    },
+    "./catalog/host": {
+      "types": "./dist/catalog/host.d.ts",
+      "import": "./dist/catalog/host.js"
     }
   },
   "scripts": {
@@ -41,5 +45,13 @@
     "@vitest/coverage-v8": "5.0.0",
     "eslint": "^9.39.5",
     "typescript-eslint": "^8.72.1"
+  },
+  "piPlugin": {
+    "id": "file-opening",
+    "name": "File Opening",
+    "description": "Server-local file opening and browser file-link actions",
+    "defaultEnabled": true,
+    "order": 6,
+    "host": "./catalog/host"
   }
 }

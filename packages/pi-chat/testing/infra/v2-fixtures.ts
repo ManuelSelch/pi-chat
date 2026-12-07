@@ -1,3 +1,4 @@
+import { pluginCatalog } from "../../src/generated/plugin-catalog-web.js";
 import { snapshotSchema, eventSchema, type SessionSnapshot, type Event, type Result, type OpenSessionSummary, type SessionTheme } from "@manuelselch/pi-sdk";
 export function themeData(): SessionTheme {
   return { name: "test", appearance: "dark", colors: {
@@ -19,6 +20,6 @@ export function presentationEvent(data: Partial<NonNullable<SessionSnapshot["pre
   return { version: 2, type: "event", event: "presentation.changed", serverInstanceId: "process", sessionId, data: { revision, widgets: [], footer: [], ...data } };
 }
 export function initializeResult(snapshots: SessionSnapshot[], catalogue: Result<"project.list">["catalogue"] = { projects: [] }): Result<"server.initialize"> {
-  return { protocolVersion: 2, serverVersion: "test", serverInstanceId: "process", connectionId: "connection", capabilities: ["presentation", "plugin.call", "command.complete", "session.archive", "project.remove"], inventory: { revision: 0, sessions: snapshots.map(summary) }, projects: { revision: 0, catalogue }, snapshots };
+  return { protocolVersion: 2, serverVersion: "test", serverInstanceId: "process", connectionId: "connection", capabilities: ["presentation", "plugin.call", "command.complete", "session.archive", "project.remove"], inventory: { revision: 0, sessions: snapshots.map(summary) }, projects: { revision: 0, catalogue }, plugins: { revision: 0, plugins: pluginCatalog.filter(plugin => plugin.host).map(plugin => ({ id: plugin.id, name: plugin.name, description: plugin.description, enabled: true, status: "active", generation: 1 })) }, snapshots };
 }
 export function summary(snapshot: SessionSnapshot): OpenSessionSummary { return { sessionId: snapshot.sessionId, title: snapshot.sessionName ?? snapshot.sessionId, sessionPath: snapshot.sessionPath, projectPath: snapshot.projectPath, projectName: snapshot.projectPath.split("/").at(-1) ?? "", status: snapshot.runtime.status === "running" || snapshot.runtime.status === "aborting" ? "running" : snapshot.runtime.status }; }

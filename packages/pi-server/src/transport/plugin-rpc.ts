@@ -7,16 +7,23 @@ import { V2OperationError } from "./v2-connection.js";
 export class PluginRpc {
   private readonly contracts = new Map<string, { contract: RemoteContract; client: RemoteContractClient<RemoteContract> }>();
 
-  constructor(runtime: PluginRuntime, contracts: readonly RemoteContract[]) {
+  constructor(private readonly runtime: PluginRuntime, private readonly exposure: readonly RemoteContract[] | (() => readonly RemoteContract[])) {
+    this.refresh();
+  }
+
+  private refresh(): void {
+    this.contracts.clear();
+    const contracts = typeof this.exposure === "function" ? this.exposure() : this.exposure;
     for (const contract of contracts) {
       if (this.contracts.has(contract.id)) throw new Error(`Duplicate RPC contract: ${contract.id}`);
-      this.contracts.set(contract.id, { contract, client: runtime.client(contract) });
+      this.contracts.set(contract.id, { contract, client: this.runtime.client(contract) });
     }
   }
 
-  get enabled(): boolean { return this.contracts.size > 0; }
+  get enabled(): boolean { return typeof this.exposure === "function" || this.contracts.size > 0; }
 
   async call(params: Params<"plugin.call">): Promise<Result<"plugin.call">> {
+    this.refresh();
     const exposed = this.contracts.get(params.contractId);
     if (!exposed) throw new V2OperationError("contractUnavailable", "Contract is not exposed.");
     if (exposed.contract.version !== params.contractVersion)

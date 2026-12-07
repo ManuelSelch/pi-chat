@@ -1,0 +1,188 @@
+import type { LoadedPluginUI } from "./load-plugin-ui.js";
+
+export type PluginStatus = "disabled" | "starting" | "active" | "stopping" | "failed";
+export interface PluginRecord {
+  id: string;
+  name: string;
+  description: string;
+  enabled: boolean;
+  status: PluginStatus;
+  generation: number;
+  error?: string;
+  blockedBy?: readonly string[];
+}
+export interface PluginSnapshot { revision: number; plugins: readonly PluginRecord[] }
+export interface ManagedPluginUI extends LoadedPluginUI { active: boolean; generation: number }
+export interface BrowserPluginEntry {
+  id: string;
+  name: string;
+  description: string;
+  defaultEnabled: boolean;
+  host: boolean;
+  web: boolean;
+  load?: () => Promise<LoadedPluginUI>;
+}
+export interface PluginPreferences {
+  read(): Record<string, boolean>;
+  write(value: Record<string, boolean>): void;
+}
+export interface BrowserPluginSnapshot {
+  plugins: readonly (PluginRecord & { host: boolean; blocker?: string })[];
+  loaded: readonly ManagedPluginUI[];
+  connected: boolean;
+}
+
+/** Catalog metadata survives disabling; only activations own loaded contributions. */
+export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[], preferences: PluginPreferences) {
+  let desired = preferences.read();
+  let connected = false;
+  let server: PluginSnapshot = { revision: 0, plugins: [] };
+  let drafts = new Set<string>();
+  const loaded = new Map<string, ManagedPluginUI>();
+  const hostGenerations = new Map<string, number>();
+  const states = new Map<string, { status: PluginStatus; generation: number; error?: string }>();
+  const listeners = new Set<() => void>();
+  let queue = Promise.resolve();
+  let disposed = false;
+  const localEnabled = (entry: BrowserPluginEntry) => desired[entry.id] ?? entry.defaultEnabled;
+  const remote = (id: string) => server.plugins.find(item => item.id === id);
+  function build(): BrowserPluginSnapshot {
+    return {
+      connected,
+      loaded: catalog.flatMap(entry => loaded.has(entry.id) ? [loaded.get(entry.id)!] : []),
+      plugins: catalog.map(entry => {
+        const host = entry.host ? remote(entry.id) : undefined;
+        const local = states.get(entry.id);
+        const enabled = entry.host ? host?.enabled ?? entry.defaultEnabled : localEnabled(entry);
+        const status = entry.host && (!connected || !host || host.status !== "active") ? host?.status ?? "disabled" : local?.status ?? (entry.web ? "disabled" : host?.status ?? "disabled");
+        return {
+          id: entry.id, name: entry.name, description: entry.description, host: entry.host,
+          enabled, status, generation: host?.generation ?? local?.generation ?? 0,
+          ...(local?.error || host?.error ? { error: local?.error ?? host?.error } : {}),
+          ...(drafts.has(entry.id) ? { blocker: "Send or discard unsent work before disabling or restarting." } : host?.blockedBy?.length ? { blocker: `Required by ${host.blockedBy.join(", ")}. Disable it first.` } : {}),
+        };
+      }),
+    };
+  }
+  let snapshot = build();
+  function publish() {
+    if (disposed) return;
+    snapshot = build();
+    for (const listener of [...listeners]) listener();
+  }
+  function entryFor(id: string) {
+    const entry = catalog.find(item => item.id === id);
+    if (!entry) throw new Error("Unknown plugin.");
+    return entry;
+  }
+  function assertMutable(id: string) {
+    entryFor(id);
+    if (drafts.has(id)) throw new Error("Send or discard unsent work before disabling or restarting.");
+    const dependents = remote(id)?.blockedBy;
+    if (dependents?.length) throw new Error(`Required by ${dependents.join(", ")}. Disable it first.`);
+  }
+  function run(action: () => Promise<void>): Promise<void> {
+    const next = queue.then(async () => { if (!disposed) await action(); });
+    queue = next.catch(() => {});
+    return next;
+  }
+  async function activate(entry: BrowserPluginEntry) {
+    if (!entry.load) return;
+    const generation = (states.get(entry.id)?.generation ?? 0) + 1;
+    states.set(entry.id, { status: "starting", generation });
+    publish();
+    try {
+      const plugin = await entry.load();
+      if (disposed) return;
+      loaded.set(entry.id, { ...plugin, active: true, generation });
+      if (entry.host) hostGenerations.set(entry.id, remote(entry.id)?.generation ?? 0);
+      states.set(entry.id, { status: "active", generation });
+    } catch {
+      states.set(entry.id, { status: "failed", generation, error: "Could not load plugin. Retry to start it again." });
+    }
+    publish();
+  }
+  async function reconcileNow() {
+    for (const entry of catalog) {
+      if (!entry.web) continue;
+      const host = entry.host ? remote(entry.id) : undefined;
+      const available = entry.host ? host?.status === "active" && host.enabled : localEnabled(entry);
+      const current = loaded.get(entry.id);
+      // A transport disconnect is not a host stop. Preserve mounted views and drafts;
+      // their host.connected projection disables remote interactions until recovery.
+      if (entry.host && !connected && !current) continue;
+      if (!available) {
+        if (current && entry.host) loaded.set(entry.id, { ...current, active: false });
+        else loaded.delete(entry.id);
+        if (states.get(entry.id)?.status !== "failed") states.set(entry.id, { status: "disabled", generation: states.get(entry.id)?.generation ?? 0 });
+        continue;
+      }
+      if (current && entry.host && hostGenerations.get(entry.id) !== host?.generation && !drafts.has(entry.id)) {
+        loaded.delete(entry.id);
+        await activate(entry);
+      } else if (current && states.get(entry.id)?.status !== "failed") {
+        loaded.set(entry.id, { ...current, active: true });
+        states.set(entry.id, { status: "active", generation: current.generation });
+      } else if (!current && states.get(entry.id)?.status !== "failed") await activate(entry);
+    }
+    publish();
+  }
+  return {
+    snapshot: () => snapshot,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    setServer(next: PluginSnapshot, isConnected: boolean) { server = next; connected = isConnected; publish(); },
+    setConnected(value: boolean) { connected = value; publish(); },
+    setDrafts(ids: readonly string[]) {
+      const next = new Set(ids);
+      if (next.size === drafts.size && [...next].every(id => drafts.has(id))) return;
+      drafts = next; publish();
+    },
+    assertMutable,
+    reconcile: () => run(reconcileNow),
+    setEnabled(id: string, enabled: boolean) {
+      return run(async () => {
+        const entry = entryFor(id);
+        if (entry.host) throw new Error("Host plugin preferences belong to the server.");
+        if (!enabled) assertMutable(id);
+        const next = { ...desired, [id]: enabled };
+        preferences.write(next);
+        desired = next;
+        if (enabled && states.get(id)?.status === "failed") states.delete(id);
+        await reconcileNow();
+      });
+    },
+    restart(id: string) {
+      return run(async () => {
+        const entry = entryFor(id);
+        assertMutable(id);
+        loaded.delete(id);
+        // Retain the counter so stale component state cannot survive a restart.
+        states.set(id, { status: "disabled", generation: states.get(id)?.generation ?? 0 });
+        if (entry.web) await activate(entry);
+      });
+    },
+    renderFailed(id: string) {
+      const state = states.get(id);
+      states.set(id, { status: "failed", generation: state?.generation ?? 0, error: "Plugin UI failed. Retry to start it again." });
+      const current = loaded.get(id);
+      if (current) loaded.set(id, { ...current, active: false });
+      publish();
+    },
+    dispose() { disposed = true; listeners.clear(); loaded.clear(); },
+  };
+}
+
+/** Endpoint-scoped browser-only preferences; no server or session settings. */
+export function browserPluginPreferences(endpoint: string, storage: Pick<Storage, "getItem" | "setItem">): PluginPreferences {
+  const key = `pi-chat:plugins:${endpoint}`;
+  return {
+    read() {
+      const raw = storage.getItem(key);
+      if (!raw) return {};
+      const value: unknown = JSON.parse(raw);
+      if (!value || typeof value !== "object" || Array.isArray(value) || Object.values(value).some(item => typeof item !== "boolean")) throw new Error("Invalid browser plugin preferences.");
+      return value as Record<string, boolean>;
+    },
+    write: value => storage.setItem(key, JSON.stringify(value)),
+  };
+}

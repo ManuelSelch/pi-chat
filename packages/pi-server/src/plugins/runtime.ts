@@ -1,5 +1,6 @@
 import { definePlugin, type HostPluginContext, type PluginCleanup, type Plugin } from "@manuelselch/pi-sdk/plugins";
 import type { RemoteContract, RemoteContractClient } from "@manuelselch/pi-sdk/plugins";
+import { createProvider, type Provider } from "./router.js";
 
 export interface PluginRuntime {
   start(): Promise<void>;
@@ -11,10 +12,6 @@ type RuntimeState = "idle" | "starting" | "active" | "failed" | "disposing" | "d
 interface Activation {
   controller: AbortController;
   cleanups: PluginCleanup[];
-}
-interface Provider {
-  contract: RemoteContract;
-  handlers: ReadonlyMap<string, (input: unknown) => unknown>;
 }
 
 /** An isolated, one-shot host runtime. No network, web activation or global registry. */
@@ -63,14 +60,7 @@ export function createPluginRuntime(definitions: readonly Plugin[]): PluginRunti
         if (!declared) throw new Error(`Contract ${contract.id} version ${contract.version} is not declared by ${plugin.id}.`);
         if (providers.has(contract.id)) throw new Error(`Duplicate provider: ${contract.id}`);
 
-        const handlers = new Map<string, (input: unknown) => unknown>();
-        for (const name of Object.keys(declared.methods)) {
-          const handler = (implementation as Record<string, unknown>)[name];
-          if (!Object.hasOwn(implementation, name) || typeof handler !== "function")
-            throw new Error(`Missing implementation for ${contract.id}.${name}`);
-          handlers.set(name, input => handler.call(implementation, input));
-        }
-        providers.set(contract.id, { contract: declared, handlers });
+        providers.set(contract.id, createProvider(declared, implementation));
       },
       onCleanup(release) {
         assertAlive();
