@@ -111,11 +111,11 @@ export function UsagePanel() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <span className="text-[10px] tracking-[0.08em] text-(--mantine-color-dimmed) uppercase">Share</span>
+        <span className="text-[10px] tracking-[0.08em] text-(--mantine-color-dimmed) uppercase">Breakdown</span>
         <BreakdownList rows={rows} />
       </section>
 
-      <div className="mt-auto flex gap-3.5 border-t border-(--mantine-color-default-border) px-0.5 pt-2.5 pb-1 text-[10px] text-(--mantine-color-dimmed)">
+      <div className="flex gap-3.5 border-t border-(--mantine-color-default-border) px-0.5 pt-2.5 pb-1 text-[10px] text-(--mantine-color-dimmed)">
         <span>{snapshot.meta.sessionCount} sessions</span>
         <span>{snapshot.meta.subagentSessionCount} subagents</span>
         <span>{snapshot.meta.currentStreak}-day streak</span>
