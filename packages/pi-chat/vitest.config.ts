@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  define: { __PI_CHAT_BUILD__: JSON.stringify({ chat: "dev", sdk: "test-sdk" }) },
+  define: { __PI_CHAT_BUILD__: JSON.stringify({ chat: "dev" }) },
   test: {
     setupFiles: ["testing/setup.ts"],
     // Workspace symlinks must retain the installed-package boundary: Chat's

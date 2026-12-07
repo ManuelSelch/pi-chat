@@ -25,21 +25,11 @@ package with `pi install ./packages/pi-chat`. This registers these Pi commands:
 runs the compiled backend with Node. Generated `dist/` artifacts are local and
 are not committed. See [Development](../../../docs/development.md) for the watch-mode workflow.
 
-## Versions in Settings
+## Pi Chat version
 
-The read-only **Versions** section shows Pi Chat’s exact Git tag for a clean tagged
-frontend build, otherwise **dev** (no commit hash). Tag detection uses system Git
-at `/usr/bin/git` on macOS/Linux, never `PATH`; unavailable Git also yields **dev**.
-Pi SDK is the installed SDK
-version captured when that frontend was built, not the server’s separate SDK copy.
-Pi Server is captured once when the connected Chat backend starts, so changing
-`node_modules` does not change the displayed running version until restart.
-
-The browser requests `/api/pi-chat/version` from the configured backend over
-HTTP(S) when Settings opens while connected. Failed/missing metadata or a disconnected
-backend displays **Unavailable**; it never substitutes the local package version.
-The endpoint returns uncached, non-sensitive version metadata. Standalone Pi Server
-hosts without Chat’s metadata route do not report a version here.
+- Settings shows a small Pi Chat build identifier at its bottom-left edge: the exact Git tag for a clean tagged frontend build, otherwise **dev** (no commit hash).
+- Tag detection uses system Git at `/usr/bin/git` on macOS/Linux, never `PATH`; unavailable Git also yields **dev**.
+- Server and SDK package versions remain internal packaging metadata. Settings does not display or fetch them; Chat’s former `/api/pi-chat/version` route is removed.
 
 ## npm-backed operations
 

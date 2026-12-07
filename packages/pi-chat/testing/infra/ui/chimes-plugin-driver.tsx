@@ -58,10 +58,10 @@ export class ChimesPluginDriver {
   }
 
   shouldKeepExistingFeatureToggles() {
-    const switches = within(screen.getByRole("group", { name: "Feature Toggles" })).getAllByRole("switch");
+    const switches = within(screen.getByRole("group", { name: "Preferences" })).getAllByRole("switch");
     expect(switches).toHaveLength(3);
     for (const name of ["Agentation UI feedback", "Compact transcript"])
-      expect(within(screen.getByRole("group", { name: "Feature Toggles" })).getByRole("switch", { name })).toBeTruthy();
+      expect(within(screen.getByRole("group", { name: "Preferences" })).getByRole("switch", { name })).toBeTruthy();
     expect(switches[1]).toBe(this.toggle());
     expect(screen.queryByRole("group", { name: "Sounds" })).toBeNull();
   }

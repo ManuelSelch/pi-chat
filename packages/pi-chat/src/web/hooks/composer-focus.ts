@@ -12,7 +12,9 @@ export function focusComposer(element = document.querySelector<HTMLTextAreaEleme
  * Instead restore after exit, once React has removed the closing portal. Keep
  * nested confirmations inside the remaining dialog, not in the composer.
  */
-export function useComposerFocusReturn(opened: boolean) {
+export function useComposerFocusReturn(opened: boolean, getReturnTarget?: () => HTMLElement | null) {
+  const returnTarget = useRef(getReturnTarget);
+  returnTarget.current = getReturnTarget;
   const previousFocus = useRef<HTMLElement | null>(null);
   const [exitRevision, setExitRevision] = useState(0);
   const consumedExit = useRef(0);
@@ -32,6 +34,11 @@ export function useComposerFocusReturn(opened: boolean) {
     const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
     const previous = previousFocus.current;
     if (dialogs.length === 0) {
+      const target = returnTarget.current?.();
+      if (target?.isConnected && !target.matches(":disabled")) {
+        target.focus({ preventScroll: true });
+        return;
+      }
       if (!focusComposer()) {
         const pending = document.querySelector<HTMLButtonElement>("[data-pending-prompt-reopen]:not(:disabled)");
         if (pending) pending.focus({ preventScroll: true });

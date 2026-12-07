@@ -10,27 +10,46 @@ export interface OverlayState {
   quickOpen: boolean;
 }
 
+type SettingsOrigin = "quickOpen" | "home";
+interface NavigationState extends OverlayState {
+  settingsOrigin: SettingsOrigin | null;
+  resumeQuickOpen: boolean;
+}
 interface OverlayAction {
-  type: "open" | "close" | "toggle" | "closeAll";
+  type: "open" | "close" | "toggle" | "closeAll" | "openSettings" | "back";
   name?: OverlayName;
+  origin?: SettingsOrigin;
 }
 
-const initialState: OverlayState = {
+const initialState: NavigationState = {
   projects: false,
   settings: false,
   quickOpen: false,
+  settingsOrigin: null,
+  resumeQuickOpen: false,
 };
 
-function reduce(state: OverlayState, action: OverlayAction): OverlayState {
+function reduce(state: NavigationState, action: OverlayAction): NavigationState {
   if (action.type === "closeAll") return initialState;
+  if (action.type === "openSettings")
+    return { ...state, settings: true, quickOpen: false, settingsOrigin: action.origin ?? null, resumeQuickOpen: false };
+  if (action.type === "back")
+    return { ...state, settings: false, quickOpen: state.settingsOrigin === "quickOpen", resumeQuickOpen: state.settingsOrigin === "quickOpen", settingsOrigin: null };
   if (!action.name) return state;
-  if (action.type === "open") return { ...state, [action.name]: true };
-  if (action.type === "close") return { ...state, [action.name]: false };
-  return { ...state, [action.name]: !state[action.name] } as OverlayState;
+  const opened = action.type === "open" || (action.type === "toggle" && !state[action.name]);
+  if (action.name === "settings")
+    return { ...state, settings: opened, quickOpen: opened ? false : state.quickOpen, settingsOrigin: null };
+  if (action.name === "quickOpen")
+    return { ...state, quickOpen: opened, settings: opened ? false : state.settings, resumeQuickOpen: false, settingsOrigin: opened ? null : state.settingsOrigin };
+  return { ...state, [action.name]: opened };
 }
 
 interface OverlayControllerValue {
   state: OverlayState;
+  settingsOrigin: SettingsOrigin | null;
+  resumeQuickOpen: boolean;
+  openSettings(origin: SettingsOrigin): void;
+  backFromSettings(): void;
   /** Blocking overlays only; desktop project navigation does not own focus. */
   anyOpen: boolean;
   projectsPresentation: "sidebar" | "drawer";
@@ -47,7 +66,11 @@ export function OverlayController({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const desktop = useMediaQuery("(min-width: 640px)", undefined, { getInitialValueInEffect: false });
   const value = useMemo<OverlayControllerValue>(() => ({
-    state,
+    state: { projects: state.projects, settings: state.settings, quickOpen: state.quickOpen },
+    settingsOrigin: state.settingsOrigin,
+    resumeQuickOpen: state.resumeQuickOpen,
+    openSettings: origin => dispatch({ type: "openSettings", origin }),
+    backFromSettings: () => dispatch({ type: "back" }),
     projectsPresentation: desktop ? "sidebar" : "drawer",
     anyOpen: (!desktop && state.projects) || blocking || state.settings || state.quickOpen,
     open: (name) => dispatch({ type: "open", name }),

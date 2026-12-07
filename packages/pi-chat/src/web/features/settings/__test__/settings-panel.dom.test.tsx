@@ -3,20 +3,18 @@ import type { ComponentProps } from "react";
 import { MantineProvider, Switch } from "@mantine/core";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SettingsDrawer } from "../components/SettingsDrawer.js";
+import { SettingsPanel } from "../components/SettingsPanel.js";
 
 afterEach(cleanup);
 
 const noop = () => {};
 
-function renderDrawer(transcriptDensity: "comfortable" | "compact" = "compact", setTranscriptDensity = vi.fn(), overrides: Partial<ComponentProps<typeof SettingsDrawer>> = {}) {
+function renderDialog(transcriptDensity: "comfortable" | "compact" = "compact", setTranscriptDensity = vi.fn(), overrides: Partial<ComponentProps<typeof SettingsPanel>> = {}) {
   render(
     <MantineProvider>
-      <SettingsDrawer
-        opened
-        onClose={noop}
+      <SettingsPanel
         serverSettings={null}
-        versions={<div role="group" aria-label="Versions">Versions</div>}
+        versions={<div role="group" aria-label="Pi Chat version">Pi Chat dev</div>}
         agentationEnabled={false}
         setAgentationEnabled={noop}
         pluginFeatureToggles={<Switch label="Example plugin" />}
@@ -28,19 +26,19 @@ function renderDrawer(transcriptDensity: "comfortable" | "compact" = "compact", 
   );
 }
 
-describe("SettingsDrawer groups", () => {
-  it("renders plugin controls inside Feature Toggles without owning their state", () => {
+describe("Settings dialog groups", () => {
+  it("renders plugin controls inside Preferences without owning their state", () => {
     const toggle = vi.fn();
-    renderDrawer("comfortable", vi.fn(), {
+    renderDialog("comfortable", vi.fn(), {
       pluginFeatureToggles: <Switch label="Example plugin" onChange={event => toggle(event.currentTarget.checked)} />,
     });
 
-    fireEvent.click(within(screen.getByRole("group", { name: "Feature Toggles" })).getByRole("switch", { name: "Example plugin" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Preferences" })).getByRole("switch", { name: "Example plugin" }));
 
     expect(toggle).toHaveBeenCalledExactlyOnceWith(true);
   });
   it("has no custom name editor and retains other settings", () => {
-    renderDrawer();
+    renderDialog();
     expect(screen.queryByRole("textbox", { name: "Session name" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save session name" })).toBeNull();
     for (const name of ["Show open sessions in sidebar", "Show folder path in projects panel", "Hide archived sessions"])
@@ -48,9 +46,9 @@ describe("SettingsDrawer groups", () => {
     expect(screen.getByRole("switch", { name: "Example plugin" })).toBeTruthy();
   });
 
-  it("groups all switches under Feature Toggles including Agentation", () => {
-    renderDrawer();
-    const group = screen.getByRole("group", { name: "Feature Toggles" });
+  it("groups all switches under Preferences including Agentation", () => {
+    renderDialog();
+    const group = screen.getByRole("group", { name: "Preferences" });
 
     expect(within(group).getAllByRole("switch")).toHaveLength(3);
     for (const name of ["Example plugin", "Compact transcript", "Agentation UI feedback"]) {
@@ -65,7 +63,7 @@ describe("SettingsDrawer groups", () => {
 
   it("toggles Agentation feedback", () => {
     const setAgentationEnabled = vi.fn();
-    renderDrawer("compact", vi.fn(), { setAgentationEnabled });
+    renderDialog("compact", vi.fn(), { setAgentationEnabled });
     const toggle = screen.getByRole("switch", { name: "Agentation UI feedback" }) as HTMLInputElement;
 
     expect(toggle.checked).toBe(false);
@@ -79,8 +77,8 @@ describe("SettingsDrawer groups", () => {
     ["compact", true, "comfortable"],
   ] as const)("reflects %s density and switches to %s", (density, checked, nextDensity) => {
     const setTranscriptDensity = vi.fn();
-    renderDrawer(density, setTranscriptDensity);
-    const group = screen.getByRole("group", { name: "Feature Toggles" });
+    renderDialog(density, setTranscriptDensity);
+    const group = screen.getByRole("group", { name: "Preferences" });
     const toggle = within(group).getByRole("switch", { name: "Compact transcript" }) as HTMLInputElement;
 
     expect(toggle.checked).toBe(checked);
@@ -90,7 +88,7 @@ describe("SettingsDrawer groups", () => {
   });
 
   it("has no Session controls", () => {
-    renderDrawer("comfortable");
+    renderDialog("comfortable");
 
     expect(screen.queryByRole("group", { name: "Session" })).toBeNull();
     expect(screen.queryByLabelText("Thinking level")).toBeNull();
@@ -98,12 +96,12 @@ describe("SettingsDrawer groups", () => {
     expect(screen.queryByRole("button", { name: /^Compact$/ })).toBeNull();
   });
 
-  it("orders Feature Toggles, Backend server and Versions without restart", () => {
-    renderDrawer("comfortable", vi.fn(), { serverSettings: <span>Endpoint settings</span> });
+  it("orders Preferences, Backend server and the version footer without restart", () => {
+    renderDialog("comfortable", vi.fn(), { serverSettings: <span>Endpoint settings</span> });
 
-    const features = screen.getByRole("group", { name: "Feature Toggles" });
+    const features = screen.getByRole("group", { name: "Preferences" });
     const backend = screen.getByRole("group", { name: "Backend server" });
-    const versions = screen.getByRole("group", { name: "Versions" });
+    const versions = screen.getByRole("group", { name: "Pi Chat version" });
 
     expect(features.compareDocumentPosition(backend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(backend.compareDocumentPosition(versions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
