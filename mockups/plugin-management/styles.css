@@ -1,0 +1,14 @@
+:root { color-scheme: dark; }
+body { margin: 0; background: #171717; color: #dedede; }
+.workspace-header { display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 24px; border-bottom: 1px solid #303030; }
+.state-picker { width: 225px; margin-left: auto; }
+.conversation { max-width: 760px; padding: 52px 28px; margin: auto; }
+.composer { margin-top: 250px; }
+.settings-panel { padding: 14px; border: 1px solid #343434; border-radius: 6px; background: #222; }
+.plugin-row { padding: 13px 0; }
+.plugin-row + .plugin-row { border-top: 1px solid #343434; }
+.plugin-info { flex: 1; min-width: 0; }
+.mantine-Drawer-content { background: #191919; }
+.mantine-Drawer-header { background: #191919; border-bottom: 1px solid #303030; margin-bottom: 16px; }
+.mantine-Drawer-title { font-weight: 600; }
+@media (max-width: 480px) { .workspace-header { padding: 0 12px; gap: 8px; } .state-picker { width: 165px; } }

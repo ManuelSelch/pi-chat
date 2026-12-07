@@ -1,6 +1,6 @@
 # Plugin discovery and management
 
-- Status: proposed implementation plan; no production implementation authorized by this document alone.
+- Status: implementation authorized by the user; Settings mockup revision 2 approved. Implementation in progress.
 - Goal: add a plugin package without editing core registration lists; enable, disable and restart bundled plugins safely from Settings.
 - Existing boundaries: [plugin composition](../../docs/plugins.md), [host lifecycle](../../packages/pi-server/docs/PLUGINS.md), [SDK contracts](../../packages/pi-sdk-typescript/docs/PLUGINS.md).
 
