@@ -108,11 +108,76 @@ it("returns full text and a content hash that changes even for same-sized edits"
   await writeFile(join(project,"src","main.ts"),"export const value = 2;\n");
   expect((await service.read(project,"src/main.ts")).hash).not.toBe(first.hash);
 });
-it("rejects traversal, absolute paths and external symlinks",async()=>{
+it("reads absolute and normalized relative paths as canonical project-relative snapshots",async()=>{
+  for(const path of [join(project,"src","main.ts"),"src/../README.md","missing/../README.md"]){
+    const expected=path.endsWith("main.ts") ? "src/main.ts" : "README.md";
+
+    expect(await service.read(project,path)).toEqual(await service.read(project,expected));
+  }
+});
+it("rejects lexical escapes even when an outside symlink points back into the project",async()=>{
+  await symlink(join(project,"README.md"),join(root,"back.md"));
+
+  for(const path of ["../secret.txt",join(root,"secret.txt"),"src/../../secret.txt","../back.md",join(root,"back.md"),join(root,"project-other","missing")])
+    await expect(service.read(project,path)).rejects.toMatchObject({code:"outsideProject"});
+});
+it("rejects canonical escapes through file and directory symlinks",async()=>{
   await symlink(join(root,"secret.txt"),join(project,"outside.txt"));
-  for(const path of ["../secret.txt",join(root,"secret.txt"),"src/../../secret.txt"])
+  await symlink(root,join(project,"outside"));
+
+  for(const path of ["outside.txt",join(project,"outside.txt"),"outside/secret.txt"])
+    await expect(service.read(project,path)).rejects.toMatchObject({code:"outsideProject"});
+});
+it("supports captured symlink project roots and internal symlinks",async()=>{
+  await symlink(project,join(root,"session"));
+  await symlink(join(project,"README.md"),join(project,"internal.md"));
+
+  expect(await service.read(join(root,"session"),join(root,"session","internal.md"))).toEqual(await service.read(project,"README.md"));
+});
+it("keeps listing paths strictly project-relative without traversal",async()=>{
+  for(const path of [join(project,"src"),"src/../src","../project/src"])
+    await expect(service.list(project,path)).rejects.toMatchObject({code:"invalidPath"});
+});
+it("rejects malformed read paths without parsing file URLs",async()=>{
+  for(const path of ["src\\main.ts","README.md\u0000","README.md\n"])
     await expect(service.read(project,path)).rejects.toMatchObject({code:"invalidPath"});
-  await expect(service.read(project,"outside.txt")).rejects.toMatchObject({code:"outsideProject"});
+  await expect(service.read(project,"file://"+join(project,"README.md"))).rejects.toMatchObject({code:"notFound"});
+});
+it.each([
+  ["document.pdf","plain ASCII"],
+  ["picture.PNG","plain ASCII"],
+  ["vector.svg","<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"],
+  ["pdf.txt","%PDF-1.7\nASCII PDF content\n%%EOF"],
+  ["gif.txt","GIF89aASCII image content"],
+  ["bitmap.txt","P1\n2 2\n0 1 1 0\n"],
+  ["pixmap.txt","/* XPM */\nstatic char * image[] = {};"],
+  ["empty-vector.txt","\ufeff<svg/>"],
+  ["vector.txt","<?xml version=\"1.0\"?>\n<!-- image -->\n<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"],
+])("rejects PDF/image files even with valid ASCII UTF-8: %s",async(name,content)=>{
+  await writeFile(join(project,name),content);
+
+  await expect(service.read(project,name)).rejects.toMatchObject({code:"unsupported"});
+});
+it("rejects image extensions on both the requested alias and canonical target",async()=>{
+  await writeFile(join(project,"image.svg"),"ASCII content");
+  await symlink(join(project,"image.svg"),join(project,"alias.txt"));
+  await symlink(join(project,"README.md"),join(project,"alias.pdf"));
+
+  for(const path of ["alias.txt","alias.pdf"])
+    await expect(service.read(project,path)).rejects.toMatchObject({code:"unsupported"});
+});
+it("preserves decoded filenames and accepts ordinary UTF-8/XML text",async()=>{
+  const name="notes # 100% ü.xml";
+  const content="<?xml version=\"1.0\"?><notes>ü</notes>\n";
+  await writeFile(join(project,name),content);
+
+  expect(await service.read(project,join(project,name))).toMatchObject({path:name,content});
+});
+it("reads the full 1 MiB boundary without truncation",async()=>{
+  const content="a".repeat(1024*1024-2)+"ü";
+  await writeFile(join(project,"boundary.txt"),content);
+
+  expect((await service.read(project,"boundary.txt")).content).toBe(content);
 });
 it("does not traverse symlinks or expensive generated directories in listings",async()=>{
   await symlink(join(root,"project"),join(project,"loop"));
