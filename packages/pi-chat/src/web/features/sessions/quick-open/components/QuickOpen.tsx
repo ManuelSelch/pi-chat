@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Group, Modal, ScrollArea, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { Group, ScrollArea, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconBolt, IconClockPause, IconFolder, IconFolderPlus, IconGitBranch, IconSearch } from "@tabler/icons-react";
 import { InboxStatus } from "../../inbox/components/InboxStatus.js";
 import classes from "./QuickOpen.module.css";
@@ -7,7 +7,7 @@ import type { ProjectCatalogue, Tab } from "../../../../types/view-types.js";
 import { buildQuickOpenItems, folderSearchChoices, parseQuickOpenQuery, rankQuickOpen, type QuickOpenItem } from "../utils/quick-open.js";
 import { relativeTime } from "../../../../utils/relative-time.js";
 import { usePointerModality } from "../../../../hooks/usePointerModality.js";
-import { useComposerFocusReturn } from "../../../../hooks/composer-focus.js";
+import { WorkspaceModal } from "../../../../components/WorkspaceModal.js";
 
 import type { SessionAction } from "../../actions/utils/session-actions.js";
 
@@ -15,6 +15,9 @@ interface QuickOpenProps {
   opened: boolean;
   inline?: boolean;
   onClose: () => void;
+  onOpenSettings?: () => void;
+  resume?: boolean;
+  replaced?: boolean;
   catalogue: ProjectCatalogue;
   tabs: readonly Tab[];
   onOpenSession: (path: string) => void;
@@ -60,8 +63,7 @@ function SessionIndicator({ status }: { status: QuickOpenItem["status"] }) {
 }
 
 /** Scoped entity search and a small set of existing application actions. */
-export function QuickOpen({ opened, inline = false, onClose, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths }: QuickOpenProps) {
-  const focusReturn = useComposerFocusReturn(opened);
+export function QuickOpen({ opened, inline = false, onClose, onOpenSettings, resume = false, replaced = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths }: QuickOpenProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -103,13 +105,13 @@ export function QuickOpen({ opened, inline = false, onClose, catalogue, tabs, on
   }, [inline]);
 
   useEffect(() => {
-    // Every opening starts fresh, showing the most recent sessions.
-    if (opened) {
+    // Back from Settings preserves the query, scope and active result.
+    if (opened && !resume) {
       setQuery("");
       setActive(0);
       resetPointerModality();
     }
-  }, [opened, resetPointerModality]);
+  }, [opened, resume, resetPointerModality]);
 
   useEffect(() => {
     if (!pointerActive) activeRef.current?.scrollIntoView({ block: "nearest" });
@@ -117,6 +119,10 @@ export function QuickOpen({ opened, inline = false, onClose, catalogue, tabs, on
 
   function choose(item: QuickOpenItem): void {
     if (item.disabled) return;
+    if (item.kind === "action" && item.action?.id === "settings" && onOpenSettings) {
+      onOpenSettings();
+      return;
+    }
     if (item.kind === "session") {
       if (item.sessionId) onFocusSession(item.sessionId);
       else if (item.sessionPath) onOpenSession(item.sessionPath);
@@ -241,5 +247,5 @@ export function QuickOpen({ opened, inline = false, onClose, catalogue, tabs, on
   );
 
   if (inline) return <div data-home-quick-open-frame className={classes.inline}>{content}</div>;
-  return <Modal {...focusReturn} opened={opened} onClose={onClose} withCloseButton={false} size="lg" padding="xs" title={null} styles={{ body: { overflowX: "hidden" } }}>{content}</Modal>;
+  return <WorkspaceModal opened={opened} onClose={onClose} instantExit={replaced} title="Quick switcher"><div style={{ padding: 8 }}>{content}</div></WorkspaceModal>;
 }

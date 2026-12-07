@@ -34,6 +34,12 @@ export function QuickOpenContainer({ inline = false }: { inline?: boolean }) {
         opened={opened}
         inline={inline}
         onClose={() => overlays.close("quickOpen")}
+        onOpenSettings={() => {
+          if (overlays.projectsPresentation === "drawer") overlays.close("projects");
+          overlays.openSettings(inline ? "home" : "quickOpen");
+        }}
+        resume={overlays.resumeQuickOpen}
+        replaced={overlays.state.settings}
         catalogue={app.catalogue}
         tabs={visibleTabs(app)}
         onOpenSession={openSession}

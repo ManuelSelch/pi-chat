@@ -59,7 +59,7 @@ export function buildSessionActions(state: SessionActionState, operations: Sessi
   }
   actions.push(
     ...contributions,
-    { id: "settings", name: "Settings", description: "Models, appearance and preferences", run: operations.openSettings },
+    { id: "settings", name: "Settings", description: "Preferences and server", run: operations.openSettings },
   );
   return actions;
 }

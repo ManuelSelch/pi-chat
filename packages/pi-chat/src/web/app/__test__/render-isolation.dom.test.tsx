@@ -7,7 +7,7 @@ import { FakeBrowserWebSocket as Socket } from "../../../../testing/infra/fake-b
 import { coreEvent, presentationEvent, snapshotData, snapshotEvent } from "../../../../testing/infra/v2-fixtures.js";
 
 const counts = vi.hoisted(() => ({ settings: 0, header: 0, navigation: 0, transcript: 0, composer: 0, prompts: 0 }));
-vi.mock("../../features/settings/components/SettingsDrawer.js", () => ({ SettingsDrawer: () => { counts.settings++; return null; } }));
+vi.mock("../../features/settings/components/SettingsDialog.js", () => ({ SettingsDialog: () => { counts.settings++; return null; } }));
 vi.mock("../../features/sessions/inbox/components/InboxHeader.js", () => ({ InboxHeader: () => { counts.header++; return null; } }));
 vi.mock("../../features/sessions/inbox/components/InboxView.js", () => ({ InboxView: ({ onSelect }: { onSelect(id: string): void }) => { counts.navigation++; return <button onClick={() => onSelect("a")}>Select a</button>; } }));
 vi.mock("../../features/chat/transcript/components/MessageList.js", () => ({ MessageList: () => { counts.transcript++; return null; } }));

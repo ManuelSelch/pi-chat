@@ -16,6 +16,77 @@ export class BrowserSettingsDriver {
     await expect(this.panel).toBeVisible();
   }
 
+  async openFromSwitcher(): Promise<void> {
+    await this.page.locator("body").press("Meta+o");
+    const search = this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
+    await search.fill("/set");
+    await expect(this.page.getByRole("option", { name: /Action: Settings/ })).toHaveAttribute("aria-selected", "true");
+    await search.press("Enter");
+    await expect(this.panel).toBeVisible();
+    await expect(this.page.getByRole("dialog")).toHaveCount(1);
+    await expect(this.panel.getByRole("button", { name: "Back to quick switcher" })).toBeVisible();
+  }
+
+  async backToSwitcher(): Promise<void> {
+    await this.panel.getByRole("button", { name: "Back to quick switcher" }).click();
+    await expect(this.panel).toBeHidden();
+  }
+
+  async shouldRestoreSwitcher(): Promise<void> {
+    const search = this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
+    await expect(search).toHaveValue("/set");
+    await expect(search).toBeFocused();
+    await expect(this.page.getByRole("button", { name: "/ Actions", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(this.page.getByRole("option", { name: /Action: Settings/ })).toHaveAttribute("aria-selected", "true");
+  }
+
+  async shouldUseCompactModal(): Promise<void> {
+    const geometry = await this.panel.evaluate(panel => {
+      const bounds = panel.getBoundingClientRect();
+      return { x: bounds.x, width: bounds.width, height: bounds.height, viewportWidth: innerWidth, viewportHeight: innerHeight };
+    });
+    expect(geometry.x).toBeGreaterThan(0);
+    expect(geometry.width).toBeLessThan(geometry.viewportWidth);
+    expect(geometry.height).toBeLessThan(geometry.viewportHeight);
+    expect(Math.abs(geometry.x * 2 + geometry.width - geometry.viewportWidth)).toBeLessThan(3);
+  }
+
+  async shouldShowOnlyChatVersion(): Promise<void> {
+    const footer = this.panel.getByLabel("Pi Chat version", { exact: true });
+    await expect(footer).toContainText(/^Pi Chat (dev|.+)$/);
+    await expect(footer).toHaveCSS("font-size", "11px");
+    await expect(this.panel.getByText(/Pi Server|Pi SDK|Unavailable/)).toHaveCount(0);
+    await expect(this.panel.getByRole("group", { name: "Preferences", exact: true }).getByRole("switch")).toHaveCount(3);
+    const placement = await footer.evaluate(node => {
+      const bounds = node.getBoundingClientRect();
+      const parent = node.parentElement!.getBoundingClientRect();
+      return { left: bounds.left - parent.left, right: parent.right - bounds.right, bottom: parent.bottom - bounds.bottom };
+    });
+    expect(placement.left).toBeGreaterThan(0);
+    expect(Math.abs(placement.left - placement.right)).toBeLessThan(2);
+    expect(placement.bottom).toBeLessThan(2);
+  }
+
+  async shouldScrollToLowerControls(): Promise<void> {
+    await this.editEndpoint("other-host");
+    await expect(this.panel.getByText(/same host and port/)).toBeVisible();
+    const scroll = await this.panel.evaluate(panel => ({
+      overflow: getComputedStyle(panel).overflowY,
+      taller: panel.scrollHeight > panel.clientHeight,
+    }));
+    expect(scroll.overflow).toBe("auto");
+    expect(scroll.taller).toBe(true);
+    await this.panel.getByRole("button", { name: "Reset to default", exact: true }).scrollIntoViewIfNeeded();
+    await expect(this.panel.getByRole("button", { name: "Reset to default", exact: true })).toBeInViewport();
+    const footer = this.panel.getByLabel("Pi Chat version", { exact: true });
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toBeInViewport();
+  }
+
+  async shouldHaveNoBack(): Promise<void> {
+    await expect(this.panel.getByRole("button", { name: "Back to quick switcher" })).toHaveCount(0);
+  }
+
   async shouldOmitSessionControls(): Promise<void> {
     await expect(this.panel.getByRole("group", { name: "Session", exact: true })).toHaveCount(0);
     for (const name of ["Model", "Thinking level"])

@@ -1,0 +1,11 @@
+.content { padding: 0 20px; }
+.section {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.preferences :global(.mantine-Switch-root) { margin-top: 0; }
+.preferences :global(.mantine-Switch-body) { flex-direction: row-reverse; justify-content: space-between; gap: 20px; }
+.preferences :global(.mantine-Switch-labelWrapper) { flex: 1; padding-left: 0; }
+.preferences :global(.mantine-Switch-label) { font-size: var(--mantine-font-size-sm); }
+.preferences :global(.mantine-Switch-track) { cursor: pointer; }
+@media (max-width: 640px) { .content { padding: 0 16px; } }

@@ -24,8 +24,9 @@
 - New session, Close Session, Later, Archive Session, Open folder and Settings are shared by the composer and Quick Switcher. Type exact `/close`, `/later` or `/archive` commands, or use the action menu.
 - Later and Archive remain listed but disabled for unsaved, running or blocked conversations. Titles come from Pi; there is no custom rename or delete-session command.
 - Linked-worktree rows emphasize branch names; conversation subtitles appear when multiple conversations need disambiguation. Main checkouts emphasize conversation titles. Actual Git branch names and session identities are unchanged.
-- The bottom gear opens Settings. On phones it dismisses navigation; real dialogs retain focus ownership. Settings contains Feature Toggles, Backend server and Versions, not model/thinking/compaction controls.
-- **Feature Toggles** retains chimes, Agentation feedback and Compact transcript. Sidebar navigation, hidden paths and hidden archived history are fixed behavior; old stored preferences are ignored.
+- The bottom gear opens a compact Settings modal matching the Quick Switcher. On phones it dismisses navigation. Preferences, server controls and a small Pi Chat version footer replace the former Settings drawer/cards; model/thinking/compaction controls remain session-owned.
+- Opening **Settings** from Quick Switcher replaces the dialog. Back restores the search, scope and selected result (or Home’s inline search); Escape, outside click or Close dismisses Settings. Existing keyboard shortcuts are unchanged.
+- **Preferences** retains chimes, Agentation feedback and Compact transcript. Sidebar navigation, hidden paths and hidden archived history are fixed behavior; old stored preferences are ignored.
 - Compact tool groups list normal tool names and one humanized name per MCP server (for example, `sonar_personal` becomes `Sonar Personal`), in first-use order. Call counts and expanded tool names/details are unchanged.
 
 ## Screenshot attachments
@@ -57,7 +58,7 @@
 
 ## UI feedback
 
-- Enable **Settings → Feature Toggles → Agentation UI feedback** to show the annotation toolbar. It is off by default and remembered in this browser.
+- Enable **Settings → Preferences → Agentation UI feedback** to show the annotation toolbar. It is off by default and remembered in this browser.
 - Annotate the interface, copy the feedback, and paste it into a Pi conversation. No MCP server is required.
 - Disable the toggle to remove the toolbar. The preference is not an access-control mechanism; avoid including sensitive information in copied feedback.
 
