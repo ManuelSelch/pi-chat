@@ -174,21 +174,11 @@ Colors follow the runtime's Pi output, not browser-side Markdown interpretation.
 
 ## Opening local file links
 
-Activating a local Markdown file link opens it in the default application on the
-**server machine**, currently supported on macOS. A remote browser does not open
-its own local copy. HTTP(S)/mailto links retain normal browser behavior.
-
-Relative paths resolve against the link's session project. Absolute paths,
-parent paths and local `file:` URLs are supported; readable files outside the
-project are allowed. Nonlocal file-URL hosts, unsafe schemes, directories and
-unsupported platforms produce errors. This action does not send a model prompt,
-run bash or add a history entry, and can be used while a model turn runs.
-
-Failures appear as dismissible temporary file/session notices outside chat
-history. Success means the OS accepted the request, not that another application
-displayed the file. Requests are not replayed after reconnect; stopping a browser
-wait cannot undo an already accepted OS open. This is not an inline preview,
-upload or download endpoint.
+- Local Markdown links open text files in the **Files** sidebar, not an OS application. File reads happen on the session's server, so remote browsers need no local copy.
+- Relative paths resolve against the originating session's project. Absolute paths and local `file:` URLs work only inside that project; normalized parent segments must also stay inside. Symlink escapes and nonlocal file-URL hosts are rejected.
+- Use `[source](src/main.ts#L42)` for a line or `#L42-L46` for a range. Clicking again scrolls back to the target; opening a whole-file link or selecting from the tree clears highlighting.
+- Only UTF-8 text up to 1 MiB is supported. PDFs/images, binary, missing, outside-project files and unavailable lines show errors in Files. Missing viewers or disconnects show temporary notices. There is no default-app fallback.
+- Review drafts survive link navigation. Clicking a link sends no model prompt, runs no bash and adds no history entry; it works during model turns. HTTP(S)/mailto links retain normal browser behavior.
 
 ## File content previews
 

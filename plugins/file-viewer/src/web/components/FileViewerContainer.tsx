@@ -26,7 +26,7 @@ export function FileViewerContainer() {
           </Group>
         </div>
         {loading ? <Text role="status" size="xs" c="dimmed" p="md">Loading file…</Text> : error ? <div className="p-4"><Text role="alert" size="xs" c="red">{error}</Text><Button size="compact-xs" variant="subtle" disabled={!view.host.connected} onClick={view.onRefresh}>Retry</Button></div> : file ?
-          <Suspense fallback={<Text role="status" size="xs" c="dimmed" p="md">Loading source viewer…</Text>}><SourceView file={file} comments={currentComments} editor={state.editor} wrap={state.wrap} disabled={state.sending} onBegin={view.onBegin} onDraft={view.onDraft} onSave={view.onSave} onCancel={view.onCancel} onEdit={view.onEdit} onDelete={view.onRemove}/></Suspense>
+          <Suspense fallback={<Text role="status" size="xs" c="dimmed" p="md">Loading source viewer…</Text>}><SourceView file={file} target={state.target} comments={currentComments} editor={state.editor} wrap={state.wrap} disabled={state.sending} onBegin={view.onBegin} onDraft={view.onDraft} onSave={view.onSave} onCancel={view.onCancel} onEdit={view.onEdit} onDelete={view.onRemove}/></Suspense>
           : <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-(--mantine-color-dimmed)"><IconFile size={28}/><Text size="sm">Open a file to take a look</Text><Text size="xs">Choose a file from the tree.</Text></div>}
       </section>}
     </FileBrowserLayout>

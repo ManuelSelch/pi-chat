@@ -44,6 +44,10 @@ export function usePluginWidgetLinks() {
   return { sessionId, actions: plugins.flatMap(plugin => plugin.ui.widgetLinkActions ?? []) };
 }
 
+export function usePluginFileLink() {
+  return useContext(PluginContext).plugins.find(plugin => plugin.ui.useFileLink)?.ui.useFileLink;
+}
+
 export function usePluginDraftPresence(): boolean { return useContext(PluginContext).hasDraft; }
 
 function OverlayBinding({ useOverlayOpen, children }: { useOverlayOpen: () => boolean; children: ReactNode }) {

@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { localPathFromHref } from "../utils/local-link.js";
+import { localPathFromHref, localFileTargetFromHref } from "../utils/local-link.js";
 
 describe("local Markdown links", () => {
+  it.each([
+    ["src/main.ts#L42", {path:"src/main.ts",line:42}],
+    ["file:///project/main.ts#L2-L4", {path:"/project/main.ts",line:2,endLine:4}],
+    ["./a%23L9.ts#L3", {path:"./a#L9.ts",line:3}],
+    ["README.md#heading", {path:"README.md"}],
+  ])("extracts file and line targets from %s", (href, target) => {
+    expect(localFileTargetFromHref(href)).toEqual(target);
+  });
+
+  it.each(["src/main.ts#L0", "src/main.ts#L3-L2", "src/main.ts#L9007199254740992", "#L42"])("rejects invalid line target %s", href => {
+    expect(localFileTargetFromHref(href)).toBeUndefined();
+  });
+
   it.each(["report.pdf", "./report.pdf", "../report.pdf", "/tmp/report.pdf", "file:///tmp/report.pdf"])("recognizes %s", (href) => {
     expect(localPathFromHref(href)).toBe(href.startsWith("file:") ? "/tmp/report.pdf" : href);
   });

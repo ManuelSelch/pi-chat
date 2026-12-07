@@ -213,7 +213,7 @@ stacked.
 
 ### File links and content presentation
 
-- Local Markdown links use the [file-opening plugin](../plugins/file-opening/README.md); its host entry owns filesystem access and OS effects, while the browser owns transient feedback outside chat history.
+- Local Markdown links use the [file-viewer plugin](../plugins/file-viewer/README.md) through the SDK's `useFileLink` hook. The shell opens its panel; the plugin reads text from the captured session's server, enforces project containment and owns canonical selection, line targets and inline errors. No OS fallback occurs.
 - Markdown/read/write previews and edit highlighting present existing tool content, not new file access endpoints; raw HTML and remote preview images remain disabled.
 
 - JSX lint rejects explicit native-tooltip `title` attributes.

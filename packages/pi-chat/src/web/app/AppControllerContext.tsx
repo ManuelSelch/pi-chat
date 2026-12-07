@@ -4,7 +4,6 @@ import { useChatSelector } from "./hooks/use-chat-selector.js";
 import type { ChatSnapshot, ChatStore } from "./stores/chat-store.js";
 import { AppThemeProvider } from "../lib/theme/AppThemeProvider.js";
 import { SessionDraftProvider } from "../features/sessions/drafts/stores/SessionDraftProvider.js";
-import { FileActionsProvider } from "../features/chat/markdown/stores/FileActions.js";
 
 export type AppController = ChatSnapshot;
 const AppControllerContext = createContext<ChatStore | undefined>(undefined);
@@ -14,7 +13,7 @@ export function AppControllerProvider({ children }: { children: ReactNode }) {
   return (
     <AppControllerContext.Provider value={store}>
       <AppThemeProvider>
-        <SessionDraftProvider><FileActionsProvider openFile={store.getSnapshot().openFile}>{children}</FileActionsProvider></SessionDraftProvider>
+        <SessionDraftProvider>{children}</SessionDraftProvider>
       </AppThemeProvider>
     </AppControllerContext.Provider>
   );

@@ -18,7 +18,7 @@ import { THEME } from "../../../../config/theme.js";
  * receiving a streaming delta only re-renders what actually changed.
  */
 type ImageRenderer = (messageId: string, images: readonly MessageImage[]) => ReactNode;
-const MessageRow = memo(function MessageRow({ message, onLocalLink, compact, renderImages }: { message: ChatViewMessage; onLocalLink?: (path: string) => void; compact: boolean; renderImages?: ImageRenderer }) {
+const MessageRow = memo(function MessageRow({ message, onLocalLink, compact, renderImages }: { message: ChatViewMessage; onLocalLink?: (path: string, line?: number, endLine?: number) => void; compact: boolean; renderImages?: ImageRenderer }) {
   if (message.role === "tool") return <ToolCard tool={message.tool} compact={compact} />;
   if (message.role === "bash") return <BashCard bash={message.bash} />;
 
@@ -103,7 +103,7 @@ const OLDER_STEP = 100;
 interface MessageListProps {
   messages: ChatState["messages"];
   draft: ChatState["draft"];
-  onLocalLink?: (path: string) => void;
+  onLocalLink?: (path: string, line?: number, endLine?: number) => void;
   compact?: boolean;
   renderImages?: ImageRenderer;
 }

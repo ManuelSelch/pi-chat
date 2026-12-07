@@ -7,22 +7,25 @@ import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
 import { remarkDisplayMath } from "../utils/remark-display-math.js";
 import { rehypeNoNativeTooltips } from "../utils/rehype-no-native-tooltips.js";
-import { localPathFromHref } from "../utils/local-link.js";
+import { localFileTargetFromHref } from "../utils/local-link.js";
 
 const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
 /**
  * External links are limited to http/https/mailto and open in a new tab.
- * Relative and file:// links are handed to the local-open action when supplied.
+ * Relative and file:// links are handed to the in-app file action when supplied.
  */
-function SafeLink({ href, children, onLocalLink, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { children?: ReactNode; onLocalLink?: (path: string) => void }) {
-  const localPath = href ? localPathFromHref(href) : undefined;
+function SafeLink({ href, children, onLocalLink, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { children?: ReactNode; onLocalLink?: (path: string, line?: number, endLine?: number) => void }) {
+  const localTarget = href ? localFileTargetFromHref(href) : undefined;
+  const localPath = localTarget?.path;
   if (localPath && !onLocalLink) return <span>{children}</span>;
   if (localPath) {
     const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
       if (!onLocalLink) return;
       event.preventDefault();
-      onLocalLink(localPath);
+      if (localTarget?.endLine !== undefined) onLocalLink(localPath, localTarget.line, localTarget.endLine);
+      else if (localTarget?.line !== undefined) onLocalLink(localPath, localTarget.line);
+      else onLocalLink(localPath);
     };
     return <a href={href} onClick={handleClick} {...rest}>{children}</a>;
   }
@@ -55,7 +58,7 @@ function SafeLink({ href, children, onLocalLink, ...rest }: AnchorHTMLAttributes
  *   model output can never inject markup or scripts.
  * - Code fences get highlight.js classes via rehype-highlight.
  */
-export const Markdown = memo(function Markdown({ children, disableImages = false, preserveLineBreaks = false, onLocalLink }: { children: string; disableImages?: boolean; preserveLineBreaks?: boolean; onLocalLink?: (path: string) => void }) {
+export const Markdown = memo(function Markdown({ children, disableImages = false, preserveLineBreaks = false, onLocalLink }: { children: string; disableImages?: boolean; preserveLineBreaks?: boolean; onLocalLink?: (path: string, line?: number, endLine?: number) => void }) {
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkDisplayMath, ...(preserveLineBreaks ? [remarkBreaks] : [])]}

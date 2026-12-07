@@ -73,6 +73,12 @@ flowchart TD
 - The shell knows no Git methods or diff state. Omitting all panel contributions removes the toggle; adding another tab needs no feature-specific shell button.
 - Browser consumers must scan contributed Tailwind classes; Chat explicitly scans both viewers’ and Browser's compiled web entries plus the shared code-review library in its stylesheet, after their builds.
 
+## Transcript file links
+
+- `PluginUI.useFileLink({ openPanel })` binds a plugin-owned async action beneath its Provider. The shell selects the first contributed file-link handler, supplies decoded path/session/optional line range and owns only panel opening.
+- [PluginFileActionsProvider](../packages/pi-chat/src/web/app/plugins/PluginFileActionsProvider.tsx) wires transcript actions beneath the side-panel provider. Missing handlers/panels or disconnects surface ephemeral feedback, never default-app fallback. HTTP(S)/mailto links retain browser behavior.
+- Files resolves paths on the captured session's server using its existing read RPC; canonical project containment applies to absolute and relative paths and symlinks. No browser filesystem access or new host RPC is required. See [Files behavior and limits](../plugins/file-viewer/README.md).
+
 ## Features
 
 - [Folder opening](../plugins/folder-opening/docs/architecture.md) registers `folder-opening.open`. [FolderOpeningProvider](../plugins/folder-opening/src/web/stores/FolderOpeningProvider.tsx) owns dialog state; the command and picker read the same private context.
@@ -81,7 +87,7 @@ flowchart TD
 - [Chimes](../plugins/chimes/README.md) contributes `chimes.enabled` at `settings.feature-toggles`; its provider owns browser-local preferences, transition tracking and audio cleanup independently of Settings visibility.
 - [Diff viewer](../plugins/diff-viewer/README.md) contributes `diff-viewer.changes` at `side-panel` only in transcript view; its package owns Git reads, comparison selection, the virtualized Diffs renderer and inline review drafts/batch delivery. [Review lifecycle](../plugins/diff-viewer/docs/review.md) documents anchors, state ownership and delivery confirmation. [Browser scenario](../packages/pi-chat/testing/e2e/diff-viewer.spec.ts) exercises real Git/RPC alongside chat.
 - [Attachments](../plugins/attachments/README.md) owns screenshot uploads, previews and staged-file cleanup; core SDK/Server owns structured message delivery and Pi history reads.
-- [File viewer](../plugins/file-viewer/README.md) contributes `file-viewer.files` beside Changes, with lazy project-tree browsing, read-only full-file rendering and session/project-scoped comments. It shares controls, theme/workers and delivery confirmation through the ordinary [code-review library](../packages/code-review/README.md), not through a dependency on diff-viewer. Markdown file links retain existing OS opening.
+- [File viewer](../plugins/file-viewer/README.md) contributes `file-viewer.files` beside Changes, with lazy project-tree browsing, read-only full-file rendering and session/project-scoped comments. It shares controls, theme/workers and delivery confirmation through the ordinary [code-review library](../packages/code-review/README.md), not through a dependency on diff-viewer. Transcript file links use its `useFileLink` hook and server reads to select files and navigate `#L42`/`#L42-L46` targets, preserving review drafts. Missing/unsupported/outside-project targets show inline errors with no OS fallback.
 - [Browser](../plugins/browser/README.md) contributes `browser.preview` beside Changes and Files. Its browser provider owns manually entered or explicitly opened widget-link HTTP(S) destinations and address drafts per live session for the page lifetime; the iframe runs trusted preview apps, including their own Agentation integration. It has no host RPC, script injection, annotation routing or preview-process ownership.
 - Host plugins and RPC allowlists are configured separately. Browser composition does not activate or disable server capabilities.
 - Native Pi prompts, widgets and footer status remain separate from browser plugin contributions.
