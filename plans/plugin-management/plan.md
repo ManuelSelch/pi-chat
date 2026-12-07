@@ -1,6 +1,8 @@
 # Plugin discovery and management
 
-- Status: implementation authorized by the user; Settings mockup revision 2 approved. Implementation in progress.
+- Status: implemented; explicit feature acceptance still pending. Settings mockup revision 2 approved and preserved.
+
+Implementation evidence (all seven pipeline suites passed after the final commit): discovery/catalog generation from `piPlugin` metadata, managed host activations with per-plugin enable/disable/restart, dedicated server preference store with snapshot protocol and `server.plugins` events, endpoint-scoped browser manager with suspended roots, and the core Settings Plugins section. Browser enablement is local; host enablement is server-instance scoped, as planned. Fresh-code reload remains deferred to a separate plan.
 - Goal: add a plugin package without editing core registration lists; enable, disable and restart bundled plugins safely from Settings.
 - Existing boundaries: [plugin composition](../../docs/plugins.md), [host lifecycle](../../packages/pi-server/docs/PLUGINS.md), [SDK contracts](../../packages/pi-sdk-typescript/docs/PLUGINS.md).
 
