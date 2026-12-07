@@ -16,13 +16,14 @@
 - Home combines search with **Blocked**, **Ready**, collapsed **Working** and collapsed **Later** activity. Empty groups are hidden. Enter on an untouched empty search starts a session.
 - Use Home search or Quick Switcher to find sessions/projects; **Open folder…** in the action menu starts a session in another server folder. Folder paths stay hidden in search results but remain searchable.
 - Selecting a live conversation focuses it; selecting saved history opens it. History is never reopened automatically. Session navigation does not answer or dismiss pending prompts.
+- The header uses a status dot without text and direct action icons, with no overflow menu or New session button. Unavailable header actions are hidden; start sessions through Home search or Quick Switcher.
 - The header close button and **Close Session** return Home. Empty idle runtimes are closed; nonempty sessions, background work and page-lifetime drafts remain available.
 - **Later** parks a saved idle conversation and closes its runtime if loaded. Membership is untimed and stored in this browser for this server. Resume explicitly reopens it; drafts survive parking/resuming until browser reload.
 - **Archive Session** preserves the saved transcript but hides the conversation from the sidebar, Home and Quick Switcher. There is no Archived section, restore control, success notice or Undo action in Chat. Archived files are not deleted.
 - Reloading the page starts at Home without closing open sessions. Reconnecting without a reload keeps the selected session when available.
 - Closing a view, parking or archiving the selected conversation returns Home even with other sessions open. Background actions leave the current selection unchanged.
 - New session, Close Session, Later, Archive Session, Open folder and Settings are shared by the composer and Quick Switcher. Type exact `/close`, `/later` or `/archive` commands, or use the action menu.
-- Later and Archive remain listed but disabled for unsaved, running or blocked conversations. Titles come from Pi; there is no custom rename or delete-session command.
+- In composer and Quick Switcher menus, Later and Archive remain listed but disabled for unsaved, running or blocked conversations. Titles come from Pi; there is no custom rename or delete-session command.
 - Linked-worktree rows emphasize branch names; conversation subtitles appear when multiple conversations need disambiguation. Main checkouts emphasize conversation titles. Actual Git branch names and session identities are unchanged.
 - The bottom gear opens a compact Settings modal matching the Quick Switcher. On phones it dismisses navigation. Preferences, server controls and a small Pi Chat version footer replace the former Settings drawer/cards; model/thinking/compaction controls remain session-owned.
 - Opening **Settings** from Quick Switcher swaps the contents of the same open modal, with no second entrance animation or change in width/top position. Back restores the search, scope and selected result (or Home’s inline search); Escape, outside click or Close dismisses Settings. Existing keyboard shortcuts are unchanged.

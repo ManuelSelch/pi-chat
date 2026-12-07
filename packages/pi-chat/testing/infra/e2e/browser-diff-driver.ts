@@ -380,13 +380,18 @@ export class BrowserDiffDriver {
     expect(stats.slow).toBeLessThan(4);
   }
   async shouldPlaceToggleLast() {
-    const plus = this.page.getByRole("button",{name:"New session",exact:true});
-    const toggle = this.page.getByRole("button",{name:"Toggle side panel"});
-    const plusBox = await plus.boundingBox();
-    const toggleBox = await toggle.boundingBox();
-    expect(plusBox).not.toBeNull();
-    expect(toggleBox).not.toBeNull();
-    expect(toggleBox!.x).toBeGreaterThan(plusBox!.x);
+    const header = this.page.getByRole("banner");
+    const toggle = header.getByRole("button", { name: "Toggle side panel" });
+    await expect(toggle).toBeVisible();
+    await expect(header.getByRole("button", { name: "New session", exact: true })).toHaveCount(0);
+    const buttons = header.getByRole("button");
+    await expect(buttons.last()).toHaveAttribute("aria-label", "Toggle side panel");
+    const boxes = await buttons.evaluateAll(elements => elements.map(element => {
+      const box = element.getBoundingClientRect();
+      return { left: box.left, right: box.right };
+    }));
+    for (let index = 1; index < boxes.length; index++)
+      expect(boxes[index]!.left).toBeGreaterThanOrEqual(boxes[index - 1]!.right);
   }
   async shouldWrapLongLines() {
     await this.chooseFile("one.ts");

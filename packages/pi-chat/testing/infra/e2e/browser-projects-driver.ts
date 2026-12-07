@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { createSessionFromQuickSwitcher } from "./browser-session-actions.js";
 import type { TestWorld } from "../pi-chat/test-world.js";
 
 /** Assertions use the rendered panel; no catalogue or socket state is mocked. */
@@ -77,7 +78,7 @@ export class BrowserProjectsDriver {
       const drawer = this.page.getByRole("dialog", { name: "Sessions", exact: true });
       const phone = await drawer.isVisible();
       if (phone) await this.close();
-      await this.page.getByRole("banner").getByRole("button", { name: "New session", exact: true }).click();
+      await createSessionFromQuickSwitcher(this.page);
       await expect(this.page.getByRole("textbox", { name: "Message Pi" })).toBeEnabled();
       await this.open();
     } finally { release(); }

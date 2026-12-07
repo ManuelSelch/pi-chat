@@ -1,0 +1,12 @@
+# Compact header buttons
+- Revision: 2. Status: approved for production.
+- Approval evidence: user replied “approved” after reviewing revision 2 with direct actions and no menu.
+- Scope: existing Inbox header, preserving its breadcrumb and 58px height.
+- Right side: accessible status dot, available Later/Archive/Close icons, side-panel toggle. Consistent 28px action targets with 18px icons.
+- No action menu. User explicitly rejected overflow in revision 1.
+- Remove New session from the header entirely. Keep existing Home and quickswitcher creation entry points and lifecycle semantics; do not add sidebar UI.
+- Hide unavailable actions; Later and Archive only appear for saved idle sessions when mutation is allowed. Close view remains available during work.
+- Status labels remain accessible without visible text. No tooltips.
+- States: default ready; ?state=working; ?state=blocked; ?state=disabled; ?state=empty. Disabled simulates unavailable creation/mutations, not unavailable navigation.
+- Local fake state only. Actions simulate selection changes, not persistence or runtime lifecycle. Side panel and sidebar are minimal placeholders. Extension slots and expansion behavior must be preserved in production.
+- Review direct actions, dot-only status and hidden unavailable items. No production changes or production verification in this phase.

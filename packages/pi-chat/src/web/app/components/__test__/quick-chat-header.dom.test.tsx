@@ -47,5 +47,5 @@ it.each([
   if (quickChats) expect(screen.queryByText("manuelselch", { exact: true })).toBeNull();
   expect(screen.getByText("Conversation", { exact: true })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Sessions" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "New session" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "New session" })).toBeNull();
 });

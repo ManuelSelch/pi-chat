@@ -1,5 +1,5 @@
 import { ActionIcon, AppShell, Group, Text } from "@mantine/core";
-import { IconArchive, IconChevronRight, IconClockPause, IconLayoutSidebar, IconPlus, IconX } from "@tabler/icons-react";
+import { IconArchive, IconChevronRight, IconClockPause, IconLayoutSidebar, IconX } from "@tabler/icons-react";
 import type { Tab } from "../../../../types/view-types.js";
 import { InboxStatus } from "./InboxStatus.js";
 import styles from "./Inbox.module.css";
@@ -8,7 +8,7 @@ import { SidePanelToggle } from "../../../../app/plugins/SidePanelProvider.js";
 interface InboxHeaderProps {
   session: Tab | undefined; branch: string | undefined; title: string | undefined;
   opened: boolean; disabled: boolean; pending: boolean; saved: boolean;
-  onToggle(): void; onNew(): void; onPark(): void; onArchive(): void; onCloseView(): void;
+  onToggle(): void; onPark(): void; onArchive(): void; onCloseView(): void;
 }
 export function InboxHeader(p: InboxHeaderProps) {
   const title = p.session ? p.branch?.trim() || p.title : p.title;
@@ -20,16 +20,15 @@ export function InboxHeader(p: InboxHeaderProps) {
         {title && <Text size="xs" miw={0} flex={1} truncate>{title}</Text>}
       </div>
       {p.session && <>
-        <span className={styles.headerStatus}><InboxStatus status={p.session.status} label /></span>
+        <span className={styles.headerStatus}><InboxStatus status={p.session.status} /></span>
         <div className={styles.headerActions}>
-          {p.session.status !== "running" && <>
-            <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Move current session to Later" disabled={p.disabled || p.pending || p.session.status !== "idle" || !p.saved} onClick={p.onPark}><IconClockPause size={17} /></ActionIcon>
-            <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Archive current session" disabled={p.disabled || p.pending || p.session.status !== "idle" || !p.saved} onClick={p.onArchive}><IconArchive size={17} /></ActionIcon>
+          {!p.disabled && !p.pending && p.session.status === "idle" && p.saved && <>
+            <ActionIcon size={28} variant="subtle" color="gray" aria-label="Move current session to Later" onClick={p.onPark}><IconClockPause size={18} /></ActionIcon>
+            <ActionIcon size={28} variant="subtle" color="gray" aria-label="Archive current session" onClick={p.onArchive}><IconArchive size={18} /></ActionIcon>
           </>}
-          <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Close current session view" onClick={p.onCloseView}><IconX size={17} /></ActionIcon>
+          <ActionIcon size={28} variant="subtle" color="gray" aria-label="Close current session view" onClick={p.onCloseView}><IconX size={18} /></ActionIcon>
         </div>
       </>}
-      <ActionIcon style={{ flexShrink: 0 }} variant="subtle" color="gray" aria-label="New session" disabled={p.disabled} onClick={p.onNew}><IconPlus size={19} /></ActionIcon>
       <SidePanelToggle />
     </Group>
   </AppShell.Header>;

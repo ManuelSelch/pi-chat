@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createSessionFromQuickSwitcher } from "./browser-session-actions.js";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { AssistantResponse, TestSessionResources, TestWorld } from "../pi-chat/test-world.js";
 
@@ -41,7 +42,7 @@ export class BrowserSessionsDriver {
     try {
       const homeSearch = this.page.getByRole("main").getByRole("textbox", { name: "Search sessions and projects" });
       if (await homeSearch.isVisible()) await homeSearch.press("Enter");
-      else await this.page.getByRole("banner").getByRole("button", { name: "New session", exact: true }).click();
+      else await createSessionFromQuickSwitcher(this.page);
       const composer = this.page.getByRole("textbox", { name: "Message Pi" });
       await expect(composer).toBeVisible();
       await expect(composer).toBeEnabled();
