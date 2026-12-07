@@ -14,7 +14,7 @@ import { PluginProvider } from "./PluginProvider.js";
 
 import { loadPluginUIs } from "./load-plugin-ui.js";
 
-const plugins = await loadPluginUIs([folderOpeningPlugin, chimesPlugin, diffViewerPlugin, tokenUsagePlugin, fileViewerPlugin, browserPlugin, attachmentsPlugin]);
+const plugins = await loadPluginUIs([folderOpeningPlugin, chimesPlugin, diffViewerPlugin, fileViewerPlugin, browserPlugin, attachmentsPlugin, tokenUsagePlugin]);
 
 /** Explicit browser registration and implementations of the shell capabilities. */
 export function RegisteredPlugins({ children }: { children: ReactNode }) {

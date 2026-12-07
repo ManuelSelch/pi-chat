@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActionIcon, SegmentedControl, Skeleton, Text } from "@mantine/core";
+import { ActionIcon, Loader, SegmentedControl, Text } from "@mantine/core";
 import { IconAlertTriangle, IconChartHistogram, IconRefresh } from "@tabler/icons-react";
 import { useUsage } from "../hooks/use-usage.js";
 import { cacheHitRate, formatCost, formatCount, formatTokens, totalTokens } from "../lib/format.js";
@@ -29,16 +29,8 @@ export function UsagePanel() {
 
   if (state.status === "loading") {
     return (
-      <div className="@container flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-3.5 pb-2" aria-busy="true">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <Skeleton height={26} width={190} radius="sm" />
-          <Skeleton height={26} width={110} radius="sm" />
-        </div>
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-(--mantine-color-default-border) bg-(--mantine-color-default-border)">
-          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} height={54} radius="sm" />)}
-        </div>
-        <Skeleton height={180} radius="sm" />
-        <Skeleton height={150} radius="sm" />
+      <div className="flex min-h-0 flex-1 items-center justify-center" role="status" aria-label="Loading usage" aria-busy="true">
+        <Loader size="sm" color="gray" />
       </div>
     );
   }
