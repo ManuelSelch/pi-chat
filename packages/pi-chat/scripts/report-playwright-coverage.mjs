@@ -7,6 +7,11 @@ import { CoverageReport } from "monocart-coverage-reports";
 const root = process.cwd();
 const outputDir = resolve("coverage-e2e");
 
+// Side-effect and binding imports, followed only by a re-export.
+const IMPORT = String.raw`import\s*(?:\{[^{}]*\}\s*from\s*)?["'][^"']+["'];?\s*`;
+const RE_EXPORT = String.raw`export\s*\{[^{}]*\};?\s*`;
+const MAPLESS_FACADE = new RegExp(`^(?:${IMPORT})+${RE_EXPORT}$`);
+
 export function isAppSource(path) {
   return ["src/web/", "src/host/", "src/shared/"].some(prefix => path.startsWith(prefix)) && !path.split("/").some(part => part === ".." || part === "__test__") && /\.(ts|tsx)$/.test(path) && !path.endsWith(".d.ts");
 }
@@ -14,10 +19,9 @@ export function isAppSource(path) {
 export function isUnmappedRuntime(pathname, source) {
   if (source.includes("sourceMappingURL=")) return false;
   if (/^\/assets\/(?:rolldown-runtime|preload-helper)-[\w-]+\.js$/.test(pathname)) return true;
-  // Mapless re-export facades contain no implementation; imported chunks remain mapped.
-  // Calls, initializers and function bodies must never qualify.
-  return /^\/assets\/[\w-]+\.js$/.test(pathname)
-    && /^(?:import\s*\{[^{}]*\}\s*from\s*["'][^"']+["'];?\s*)+export\s*\{[^{}]*\};?\s*$/.test(source);
+  // Mapless re-export facades contain no implementation, with or without side-effect imports;
+  // imported chunks remain mapped. Calls, initializers and function bodies must never qualify.
+  return /^\/assets\/[\w-]+\.js$/.test(pathname) && MAPLESS_FACADE.test(source);
 }
 
 function appUrl(url) {
