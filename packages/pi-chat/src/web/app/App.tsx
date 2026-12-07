@@ -20,6 +20,7 @@ import { OverlayController, useOverlays } from "./overlays/OverlayController.js"
 import { SessionActionsProvider } from "../features/sessions/actions/stores/SessionActionsProvider.js";
 import { GlobalKeyboardController } from "./keyboard/GlobalKeyboardController.js";
 import { InboxNoticeContainer } from "../features/sessions/inbox/components/InboxNoticeContainer.js";
+import { PluginFileActionsProvider } from "./plugins/PluginFileActionsProvider.js";
 import { RegisteredPlugins } from "./plugins/RegisteredPlugins.js";
 import { workspaceLayout } from "./utils/workspace-layout.js";
 import { SidePanelProvider, PluginSidePanel, useSidePanel } from "./plugins/SidePanelProvider.js";
@@ -46,7 +47,7 @@ export function App() {
 function Workspace() {
   const {app} = useAppController(selectLayout);
   const view = app.activeSessionId && !app.viewClosed && !app.closingSessionIds.includes(app.activeSessionId) ? "transcript" : "home";
-  return <SidePanelProvider view={view}><GlobalKeyboardController /><WidgetDisclosureProvider><AppContent /></WidgetDisclosureProvider></SidePanelProvider>;
+  return <SidePanelProvider view={view}><GlobalKeyboardController /><PluginFileActionsProvider><WidgetDisclosureProvider><AppContent /></WidgetDisclosureProvider></PluginFileActionsProvider></SidePanelProvider>;
 }
 
 function AppContent() {

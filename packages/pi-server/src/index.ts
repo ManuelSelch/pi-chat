@@ -3,6 +3,7 @@ import type { ImageContent } from "@manuelselch/pi-sdk/protocol";
 import type { Plugin, RemoteContract } from "@manuelselch/pi-sdk/plugins";
 import { PluginRpc } from "./transport/plugin-rpc.js";
 import { createPluginRuntime } from "./plugins/runtime.js";
+import { createCatalogRuntime, type HostPluginCatalogEntry } from "./plugins/catalog.js";
 import { createServer, type Server } from "node:http";
 import { resolve } from "node:path";
 import type { AgentSessionRuntime } from "@earendil-works/pi-coding-agent";
@@ -39,7 +40,12 @@ export interface ServerPluginServices {
   sessionKey(sessionId: string): Promise<string>;
   readMessageImage(sessionId: string, messageId: string, index: number): Promise<ImageContent>;
 }
+export type { HostPluginCatalogEntry } from "./plugins/catalog.js";
+
 export interface PiServerOptions {
+  /** Trusted bundled catalog; discovery remains the embedding application's responsibility. */
+  pluginCatalog?: readonly HostPluginCatalogEntry[];
+  pluginPreferencesFile?: string;
   /** Explicit built-in host plugins, activated once per server before readiness. */
   plugins?: readonly Plugin[] | ((services: ServerPluginServices) => readonly Plugin[]);
   /** Contracts explicitly exposed over the existing WebSocket; none by default. */
@@ -104,14 +110,16 @@ async function cleanupResources(teardown: (() => void | Promise<void>)[]): Promi
 export async function createPiServer(options: PiServerOptions = {}): Promise<PiServer> {
   const resources: ServerResources = {};
   const services = createPluginServices(resources);
+  if (options.pluginCatalog && options.plugins) throw new Error("Choose pluginCatalog or explicit plugins, not both.");
+  const catalog = options.pluginCatalog ? await createCatalogRuntime(options.pluginCatalog, services, options.pluginPreferencesFile) : undefined;
   const definitions = typeof options.plugins === "function" ? options.plugins(services) : options.plugins ?? [];
-  const plugins = createPluginRuntime(definitions);
+  const plugins = catalog?.runtime ?? createPluginRuntime(definitions);
   await plugins.start();
 
   const teardown: (() => void | Promise<void>)[] = [() => plugins.dispose()];
 
   try {
-    const pluginRpc = new PluginRpc(plugins, options.pluginRpcContracts ?? []);
+    const pluginRpc = new PluginRpc(plugins, catalog?.rpcContracts ?? options.pluginRpcContracts ?? []);
     const catalogue = options.catalogue ?? {};
     const projects = new ProjectSessionService(catalogue.lister, catalogue.sessionsDirectory, catalogue.discovery,
       catalogue.metadataFile ? new ProjectMetadataStore(catalogue.metadataFile) : undefined,
@@ -128,7 +136,7 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     const chat = new ChatApplicationService(options.runtime, factory, projects, options.restart);
     resources.application = chat;
     teardown.push(() => { resources.application = undefined; return chat.dispose(); });
-    const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc, options.resolveAttachments);
+    const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc, catalog?.resolveAttachments ?? options.resolveAttachments, catalog?.management);
     resources.transport = connection;
     teardown.unshift(() => { resources.transport = undefined; return connection.close(); });
     let closing: Promise<void> | undefined;

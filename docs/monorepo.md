@@ -7,7 +7,7 @@
 - `plugins/file-viewer`: bounded session-project browsing/reads, Files side-panel UI and full-file comment anchors/state.
 - `plugins/browser`: browser-only, session-scoped iframe previews and address drafts; no preview-process or annotation-server ownership.
 - Root: private workspace composition, one lockfile, CI, Pi pipeline, coverage aggregation, system architecture and development docs.
-- `plugins/chimes`: browser-only audio/preferences and a contributed Feature Toggles control; no Server dependency or RPC.
+- `plugins/chimes`: browser-only audio/preferences and a contributed Preferences control; no Server dependency or RPC.
 - `plugins/file-opening`: independent contract, browser file-link actions, host provider, filesystem validation and OS opening. Chat composes its public exports; Server supplies only generic session lookup.
 - `plugins/folder-opening`: independent folder contract, browser client/state/UI, host provider and filesystem browsing, with colocated `__tests__` folders. Chat composes its public exports; core project-path validation remains independently owned by Server.
 

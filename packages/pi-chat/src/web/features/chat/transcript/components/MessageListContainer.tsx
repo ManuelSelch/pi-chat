@@ -17,7 +17,7 @@ export function MessageListContainer({ footerHeight }: MessageListContainerProps
   const { state } = useAppController(selectTranscript);
   const { density } = useTranscriptDensity();
   const openFile = useFileAction();
-  const onLocalLink = useCallback((path: string) => openFile(state.sessionId, path), [openFile, state.sessionId]);
+  const onLocalLink = useCallback((path: string, ...target: [line?: number, endLine?: number]) => openFile(state.sessionId, path, ...target), [openFile, state.sessionId]);
   const renderImages = useCallback((messageId: string, images: readonly MessageImage[]) => <PluginMessageImages sessionId={state.sessionId} messageId={messageId} images={images} />, [state.sessionId]);
   const followKey = `${state.messages.length}:${state.messages.at(-1)?.id ?? ""}:${state.draft?.text.length ?? 0}:${state.draft?.thinking.length ?? 0}:${state.status}`;
   const bottomRef = useAutoScroll({ sessionId: state.sessionId, followKey, footerHeight });

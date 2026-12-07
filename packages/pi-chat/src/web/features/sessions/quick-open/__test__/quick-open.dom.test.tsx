@@ -8,6 +8,35 @@ import type { ProjectCatalogue } from "../../../../../shared/protocol.js";
 import type { Tab } from "../../../../types/view-types.js";
 
 afterEach(cleanup);
+
+it("preserves scope, query and keyboard selection only when returning from Settings", () => {
+  const handlers = { onClose: vi.fn(), onOpenSession: vi.fn(), onFocusSession: vi.fn(), onOpenProject: vi.fn(), onNewSession: vi.fn() };
+  const actions = [
+    { id: "first", name: "First action", description: "", run: vi.fn() },
+    { id: "settings", name: "Settings", description: "Preferences and server", run: vi.fn() },
+  ];
+  function palette(opened: boolean, resume = false) {
+    return <MantineProvider><QuickOpen opened={opened} resume={resume} catalogue={{ projects: [] }} tabs={[]} actions={actions} {...handlers} /></MantineProvider>;
+  }
+  const { rerender } = render(palette(true));
+  const search = screen.getByRole("textbox");
+  fireEvent.change(search, { target: { value: "/" } });
+  fireEvent.keyDown(search, { key: "ArrowDown" });
+  expect(screen.getByRole("option", { name: /Action: Settings/ }).getAttribute("aria-selected")).toBe("true");
+
+  rerender(palette(false));
+  rerender(palette(true, true));
+
+  expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("/");
+  expect(screen.getByRole("button", { name: "/ Actions" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("option", { name: /Action: Settings/ }).getAttribute("aria-selected")).toBe("true");
+
+  rerender(palette(false));
+  rerender(palette(true));
+
+  expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
+});
+
 const catalogue: ProjectCatalogue = { projects: [
   { path: "/repo", displayPath: "~/repo", name: "pi-chat", exists: true, modified: 1, sessionCount: 0, sessions: [] },
   { path: "/feature", displayPath: "~/trees/feature", name: "feature", exists: true, modified: 2, sessionCount: 1,
@@ -87,7 +116,8 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: "/ Actions" }));
   fireEvent.click(screen.getByRole("option", { name: new RegExp(`Action: ${title}`) }));
   expect(handlers[callback]).toHaveBeenCalledOnce();
-  expect(handlers.onClose).toHaveBeenCalledOnce();
+  // Settings replaces the palette; it must not dismiss/reset its navigation state.
+  expect(handlers.onClose).toHaveBeenCalledTimes(title === "Settings" ? 0 : 1);
 });
 it("offers actual sessions and a project-first fresh-session choice for a matching folder", () => {
   const latestData = { projects: [{ ...catalogue.projects[0]!, sessions: [{ path: "/sessions/latest", id: "latest", title: "Latest", nameSource: "manual" as const, modified: 3, created: 0, messageCount: 1 }] }] };

@@ -128,7 +128,7 @@ export class ServerPublisher {
     const snapshot = capture();
     return { snapshot, summary: this.inventory().sessions.find(session => session.sessionId === snapshot.sessionId)!, theme: this.chat.sessionTheme(raw) };
   }
-  async prepareInitial(connectionId: string, capabilities: Result<"server.initialize">["capabilities"]): Promise<() => Result<"server.initialize">> {
+  async prepareInitial(connectionId: string, capabilities: Result<"server.initialize">["capabilities"], plugins: () => Result<"plugin.list"> = () => ({ revision: 0, plugins: [] })): Promise<() => Result<"server.initialize">> {
     // Catalogue discovery is independent of the atomic runtime snapshot barrier.
     // Use the last published catalogue (empty on cold start) and notify clients
     // through project.list.changed when discovery finishes. A refresh finishing
@@ -142,7 +142,7 @@ export class ServerPublisher {
         if (capabilities.includes("presentation")) return snapshot;
         const { presentation: _presentation, ...core } = snapshot; return core;
       });
-      return { protocolVersion: VERSION, serverVersion: "0.1.0", serverInstanceId: this.serverInstanceId, connectionId, capabilities, inventory: this.inventory(), projects: this.projects(), snapshots };
+      return { protocolVersion: VERSION, serverVersion: "0.1.0", serverInstanceId: this.serverInstanceId, connectionId, capabilities, inventory: this.inventory(), projects: this.projects(), plugins: plugins(), snapshots };
     };
   }
   inventoryChanged(): void {

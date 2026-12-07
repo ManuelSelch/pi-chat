@@ -1,113 +1,235 @@
-import { createContext, memo, useContext, useMemo, type ReactNode } from "react";
+import { Component, createContext, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Stack } from "@mantine/core";
-import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps } from "@manuelselch/pi-sdk/plugins";
-
+import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUI, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps, PluginWidgetLinkAction, PluginWidgetLinkContext, PluginFileLink, PluginFileLinkContext } from "@manuelselch/pi-sdk/plugins";
 import type { LoadedPluginUI } from "./load-plugin-ui.js";
+import { Bridge, BridgeOutlet, BridgePortals, Channel, useChannel } from "./plugin-bridge.js";
 
-interface PluginContextValue {
-  plugins: readonly LoadedPluginUI[];
-  sessionId: string | null;
+interface Published {
   commands: readonly PluginCommand[];
   blocking: boolean;
-  hasDraft: boolean;
+  drafts: ReadonlySet<string>;
+  failed: boolean;
 }
-const PluginContext = createContext<PluginContextValue>({ plugins: [], sessionId: null, commands: [], blocking: false, hasDraft: false });
+class Activation {
+  active = true;
+  mounted = false;
+  readonly bridge = new Bridge();
+  readonly state = new Channel<Published>({ commands: [], blocking: false, drafts: new Set(), failed: false });
+  patch(value: Partial<Published>) { this.state.set({ ...this.state.read(), ...value }); }
+  contributions;
+  constructor(public plugin: LoadedPluginUI) {
+    this.contributions = this.bindContributions(plugin);
+  }
+  bindContributions(plugin: LoadedPluginUI) {
+    return (plugin.ui.contributions ?? []).map(item => item.placement === "side-panel"
+      // SDK component field names are PascalCase.
+      // eslint-disable-next-line @typescript-eslint/naming-convention
+      ? { ...item, Component: this.bind(item.Component), Icon: this.bind(item.Icon), Header: item.Header ? this.bind(item.Header) : undefined }
+      // eslint-disable-next-line @typescript-eslint/naming-convention
+      : { ...item, Component: this.bind(item.Component) });
+  }
+  bind(renderer: () => ReactNode) {
+    const bridge = this.bridge;
+    const Renderer = renderer;
+    const render = () => <Renderer />;
+    return function Bound() {
+      return <BridgeOutlet bridge={bridge} render={render} />;
+    };
+  }
+}
+interface Slot { activation: Activation; active: boolean; }
+const PluginContext = createContext<{ slots: readonly Slot[]; sessionId: string | null }>({ slots: [], sessionId: null });
 
-/** Compose UIs validated by loadPluginUIs before reading their command/overlay context.
- * Memoization only skips unrelated shell renders; it is not needed for correctness.
- */
-export const PluginProvider = memo(function PluginProvider({ plugins, host, children }: { plugins: readonly LoadedPluginUI[]; host: PluginUIHost; children: ReactNode }) {
-  const bound = plugins.reduceRight<ReactNode>((content, plugin) =>
-    <PluginBindings key={plugin.id} plugin={plugin} sessionId={host.activeSessionId ?? ""}>{content}</PluginBindings>, children);
-  const provided = plugins.reduceRight<ReactNode>((content, plugin) =>
-    <plugin.ui.Provider key={plugin.id} host={host}>{content}</plugin.ui.Provider>, bound);
-  return <PluginContext.Provider value={{ plugins, sessionId: host.activeSessionId, commands: [], blocking: false, hasDraft: false }}>{provided}</PluginContext.Provider>;
+export const PluginProvider = memo(function PluginProvider({ plugins, host, children, onPluginError }: {
+  plugins: readonly LoadedPluginUI[]; host: PluginUIHost; children: ReactNode; onPluginError?(id: string): void;
+}) {
+  const cache = useRef(new Map<string, Activation>());
+  const previousSlots = useRef<readonly Slot[]>([]);
+  let declarationsChanged = false;
+  const candidateSlots = plugins.map(plugin => {
+    const key = JSON.stringify([plugin.id, plugin.generation ?? 0]);
+    let activation = cache.current.get(key);
+    if (!activation) { activation = new Activation(plugin); cache.current.set(key, activation); }
+    else if (activation.plugin.ui !== plugin.ui) {
+      declarationsChanged = true;
+      activation.contributions = activation.bindContributions(plugin);
+      activation.plugin = plugin;
+    }
+    activation.active = plugin.active !== false;
+    return { activation, active: activation.active };
+  });
+  const slots = !declarationsChanged && previousSlots.current.length === candidateSlots.length && candidateSlots.every((slot, index) => slot.activation === previousSlots.current[index]?.activation && slot.active === previousSlots.current[index]?.active) ? previousSlots.current : candidateSlots;
+  previousSlots.current = slots;
+  const context = useMemo(() => ({ slots, sessionId: host.activeSessionId }), [slots, host.activeSessionId]);
+  useLayoutEffect(() => {
+    for (const [key, activation] of cache.current)
+      if (!slots.some(slot => slot.activation === activation)) cache.current.delete(key);
+  });
+  return <PluginContext.Provider value={context}>
+    {slots.map(({ activation, active }) => <PluginBoundary key={JSON.stringify([activation.plugin.id, activation.plugin.generation ?? 0])} activation={activation} onPluginError={onPluginError}>
+      <activation.plugin.ui.Provider host={host}><PluginBindings activation={activation} host={host} active={active} /></activation.plugin.ui.Provider>
+    </PluginBoundary>)}
+    {children}
+  </PluginContext.Provider>;
 });
 
-function PluginBindings({ plugin, sessionId, children }: { plugin: LoadedPluginUI; sessionId: string; children: ReactNode }) {
-  const content = plugin.ui.useDraftPresence ? <DraftPresenceBinding useDraftPresence={plugin.ui.useDraftPresence} sessionId={sessionId}>{children}</DraftPresenceBinding> : children;
-  const bound = (plugin.ui.commands ?? []).reduceRight<ReactNode>((content, command) =>
-    <CommandBinding key={command.id} command={command}>{content}</CommandBinding>, content);
-  return plugin.ui.useOverlayOpen
-    ? <OverlayBinding useOverlayOpen={plugin.ui.useOverlayOpen}>{bound}</OverlayBinding>
-    : bound;
+class PluginBoundary extends Component<{ activation: Activation; onPluginError?: (id: string) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() {
+    this.props.activation.patch({ failed: true, commands: [], blocking: false });
+    this.props.onPluginError?.(this.props.activation.plugin.id);
+  }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+function PluginBindings({ activation, host, active }: { activation: Activation; host: PluginUIHost; active: boolean }) {
+  const { ui } = activation.plugin;
+  useLayoutEffect(() => {
+    activation.mounted = true;
+    return () => { activation.mounted = false; };
+  }, [activation]);
+  const sessions = [...new Set([...host.sessions.map(session => session.sessionId), ...(host.activeSessionId ? [host.activeSessionId] : [])])];
+  return <>
+    {(ui.commands ?? []).map(command => <CommandBinding key={command.id} activation={activation} command={command} />)}
+    {ui.useOverlayOpen && <OverlayBinding activation={activation} useOverlayOpen={ui.useOverlayOpen} />}
+    {ui.useDraftPresence && sessions.map(id => <DraftBinding key={id} activation={activation} sessionId={id} useDraftPresence={ui.useDraftPresence!} />)}
+    {active && <BridgePortals bridge={activation.bridge} />}
+  </>;
+}
+function CommandBinding({ activation, command }: { activation: Activation; command: PluginCommandDefinition }) {
+  const action = command.useAction();
+  const latest = useRef(action);
+  useLayoutEffect(() => { latest.current = action; });
+  useLayoutEffect(() => {
+    const bound = { ...command, disabled: action.disabled, run: () => { if (activation.active && activation.mounted && !activation.state.read().failed && !latest.current.disabled) latest.current.run(); } };
+    activation.patch({ commands: [...activation.state.read().commands.filter(item => item.id !== command.id), bound] });
+    return () => activation.patch({ commands: activation.state.read().commands.filter(item => item.id !== command.id) });
+  }, [activation, command, action.disabled]);
+  return null;
+}
+function OverlayBinding({ activation, useOverlayOpen }: { activation: Activation; useOverlayOpen(): boolean }) {
+  const blocking = useOverlayOpen();
+  useLayoutEffect(() => { activation.patch({ blocking }); return () => activation.patch({ blocking: false }); }, [activation, blocking]);
+  return null;
+}
+function DraftBinding({ activation, sessionId, useDraftPresence }: { activation: Activation; sessionId: string; useDraftPresence(id: string): boolean }) {
+  const present = useDraftPresence(sessionId);
+  useLayoutEffect(() => {
+    const drafts = new Set(activation.state.read().drafts);
+    if (present) drafts.add(sessionId);
+    else drafts.delete(sessionId);
+    activation.patch({ drafts });
+    return () => { const next = new Set(activation.state.read().drafts); next.delete(sessionId); activation.patch({ drafts: next }); };
+  }, [activation, sessionId, present]);
+  return null;
 }
 
-function DraftPresenceBinding({ useDraftPresence, sessionId, children }: { useDraftPresence: (sessionId: string) => boolean; sessionId: string; children: ReactNode }) {
-  const parent = useContext(PluginContext);
-  const hasDraft = useDraftPresence(sessionId);
-  return <PluginContext.Provider value={{ ...parent, hasDraft: parent.hasDraft || hasDraft }}>{children}</PluginContext.Provider>;
+/** One subscription for the shell, independent of root and portal request channels. */
+function usePlugins() {
+  const context = useContext(PluginContext);
+  const store = useMemo(() => {
+    const channel = new Channel(context.slots.map(slot => ({ ...slot, state: slot.activation.state.read() })));
+    return { channel, subscribe(listener: () => void) {
+      const update = () => channel.set(context.slots.map(slot => ({ ...slot, state: slot.activation.state.read() })));
+      const cleanups = context.slots.map(slot => slot.activation.state.subscribe(update));
+      const unsubscribe = channel.subscribe(listener);
+      update();
+      return () => { unsubscribe(); cleanups.forEach(cleanup => cleanup()); };
+    } };
+  }, [context]);
+  // Subscribe directly so publication between render and commit is observed.
+  const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
+  const state = useSyncExternalStore(subscribe, store.channel.read, store.channel.read);
+  return { ...context, all: state, available: state.filter(slot => slot.active && !slot.state.failed) };
 }
 
-export function usePluginWidgetLinks() {
-  const { plugins, sessionId } = useContext(PluginContext);
-  return { sessionId, actions: plugins.flatMap(plugin => plugin.ui.widgetLinkActions ?? []) };
+type FileLinkAction = (link: PluginFileLink) => Promise<void>;
+
+/** The first available plugin that navigates a decoded server path; the shell owns no file state. */
+export function usePluginFileLinkTarget() {
+  return usePlugins().available.map(slot => slot.activation).find(activation => activation.plugin.ui.useFileLink);
 }
 
-export function usePluginDraftPresence(): boolean { return useContext(PluginContext).hasDraft; }
-
-function OverlayBinding({ useOverlayOpen, children }: { useOverlayOpen: () => boolean; children: ReactNode }) {
-  const parent = useContext(PluginContext);
-  const opened = useOverlayOpen();
-  return <PluginContext.Provider value={{ ...parent, blocking: parent.blocking || opened }}>{children}</PluginContext.Provider>;
+/** The plugin hook runs under its own provider; the shell supplies panel navigation and receives the action. */
+export function PluginFileLinkBridge({ useFileLink, context, publish }: { useFileLink: NonNullable<PluginUI<ReactNode>["useFileLink"]>; context: PluginFileLinkContext; publish(action: FileLinkAction | null): void }) {
+  const action = useFileLink(context);
+  useLayoutEffect(() => { publish(action); return () => publish(null); }, [publish, action]);
+  return null;
 }
-
-function CommandBinding({ command, children }: { command: PluginCommandDefinition; children: ReactNode }) {
-  const parent = useContext(PluginContext);
-  const { useAction, ...metadata } = command;
-  const action = useAction();
-  const bound = { ...metadata, ...action, run: () => { if (!action.disabled) action.run(); } };
-  return <PluginContext.Provider value={{ ...parent, commands: [...parent.commands, bound] }}>{children}</PluginContext.Provider>;
-}
-
-export function usePluginSidePanels(context: PluginUIContext) {
-  const { plugins } = useContext(PluginContext);
-  return useMemo(() => plugins.flatMap(plugin => plugin.ui.contributions ?? []).filter(item => item.placement === "side-panel").filter(item => item.available?.(context) ?? true), [plugins, context.view]);
-}
-
 export function usePluginCommands(placement: CommandPlacement): readonly PluginCommand[] {
-  const { commands } = useContext(PluginContext);
-  return useMemo(() => commands.filter(command => command.placements.includes(placement)), [commands, placement]);
+  return usePlugins().available.flatMap(({ activation, state }) => (activation.plugin.ui.commands ?? []).flatMap(definition => {
+    const command = state.commands.find(item => item.id === definition.id);
+    return command?.placements.includes(placement) ? [command] : [];
+  }));
 }
-
-export function usePluginOverlayOpen(): boolean {
-  return useContext(PluginContext).blocking;
+export function usePluginOverlayOpen() { return usePlugins().available.some(slot => slot.state.blocking); }
+export function usePluginDraftPresence() { const { all, sessionId } = usePlugins(); return !!sessionId && all.some(slot => slot.state.drafts.has(sessionId)); }
+/** Plugin IDs owning drafts in any host session, including suspended activations. */
+export function usePluginDraftIds(): readonly string[] { return usePlugins().all.filter(slot => slot.state.drafts.size > 0).map(slot => slot.activation.plugin.id); }
+export function usePluginHasDraft(id: string): boolean { return usePluginDraftIds().includes(id); }
+export function usePluginSidePanels(context: PluginUIContext) {
+  return usePlugins().available.flatMap(slot => slot.activation.contributions).filter(item => item.placement === "side-panel").filter(item => item.available?.(context) ?? true);
 }
-
+export function usePluginWidgetLinks() {
+  const { sessionId, available } = usePlugins();
+  return { sessionId, actions: available.flatMap(slot => slot.activation.plugin.ui.widgetLinkActions ?? []) };
+}
+export function PluginWidgetLinkBridge({ definition, context, render }: { definition: PluginWidgetLinkAction<ReactNode>; context: PluginWidgetLinkContext; render: (definition: PluginWidgetLinkAction<ReactNode>, context: PluginWidgetLinkContext) => ReactNode }) {
+  const slot = usePlugins().available.find(slot => slot.activation.plugin.ui.widgetLinkActions?.includes(definition));
+  const content = useCallback(() => render(definition, context), [render, definition, context]);
+  return slot ? <BridgeOutlet bridge={slot.activation.bridge} render={content} /> : null;
+}
+function PluginRender({ activation, render }: { activation: Activation; render: () => ReactNode }) { return <BridgeOutlet bridge={activation.bridge} render={render} />; }
 export function PluginOverlayOutlet() {
-  return <>{useContext(PluginContext).plugins.map(plugin => plugin.ui.Overlay ? <plugin.ui.Overlay key={plugin.id} /> : null)}</>;
+  return <>{usePlugins().available.map(({ activation }) => {
+    const Overlay = activation.plugin.ui.Overlay;
+    return Overlay ? <PluginRender key={activation.plugin.id} activation={activation} render={() => <Overlay />} /> : null;
+  })}</>;
+}
+export function PluginUIOutlet({ placement }: { placement: PluginUIPlacement }) {
+  const contributions = usePlugins().available.flatMap(slot => slot.activation.contributions).filter(item => item.placement === placement);
+  return contributions.length ? <Stack gap="sm" mt="sm">{contributions.map(item => <item.Component key={item.id} />)}</Stack> : null;
+}
+export function PluginMessageImages(props: PluginMessageImagesProps) {
+  const slot = usePlugins().available.find(slot => slot.activation.plugin.ui.MessageImages);
+  if (!slot) return <span>{props.images.length === 1 ? "Attached image" : "Attached images"}</span>;
+  const Renderer = slot.activation.plugin.ui.MessageImages!;
+  return <PluginRender activation={slot.activation} render={() => <Renderer {...props} />} />;
 }
 
 const ComposerContext = createContext<readonly PluginComposerContribution<ReactNode>[]>([]);
-
-/** Hooks are mounted as ordinary components beneath their owning providers. */
 export function PluginComposerProvider({ context, children }: { context: PluginComposerContext; children: ReactNode }) {
-  const { plugins } = useContext(PluginContext);
-  return <ComposerContext.Provider value={[]}>{plugins.reduceRight<ReactNode>((content, plugin) => plugin.ui.useComposer
-    ? <ComposerBinding key={plugin.id} useComposer={plugin.ui.useComposer} context={context}>{content}</ComposerBinding>
-    : content, children)}</ComposerContext.Provider>;
+  const { available } = usePlugins();
+  const [channel] = useState(() => new Channel<ReadonlyMap<Activation, PluginComposerContribution<ReactNode>>>(new Map()));
+  const values = useChannel(channel);
+  const stableContext = useMemo(() => context, [context.sessionId, context.draftKey, context.enabled]);
+  return <ComposerContext.Provider value={available.flatMap(slot => { const value = values.get(slot.activation); return value ? [value] : []; })}>
+    {available.filter(slot => slot.activation.plugin.ui.useComposer).map(({ activation }) => <ComposerRequest key={activation.plugin.id} activation={activation} context={stableContext} channel={channel} />)}
+    {children}
+  </ComposerContext.Provider>;
 }
-
-function ComposerBinding({ useComposer, context, children }: { useComposer: NonNullable<LoadedPluginUI["ui"]["useComposer"]>; context: PluginComposerContext; children: ReactNode }) {
-  const parent = useContext(ComposerContext);
-  const contribution = useComposer(context);
-  return <ComposerContext.Provider value={[...parent, contribution]}>{children}</ComposerContext.Provider>;
+function ComposerRequest({ activation, context, channel }: { activation: Activation; context: PluginComposerContext; channel: Channel<ReadonlyMap<Activation, PluginComposerContribution<ReactNode>>> }) {
+  const render = useCallback(() => <ComposerBinding activation={activation} context={context} channel={channel} />, [activation, context, channel]);
+  return <BridgeOutlet bridge={activation.bridge} render={render} />;
 }
-
+function ComposerBinding({ activation, context, channel }: { activation: Activation; context: PluginComposerContext; channel: Channel<ReadonlyMap<Activation, PluginComposerContribution<ReactNode>>> }) {
+  const contribution = activation.plugin.ui.useComposer!(context);
+  const channels = useMemo(() => ({ actions: new Channel<ReactNode>(null), attachments: new Channel<ReactNode>(null) }), [activation]);
+  const views = useMemo(() => ({
+    actions: activation.bind(() => <LiveContribution channel={channels.actions}/>),
+    attachments: activation.bind(() => <LiveContribution channel={channels.attachments}/>),
+  }), [activation, channels]);
+  const Actions = views.actions;
+  const Attachments = views.attachments;
+  useLayoutEffect(() => {
+    channels.actions.set(contribution.actions);
+    channels.attachments.set(contribution.attachments);
+    const next = new Map(channel.read());
+    next.set(activation, { ...contribution, actions: <Actions />, attachments: <Attachments /> });
+    channel.set(next);
+  });
+  useLayoutEffect(() => () => { const next = new Map(channel.read()); next.delete(activation); channel.set(next); }, [activation, channel]);
+  return null;
+}
+function LiveContribution({ channel }: { channel: Channel<ReactNode> }) { return useChannel(channel); }
 export function useComposerContributions() { return useContext(ComposerContext); }
-
-export function PluginMessageImages(props: PluginMessageImagesProps) {
-  const { plugins } = useContext(PluginContext);
-  const renderer = plugins.find(plugin => plugin.ui.MessageImages)?.ui.MessageImages;
-  if (!renderer) return <span>{props.images.length === 1 ? "Attached image" : "Attached images"}</span>;
-  const Renderer = renderer;
-  return <Renderer {...props} />;
-}
-
-/** The shell owns feature-toggle spacing; contributed controls own their state. */
-export function PluginUIOutlet({ placement }: { placement: PluginUIPlacement }) {
-  const { plugins } = useContext(PluginContext);
-  const contributions = plugins.flatMap(plugin => plugin.ui.contributions ?? []).filter(item => item.placement === placement);
-  if (!contributions.length) return null;
-  return <Stack gap="sm" mt="sm">{contributions.map(item => <item.Component key={item.id} />)}</Stack>;
-}

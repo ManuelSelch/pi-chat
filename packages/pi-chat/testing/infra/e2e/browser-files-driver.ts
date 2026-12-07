@@ -27,6 +27,48 @@ export class BrowserFilesDriver {
     await writeFile(join(this.projectPath,"README.md"),"# Example\n");
     await writeFile(join(this.projectPath,"binary.dat"),Buffer.from([65,0,66]));
   }
+  async prepareLinkedFiles() {
+    await this.prepareFiles();
+    await writeFile(join(this.projectPath,"src","long.ts"),Array.from({length:140},(_,index)=>"export const line"+(index+1)+" = "+(index+1)+";").join("\n"));
+    await writeFile(join(this.projectPath,"report.pdf"),"%PDF-1.7\nASCII PDF fixture");
+    await writeFile(join(this.projectPath,"image.svg"),'<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+  }
+  linkedFileReply() {
+    return [
+      "[Source line](src/main.ts#L2)",
+      "[Long range](src/long.ts#L90-L92)",
+      "[Absolute source]("+join(this.projectPath,"src","main.ts")+"#L1)",
+      "[Whole file](src/main.ts)",
+      "[Missing file](missing.ts)",
+      "[PDF](report.pdf)",
+      "[Image](image.svg)",
+      "[Outside project]("+join(this.projectPath,"..","outside.ts")+")",
+      "[Invalid line](src/main.ts#L99)",
+    ].join("\n\n");
+  }
+  async followTranscriptLink(label:string) {
+    await this.page.getByRole("main").getByRole("link",{name:label,exact:true}).click();
+    await expect(this.page.getByRole("tab",{name:"Files",exact:true})).toHaveAttribute("aria-selected","true");
+  }
+  async shouldShowLineTarget(path:string,line:number,endLine=line) {
+    const source=this.source(path);
+    for(let number=line;number<=endLine;number++) {
+      const row=source.locator('[data-line="'+number+'"][data-selected-line]');
+      await expect(row).toBeVisible();
+      await expect(row).toBeInViewport();
+    }
+  }
+  async shouldShowNoLineTarget(path:string) {
+    await expect(this.source(path)).toBeVisible();
+    await expect(this.source(path).locator("[data-selected-line]")).toHaveCount(0);
+  }
+  async shouldShowLinkError(message:string) {
+    await expect(this.page.getByRole("alert").filter({hasText:message})).toBeVisible();
+  }
+  async scrollLinkedSourceAway() {
+    await this.source("src/long.ts").locator(".overflow-auto").evaluate(element=>{element.scrollTop=0;});
+    await expect(this.source("src/long.ts").locator('[data-line="90"]')).not.toBeInViewport();
+  }
   async prepareExplorerFiles() {
     await this.prepareFiles();
     execFileSync("git",["init","--quiet",this.projectPath]);

@@ -76,6 +76,18 @@ export interface PluginWidgetLinkAction<View> {
   useAction(context: PluginWidgetLinkContext): { run(): void } | null;
 }
 
+/** A decoded path on the session's server, never the browser filesystem. */
+export interface PluginFileLink {
+  readonly sessionId: string;
+  readonly path: string;
+  readonly line?: number;
+  readonly endLine?: number;
+}
+
+export interface PluginFileLinkContext {
+  openPanel(id: string): boolean;
+}
+
 export interface PluginUIProviderProps<View> {
   readonly host: PluginUIHost;
   readonly children: View;
@@ -86,6 +98,8 @@ export interface PluginUI<View = unknown> {
   Provider(props: PluginUIProviderProps<View>): View;
   readonly commands?: readonly PluginCommandDefinition[];
   readonly widgetLinkActions?: readonly PluginWidgetLinkAction<View>[];
+  /** A plugin-owned file navigation action, bound under its provider. */
+  useFileLink?(context: PluginFileLinkContext): ((link: PluginFileLink) => Promise<void>) | null;
   readonly contributions?: readonly PluginUIContribution<View>[];
   /** Keep an unsent plugin draft reachable when closing an otherwise empty view. */
   useDraftPresence?(sessionId: string): boolean;

@@ -8,12 +8,12 @@ import { sendReview } from "@manuelselch/pi-code-review/delivery";
 
 export interface Scope {key:string;sessionId:string;projectPath:string}
 export interface ViewerState {
-  selected:string|null; expanded:string[]; directories:Record<string,FileEntry[]>;
+  selected:string|null; target:{line:number;endLine?:number;revision:number}|null; expanded:string[]; directories:Record<string,FileEntry[]>;
   files:Record<string,FileSnapshot>; loading:Record<string,boolean>; errors:Record<string,string>;
   categoryFiles:FileEntry[]|null; scanning:boolean; scanError:string|null;
   comments:FileComment[]; editor:CommentEditor|null; sending:boolean; error:string|null; wrap:boolean;
 }
-export const emptyState:ViewerState={selected:null,expanded:[],directories:{},categoryFiles:null,scanning:false,scanError:null,files:{},loading:{},errors:{},comments:[],editor:null,sending:false,error:null,wrap:true};
+export const emptyState:ViewerState={selected:null,target:null,expanded:[],directories:{},categoryFiles:null,scanning:false,scanError:null,files:{},loading:{},errors:{},comments:[],editor:null,sending:false,error:null,wrap:true};
 type Update=(state:ViewerState)=>ViewerState;
 function useViewerStore(host:PluginUIHost) {
   const [organizations,setOrganizations]=useState<Record<string,FileOrganization>>({});
@@ -21,6 +21,7 @@ function useViewerStore(host:PluginUIHost) {
   const current=useRef(states);
   const hostRef=useRef(host);hostRef.current=host;
   const versions=useRef(new Map<string,number>());
+  const navigationVersions=useRef(new Map<string,number>());
   const update=useCallback((scope:Scope,change:Update)=>{
     const next={...current.current,[scope.key]:change(current.current[scope.key] ?? emptyState)};
     current.current=next;setStates(next);
@@ -68,7 +69,38 @@ function useViewerStore(host:PluginUIHost) {
       update(scope,state=>({...state,categoryFiles:null,scanError:error instanceof Error ? error.message : String(error)}));
     } finally {update(scope,state=>({...state,scanning:false}));}
   },[update]);
-  const select=useCallback((scope:Scope,path:string)=>update(scope,state=>({...state,selected:path})),[update]);
+  const select=useCallback((scope:Scope,path:string)=>{
+    navigationVersions.current.set(scope.key,(navigationVersions.current.get(scope.key) ?? 0)+1);
+    update(scope,state=>({...state,selected:path,target:null}));
+    void load(scope,path,"file");
+  },[load,update]);
+  const navigate=useCallback(async(scope:Scope,path:string,line?:number,endLine?:number)=>{
+    if(current.current[scope.key]?.sending) throw new Error("Wait for review delivery before opening another file.");
+    const revision=(navigationVersions.current.get(scope.key) ?? 0)+1;
+    navigationVersions.current.set(scope.key,revision);
+    const query="file:"+path;
+    const requestKey=JSON.stringify([scope.key,query]);
+    const version=(versions.current.get(requestKey) ?? 0)+1;versions.current.set(requestKey,version);
+    update(scope,state=>({...state,selected:path,target:line!==undefined ? {line,endLine,revision} : null,
+      loading:{...state.loading,[query]:true},errors:{...state.errors,[query]:""}}));
+    try {
+      const file=await read(scope,path);
+      if(navigationVersions.current.get(scope.key)!==revision) return;
+      const parents=file.path.split("/").slice(0,-1).map((_,index,parts)=>parts.slice(0,index+1).join("/"));
+      update(scope,state=>({...state,selected:file.path,files:{...state.files,[file.path]:file},
+        expanded:[...new Set([...state.expanded,...parents])],
+        errors:{...state.errors,["file:"+file.path]:""}}));
+      for(const parent of parents) void load(scope,parent,"directory");
+    } catch(error) {
+      if(navigationVersions.current.get(scope.key)!==revision) return;
+      update(scope,state=>{
+        const files={...state.files};delete files[path];
+        return {...state,files,errors:{...state.errors,[query]:error instanceof Error ? error.message : String(error)}};
+      });
+    } finally {
+      if(versions.current.get(requestKey)===version) update(scope,state=>({...state,loading:{...state.loading,[query]:false}}));
+    }
+  },[read,load,update]);
   const toggle=useCallback((scope:Scope,path:string)=>{
     const state=current.current[scope.key] ?? emptyState;
     update(scope,current=>({...current,expanded:current.expanded.includes(path) ? current.expanded.filter(value=>value!==path) : [...current.expanded,path]}));
@@ -113,7 +145,7 @@ function useViewerStore(host:PluginUIHost) {
     }
   },[read,update]);
   const project=host.projectPath ?? "";
-  return {host,states,load,scan,select,toggle,change,begin,send,organization:organizations[project] ?? "folders" as FileOrganization,
+  return {host,states,load,scan,select,navigate,toggle,change,begin,send,organization:organizations[project] ?? "folders" as FileOrganization,
     setOrganization:(value:FileOrganization)=>setOrganizations(current=>({...current,[project]:value})),
   };
 }

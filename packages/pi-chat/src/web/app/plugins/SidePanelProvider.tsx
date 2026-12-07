@@ -12,7 +12,10 @@ export function SidePanelProvider({children,view}:{children:ReactNode; view:Plug
   const panels = usePluginSidePanels({view});
   const [mode,setMode] = useState<PanelMode>("closed");
   const [active,setActive] = useState<string | null>(null);
-  useEffect(()=>{if (!panels.length) setMode("closed");},[panels.length]);
+  useEffect(()=>{
+    if (!panels.length) setMode("closed");
+    if (active && !panels.some(panel=>panel.id===active)) setActive(panels[0]?.id ?? null);
+  },[panels,active]);
   return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,active,select:setActive,
     openPanel:id=>{
       if (!panels.some(panel=>panel.id===id)) return false;
@@ -50,7 +53,7 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const Header = panels.find(item => item.id === value)?.Header;
   return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={panels.length===1} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
     {panels.length===1 ? <div className="flex min-h-0 flex-1 flex-col">{Header && <div className="flex h-[42px] shrink-0 items-center justify-end border-b border-(--mantine-color-default-border) px-3"><Header/></div>}{panels.map(item=><item.Component key={item.id}/>)}</div> : <Tabs value={value} onChange={select} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
-      <div className={`@container flex shrink-0 items-center justify-between gap-2 px-3 ${Header ? "h-[42px] border-b border-(--mantine-color-default-border)" : "min-h-12"}`}>
+      <div className="@container flex min-h-12 shrink-0 items-center justify-between gap-2 px-3">
         <Tabs.List aria-label="Panel views" className="min-w-0 flex-1 flex-nowrap!">{panels.map(item=><Tabs.Tab key={item.id} value={item.id} className="@max-[440px]:px-2! @max-[380px]:px-1.5! @max-[380px]:[&_.mantine-Tabs-tabSection]:hidden!" leftSection={<item.Icon/>}>{item.label}</Tabs.Tab>)}</Tabs.List>
         {Header && <div className="flex shrink-0 items-center"><Header/></div>}
       </div>

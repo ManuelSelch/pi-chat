@@ -1,0 +1,13 @@
+# Settings panel
+- Revision: 3. Status: approved for implementation.
+- Goal: make Settings part of the quick switcher’s visual and navigation language, not a second sidebar.
+- Shared modal shell: same width, position, neutral surface, border and radius for Settings, quick switcher and commands; no drawer. Short content determines height; constrained screens scroll. Narrow screens use available width with a small inset.
+- Sidebar Settings opens the modal directly. Quick switcher and command searches include Settings as an action; choosing it replaces the contents, never stacks dialogs. Back returns to the originating list with query/filter/selection preserved. Escape, outside click or close dismisses the modal.
+- Cmd/Ctrl+K opens the switcher; Shift+Cmd/Ctrl+K opens commands. Arrow keys and Enter navigate search results; controls also support ordinary Tab navigation.
+- Preserve transcript density, plugin toggles, Agentation toggle and endpoint editing/save/reset. Local preferences remain while navigating within the mounted mockup.
+- Remove Server and SDK versions from Settings as requested; keep internal package versions. Show Pi Chat’s existing release/dev identifier in a small muted bottom-left footer; no About section.
+- Direct states: default URL opens Settings; ?view=switcher opens the quick switcher.
+- Fake sessions, connection state and endpoint changes; no persistence or actual reload/network requests. Notification sounds represents the chimes contribution.
+- Switcher results/scopes are illustrative: production folders/worktrees, scope shortcuts, command inventory and current session behavior must remain. No production feature removals are implied.
+- Production must retain connection errors, busy/validation states, cross-host warnings, focus restoration and plugin contributions.
+- Approval: user explicitly approved revision 3 with “approved. implement” (2026-12-07). Preserve these files as the implementation reference.

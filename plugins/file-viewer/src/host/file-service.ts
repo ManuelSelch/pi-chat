@@ -1,6 +1,6 @@
 import { constants } from "node:fs";
 import { opendir, open, realpath, stat } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { ignoredEntries } from "./ignored-entries.js";
 import type { FileEntry, FileSnapshot, FileErrorCode } from "../contract.js";
@@ -27,6 +27,30 @@ async function target(projectPath:string,path:string) {
   if(local===".." || local.startsWith(".."+sep) || isAbsolute(local))
     throw new FileReadError("outsideProject","This file is outside the session project.");
   return {full,path:local.split(sep).join("/")};
+}
+
+function assertContained(root:string,full:string) {
+  const local=relative(root,full);
+  if(local===".." || local.startsWith(".."+sep) || isAbsolute(local))
+    throw new FileReadError("outsideProject","This file is outside the session project.");
+  return local.split(sep).join("/");
+}
+async function readTarget(projectPath:string,path:string) {
+  if(!isAbsolute(projectPath) || path.includes("\\") || /[\u0000-\u001f\u007f]/.test(path))
+    throw new FileReadError("invalidPath","Choose a filesystem path within the session project.");
+  const lexicalRoot=resolve(projectPath);
+  const lexicalFull=resolve(lexicalRoot,path);
+  assertContained(lexicalRoot,lexicalFull);
+  const root=await realpath(lexicalRoot);
+  const full=await realpath(lexicalFull);
+  return {full,path:assertContained(root,full)};
+}
+const mediaExtensions=new Set([".pdf",".svg",".svgz",".png",".apng",".jpg",".jpeg",".jfif",".gif",".webp",".bmp",".ico",".cur",".tif",".tiff",".avif",".heic",".heif",".jxl",".jp2",".pbm",".pgm",".ppm",".pnm",".pam",".xbm",".xpm",".eps"]);
+function isMedia(path:string,content:string):boolean {
+  if(mediaExtensions.has(extname(path).toLowerCase())) return true;
+  // ASCII-based formats can pass both the NUL and fatal UTF-8 checks.
+  if(/^\s*(?:%PDF-|GIF8[79]a|P[1-7]\s|\/\* XPM \*\/)/.test(content)) return true;
+  return /^\s*(?:(?:<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE\s+svg[\s\S]*?>)\s*)*<svg(?:\s|\/?>)/i.test(content);
 }
 
 /** Bounded reads from the captured session project; Git is only used to filter listings. */
@@ -70,7 +94,7 @@ export class FileService {
   }
   async read(projectPath:string,path:string):Promise<FileSnapshot> {
     try {
-      const file=await target(projectPath,path);
+      const file=await readTarget(projectPath,path);
       if(!(await stat(file.full)).isFile()) throw new FileReadError("notFile","Choose a regular text file.");
       const handle=await open(file.full,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
       try {
@@ -90,6 +114,7 @@ export class FileService {
         try {
           if(bytes.includes(0)) throw new Error("Binary");
           content=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+          if(isMedia(path,content) || isMedia(file.path,content)) throw new Error("PDF or image");
         } catch {throw new FileReadError("unsupported","Only UTF-8 text files can be viewed here. Open this file in another application.");}
         return {path:file.path,hash:createHash("sha256").update(bytes).digest("hex"),content};
       } finally {await handle.close();}

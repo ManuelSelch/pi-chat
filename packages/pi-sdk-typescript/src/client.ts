@@ -1,5 +1,5 @@
 import { type ProjectCatalogue, type WebFeature, type ThinkingLevel, type UiPromptResult, type CommandCompletionItem, type SessionTheme, type AttachmentReference } from "./protocol/index.js";
-import { capabilitySchema, requestSchema, serverMessageSchema, parseResponse, type ServerMessage, type Event, type Method, type Params, type Result, type Capability, type OpenSessionSummary, type SessionSnapshot } from "./protocol/v2.js";
+import { capabilitySchema, requestSchema, serverMessageSchema, parseResponse, type ServerMessage, type Event, type Method, type Params, type Result, type Capability, type OpenSessionSummary, type SessionSnapshot, type PluginSnapshot } from "./protocol/v2.js";
 import { SDKError } from "./errors.js";
 import { defaultScheduler, type Scheduler, type CancellationSignal } from "./platform.js";
 import { applySnapshot, initialSessionState, reduceSessionMessage, type SessionState } from "./session-state.js";
@@ -22,6 +22,7 @@ export interface ClientState {
   inventoryRevision: number;
   catalogue: ProjectCatalogue;
   projectsRevision: number;
+  plugins: PluginSnapshot;
   features: WebFeature[];
 }
 export interface PiClientOptions {
@@ -52,7 +53,7 @@ function freeze<T>(value: T): T {
 }
 /** UI-independent v2 client. No navigation, mutation replay, journal or Pi scheduler. */
 export class PiClient {
-  private state: ClientState = freeze({ connection: { phase: "stopped" }, sessions: {}, themes: {}, inventory: [], inventoryRevision: -1, catalogue: { projects: [] }, projectsRevision: -1, features: [], capabilities: [] });
+  private state: ClientState = freeze({ connection: { phase: "stopped" }, sessions: {}, themes: {}, inventory: [], inventoryRevision: -1, catalogue: { projects: [] }, projectsRevision: -1, plugins: { revision: -1, plugins: [] }, features: [], capabilities: [] });
   private readonly stateListeners = new Set<(state: ReadonlyDeep<ClientState>) => void>();
   private readonly messageListeners = new Set<(message: ReadonlyDeep<ServerMessage>) => void>();
   private readonly errorListeners = new Set<(error: SDKError) => void>();
@@ -142,6 +143,10 @@ export class PiClient {
   setThinkingLevel(id: string, level: ThinkingLevel) { return this.request("thinking.level", { level }, id); }
   compactSession(id: string) { return this.request("session.compact", {}, id); }
   reloadSession(id: string) { return this.request("session.reload", {}, id); }
+  listPlugins(options: RequestOptions = {}) { return this.request("plugin.list", {}, undefined, options); }
+  enablePlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.enable", { pluginId }, undefined, options); }
+  disablePlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.disable", { pluginId }, undefined, options); }
+  restartPlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.restart", { pluginId }, undefined, options); }
   restartServer() { return this.request("server.restart", {}); }
   async closeSession(id: string): Promise<void> { await this.request("session.close", {}, id); }
   async openSession(sessionPath: string, options: RequestOptions = {}): Promise<string> { return (await this.request("session.open", { sessionPath }, undefined, options)).snapshot.sessionId; }
@@ -217,7 +222,7 @@ export class PiClient {
     this.retryMs = 250; if (this.watchdog !== undefined) this.scheduler.clearTimeout(this.watchdog); this.watchdog = undefined;
     const themes = this.state.serverInstanceId === result.serverInstanceId
       ? Object.fromEntries(Object.entries(this.state.themes).filter(([id]) => Object.hasOwn(sessions, id))) : {};
-    this.publish({ connection: { phase: "ready" }, serverInstanceId: result.serverInstanceId, connectionId: result.connectionId, capabilities: result.capabilities, sessions, themes, inventory: result.inventory.sessions, inventoryRevision: result.inventory.revision, catalogue: result.projects.catalogue, projectsRevision: result.projects.revision,
+    this.publish({ connection: { phase: "ready" }, serverInstanceId: result.serverInstanceId, connectionId: result.connectionId, capabilities: result.capabilities, sessions, themes, inventory: result.inventory.sessions, inventoryRevision: result.inventory.revision, catalogue: result.projects.catalogue, projectsRevision: result.projects.revision, plugins: result.plugins,
       features: result.capabilities.includes("server.restart") ? [{ id: "app.restart", kind: "action", group: "app", title: "Restart server", state: { label: "Restart" } }] : [] });
   }
   private result(method: Method, value: unknown, sessionId?: string): void {
@@ -228,6 +233,7 @@ export class PiClient {
     }
     else if (method === "session.snapshot") { const snapshot = value as SessionSnapshot; if (snapshot.sessionId !== sessionId) throw new Error("Snapshot identity mismatch"); this.snapshot(snapshot); }
     else if (method === "session.list") this.inventory(value as Result<"session.list">);
+    else if (["plugin.list", "plugin.enable", "plugin.disable", "plugin.restart"].includes(method)) this.plugins(value as PluginSnapshot);
     else if (method === "project.list") this.projects(value as Result<"project.list">);
     else if ((method === "model.select" || method === "thinking.level") && sessionId && Object.hasOwn(this.state.sessions, sessionId)) {
       const current = this.state.sessions[sessionId]!; this.publish({ ...this.state, sessions: { ...this.state.sessions, [sessionId]: { ...current, settings: value as Result<"model.select"> } } });
@@ -239,6 +245,10 @@ export class PiClient {
     const ids = value.sessions.map(s => s.sessionId);
     for (const id of Object.keys(this.state.sessions)) if (!ids.includes(id)) this.forget(id);
     this.publish({ ...this.state, inventoryRevision: value.revision, inventory: value.sessions });
+  }
+  private plugins(value: PluginSnapshot): void {
+    if (value.revision <= this.state.plugins.revision) return;
+    this.publish({ ...this.state, plugins: value });
   }
   private projects(value: Result<"project.list">): void { if (value.revision > this.state.projectsRevision) this.publish({ ...this.state, catalogue: value.catalogue, projectsRevision: value.revision }); }
   private forget(id: string): void {
@@ -284,6 +294,7 @@ export class PiClient {
   }
   private event(message: Event): void {
     if (message.event === "session.list.changed") { this.inventory(message.data); return; }
+    if (message.event === "server.plugins") { this.plugins(message.data); return; }
     if (message.event === "project.list.changed") { this.projects(message.data); return; }
     if (message.event === "session.replaced") {
       const previous = message.data.previousSessionId;

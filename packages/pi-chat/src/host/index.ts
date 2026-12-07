@@ -1,17 +1,8 @@
 import { resolve } from "node:path";
 import { homedir } from "node:os";
 import { installInstanceRoute } from "./lifecycle/instance-route.js";
-import { createAttachmentsPlugin, attachmentsContract } from "@manuelselch/pi-plugin-attachments/host";
-import type { AttachmentResolver } from "@manuelselch/pi-server";
+import { pluginCatalog } from "../generated/plugin-catalog-host.js";
 import { createPiServer, createFileLogger } from "@manuelselch/pi-server";
-import { installVersionRoute } from "./version-route.js";
-import { packageVersion } from "../shared/node/package-version.js";
-import { createFileOpeningPlugin } from "@manuelselch/pi-plugin-file-opening/host";
-import { fileOpeningContract } from "@manuelselch/pi-plugin-file-opening";
-import { folderOpeningPlugin } from "@manuelselch/pi-plugin-folder-opening";
-import { folderOpeningContract } from "@manuelselch/pi-plugin-folder-opening";
-import { diffViewerPlugin, diffViewerContract } from "@manuelselch/pi-plugin-diff-viewer";
-import { createFileViewerPlugin, fileViewerContract } from "@manuelselch/pi-plugin-file-viewer/host";
 
 const host = process.env.PI_CHAT_HOST ?? "127.0.0.1";
 const port = Number(process.env.PI_CHAT_PORT ?? 8788);
@@ -19,19 +10,11 @@ const cwd = resolve(process.env.PI_CHAT_CWD ?? process.cwd());
 
 const isDevelopment = process.env.PI_CHAT_DEV === "1";
 const logger = createFileLogger();
-let resolveAttachments: AttachmentResolver;
 const server = await createPiServer({
   staticDirectory: isDevelopment ? undefined : resolve("dist/web"), logger,
-  plugins: services => {
-    const attachments = createAttachmentsPlugin(services);
-    resolveAttachments = attachments.resolve;
-    return [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin, createFileViewerPlugin(services), attachments.plugin];
-  },
-  resolveAttachments: (sessionId, references) => resolveAttachments(sessionId, references),
-  pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, fileViewerContract, attachmentsContract],
+  pluginCatalog,
+  pluginPreferencesFile: resolve(process.env.PI_CHAT_PLUGIN_PREFERENCES ?? `${homedir()}/.pi/agent/pi-chat/plugins.json`),
 });
-installVersionRoute(server.httpServer, packageVersion(import.meta.resolve("@manuelselch/pi-server")));
-
 installInstanceRoute(server.httpServer);
 
 server.httpServer.listen(port, host, () => {

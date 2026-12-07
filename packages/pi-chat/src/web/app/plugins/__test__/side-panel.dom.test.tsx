@@ -18,9 +18,15 @@ it("renders only the selected panel's header actions beside its tabs and with a 
   fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
 
   const action = screen.getByRole("button", { name: "First action" });
-  expect(action.parentElement?.parentElement?.contains(screen.getByRole("tablist"))).toBe(true);
+  const header = screen.getByRole("tablist").parentElement!;
+  expect(header.contains(action)).toBe(true);
+  expect(header.classList.contains("min-h-12")).toBe(true);
+  expect(header.classList.contains("border-b")).toBe(false);
+  const headerClasses = header.className;
   fireEvent.click(screen.getByRole("tab", { name: "Two" }));
+
   expect(screen.queryByRole("button", { name: "First action" })).toBeNull();
+  expect(screen.getByRole("tablist").parentElement!.className).toBe(headerClasses);
 
   view.rerender(content([{ ...plugins[0]!, ui: { ...plugins[0]!.ui, contributions: [plugins[0]!.ui.contributions[0]!] } }]));
 

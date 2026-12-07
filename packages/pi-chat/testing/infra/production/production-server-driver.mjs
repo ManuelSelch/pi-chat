@@ -74,10 +74,6 @@ execFileSync(process.execPath, [${JSON.stringify(resolveNpmCli())}, 'run', 'buil
     await until('isolated production health', () => this.healthy());
     const response = await fetch(`http://127.0.0.1:${this.port}/`);
     assert.equal(response.status, 200); assert.match(await response.text(), /<div id="root"><\/div>/);
-    const versionResponse = await fetch(`http://127.0.0.1:${this.port}/api/pi-chat/version`);
-    const installed = JSON.parse(await readFile(new URL('../package.json', import.meta.resolve('@manuelselch/pi-server')), 'utf8'));
-    assert.equal(versionResponse.headers.get('cache-control'), 'no-store');
-    assert.deepEqual(await versionResponse.json(), { server: installed.version });
     const record = await this.pid();
     assert.equal(record.port, this.port); assert.equal(record.cwd, join(this.directory, 'project'));
     const identity = await (await fetch(`http://127.0.0.1:${this.port}/api/pi-chat/instance`)).json();

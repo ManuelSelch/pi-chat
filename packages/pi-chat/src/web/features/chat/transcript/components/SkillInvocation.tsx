@@ -6,7 +6,7 @@ import { THEME } from "../../../../config/theme.js";
 
 /** A user skill invocation, not a synthetic tool call or a second history entry. */
 export function SkillInvocation({ skill, compact, onLocalLink }: {
-  skill: Skill; compact: boolean; onLocalLink?: (path: string) => void;
+  skill: Skill; compact: boolean; onLocalLink?: (path: string, line?: number, endLine?: number) => void;
 }) {
   const [opened, setOpened] = useState(false);
   return (

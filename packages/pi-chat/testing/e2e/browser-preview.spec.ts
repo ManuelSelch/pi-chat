@@ -9,7 +9,11 @@ test("Browser keeps each session’s preview and chat draft through panel and se
     await app.chat.editDraft("Keep my chat draft");
     await app.preview.open();
     await app.preview.shouldBeEmpty();
+    await app.preview.rememberMenuLayoutFromFiles();
+    await app.preview.open();
+    await app.preview.shouldKeepMenuLayout();
     await app.preview.visit("first");
+    await app.preview.shouldKeepMenuLayout();
     await app.preview.shouldShow("first");
     await app.preview.shouldBeInteractive();
     await app.preview.editAddress("Unsubmitted address");
@@ -63,6 +67,9 @@ test("Browser edits addresses on demand, validates Enter and cancels with Escape
     await app.preview.dismissAddress();
     await app.preview.shouldHaveAddress(app.preview.urlFor("first"));
     await app.preview.useNarrowViewport();
+    await app.preview.rememberMenuLayoutFromFiles();
+    await app.preview.open();
+    await app.preview.shouldKeepMenuLayout();
     await app.preview.shouldHaveMinimalHeader();
     await app.preview.shouldFocusAddress();
     await app.preview.cancelAddress();

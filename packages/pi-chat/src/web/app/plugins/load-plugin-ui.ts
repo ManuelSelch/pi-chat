@@ -5,6 +5,10 @@ import { definePlugin, type Plugin, type PluginUI } from "@manuelselch/pi-sdk/pl
 export interface LoadedPluginUI {
   readonly id: string;
   readonly ui: PluginUI<ReactNode>;
+  /** Suspended roots retain provider state and draft awareness, but expose no UI. */
+  readonly active?: boolean;
+  /** Changing generation remounts only this activation. */
+  readonly generation?: number;
 }
 
 /** Load and validate a static composition before rendering; never activates host logic. */

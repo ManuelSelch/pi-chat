@@ -17,7 +17,7 @@ import { THEME } from "../../../../config/theme.js";
  * Native details/summary keeps it keyboard-operable and searchable by the
  * browser's own find when open.
  */
-export function ThinkingPanel({ thinking, streaming, autoExpand = true, onLocalLink }: { thinking: string; streaming: boolean; autoExpand?: boolean; onLocalLink?: (path: string) => void }) {
+export function ThinkingPanel({ thinking, streaming, autoExpand = true, onLocalLink }: { thinking: string; streaming: boolean; autoExpand?: boolean; onLocalLink?: (path: string, line?: number, endLine?: number) => void }) {
   const [open, setOpen] = useState(streaming && autoExpand);
   const touched = useRef(false);
   const body = useRef<HTMLDivElement>(null);

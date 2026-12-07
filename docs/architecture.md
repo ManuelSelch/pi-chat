@@ -41,6 +41,9 @@ flowchart LR
 | Later membership | Chat [Inbox lifecycle](../packages/pi-chat/src/web/features/sessions/inbox/hooks/use-inbox-lifecycle.ts) / [storage](../packages/pi-chat/src/web/features/sessions/inbox/lib/later-storage.ts) | Browser-local, scoped by endpoint |
 | Overlay, scroll/focus, widget collapse and panel selection | Owning browser component/provider | Browser page |
 | Endpoint, density, Agentation and chime preferences | Browser-local feature storage | Across reloads in this origin/profile |
+| Browser-only plugin enablement | Chat [browser plugin manager](../packages/pi-chat/src/web/app/plugins/browser-plugin-manager.ts), keyed by endpoint | Browser-local, across reloads in this origin/profile |
+| Host plugin enabled state | Server [PluginPreferenceStore](../packages/pi-server/src/plugins/preferences.ts) JSON file, applied through the [plugin manager](../packages/pi-server/src/plugins/manager.ts) | Server instance; shared by every connected client |
+| Available plugin metadata | Generated host/web catalogs, produced from `piPlugin` manifest fields | Build artifact; regenerated on manifest changes |
 | Extension questions/widgets/status | Server runtime registries; Chat only presents them | Runtime/interaction lifetime, not permanent transcript |
 
 - `sessionPath` identifies saved history; public `sessionId` identifies a live incarnation. Never persist navigation using a runtime ID as history identity.
@@ -52,7 +55,7 @@ flowchart LR
 ### 1. Startup: host first, browser second
 
 1. Optional launcher: [extension/pi-chat.ts](../packages/pi-chat/extension/pi-chat.ts) starts/builds the managed process.
-2. [host/index.ts](../packages/pi-chat/src/host/index.ts) registers host plugins, awaits [createPiServer](../packages/pi-server/src/index.ts), then listens. Server readiness does not create an agent by default.
+2. [host/index.ts](../packages/pi-chat/src/host/index.ts) passes the generated host catalog and the plugin preferences path to [createPiServer](../packages/pi-server/src/index.ts), then listens. Server readiness does not create an agent by default.
 3. [main.tsx](../packages/pi-chat/src/web/app/main.tsx) → [App](../packages/pi-chat/src/web/app/App.tsx) / [AppControllerProvider](../packages/pi-chat/src/web/app/AppControllerContext.tsx) compose React and browser plugins.
 4. [usePiChatStore](../packages/pi-chat/src/web/app/hooks/use-pi-chat.ts) starts one [PiClient](../packages/pi-sdk-typescript/src/client.ts); [transport](../packages/pi-server/src/transport/websocket-transport.ts) initializes it with inventory/snapshots and catalogue state.
 5. One [Chat store](../packages/pi-chat/src/web/app/stores/chat-store.ts) coordinates [bindPiChat](../packages/pi-chat/src/web/app/lib/sdk-binding.ts) and the [app reducer](../packages/pi-chat/src/web/app/stores/app-state.ts). Context provides this stable store; cached `useSyncExternalStore` selectors isolate navigation, Settings, transcript, composer and prompt presentation. Catalogue discovery may finish after initial readiness.

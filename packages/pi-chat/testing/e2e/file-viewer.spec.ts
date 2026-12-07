@@ -1,6 +1,50 @@
 import {test} from "../infra/e2e/coverage/fixtures.js";
 import {PiChatBrowserDriver} from "../infra/e2e/pi-chat-browser-driver.js";
 
+test("transcript file links open Files, scroll to line ranges and retain drafts",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareLinkedFiles();
+    const reply=app.files.linkedFileReply();
+    await app.sessions.create({responses:[{prompt:"Show file links",reply}]});
+    await app.chat.sendPrompt("Show file links");
+    await app.files.followTranscriptLink("Source line");
+    await app.files.shouldShowLineTarget("src/main.ts",2);
+
+    await app.files.beginComment("Keep linked review");
+    await app.files.followTranscriptLink("Long range");
+    await app.files.shouldShowLineTarget("src/long.ts",90,92);
+    await app.files.scrollLinkedSourceAway();
+    await app.files.followTranscriptLink("Long range");
+    await app.files.shouldShowLineTarget("src/long.ts",90,92);
+    await app.files.followTranscriptLink("Absolute source");
+    await app.files.shouldShowLineTarget("src/main.ts",1);
+    await app.files.shouldHaveDraft("Keep linked review");
+    await app.files.followTranscriptLink("Whole file");
+    await app.files.shouldShowNoLineTarget("src/main.ts");
+  } finally {await app.dispose();}
+});
+test("transcript file link failures stay in Files without an OS-opening fallback",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareLinkedFiles();
+    const reply=app.files.linkedFileReply();
+    await app.sessions.create({responses:[{prompt:"Show file links",reply}]});
+    await app.chat.sendPrompt("Show file links");
+
+    await app.files.followTranscriptLink("Missing file");
+    await app.files.shouldShowLinkError("no longer exists");
+    await app.files.followTranscriptLink("PDF");
+    await app.files.shouldShowLinkError("Only UTF-8 text");
+    await app.files.followTranscriptLink("Image");
+    await app.files.shouldShowLinkError("Only UTF-8 text");
+    await app.files.followTranscriptLink("Outside project");
+    await app.files.shouldShowLinkError("outside the session project");
+    await app.files.followTranscriptLink("Invalid line");
+    await app.files.shouldShowLinkError("outside the available lines");
+  } finally {await app.dispose();}
+});
+
 test("file tree and inline review survive navigation and deliver one batch without touching the composer",async({page})=>{
   const app=await PiChatBrowserDriver.start(page);
   try {

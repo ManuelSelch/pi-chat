@@ -13,7 +13,7 @@ import {
 export const VERSION = 2 as const;
 export const idSchema = z.string().min(1).max(128).regex(/^[^\u0000-\u001f\u007f-\u009f]+$/);
 export const counterSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-export const capabilitySchema = z.enum(["presentation", "command.complete", "session.archive", "project.remove", "server.restart", "plugin.call"]);
+export const capabilitySchema = z.enum(["presentation", "command.complete", "session.archive", "project.remove", "server.restart", "plugin.call", "pluginManagement"]);
 export type Capability = z.infer<typeof capabilitySchema>;
 export const errorSchema = z.object({ code: z.string().min(1).max(128), message: z.string().min(1), details: z.json().optional() });
 export type ProtocolError = z.infer<typeof errorSchema>;
@@ -61,9 +61,16 @@ export const projectsSchema = z.object({ revision: counterSchema, catalogue: pro
 export const completedSchema = z.object({ state: z.literal("completed") });
 export const acceptedSchema = z.object({ state: z.literal("accepted"), operationId: idSchema });
 const openedSchema = z.object({ summary: summarySchema, snapshot: snapshotSchema, theme: sessionThemeSchema });
+export const pluginStatusSchema = z.enum(["disabled", "starting", "active", "stopping", "failed"]);
+export const pluginSnapshotSchema = z.object({
+  revision: counterSchema,
+  plugins: z.array(z.object({ id: idSchema, name: z.string().min(1), description: z.string(), enabled: z.boolean(), status: pluginStatusSchema, generation: counterSchema, error: z.string().min(1).optional(), blockedBy: z.array(idSchema).optional() })),
+});
+export type PluginStatus = z.infer<typeof pluginStatusSchema>;
+export type PluginSnapshot = z.infer<typeof pluginSnapshotSchema>;
 export const initializeResultSchema = z.object({
   protocolVersion: z.literal(VERSION), serverVersion: z.string().min(1), serverInstanceId: idSchema, connectionId: idSchema,
-  capabilities: z.array(capabilitySchema), inventory: inventorySchema, projects: projectsSchema, snapshots: z.array(snapshotSchema),
+  capabilities: z.array(capabilitySchema), inventory: inventorySchema, projects: projectsSchema, plugins: pluginSnapshotSchema, snapshots: z.array(snapshotSchema),
 });
 
 const empty = z.object({});
@@ -72,6 +79,10 @@ function session<P extends z.ZodType, R extends z.ZodType>(params: P, result: R,
 export const operationSchemas = {
   "server.initialize": server(z.object({ client: z.object({ name: z.string().min(1).max(128), version: z.string().min(1).max(128) }), capabilities: z.array(z.string().min(1).max(128)).max(32).default([]) }), initializeResultSchema),
   "server.ping": server(empty, completedSchema),
+  "plugin.list": server(empty, pluginSnapshotSchema, "pluginManagement"),
+  "plugin.enable": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),
+  "plugin.disable": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),
+  "plugin.restart": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),
   "plugin.call": server(pluginCallParamsSchema, pluginCallResultSchema, "plugin.call"),
   "server.restart": server(empty, acceptedSchema, "server.restart"),
   "session.create": server(z.object({ projectPath: z.string().min(1).optional() }), openedSchema),
@@ -127,6 +138,7 @@ export const eventSchema = z.discriminatedUnion("event", [
   core("session.closed", z.object({ reason: z.enum(["requested", "archived", "shutdown", "replaced"]) })),
   global("session.list.changed", inventorySchema),
   global("session.replaced", z.object({ previousSessionId: idSchema, snapshot: snapshotSchema })),
+  global("server.plugins", pluginSnapshotSchema),
   global("server.stopping", z.object({ reason: z.enum(["shutdown", "restart"]) })),
   core("message.delta", z.object({ runId: idSchema, delta: z.string() })),
   core("message.thinking.delta", z.object({ runId: idSchema, delta: z.string() })),

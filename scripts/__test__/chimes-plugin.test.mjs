@@ -16,7 +16,7 @@ test('chimes is a browser-only plugin and Settings contains only a generic contr
     assert.doesNotMatch(content, /packages\/pi-chat|@manuelselch\/pi-server|web\/types\/view-types/);
   }
   const container = await readFile(new URL('packages/pi-chat/src/web/features/settings/components/SettingsContainer.tsx', root), 'utf8');
-  const drawer = await readFile(new URL('packages/pi-chat/src/web/features/settings/components/SettingsDrawer.tsx', root), 'utf8');
+  const dialog = await readFile(new URL('packages/pi-chat/src/web/features/settings/components/SettingsPanel.tsx', root), 'utf8');
   assert.match(container, /settings\.feature-toggles/);
-  assert.doesNotMatch(container + drawer, /[Cc]hime/);
+  assert.doesNotMatch(container + dialog, /[Cc]hime/);
 });
