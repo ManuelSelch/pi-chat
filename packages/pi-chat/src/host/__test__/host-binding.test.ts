@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("server host binding", () => {
-  it("registers and exposes file, folder, diff-viewer and attachment plugins", async () => {
+  it("registers and exposes file, folder, diff-viewer, token-usage and attachment plugins", async () => {
     vi.spyOn(process, "on").mockReturnValue(process);
 
     await import("../index.js");
@@ -27,6 +27,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "file-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "folder-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "diff-viewer", host: expect.any(Function) }),
+      expect.objectContaining({ id: "token-usage", host: expect.any(Function) }),
       expect.objectContaining({ id: "file-viewer", host: expect.any(Function) }),
       expect.objectContaining({ id: "attachments", host: expect.any(Function) }),
     ]);
@@ -34,6 +35,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "file-opening", version: 1 }),
       expect.objectContaining({ id: "folder-opening", version: 1 }),
       expect.objectContaining({ id: "diff-viewer", version: 2 }),
+      expect.objectContaining({ id: "token-usage", version: 1 }),
       expect.objectContaining({ id: "file-viewer", version: 1 }),
       expect.objectContaining({ id: "attachments", version: 1 }),
     ]);

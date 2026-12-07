@@ -9,6 +9,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @source "../../../../../plugins/diff-viewer/dist/web";
+@source "../../../../../plugins/token-usage/dist/web";
 @source "../../../../code-review/dist";
 @source "../../../../../plugins/file-viewer/dist/web";
 @source "../../../../../plugins/browser/dist/web";

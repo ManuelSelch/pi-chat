@@ -4,6 +4,7 @@
 - [Pi Server](packages/pi-server/README.md): HTTP/WebSocket hosting and Pi runtime integration.
 - [TypeScript SDK](packages/pi-sdk-typescript/README.md): protocol, client transport and synchronized state.
 - [Diff viewer plugin](plugins/diff-viewer/README.md): read-only Git comparisons in the optional right side panel.
+- [Token usage plugin](plugins/token-usage/README.md): token and cost charts from local Pi sessions in the optional right side panel.
 - [File viewer plugin](plugins/file-viewer/README.md): project file tree, source viewing and inline comments beside chat.
 - [Browser plugin](plugins/browser/README.md): session-scoped iframe previews beside chat.
 - [Folder opening plugin](plugins/folder-opening/README.md): isolated contract, browser UI and host logic.

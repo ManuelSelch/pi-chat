@@ -11,6 +11,7 @@ import { fileOpeningContract } from "@manuelselch/pi-plugin-file-opening";
 import { folderOpeningPlugin } from "@manuelselch/pi-plugin-folder-opening";
 import { folderOpeningContract } from "@manuelselch/pi-plugin-folder-opening";
 import { diffViewerPlugin, diffViewerContract } from "@manuelselch/pi-plugin-diff-viewer";
+import { tokenUsagePlugin, tokenUsageContract } from "@manuelselch/pi-plugin-token-usage";
 import { createFileViewerPlugin, fileViewerContract } from "@manuelselch/pi-plugin-file-viewer/host";
 
 const host = process.env.PI_CHAT_HOST ?? "127.0.0.1";
@@ -25,10 +26,10 @@ const server = await createPiServer({
   plugins: services => {
     const attachments = createAttachmentsPlugin(services);
     resolveAttachments = attachments.resolve;
-    return [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin, createFileViewerPlugin(services), attachments.plugin];
+    return [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin, tokenUsagePlugin, createFileViewerPlugin(services), attachments.plugin];
   },
   resolveAttachments: (sessionId, references) => resolveAttachments(sessionId, references),
-  pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, fileViewerContract, attachmentsContract],
+  pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, tokenUsageContract, fileViewerContract, attachmentsContract],
 });
 installVersionRoute(server.httpServer, packageVersion(import.meta.resolve("@manuelselch/pi-server")));
 
