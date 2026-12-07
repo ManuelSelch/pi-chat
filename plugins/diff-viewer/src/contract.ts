@@ -31,11 +31,16 @@ export const commitPageSchema = z.object({
   commits: z.array(z.object({ sha: objectId, subject: z.string(), author: z.string(), date: z.string() })).max(5),
 });
 export const diffViewerContract = defineRemoteContract({
-  id: "diff-viewer", version: 2,
+  id: "diff-viewer", version: 3,
   methods: {
     context: { input: z.object({ projectPath }).strict(), output: result(repositoryContextSchema) },
     commits: { input: z.object({ projectPath }).strict(), output: result(commitPageSchema) },
     diff: { input: z.object({ projectPath, comparison: comparisonSchema }).strict(), output: result(diffSnapshotSchema) },
+    document: {
+      input: z.object({ projectPath, comparison: comparisonSchema, baseCommit: objectId,
+        path: z.string().min(1).max(4096).refine(value => !value.includes("\0")), side: z.enum(["before", "after"]) }).strict(),
+      output: result(z.object({ content: z.string().nullable() })),
+    },
   },
 });
 export type Comparison = z.infer<typeof comparisonSchema>;

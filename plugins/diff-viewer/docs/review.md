@@ -9,6 +9,11 @@
 - Files over 2,000 rendered patch rows or 128,000 patch characters stay plain. Long-line highlighting is bounded. These limits never truncate content; parser/render failures expose complete plain patches.
 - Renderer shadow-root CSS consumes host Mantine, `--pi-*` and `--hljs-*` variables. No global theme mutations. Browser consumers scan the shared library’s compiled comment classes and bundle its module worker referenced with `new URL(..., import.meta.url)`; Chat uses Vite ES-format workers so highlighter language/backends remain lazy chunks.
 
+## Complete revision documents
+- Contract `diff-viewer` version 3 adds `document({ projectPath, comparison, baseCommit, path, side: "before" | "after" })`, returning `{ ok: true, value: { content: string | null } }` or the standard error result. `baseCommit` is the full object ID from the selected snapshot; `path` is its changed-file path, including the new name for renames. No legacy fallback.
+- Loading is on demand and returns complete text, not patch hunks. Before reads the supplied base and rename old path; after reads the selected commit in commit mode and the working tree in uncommitted/branch mode. Branch comparisons retain merge-base-to-working-tree semantics. Root commits and unborn repositories use the empty tree as their snapshot base.
+- Missing sides return `null`; empty files return `""`. A stale/mismatched base returns `invalidBase`, never silently moves to another revision. Paths must belong to the selected comparison. Binary content returns `operationFailed`; documents over 2 MiB return `tooLarge`. Working-tree symlinks return link text without following their targets; traversal and escaping parent paths are rejected.
+
 ## Review flow
 - Gutter plus opens a single-line comment editor; file headers contain only collapse/expand, file identity and LOC counts, with no comment button. Checkmark/Cmd-or-Ctrl+Enter saves; X/Escape cancels.
 - The plugin provider owns in-memory comments and unsaved editor text by session ID, project path and comparison. Panel close/reopen retains them; a page reload discards them. Comparison preferences remain per project.
