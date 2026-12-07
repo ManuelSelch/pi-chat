@@ -2,6 +2,7 @@ import { definePlugin, type HostPluginEntry } from "@manuelselch/pi-sdk/plugins"
 import { tokenUsageContract, type UsageSnapshot } from "../contract.js";
 import { aggregateUsage, usagePoints, type UsageMeta } from "../domain/aggregate.js";
 import { createSessionScanner, type SessionScanner } from "./session-scan.js";
+import { createRepositoryResolver, projectKeysByCwd, type RepositoryLookup } from "./repository-resolver.js";
 import type { StatsIndex } from "../vendor/pi-stats/types.js";
 
 type SnapshotResult = ReturnType<typeof tokenUsageContract.methods.snapshot.output.parse>;
@@ -16,14 +17,15 @@ function metaFromIndex(index: StatsIndex): UsageMeta {
   return { sessionCount: index.sessions.length, mainSessionCount, subagentSessionCount };
 }
 
-export function createTokenUsageHost(scanner: SessionScanner = createSessionScanner()): HostPluginEntry {
+export function createTokenUsageHost(scanner: SessionScanner = createSessionScanner(), resolver: RepositoryLookup = createRepositoryResolver()): HostPluginEntry {
   return {
     async setup(ctx) {
       ctx.provide(tokenUsageContract, {
         snapshot: async (input): Promise<SnapshotResult> => {
           try {
             const index = await scanner.scan(input.refresh);
-            const value: UsageSnapshot = aggregateUsage(usagePoints(index), metaFromIndex(index), Date.now());
+            const keys = await projectKeysByCwd(index, resolver);
+            const value: UsageSnapshot = aggregateUsage(usagePoints(index, (cwd) => keys.get(cwd) ?? cwd), metaFromIndex(index), Date.now());
             return { ok: true, value };
           } catch (error) {
             return {

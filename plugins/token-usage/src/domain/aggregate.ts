@@ -48,6 +48,8 @@ export interface UsagePoint {
   provider: string;
   model: string;
   cwd: string;
+  /** Canonical project key, normally the Git repository root; falls back to cwd. */
+  project?: string;
   usage: UsageTotals;
 }
 
@@ -186,8 +188,8 @@ function seriesIdentity(dimension: Dimension, point: UsagePoint): { key: string;
     return { key: provider, label: provider };
   }
   if (dimension === "project") {
-    const cwd = point.cwd || "unknown";
-    return { key: cwd, label: basename(cwd) };
+    const project = point.project ?? point.cwd ?? "unknown";
+    return { key: project || "unknown", label: basename(project) };
   }
   const model = point.model || "unknown";
   const bare = model.split("/").pop() ?? model;
@@ -301,21 +303,23 @@ export function aggregateUsage(points: readonly UsagePoint[], meta: UsageMeta, n
   };
 }
 
-/** Flatten the vendored scan index into usage points, pairing each record with its session's cwd. */
-export function usagePoints(index: StatsIndex): UsagePoint[] {
+/** Flatten the vendored scan index into usage points, pairing each record with its session's project. */
+export function usagePoints(index: StatsIndex, projectKey: (cwd: string) => string = (cwd) => cwd): UsagePoint[] {
   const points: UsagePoint[] = [];
-  const push = (record: UsageRecord, cwd: string): void => {
+  const push = (record: UsageRecord, cwd: string, project: string): void => {
     points.push({
       timestamp: record.timestamp,
       provider: record.provider ?? "",
       model: record.model,
       cwd,
+      project,
       usage: { ...record.usage },
     });
   };
   for (const session of index.sessions as readonly SessionRecord[]) {
-    for (const record of session.usage) push(record, session.cwd);
+    const project = projectKey(session.cwd);
+    for (const record of session.usage) push(record, session.cwd, project);
   }
-  for (const record of index.usage) if (record.kind === "sidecar") push(record, "");
+  for (const record of index.usage) if (record.kind === "sidecar") push(record, "", "");
   return points;
 }

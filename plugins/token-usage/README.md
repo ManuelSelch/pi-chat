@@ -6,5 +6,6 @@
 - Ranges: **Today** (hourly, 24 buckets, one merged stacked-bar chart), **7d**, **30d** and **All** (daily small multiples; weekly or monthly buckets once the history is long). The metric toggles tokens/cost and the dimension toggles model/provider/project.
 - The grid shows at most 5 charts (top 4 + `Other`); the share list shows the top 8 + `Other`. `seriesTotal` keeps each `Other (n)` count honest even when a workspace has dozens of projects.
 - The scanner reuses pi-stats' file cache, fork/sidecar de-duplication and persisted subagents. Provider-aware records use `<agent dir>/pi-token-usage/cache.json`, separate from the TUI extension's cache.
+- Projects are grouped by their Git repository: linked worktrees and subdirectories roll into the repository root (`git rev-parse --git-common-dir`, cached per process), so dozens of worktrees of one repo count once. Directories outside a repository fall back to their own path.
 - Reading is entirely local; no network or billing API. Costs are the estimates Pi already recorded, not an invoice.
 - No per-session drill-down, live provider-limit queries, pricing lookup or persistence.
