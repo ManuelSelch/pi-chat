@@ -30,7 +30,10 @@ export function FileViewerContainer() {
           <Group gap={3} wrap="nowrap">
             {markdown && <MarkdownViewControl<View> label="Markdown view" value={mode} data={viewOptions} onChange={setMode}/>}
             {file && <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Add comment on first line" disabled={preview || state.sending || loading || !!state.editor} onClick={()=>view.onBegin(1)}><IconMessagePlus size={15}/></ActionIcon>}
-            {!preview && <ActionIcon size="sm" variant={state.wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={state.wrap} onClick={view.onWrap}><IconTextWrap size={16}/></ActionIcon>}
+            {/* Preview keeps the slot so the neighbouring header controls never shift. */}
+            <span className={preview ? "invisible inline-flex" : "inline-flex"} aria-hidden={preview || undefined}>
+              <ActionIcon size="sm" variant={state.wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={state.wrap} disabled={preview} onClick={view.onWrap}><IconTextWrap size={16}/></ActionIcon>
+            </span>
             <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Refresh files" disabled={state.sending || !view.host.connected || loading} onClick={view.onRefresh}><IconRefresh size={15}/></ActionIcon>
           </Group>
         </div>

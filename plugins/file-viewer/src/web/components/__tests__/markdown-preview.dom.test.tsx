@@ -74,7 +74,9 @@ it("disables the source comment action in Preview and restores it in Source",asy
   fireEvent.click(screen.getByRole("radio",{name:"Preview"}));
   await waitFor(()=>expect(screen.getByRole("article")).toBeTruthy());
   expect(firstLineAction().disabled).toBe(true);
+  // Wrap is out of the way in Preview but keeps its header slot so controls do not shift.
   expect(wrapAction()).toBeNull();
+  expect(document.querySelector('[aria-label="Wrap lines"]')?.parentElement?.className).toContain("invisible");
 
   fireEvent.click(screen.getByRole("radio",{name:"Source"}));
 
