@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { MarkdownPreview, isMarkdownPath } from "../index.js";
+import { MarkdownPreview, MarkdownViewControl, isMarkdownPath } from "../index.js";
 
 const mermaid = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }));
 vi.mock("mermaid", () => ({ default: mermaid }));
@@ -117,4 +117,17 @@ it("discards stale Mermaid results and cleans up on unmount", async () => {
 
   unmount();
   expect(container.innerHTML).toBe("");
+});
+
+it("offers one labelled view control shared by source and document surfaces", () => {
+  const change = vi.fn();
+  render(<MantineProvider><MarkdownViewControl label="Markdown view" value="source"
+    data={[{ value: "source", label: "Source" }, { value: "preview", label: "Preview" }]} onChange={change}/></MantineProvider>);
+
+  expect(screen.getByRole("radiogroup", { name: "Markdown view" })).toBeTruthy();
+  expect((screen.getByRole("radio", { name: "Source" }) as HTMLInputElement).checked).toBe(true);
+
+  fireEvent.click(screen.getByRole("radio", { name: "Preview" }));
+
+  expect(change).toHaveBeenCalledWith("preview");
 });

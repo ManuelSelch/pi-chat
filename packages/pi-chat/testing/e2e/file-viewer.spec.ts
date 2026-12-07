@@ -49,6 +49,27 @@ test("stale and missing files retain comments, and unsupported files show an act
     await app.files.chooseBinaryAndCheckError();
   } finally {await app.dispose();}
 });
+test("Markdown files render the complete document in Preview while source comments stay intact",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareMarkdownPreviewFiles();
+    await app.sessions.create({responses:[]});
+    await app.files.open();
+    await app.files.chooseGuide();
+
+    await app.files.shouldDefaultToSource("docs/guide.md");
+    await app.files.beginFirstLineComment("Handle the empty case.");
+    await app.files.selectMarkdownView("Preview");
+
+    await app.files.shouldRenderWholeDocument("docs/guide.md");
+    await app.files.shouldDisableSourceCommentAction();
+
+    await app.files.selectMarkdownView("Source");
+    await app.files.shouldHaveDraft("Handle the empty case.");
+    await app.files.switchPanelTabs();
+    await app.files.shouldHaveDraft("Handle the empty case.");
+  } finally {await app.dispose();}
+});
 test("Files hides hidden and ignored noise and distinguishes source, tests and docs",async({page})=>{
   const app=await PiChatBrowserDriver.start(page);
   try {

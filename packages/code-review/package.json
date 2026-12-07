@@ -32,6 +32,10 @@
       "types": "./dist/markdown/index.d.ts",
       "import": "./dist/markdown/index.js"
     },
+    "./markdown/view": {
+      "types": "./dist/markdown/view.d.ts",
+      "import": "./dist/markdown/view.js"
+    },
     "./markdown/styles.css": "./dist/markdown/styles.css",
     "./rendering": {
       "types": "./dist/rendering/index.d.ts",

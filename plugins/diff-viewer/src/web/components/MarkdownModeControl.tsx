@@ -1,5 +1,8 @@
-import { SegmentedControl } from "@mantine/core";
+import { MarkdownViewControl, type MarkdownViewOption } from "@manuelselch/pi-code-review/markdown/view";
 
-export function MarkdownModeControl({mode,onChange}:{mode:"diff"|"preview";onChange(value:"diff"|"preview"):void}) {
-  return <SegmentedControl aria-label="Rendering mode" size="xs" value={mode} onChange={value=>onChange(value as "diff"|"preview")} data={[{value:"diff",label:"Diff"},{value:"preview",label:"Preview"}]}/>;
+export type MarkdownMode = "diff" | "preview";
+export const markdownModeOptions: MarkdownViewOption<MarkdownMode>[] = [{ value: "diff", label: "Diff" }, { value: "preview", label: "Preview" }];
+
+export function MarkdownModeControl({ mode, onChange }: { mode: MarkdownMode; onChange(value: MarkdownMode): void }) {
+  return <MarkdownViewControl label="Markdown view" value={mode} data={markdownModeOptions} onChange={onChange}/>;
 }
