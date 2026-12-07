@@ -4,8 +4,6 @@ import { installInstanceRoute } from "./lifecycle/instance-route.js";
 import { createAttachmentsPlugin, attachmentsContract } from "@manuelselch/pi-plugin-attachments/host";
 import type { AttachmentResolver } from "@manuelselch/pi-server";
 import { createPiServer, createFileLogger } from "@manuelselch/pi-server";
-import { installVersionRoute } from "./version-route.js";
-import { packageVersion } from "../shared/node/package-version.js";
 import { createFileOpeningPlugin } from "@manuelselch/pi-plugin-file-opening/host";
 import { fileOpeningContract } from "@manuelselch/pi-plugin-file-opening";
 import { folderOpeningPlugin } from "@manuelselch/pi-plugin-folder-opening";
@@ -30,8 +28,6 @@ const server = await createPiServer({
   resolveAttachments: (sessionId, references) => resolveAttachments(sessionId, references),
   pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, fileViewerContract, attachmentsContract],
 });
-installVersionRoute(server.httpServer, packageVersion(import.meta.resolve("@manuelselch/pi-server")));
-
 installInstanceRoute(server.httpServer);
 
 server.httpServer.listen(port, host, () => {

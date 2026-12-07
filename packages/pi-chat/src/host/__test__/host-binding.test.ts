@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { listen, createServer } = vi.hoisted(() => ({ listen: vi.fn(), createServer: vi.fn() }));
-vi.mock("../version-route.js", () => ({ installVersionRoute: vi.fn() }));
-vi.mock("../../shared/node/package-version.js", () => ({ packageVersion: () => "0.2.0" }));
 vi.mock("@manuelselch/pi-server", () => ({
   createPiServer: (options: unknown) => { createServer(options); return { httpServer: { listen, on: vi.fn() } }; },
   createFileLogger: () => ({ info: vi.fn(), error: vi.fn() }),

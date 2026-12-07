@@ -1,16 +1,5 @@
-import { Group, Stack, Text } from "@mantine/core";
-import { IconInfoCircle } from "@tabler/icons-react";
-import { Panel } from "../../../../components/Panel.js";
-import { SectionHeader } from "../../../../components/SectionHeader.js";
+import { Text } from "@mantine/core";
 
-export function VersionsPanel({ chat, sdk, server }: { chat: string; sdk: string; server: string | null }) {
-  return <Panel>
-    <div role="group" aria-label="Versions">
-      <SectionHeader icon={<IconInfoCircle size={16} />}>Versions</SectionHeader>
-      <Stack gap="sm">
-        {[["Pi Chat", chat], ["Pi Server", server ?? "Unavailable"], ["Pi SDK", sdk]].map(([label, value]) =>
-          <Group key={label} justify="space-between"><Text size="sm">{label}</Text><Text size="sm" ff="monospace">{value}</Text></Group>)}
-      </Stack>
-    </div>
-  </Panel>;
+export function VersionsPanel({ chat }: { chat: string }) {
+  return <Text component="footer" size="xs" c="dimmed" ta="center">Pi Chat {chat}</Text>;
 }
