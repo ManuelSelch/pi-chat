@@ -3,18 +3,16 @@ import type { ComponentProps } from "react";
 import { MantineProvider, Switch } from "@mantine/core";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SettingsDialog } from "../components/SettingsDialog.js";
+import { SettingsPanel } from "../components/SettingsPanel.js";
 
 afterEach(cleanup);
 
 const noop = () => {};
 
-function renderDialog(transcriptDensity: "comfortable" | "compact" = "compact", setTranscriptDensity = vi.fn(), overrides: Partial<ComponentProps<typeof SettingsDialog>> = {}) {
+function renderDialog(transcriptDensity: "comfortable" | "compact" = "compact", setTranscriptDensity = vi.fn(), overrides: Partial<ComponentProps<typeof SettingsPanel>> = {}) {
   render(
     <MantineProvider>
-      <SettingsDialog
-        opened
-        onClose={noop}
+      <SettingsPanel
         serverSettings={null}
         versions={<div role="group" aria-label="Pi Chat version">Pi Chat dev</div>}
         agentationEnabled={false}

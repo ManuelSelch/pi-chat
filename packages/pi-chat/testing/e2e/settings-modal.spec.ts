@@ -31,10 +31,12 @@ test("returns to the same session switcher after opening Settings", async () => 
   await app.inbox.create();
   await app.settings.openFromSwitcher();
   await app.settings.shouldUseCompactModal();
+  await app.settings.shouldStayInSwitcherShell();
 
   await app.settings.backToSwitcher();
 
   await app.settings.shouldRestoreSwitcher();
+  await app.settings.shouldStayInSwitcherShell();
 });
 
 test("scrolls to lower controls and the version on a short screen", async () => {

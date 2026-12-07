@@ -5,8 +5,9 @@ import { PromptModal } from "../../features/extensions/prompts/components/Prompt
 import { QuickOpenContainer } from "../../features/sessions/quick-open/components/QuickOpenContainer.js";
 import { PluginOverlayOutlet } from "../plugins/PluginProvider.js";
 import { SettingsContainer } from "../../features/settings/components/SettingsContainer.js";
+import { WorkspaceNavigationContainer } from "./WorkspaceNavigationContainer.js";
 
-/** App-level assembly only; each feature retains its own overlay behavior. */
+/** App-level assembly; search and Settings share a persistent modal surface. */
 export function AppOverlays() {
   const chat = useAppController(selectPrompts);
   return (
@@ -15,10 +16,9 @@ export function AppOverlays() {
         onDraftChange={chat.promptPresentation.update} minimized={chat.promptPresentation.minimized}
         onMinimize={chat.promptPresentation.minimize} disabled={chat.promptPresentation.disabled}
         onRespond={chat.promptPresentation.respond} />
-      <QuickOpenContainer />
+      <SettingsContainer render={settings => <QuickOpenContainer render={search => <WorkspaceNavigationContainer search={search} settings={settings} />} />} />
       <InboxContainer />
       <PluginOverlayOutlet />
-      <SettingsContainer />
     </>
   );
 }

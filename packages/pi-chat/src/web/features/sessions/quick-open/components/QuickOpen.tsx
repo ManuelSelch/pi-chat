@@ -17,7 +17,7 @@ interface QuickOpenProps {
   onClose: () => void;
   onOpenSettings?: () => void;
   resume?: boolean;
-  replaced?: boolean;
+  embedded?: boolean;
   catalogue: ProjectCatalogue;
   tabs: readonly Tab[];
   onOpenSession: (path: string) => void;
@@ -63,7 +63,7 @@ function SessionIndicator({ status }: { status: QuickOpenItem["status"] }) {
 }
 
 /** Scoped entity search and a small set of existing application actions. */
-export function QuickOpen({ opened, inline = false, onClose, onOpenSettings, resume = false, replaced = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths }: QuickOpenProps) {
+export function QuickOpen({ opened, inline = false, onClose, onOpenSettings, resume = false, embedded = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths }: QuickOpenProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -247,5 +247,7 @@ export function QuickOpen({ opened, inline = false, onClose, onOpenSettings, res
   );
 
   if (inline) return <div data-home-quick-open-frame className={classes.inline}>{content}</div>;
-  return <WorkspaceModal opened={opened} onClose={onClose} instantExit={replaced} title="Quick switcher"><div style={{ padding: 8 }}>{content}</div></WorkspaceModal>;
+  const search = <div style={{ padding: 8 }}>{content}</div>;
+  if (embedded) return search;
+  return <WorkspaceModal opened={opened} onClose={onClose} title="Quick switcher">{search}</WorkspaceModal>;
 }

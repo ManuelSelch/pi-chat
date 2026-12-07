@@ -1,5 +1,5 @@
 import { selectNavigation } from "../../../../app/stores/chat-selectors.js";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useHotkeys } from "@mantine/hooks";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { visibleTabs } from "../../../../app/stores/app-state.js";
@@ -7,7 +7,7 @@ import { useOverlays } from "../../../../app/overlays/OverlayController.js";
 import { useSessionActions } from "../../actions/stores/SessionActionsProvider.js";
 import { QuickOpen } from "./QuickOpen.js";
 
-export function QuickOpenContainer({ inline = false }: { inline?: boolean }) {
+export function QuickOpenContainer({ inline = false, render }: { inline?: boolean; render?: (content: ReactNode) => ReactNode }) {
   const { app, openSession, openProject, newSession, inbox, focusTab } = useAppController(selectNavigation);
   const { actions } = useSessionActions();
   const overlays = useOverlays();
@@ -28,9 +28,8 @@ export function QuickOpenContainer({ inline = false }: { inline?: boolean }) {
     [],
   );
 
-  return (
-    <>
-      <QuickOpen
+  const content = <QuickOpen
+        embedded={!!render}
         opened={opened}
         inline={inline}
         onClose={() => overlays.close("quickOpen")}
@@ -39,7 +38,6 @@ export function QuickOpenContainer({ inline = false }: { inline?: boolean }) {
           overlays.openSettings(inline ? "home" : "quickOpen");
         }}
         resume={overlays.resumeQuickOpen}
-        replaced={overlays.state.settings}
         catalogue={app.catalogue}
         tabs={visibleTabs(app)}
         onOpenSession={openSession}
@@ -48,7 +46,6 @@ export function QuickOpenContainer({ inline = false }: { inline?: boolean }) {
         onNewSession={(path) => { void newSession(path || undefined); }}
         actions={actions}
         laterPaths={laterPaths}
-      />
-    </>
-  );
+      />;
+  return render ? render(content) : content;
 }

@@ -4,6 +4,7 @@ import { pageCoverage } from "./coverage/browser-coverage.js";
 export class BrowserSettingsDriver {
   private readonly panel: Locator;
   private readonly socketErrors: string[] = [];
+  private switcherBounds?: { x: number; y: number; width: number };
 
   constructor(private readonly page: Page) {
     page.on("websocket", socket => socket.on("socketerror", error => this.socketErrors.push(error)));
@@ -21,10 +22,33 @@ export class BrowserSettingsDriver {
     const search = this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
     await search.fill("/set");
     await expect(this.page.getByRole("option", { name: /Action: Settings/ })).toHaveAttribute("aria-selected", "true");
+    if (await this.page.getByRole("dialog", { name: "Quick switcher", exact: true }).count())
+      await expect(this.page.getByRole("dialog", { name: "Quick switcher", exact: true })).toHaveCSS("transform", /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+    this.switcherBounds = await search.evaluate(input => {
+      const dialog = input.closest<HTMLElement>('[role="dialog"]');
+      if (!dialog) return undefined;
+      dialog.dataset.inlineSettingsProbe = "original-switcher";
+      const { x, y, width } = dialog.getBoundingClientRect();
+      return { x, y, width };
+    });
     await search.press("Enter");
     await expect(this.panel).toBeVisible();
     await expect(this.page.getByRole("dialog")).toHaveCount(1);
     await expect(this.panel.getByRole("button", { name: "Back to quick switcher" })).toBeVisible();
+  }
+
+  async shouldStayInSwitcherShell(): Promise<void> {
+    expect(this.switcherBounds).toBeDefined();
+    const dialog = this.page.getByRole("dialog");
+    await expect(dialog).toHaveAttribute("data-inline-settings-probe", "original-switcher");
+    const geometry = await dialog.evaluate(element => {
+      const { x, y, width } = element.getBoundingClientRect();
+      return { x, y, width, transform: getComputedStyle(element).transform };
+    });
+    expect(geometry.x).toBeCloseTo(this.switcherBounds!.x, 0);
+    expect(geometry.y).toBeCloseTo(this.switcherBounds!.y, 0);
+    expect(geometry.width).toBeCloseTo(this.switcherBounds!.width, 0);
+    expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(geometry.transform);
   }
 
   async backToSwitcher(): Promise<void> {

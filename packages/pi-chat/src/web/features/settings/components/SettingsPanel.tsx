@@ -1,15 +1,8 @@
 import type { ReactNode } from "react";
 import { Stack, Switch, Text } from "@mantine/core";
-import { IconSettings } from "@tabler/icons-react";
-import { WorkspaceModal } from "../../../components/WorkspaceModal.js";
-import classes from "./SettingsDialog.module.css";
+import classes from "./SettingsPanel.module.css";
 
-interface SettingsDialogProps {
-  opened: boolean;
-  onClose: () => void;
-  onBack?: () => void;
-  instantExit?: boolean;
-  returnFocusTarget?: () => HTMLElement | null;
+interface SettingsPanelProps {
   serverSettings: ReactNode;
   versions: ReactNode;
   agentationEnabled: boolean;
@@ -19,9 +12,8 @@ interface SettingsDialogProps {
   setTranscriptDensity: (value: "comfortable" | "compact") => void;
 }
 
-export function SettingsDialog({ opened, onClose, onBack, instantExit, returnFocusTarget, serverSettings, versions, pluginFeatureToggles, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsDialogProps) {
-  return <WorkspaceModal opened={opened} onClose={onClose} onBack={onBack} instantExit={instantExit} returnFocusTarget={returnFocusTarget} title="Settings" header icon={<IconSettings size={17} />}>
-    <div className={classes.content}>
+export function SettingsPanel({ serverSettings, versions, pluginFeatureToggles, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsPanelProps) {
+  return <div className={classes.content}>
       <section className={classes.section} role="group" aria-label="Preferences">
         <Text size="xs" c="dimmed" mb="xs">Preferences</Text>
         <Stack gap="sm" className={classes.preferences}>
@@ -34,6 +26,5 @@ export function SettingsDialog({ opened, onClose, onBack, instantExit, returnFoc
         {serverSettings}
       </section>
       {versions}
-    </div>
-  </WorkspaceModal>;
+    </div>;
 }
