@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { createSessionFromQuickSwitcher } from "./browser-session-actions.js";
 import type { AssistantResponse, TestWorld } from "../pi-chat/test-world.js";
 import { worktreeLabel } from "../../../src/web/features/sessions/utils/worktree-label.js";
 import { pageCoverage } from "./coverage/browser-coverage.js";
@@ -29,7 +30,7 @@ export class BrowserInboxDriver {
     const header = this.page.getByRole("banner");
     await expect(header.getByText("Pi Chat", { exact: true })).toHaveCount(0);
     await expect(header.getByRole("button", { name: "Sessions", exact: true })).toBeVisible();
-    await expect(header.getByRole("button", { name: "New session", exact: true })).toBeVisible();
+    await expect(header.getByRole("button", { name: "New session", exact: true })).toHaveCount(0);
   }
   async open(): Promise<void> {
     if (!(await this.panel().isVisible())) await this.page.getByRole("button", { name: "Sessions", exact: true }).click();
@@ -107,7 +108,7 @@ export class BrowserInboxDriver {
     for (const title of titles) await expect(main.getByRole("button", { name: `Open ${title}`, exact: true })).toBeVisible();
     for (const title of excluded) await expect(main.getByRole("button", { name: `Open ${title}`, exact: true })).toHaveCount(0);
     await expect(this.page.getByRole("textbox", { name: "Message Pi" })).not.toBeVisible();
-    await expect(this.page.getByRole("banner").getByRole("button", { name: "New session", exact: true })).toBeVisible();
+    await expect(this.page.getByRole("banner").getByRole("button", { name: "New session", exact: true })).toHaveCount(0);
   }
   async openFromInbox(title: string): Promise<void> {
     const release = this.world.reserveSession([]);
@@ -266,6 +267,10 @@ export class BrowserInboxDriver {
   }
   async shouldHaveSoundHeaderGeometry(): Promise<void> {
     const header = this.page.getByRole("banner");
+    await expect(header.getByRole("button", { name: "New session", exact: true })).toHaveCount(0);
+    await expect(header.getByRole("menu")).toHaveCount(0);
+    await expect(header.getByRole("img", { name: "Ready", exact: true })).toBeVisible();
+    await expect(header.getByText("Ready", { exact: true })).toHaveCount(0);
     await expect(header.getByTitle("Branch: fix/a-very-long-branch-name-that-must-truncate-before-controls", { exact: true })).toHaveCount(0);
     await expect(header.getByRole("button", { name: "Go to Home", exact: true })).toHaveCount(0);
     const boxes = await header.locator(":scope > div > *").evaluateAll(elements => elements.map(element => element.getBoundingClientRect()).filter(box => box.width && box.height).map(box => ({ left: box.left, right: box.right })));
@@ -273,14 +278,15 @@ export class BrowserInboxDriver {
     const controls = await header.getByRole("button").evaluateAll(elements => elements.map(element => element.getBoundingClientRect()).filter(box => box.width && box.height).map(box => ({ left: box.left, right: box.right, width: box.width })));
     const viewport = this.page.viewportSize()!;
     for (const box of controls) {
-      expect(box.width).toBeGreaterThanOrEqual(22);
+      expect(box.width).toBeGreaterThanOrEqual(28);
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(viewport.width);
     }
     for (let i = 1; i < controls.length; i++) expect(controls[i]!.left).toBeGreaterThanOrEqual(controls[i - 1]!.right);
   }
   async shouldPreventParking(): Promise<void> {
-    await expect(this.page.getByRole("button", { name: "Move current session to Later", exact: true })).toBeDisabled();
+    await expect(this.page.getByRole("banner").getByRole("button", { name: "Move current session to Later", exact: true })).toHaveCount(0);
+    await expect(this.page.getByRole("banner").getByRole("button", { name: "Archive current session", exact: true })).toHaveCount(0);
   }
   async archiveLater(title: string): Promise<void> {
     await this.expandLater();
@@ -292,7 +298,7 @@ export class BrowserInboxDriver {
   async create(options: { responses: readonly AssistantResponse[] } = { responses: [] }): Promise<void> {
     const release = this.world.reserveSession(options.responses);
     try {
-      await this.page.getByRole("banner").getByRole("button", { name: "New session", exact: true }).click();
+      await createSessionFromQuickSwitcher(this.page);
       await expect(this.page.getByRole("textbox", { name: "Message Pi" })).toBeEnabled();
     } finally { release(); }
   }

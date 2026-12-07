@@ -19,7 +19,6 @@ export function HeaderContainer() {
     branch={project?.worktree?.primary === false ? project.worktree.branch : undefined}
     opened={overlays.state.projects} disabled={app.connection !== "open"} pending={chat.inbox.pending} saved={hasSavedSession(app.catalogue, selected?.sessionPath)}
     onToggle={() => { overlays.toggle("projects"); if (overlays.projectsPresentation === "sidebar") focusComposer(); }}
-    onNew={() => chat.newSession(selected?.projectPath)}
     onPark={() => { if (selected) void chat.inbox.park(selected.sessionId); }}
     onArchive={() => { if (selected?.sessionPath) void chat.inbox.archive(selected.sessionPath); }}
     onCloseView={() => chat.closeView({ preserveDraft: hasPluginDraft })} />;
