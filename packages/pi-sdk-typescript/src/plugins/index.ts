@@ -1,5 +1,5 @@
 export type { ComposerFile, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps } from "./composer.js";
-export type { PluginUI, PluginUIHost, PluginUIProviderProps, PluginCommandDefinition, PluginCommand, CommandPlacement, PluginUIPlacement, PluginUIContext, PluginUIContribution, PluginSessionSummary, PluginWidgetLinkContext, PluginWidgetLinkAction } from "./plugin-ui.js";
+export type { PluginUI, PluginUIHost, PluginUIProviderProps, PluginCommandDefinition, PluginCommand, CommandPlacement, PluginUIPlacement, PluginUIContext, PluginUIContribution, PluginSessionSummary, PluginWidgetLinkContext, PluginWidgetLinkAction, PluginFileLink, PluginFileLinkContext } from "./plugin-ui.js";
 export { definePlugin } from "./plugin.js";
 export type { Plugin, PluginEntryLoader, HostPluginContext, HostPluginEntry, PluginCleanup } from "./plugin.js";
 export { defineRemoteContract } from "./remote-contract.js";

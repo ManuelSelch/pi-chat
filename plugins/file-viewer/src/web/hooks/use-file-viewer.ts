@@ -9,7 +9,8 @@ export function useFileViewerPanel() {
   const state=scope ? store.states[scope.key] ?? emptyState : emptyState;
   const path=state.selected;
   useEffect(()=>{if(scope && host.connected) void load(scope,"","directory");},[scope,host.connected,load]);
-  useEffect(()=>{if(scope && host.connected && path) void load(scope,path,"file");},[scope,path,host.connected,load]);
+  const needsFile=!!path && !state.files[path] && !state.loading["file:"+path] && !state.errors["file:"+path];
+  useEffect(()=>{if(scope && host.connected && path && needsFile) void load(scope,path,"file");},[scope,path,needsFile,host.connected,load]);
   useEffect(()=>{
     if(scope && host.connected && organization==="categories" && state.categoryFiles===null && !state.scanning && !state.scanError) void scan(scope);
   },[scope,host.connected,organization,state.categoryFiles,state.scanning,state.scanError,scan]);

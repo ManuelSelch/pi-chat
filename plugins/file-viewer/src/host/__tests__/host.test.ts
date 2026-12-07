@@ -23,6 +23,13 @@ it("resolves the explicit runtime project for both reads and browsing",async()=>
   expect(files.read).toHaveBeenCalledWith("/captured-project","test.ts");
   expect(files.list).toHaveBeenCalledWith("/captured-project","src");
 });
+it("passes decoded absolute link paths to reads with the explicitly captured session project",async()=>{
+  const path="/captured-project/notes # 100% ü.txt";
+
+  expect(await handlers.read({sessionId:"origin",path})).toMatchObject({ok:true});
+  expect(getSession).toHaveBeenCalledWith("origin");
+  expect(files.read).toHaveBeenCalledWith("/captured-project",path);
+});
 it("sanitizes unavailable sessions without invoking filesystem methods",async()=>{
   getSession.mockRejectedValue(new Error("private runtime details"));
   expect(await handlers.read({sessionId:"gone",path:"file"})).toEqual({ok:false,error:{code:"sessionUnavailable",message:"This session is no longer available."}});

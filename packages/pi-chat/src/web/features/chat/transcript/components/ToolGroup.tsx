@@ -16,7 +16,7 @@ function summaryName(name: string): string {
 }
 
 /** One closed disclosure for tools and reasoning, in transcript order. */
-export const ToolGroup = memo(function ToolGroup({ messages, onLocalLink }: { messages: ActivityMessage[]; onLocalLink?: (path: string) => void }) {
+export const ToolGroup = memo(function ToolGroup({ messages, onLocalLink }: { messages: ActivityMessage[]; onLocalLink?: (path: string, line?: number, endLine?: number) => void }) {
   const names = new Set<string>();
   let total = 0;
   let running = 0;

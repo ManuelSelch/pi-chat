@@ -4,10 +4,12 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MantineProvider } from "@mantine/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppControllerProvider, useAppController } from "../../../../app/AppControllerContext.js";
+import { FileActionsProvider } from "../../markdown/stores/FileActions.js";
 import { MessageListContainer } from "../components/MessageListContainer.js";
 import { FakeBrowserWebSocket as Socket } from "../../../../../../testing/infra/fake-browser-websocket.js";
 import { snapshotData, coreEvent, presentationEvent } from "../../../../../../testing/infra/v2-fixtures.js";
 const renders = vi.hoisted(() => vi.fn());
+const openFile = vi.fn(async (_sessionId: string, _path: string, _line?: number, _endLine?: number) => {});
 // Load the real memoized renderer synchronously for deterministic render counts.
 vi.mock("../../markdown/components/MarkdownLazy.js", async () => import("../../markdown/components/Markdown.js"));
 vi.mock("react-markdown", async () => {
@@ -18,13 +20,13 @@ beforeEach(() => {
   vi.useFakeTimers(); Socket.instances = [];
   vi.stubGlobal("WebSocket", Socket);
   HTMLElement.prototype.scrollIntoView = vi.fn();
-  renders.mockClear();
+  renders.mockClear(); openFile.mockClear();
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
-const historicalText = "[Historical file](./report.pdf)";
+const historicalText = "[Historical file](./report.ts#L2-L4)";
 function Switch() { const chat = useAppController(); return <><button onClick={() => chat.focusTab("first")}>Focus first</button><button onClick={() => chat.focusTab("second")}>Focus second</button></>; }
 function start() {
-  render(<MantineProvider><AppControllerProvider><Switch /><MessageListContainer footerHeight={100} /></AppControllerProvider></MantineProvider>);
+  render(<MantineProvider><AppControllerProvider><FileActionsProvider openFile={openFile}><Switch /><MessageListContainer footerHeight={100} /></FileActionsProvider></AppControllerProvider></MantineProvider>);
   act(() => void vi.advanceTimersByTime(0));
   const socket = Socket.current;
   act(() => { socket.acceptConnection(); socket.initialize([snapshotData({ sessionId: "first", projectPath: "/first", runtime: { status: "running" }, messages: [
@@ -47,39 +49,43 @@ describe("transcript file actions", () => {
     });
     expect(renders.mock.calls.filter(([text]) => text === historicalText)).toHaveLength(1);
     fireEvent.click(screen.getByRole("link", { name: "Historical file" }));
-    expect(socket.requests.slice(1)).toHaveLength(1);
-    expect(socket.requests[1]).toMatchObject({ method: "plugin.call", params: { contractId: "file-opening", contractVersion: 1, method: "open", input: { sessionId: "first", path: "./report.pdf" } } });
+    expect(openFile).toHaveBeenCalledWith("first", "./report.ts", 2, 4);
+    expect(socket.requests.slice(1)).toHaveLength(0);
   });
 
-  it("opens assistant/thinking/custom/user links without prompt messages and suppresses duplicates", async () => {
+  it("opens assistant/thinking/custom/user links without prompt messages and allows repeated navigation", async () => {
     const socket = start();
     for (const name of ["Historical file", "Thinking file", "Custom file", "User file"]) {
       const link = screen.getByRole("link", { name, hidden: true });
       expect(link.getAttribute("href")).not.toBeNull(); // Native anchors retain Enter activation.
       fireEvent.click(link); fireEvent.click(link);
     }
-    expect(socket.requests.slice(1).map((message) => message.method)).toEqual(Array(4).fill("plugin.call"));
-    expect(socket.requests.slice(1).map((message) => message.method === "plugin.call" ? message.params.input : undefined)).toEqual(["./report.pdf", "./thought.md", "./custom.md", "./user.md"].map(path => ({ sessionId: "first", path })));
-    await act(async () => {
-      for (const request of socket.requests.slice(1)) socket.reply({ value: { ok: true } }, request.requestId);
-    });
+    expect(openFile.mock.calls).toEqual([
+      ["first", "./report.ts", 2, 4], ["first", "./report.ts", 2, 4],
+      ["first", "./thought.md"], ["first", "./thought.md"],
+      ["first", "./custom.md"], ["first", "./custom.md"],
+      ["first", "./user.md"], ["first", "./user.md"],
+    ]);
+    expect(socket.requests.slice(1)).toHaveLength(0);
+    await act(async () => {});
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shows structured plugin failures outside chat history", async () => {
     const socket = start();
+    openFile.mockRejectedValueOnce(new Error("File not found on the server."));
     fireEvent.click(screen.getByRole("link", { name: "Historical file" }));
 
-    await act(async () => socket.reply({ value: { ok: false, error: { code: "notFound", message: "File not found on the server." } } }));
+    await act(async () => {});
 
     expect(screen.getByRole("alert").textContent).toContain("File not found on the server.");
-    expect(socket.requests.slice(1).map(request => request.method)).toEqual(["plugin.call"]);
+    expect(socket.requests.slice(1)).toHaveLength(0);
   });
 
   it("captures the new session after switching tabs", () => {
-    const socket = start();
+    start();
     fireEvent.click(screen.getByRole("button", { name: "Focus second" }));
     fireEvent.click(screen.getByRole("link", { name: "Historical file" }));
-    expect(socket.requests[1]).toMatchObject({ method: "plugin.call", params: { input: { sessionId: "second", path: "./report.pdf" } } });
+    expect(openFile).toHaveBeenCalledWith("second", "./report.ts", 2, 4);
   });
 });

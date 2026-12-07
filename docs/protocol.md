@@ -56,7 +56,7 @@ Common typed operations used by Chat:
 | `selectModel`, `setThinkingLevel` | `model.select`, `thinking.level` | Structured settings change completed |
 | `completeCommandArguments` | `command.complete` | Session-bound suggestions returned; command not executed |
 | Folder-picker plugin client | `plugin.call` with `folderOpeningContract.browse` | Server-local directory listing returned |
-| Chat file-link action | `plugin.call` with `fileOpeningContract.open` | Structured file result; default server OS application, no bytes transferred or display guarantee |
+| Chat file-link action | `plugin.call` with `fileViewerContract.read` | Bounded UTF-8 text snapshot and canonical project-relative path; browser selects Files and optional line range |
 | `archiveSession` | `session.archive` | Saved-history metadata changed; persistence uncertainty must remain visible |
 | `removeProject` | `project.remove` | Catalogue membership changed, not filesystem deletion |
 | `restartServer` | `server.restart` | Restart attempt admitted, not healthy-successor confirmation |

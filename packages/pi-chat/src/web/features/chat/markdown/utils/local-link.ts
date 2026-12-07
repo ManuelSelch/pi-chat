@@ -1,1 +1,1 @@
-export { localPathFromHref } from "../../../../../shared/files.js";
+export { localPathFromHref, localFileTargetFromHref } from "../../../../../shared/files.js";

@@ -6,6 +6,7 @@ import type {PiClient} from "@manuelselch/pi-sdk";
 import type {PluginUIHost} from "@manuelselch/pi-sdk/plugins";
 import {FileViewerProvider,useFileViewer,useDraftPresence} from "../../stores/FileViewerProvider.js";
 import {useFileViewerPanel} from "../use-file-viewer.js";
+import {useFileLink} from "../use-file-link.js";
 import {sendReview} from "@manuelselch/pi-code-review/delivery";
 vi.mock("@manuelselch/pi-code-review/delivery",()=>({sendReview:vi.fn()}));
 
@@ -14,7 +15,9 @@ let read:ReturnType<typeof vi.fn>;
 let list:ReturnType<typeof vi.fn>;
 let scan:ReturnType<typeof vi.fn>;
 let contents:Record<string,{hash:string;content:string}>;
+let openPanel:ReturnType<typeof vi.fn<(id:string)=>boolean>>;
 beforeEach(()=>{
+  openPanel=vi.fn(()=>true);
   contents={"one.ts":{hash:"one",content:"first\nsecond"},"two.ts":{hash:"two",content:"other"}};
   read=vi.fn(async({path}:{path:string})=>({ok:true,value:{path,...contents[path]}}));
   list=vi.fn(async()=>({ok:true,value:[]}));
@@ -25,7 +28,7 @@ beforeEach(()=>{
 });
 afterEach(cleanup);
 function wrapper({children}:{children:ReactNode}) {return <FileViewerProvider host={host}>{children}</FileViewerProvider>;}
-function setup() {return renderHook(()=>({panel:useFileViewerPanel(),store:useFileViewer(),hasDraft:useDraftPresence("session")}),{wrapper});}
+function setup() {return renderHook(()=>({panel:useFileViewerPanel(),openLink:useFileLink({openPanel}),store:useFileViewer(),hasDraft:useDraftPresence("session")}),{wrapper});}
 async function open(view:ReturnType<typeof setup>,path="one.ts") {
   act(()=>view.result.current.panel.onSelect(path));
   await waitFor(()=>expect(view.result.current.panel.file?.path).toBe(path));
@@ -36,6 +39,59 @@ function comment(view:ReturnType<typeof setup>,body="Fix it") {
   act(()=>view.result.current.panel.onDraft(body));
   act(()=>view.result.current.panel.onSave());
 }
+it("opens canonical server paths and repeated line targets without losing review drafts",async()=>{
+  const view=setup();
+  await open(view);
+  act(()=>view.result.current.panel.onBegin(1));
+  act(()=>view.result.current.panel.onDraft("Keep my draft"));
+  read.mockResolvedValue({ok:true,value:{path:"src/other.ts",hash:"other",content:"first\nsecond\nthird"}});
+
+  await act(async()=>view.result.current.openLink!({sessionId:"session",path:"/project/src/other.ts",line:2,endLine:3}));
+
+  expect(openPanel).toHaveBeenCalledWith("file-viewer.files");
+  expect(read).toHaveBeenLastCalledWith({sessionId:"session",path:"/project/src/other.ts"});
+  expect(view.result.current.panel.state.selected).toBe("src/other.ts");
+  expect(view.result.current.panel.state.expanded).toContain("src");
+  expect(view.result.current.panel.state.target).toMatchObject({line:2,endLine:3});
+  expect(view.result.current.panel.state.editor?.body).toBe("Keep my draft");
+  const revision=view.result.current.panel.state.target!.revision;
+
+  await act(async()=>view.result.current.openLink!({sessionId:"session",path:"src/other.ts",line:2,endLine:3}));
+
+  expect(view.result.current.panel.state.target!.revision).toBeGreaterThan(revision);
+  await act(async()=>view.result.current.openLink!({sessionId:"session",path:"src/other.ts"}));
+  expect(view.result.current.panel.state.target).toBeNull();
+});
+
+it("keeps navigation errors inline and rejects stale sessions or unavailable panels",async()=>{
+  const view=setup();
+  read.mockResolvedValue({ok:false,error:{message:"Only UTF-8 text files can be viewed here."}});
+
+  await act(async()=>view.result.current.openLink!({sessionId:"session",path:"report.pdf",line:2}));
+
+  expect(view.result.current.panel.state.errors["file:report.pdf"]).toContain("Only UTF-8");
+  expect(view.result.current.panel.file).toBeUndefined();
+  read.mockClear();
+  await expect(view.result.current.openLink!({sessionId:"other",path:"one.ts"})).rejects.toMatchObject({name:"AbortError"});
+  openPanel.mockReturnValue(false);
+  await expect(view.result.current.openLink!({sessionId:"session",path:"one.ts"})).rejects.toThrow("unavailable");
+  expect(read).not.toHaveBeenCalled();
+});
+
+it("does not let late link reads replace a newer file selection",async()=>{
+  const view=setup();
+  let resolve!: (value:unknown)=>void;
+  read.mockImplementationOnce(()=>new Promise(done=>{resolve=done;}));
+  let pending!:Promise<void>;
+  act(()=>{pending=view.result.current.openLink!({sessionId:"session",path:"old.ts",line:1});});
+  await open(view,"two.ts");
+
+  await act(async()=>{resolve({ok:true,value:{path:"old.ts",hash:"old",content:"old"}});await pending;});
+
+  expect(view.result.current.panel.state.selected).toBe("two.ts");
+  expect(view.result.current.panel.state.target).toBeNull();
+});
+
 it("keeps file selection, comments and unfinished editors above panel mounts",async()=>{
   const view=setup();
   await open(view);
@@ -109,6 +165,27 @@ it("validates every file before sending one captured-session batch and locks dup
   host={...host,activeSessionId:"session"};view.rerender();
   expect(view.result.current.panel.state.comments).toHaveLength(0);
 });
+it("rejects transcript navigation during review validation without changing snapshots or drafts",async()=>{
+  const view=setup();
+  await open(view);
+  comment(view);
+  let finish!: (value:unknown)=>void;
+  read.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+  act(()=>view.result.current.panel.onSend());
+  await waitFor(()=>expect(view.result.current.panel.state.sending).toBe(true));
+  const reads=read.mock.calls.length;
+
+  await expect(view.result.current.openLink!({sessionId:"session",path:"two.ts",line:1})).rejects.toThrow("Wait for review delivery");
+
+  expect(read).toHaveBeenCalledTimes(reads);
+  expect(view.result.current.panel.state.selected).toBe("one.ts");
+  expect(view.result.current.panel.state.comments).toHaveLength(1);
+  await act(async()=>finish({ok:true,value:{path:"one.ts",hash:"changed",content:"changed"}}));
+  await waitFor(()=>expect(view.result.current.panel.state.sending).toBe(false));
+  expect(sendReview).not.toHaveBeenCalled();
+  expect(view.result.current.panel.state.comments).toHaveLength(1);
+});
+
 it("refuses changed files at send time without silently relocating comments",async()=>{
   const view=setup();await open(view);comment(view);
   contents["one.ts"]={hash:"changed",content:"inserted\nfirst\nsecond"};
