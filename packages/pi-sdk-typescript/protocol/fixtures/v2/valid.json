@@ -48,6 +48,19 @@
               "projects": []
             }
           },
+          "plugins": {
+            "revision": 0,
+            "plugins": [
+              {
+                "id": "example",
+                "name": "Example",
+                "description": "Example plugin",
+                "enabled": true,
+                "status": "active",
+                "generation": 1
+              }
+            ]
+          },
           "snapshots": [
             {
               "sessionId": "runtime",
@@ -94,12 +107,12 @@
       }
     },
     {
-      "method": "server.ping",
+      "method": "plugin.list",
       "request": {
         "version": 2,
         "type": "request",
         "requestId": "request-1",
-        "method": "server.ping",
+        "method": "plugin.list",
         "params": {}
       },
       "response": {
@@ -108,13 +121,187 @@
         "requestId": "request-1",
         "ok": true,
         "result": {
-          "state": "completed"
+          "revision": 0,
+          "plugins": [
+            {
+              "id": "example",
+              "name": "Example",
+              "description": "Example plugin",
+              "enabled": true,
+              "status": "active",
+              "generation": 1
+            }
+          ]
         }
       },
       "rejection": {
         "version": 2,
         "type": "response",
         "requestId": "request-1",
+        "ok": false,
+        "error": {
+          "code": "operationFailed",
+          "message": "Rejected",
+          "details": {
+            "retry": false
+          }
+        }
+      }
+    },
+    {
+      "method": "plugin.enable",
+      "request": {
+        "version": 2,
+        "type": "request",
+        "requestId": "request-2",
+        "method": "plugin.enable",
+        "params": {
+          "pluginId": "example"
+        }
+      },
+      "response": {
+        "version": 2,
+        "type": "response",
+        "requestId": "request-2",
+        "ok": true,
+        "result": {
+          "revision": 0,
+          "plugins": [
+            {
+              "id": "example",
+              "name": "Example",
+              "description": "Example plugin",
+              "enabled": true,
+              "status": "active",
+              "generation": 1
+            }
+          ]
+        }
+      },
+      "rejection": {
+        "version": 2,
+        "type": "response",
+        "requestId": "request-2",
+        "ok": false,
+        "error": {
+          "code": "operationFailed",
+          "message": "Rejected",
+          "details": {
+            "retry": false
+          }
+        }
+      }
+    },
+    {
+      "method": "plugin.disable",
+      "request": {
+        "version": 2,
+        "type": "request",
+        "requestId": "request-3",
+        "method": "plugin.disable",
+        "params": {
+          "pluginId": "example"
+        }
+      },
+      "response": {
+        "version": 2,
+        "type": "response",
+        "requestId": "request-3",
+        "ok": true,
+        "result": {
+          "revision": 0,
+          "plugins": [
+            {
+              "id": "example",
+              "name": "Example",
+              "description": "Example plugin",
+              "enabled": true,
+              "status": "active",
+              "generation": 1
+            }
+          ]
+        }
+      },
+      "rejection": {
+        "version": 2,
+        "type": "response",
+        "requestId": "request-3",
+        "ok": false,
+        "error": {
+          "code": "operationFailed",
+          "message": "Rejected",
+          "details": {
+            "retry": false
+          }
+        }
+      }
+    },
+    {
+      "method": "plugin.restart",
+      "request": {
+        "version": 2,
+        "type": "request",
+        "requestId": "request-4",
+        "method": "plugin.restart",
+        "params": {
+          "pluginId": "example"
+        }
+      },
+      "response": {
+        "version": 2,
+        "type": "response",
+        "requestId": "request-4",
+        "ok": true,
+        "result": {
+          "revision": 0,
+          "plugins": [
+            {
+              "id": "example",
+              "name": "Example",
+              "description": "Example plugin",
+              "enabled": true,
+              "status": "active",
+              "generation": 1
+            }
+          ]
+        }
+      },
+      "rejection": {
+        "version": 2,
+        "type": "response",
+        "requestId": "request-4",
+        "ok": false,
+        "error": {
+          "code": "operationFailed",
+          "message": "Rejected",
+          "details": {
+            "retry": false
+          }
+        }
+      }
+    },
+    {
+      "method": "server.ping",
+      "request": {
+        "version": 2,
+        "type": "request",
+        "requestId": "request-5",
+        "method": "server.ping",
+        "params": {}
+      },
+      "response": {
+        "version": 2,
+        "type": "response",
+        "requestId": "request-5",
+        "ok": true,
+        "result": {
+          "state": "completed"
+        }
+      },
+      "rejection": {
+        "version": 2,
+        "type": "response",
+        "requestId": "request-5",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -130,14 +317,14 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-2",
+        "requestId": "request-6",
         "method": "server.restart",
         "params": {}
       },
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-2",
+        "requestId": "request-6",
         "ok": true,
         "result": {
           "state": "accepted",
@@ -147,7 +334,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-2",
+        "requestId": "request-6",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -163,7 +350,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-3",
+        "requestId": "request-7",
         "method": "session.create",
         "params": {
           "projectPath": "/p"
@@ -172,7 +359,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-3",
+        "requestId": "request-7",
         "ok": true,
         "result": {
           "summary": {
@@ -239,7 +426,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-3",
+        "requestId": "request-7",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -255,7 +442,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-4",
+        "requestId": "request-8",
         "method": "session.open",
         "params": {
           "sessionPath": "/p/history.jsonl"
@@ -264,7 +451,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-4",
+        "requestId": "request-8",
         "ok": true,
         "result": {
           "summary": {
@@ -331,7 +518,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-4",
+        "requestId": "request-8",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -347,14 +534,14 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-5",
+        "requestId": "request-9",
         "method": "session.list",
         "params": {}
       },
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-5",
+        "requestId": "request-9",
         "ok": true,
         "result": {
           "revision": 0,
@@ -372,7 +559,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-5",
+        "requestId": "request-9",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -388,7 +575,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-6",
+        "requestId": "request-10",
         "method": "session.snapshot",
         "params": {},
         "sessionId": "runtime"
@@ -396,7 +583,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-6",
+        "requestId": "request-10",
         "ok": true,
         "result": {
           "sessionId": "runtime",
@@ -429,7 +616,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-6",
+        "requestId": "request-10",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -445,7 +632,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-7",
+        "requestId": "request-11",
         "method": "session.close",
         "params": {},
         "sessionId": "runtime"
@@ -453,7 +640,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-7",
+        "requestId": "request-11",
         "ok": true,
         "result": {
           "state": "completed"
@@ -462,7 +649,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-7",
+        "requestId": "request-11",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -478,7 +665,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-8",
+        "requestId": "request-12",
         "method": "session.compact",
         "params": {},
         "sessionId": "runtime"
@@ -486,7 +673,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-8",
+        "requestId": "request-12",
         "ok": true,
         "result": {
           "state": "accepted",
@@ -496,7 +683,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-8",
+        "requestId": "request-12",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -512,7 +699,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-9",
+        "requestId": "request-13",
         "method": "session.reload",
         "params": {},
         "sessionId": "runtime"
@@ -520,7 +707,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-9",
+        "requestId": "request-13",
         "ok": true,
         "result": {
           "state": "accepted",
@@ -530,7 +717,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-9",
+        "requestId": "request-13",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -546,7 +733,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-10",
+        "requestId": "request-14",
         "method": "session.archive",
         "params": {
           "path": "/p/history.jsonl",
@@ -556,7 +743,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-10",
+        "requestId": "request-14",
         "ok": true,
         "result": {
           "state": "completed"
@@ -565,7 +752,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-10",
+        "requestId": "request-14",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -581,14 +768,14 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-11",
+        "requestId": "request-15",
         "method": "project.list",
         "params": {}
       },
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-11",
+        "requestId": "request-15",
         "ok": true,
         "result": {
           "revision": 0,
@@ -600,7 +787,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-11",
+        "requestId": "request-15",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -616,7 +803,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-12",
+        "requestId": "request-16",
         "method": "project.remove",
         "params": {
           "path": "/p"
@@ -625,7 +812,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-12",
+        "requestId": "request-16",
         "ok": true,
         "result": {
           "state": "completed"
@@ -634,7 +821,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-12",
+        "requestId": "request-16",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -650,7 +837,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-13",
+        "requestId": "request-17",
         "method": "message.send",
         "params": {
           "message": "Hello"
@@ -660,7 +847,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-13",
+        "requestId": "request-17",
         "ok": true,
         "result": {
           "state": "accepted",
@@ -670,7 +857,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-13",
+        "requestId": "request-17",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -686,7 +873,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-14",
+        "requestId": "request-18",
         "method": "run.abort",
         "params": {},
         "sessionId": "runtime"
@@ -694,7 +881,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-14",
+        "requestId": "request-18",
         "ok": true,
         "result": {
           "state": "accepted",
@@ -704,7 +891,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-14",
+        "requestId": "request-18",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -720,7 +907,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-15",
+        "requestId": "request-19",
         "method": "prompt.answer",
         "params": {
           "promptId": "prompt",
@@ -734,7 +921,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-15",
+        "requestId": "request-19",
         "ok": true,
         "result": {
           "state": "completed"
@@ -743,7 +930,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-15",
+        "requestId": "request-19",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -759,7 +946,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-16",
+        "requestId": "request-20",
         "method": "model.select",
         "params": {
           "model": "p/m"
@@ -769,7 +956,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-16",
+        "requestId": "request-20",
         "ok": true,
         "result": {
           "model": "p/m",
@@ -785,7 +972,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-16",
+        "requestId": "request-20",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -801,7 +988,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-17",
+        "requestId": "request-21",
         "method": "thinking.level",
         "params": {
           "level": "off"
@@ -811,7 +998,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-17",
+        "requestId": "request-21",
         "ok": true,
         "result": {
           "model": "p/m",
@@ -827,7 +1014,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-17",
+        "requestId": "request-21",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -843,7 +1030,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-18",
+        "requestId": "request-22",
         "method": "command.complete",
         "params": {
           "commandName": "demo",
@@ -854,7 +1041,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-18",
+        "requestId": "request-22",
         "ok": true,
         "result": {
           "items": [
@@ -868,7 +1055,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-18",
+        "requestId": "request-22",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -884,7 +1071,7 @@
       "request": {
         "version": 2,
         "type": "request",
-        "requestId": "request-19",
+        "requestId": "request-23",
         "method": "plugin.call",
         "params": {
           "contractId": "test-counter",
@@ -896,7 +1083,7 @@
       "response": {
         "version": 2,
         "type": "response",
-        "requestId": "request-19",
+        "requestId": "request-23",
         "ok": true,
         "result": {
           "value": 1
@@ -905,7 +1092,7 @@
       "rejection": {
         "version": 2,
         "type": "response",
-        "requestId": "request-19",
+        "requestId": "request-23",
         "ok": false,
         "error": {
           "code": "operationFailed",
@@ -1026,6 +1213,25 @@
             "footer": []
           }
         }
+      }
+    },
+    {
+      "version": 2,
+      "type": "event",
+      "serverInstanceId": "server",
+      "event": "server.plugins",
+      "data": {
+        "revision": 0,
+        "plugins": [
+          {
+            "id": "example",
+            "name": "Example",
+            "description": "Example plugin",
+            "enabled": true,
+            "status": "active",
+            "generation": 1
+          }
+        ]
       }
     },
     {

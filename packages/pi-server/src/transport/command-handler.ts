@@ -1,3 +1,4 @@
+import { PluginDependencyError } from "../plugins/manager.js";
 import { randomUUID } from "node:crypto";
 import type { Request } from "@manuelselch/pi-sdk/protocol";
 import { SessionBusyError, type ChatApplicationService } from "../application/chat-application-service.js";
@@ -6,9 +7,10 @@ import { ProjectPathError } from "../projects/project-path.js";
 import { V2OperationError, type V2Execution } from "./v2-connection.js";
 import { ImagePromptError, type AttachmentResolver } from "../runtime/contracts.js";
 import type { PluginRpc } from "./plugin-rpc.js";
+import { publicPluginSnapshot, type PluginManagement } from "./plugin-management.js";
 
 /** Validates/admit synchronously; no admitted work runs before its receipt. */
-export async function executeOperation(command: Exclude<Request, Request<"server.initialize">>, chat: ChatApplicationService, publisher: ServerPublisher, pluginRpc?: PluginRpc, resolveAttachments?: AttachmentResolver): Promise<V2Execution> {
+export async function executeOperation(command: Exclude<Request, Request<"server.initialize">>, chat: ChatApplicationService, publisher: ServerPublisher, pluginRpc?: PluginRpc, resolveAttachments?: AttachmentResolver, pluginManagement?: PluginManagement): Promise<V2Execution> {
   const raw = command.sessionId ? publisher.rawId(command.sessionId, command.method === "session.close") : undefined;
   const completed = (result?: unknown, afterResponse?: () => Promise<void> | void): V2Execution => ({ kind: "completed", result: result === undefined ? { state: "completed" } : result, afterResponse });
   const accepted = (run: () => Promise<void>): V2Execution => ({ kind: "accepted", operationId: randomUUID(), run });
@@ -27,6 +29,15 @@ export async function executeOperation(command: Exclude<Request, Request<"server
     if (raw && ["model.select", "thinking.level"].includes(command.method) && chat.captureSnapshot(raw).isStreaming) throw new V2OperationError("sessionBusy", "Wait for the current run before changing settings.");
     switch (command.method) {
       case "server.ping": return completed();
+      case "plugin.list":
+      case "plugin.enable":
+      case "plugin.disable":
+      case "plugin.restart": {
+        if (!pluginManagement) throw new V2OperationError("unsupportedOperation", "Plugin management is disabled.");
+        const snapshot = command.method === "plugin.list" ? pluginManagement.snapshot()
+          : await pluginManagement[command.method === "plugin.enable" ? "enable" : command.method === "plugin.disable" ? "disable" : "restart"](command.params.pluginId);
+        return completed(publicPluginSnapshot(snapshot));
+      }
       case "plugin.call": {
         if (!pluginRpc?.enabled) throw new V2OperationError("unsupportedOperation", "Plugin RPC is disabled.");
         return completed(await pluginRpc.call(command.params));
@@ -96,6 +107,7 @@ export async function executeOperation(command: Exclude<Request, Request<"server
     }
   } catch (error) {
     if (error instanceof V2OperationError) throw error;
+    if (error instanceof PluginDependencyError) throw new V2OperationError("operationFailed", error.message);
     if (error instanceof ProjectPathError || error instanceof SessionBusyError) throw new V2OperationError(error.code, error.message);
     if (command.method === "session.open" && (error as { code?: string })?.code === "ENOENT") throw new V2OperationError("notFound", "Saved session not found on the server.");
     throw new V2OperationError("operationFailed", "The server operation failed.");

@@ -87,6 +87,8 @@ export interface PluginUI<View = unknown> {
   readonly commands?: readonly PluginCommandDefinition[];
   readonly widgetLinkActions?: readonly PluginWidgetLinkAction<View>[];
   readonly contributions?: readonly PluginUIContribution<View>[];
+  /** Optional file-link capability, bound beneath the owning plugin provider. */
+  useFileActions?(): { openFile(sessionId: string, path: string): Promise<void> };
   /** Keep an unsent plugin draft reachable when closing an otherwise empty view. */
   useDraftPresence?(sessionId: string): boolean;
   useComposer?(context: PluginComposerContext): PluginComposerContribution<View>;

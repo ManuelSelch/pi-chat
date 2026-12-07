@@ -9,6 +9,8 @@ import { V2Connection } from "./v2-connection.js";
 import type { FileLogger } from "../logging/file-logger.js";
 import type { AttachmentResolver } from "../runtime/contracts.js";
 import type { PluginRpc } from "./plugin-rpc.js";
+import { publicPluginSnapshot, type PluginManagement } from "./plugin-management.js";
+export type { PluginManagement } from "./plugin-management.js";
 
 const MAX_FRAME_BYTES = 16_777_216;
 const MAX_SEND_BYTES = 16_777_216;
@@ -26,11 +28,13 @@ export class WebSocketTransport {
   private readonly connections = new Map<WebSocket, { connection: V2Connection; capabilities: readonly Capability[] }>();
   private readonly publisher: ServerPublisher;
   private readonly unsubscribe: () => void;
-  constructor(httpServer: Server, private readonly chat: ChatApplicationService, private readonly logger?: FileLogger, private readonly pluginRpc?: PluginRpc, private readonly resolveAttachments?: AttachmentResolver) {
+  private readonly unsubscribePlugins?: () => void;
+  constructor(httpServer: Server, private readonly chat: ChatApplicationService, private readonly logger?: FileLogger, private readonly pluginRpc?: PluginRpc, private readonly resolveAttachments?: AttachmentResolver, private readonly pluginManagement?: PluginManagement) {
     this.server = new WebSocketServer({ server: httpServer, path: "/ws", maxPayload: MAX_FRAME_BYTES,
       verifyClient: ({ req }, done) => done(validOrigin(req), 403, "Browser origin is not allowed") });
     this.publisher = new ServerPublisher(chat, event => this.publish(event), logger);
     this.unsubscribe = chat.subscribe((sessionId, event) => this.publisher.publish(sessionId, event));
+    this.unsubscribePlugins = pluginManagement?.subscribe(snapshot => this.publish({ version: 2, type: "event", serverInstanceId: this.publisher.serverInstanceId, event: "server.plugins", data: publicPluginSnapshot(snapshot) }));
     this.server.on("connection", socket => this.connect(socket));
   }
   /** Plugin input carries public incarnation IDs, never raw adapter IDs. */
@@ -45,6 +49,7 @@ export class WebSocketTransport {
   }
   async close(): Promise<void> {
     this.unsubscribe();
+    this.unsubscribePlugins?.();
     this.publisher.dispose();
     for (const socket of this.server.clients) socket.terminate();
     await new Promise<void>(resolve => this.server.close(() => resolve()));
@@ -73,15 +78,15 @@ export class WebSocketTransport {
   private connect(socket: WebSocket): void {
     const connectionId = randomUUID(); let selected: Capability[] = [];
     this.logger?.info("websocket.open", { connectionId });
-    const capabilities: Capability[] = ["presentation", "command.complete", "session.archive", "project.remove", ...(this.pluginRpc?.enabled ? ["plugin.call" as const] : []), ...(this.chat.appFeatures().length ? ["server.restart" as const] : [])];
+    const capabilities: Capability[] = [...(this.pluginManagement ? ["pluginManagement" as const] : []), "presentation", "command.complete", "session.archive", "project.remove", ...(this.pluginRpc?.enabled ? ["plugin.call" as const] : []), ...(this.chat.appFeatures().length ? ["server.restart" as const] : [])];
     const connection = new V2Connection({
       serverInstanceId: this.publisher.serverInstanceId, connectionId, capabilities,
       isWritable: () => socket.readyState === WebSocket.OPEN,
       onInitialized: () => { this.connections.set(socket, { connection, capabilities: selected }); },
       send: message => this.send(socket, message), close: (code, reason) => socket.close(code, reason),
-      prepareInitialize: async (_params, selectedCapabilities) => { selected = selectedCapabilities; return this.publisher.prepareInitial(connectionId, selected); },
+      prepareInitialize: async (_params, selectedCapabilities) => { selected = selectedCapabilities; return this.publisher.prepareInitial(connectionId, selected, () => publicPluginSnapshot(this.pluginManagement?.snapshot() ?? { revision: 0, plugins: [] })); },
       execute: async request => {
-        const execution = await executeOperation(request, this.chat, this.publisher, this.pluginRpc, this.resolveAttachments);
+        const execution = await executeOperation(request, this.chat, this.publisher, this.pluginRpc, this.resolveAttachments, this.pluginManagement);
         if (execution.kind === "completed" && !selected.includes("presentation") && (request.method === "session.snapshot" || request.method === "session.open" || request.method === "session.create")) {
           if (request.method === "session.snapshot") {
             const { presentation: _, ...core } = snapshotSchema.parse(execution.result); return { ...execution, result: core };
