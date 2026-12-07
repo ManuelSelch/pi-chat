@@ -51,6 +51,17 @@ describe("browser plugin management", () => {
     expect(() => manager.assertMutable("example")).toThrow("unsent work");
   });
 
+  it("lists a host-only catalog entry without a browser loader", async () => {
+    const entry = { id: "host-only", name: "Host Only", description: "Server capability", defaultEnabled: true, host: true, web: false } as BrowserPluginEntry;
+    const manager = createBrowserPluginManager([entry], { read: () => ({}), write: vi.fn() });
+    manager.setServer({ revision: 1, plugins: [{ id: "host-only", name: "Host Only", description: "Server capability", enabled: true, status: "active", generation: 1 }] }, true);
+
+    await manager.reconcile();
+
+    expect(manager.snapshot().plugins[0]).toMatchObject({ host: true, enabled: true, status: "active" });
+    expect(manager.snapshot().loaded).toHaveLength(0);
+  });
+
   it("does not mutate preferences or UI when persistence fails", async () => {
     const { manager, save } = fixture();
     await manager.reconcile();

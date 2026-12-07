@@ -42,8 +42,12 @@ test('catalogs are deterministic, lazy, environment-isolated and atomically remo
     const web = await readFile(webPath, 'utf8');
     const host = await readFile(hostPath, 'utf8');
     assert.match(web, /load: \(\) => import\("fixture-z\/catalog\/web"\)/);
-    assert.doesNotMatch(web, /fixture-a|catalog\/host|node:/);
-    assert.match(host, /fixture-a\/catalog\/host/);
+    // Host-only metadata stays listable in the browser without importing host code.
+    assert.match(web, /"id": "a"/);
+    assert.doesNotMatch(web, /load: \(\) => import\("fixture-a|"catalog\/host"|node:/);
+    assert.match(host, /load: \(\) => import\("fixture-a\/catalog\/host"\)/);
+    assert.match(host, /"id": "a"/);
+    assert.doesNotMatch(host, /"id": "z"/);
     assert.doesNotMatch(host, /fixture-z|catalog\/web/);
     await generatePluginCatalogs(root);
     assert.equal(await readFile(webPath, 'utf8'), web);
@@ -81,10 +85,12 @@ test('derives embedding dependencies and lockfile edges, including removed and r
 
 test('current catalogs retain UI order and only dedicated environment entries', async () => {
   const plugins = await discoverPluginCatalog();
-  assert.deepEqual(plugins.filter(p => p.metadata.web).map(p => p.metadata.id), ['folder-opening', 'chimes', 'diff-viewer', 'file-viewer', 'browser', 'attachments']);
+  const webCatalog = await readFile(new URL('../../packages/pi-chat/src/generated/plugin-catalog-web.ts', import.meta.url), 'utf8');
+  assert.deepEqual([...webCatalog.matchAll(/"id": "([^"]+)"/g)].map(match => match[1]), ['folder-opening', 'chimes', 'diff-viewer', 'file-viewer', 'browser', 'attachments', 'file-opening']);
   const fileOpening = plugins.find(p => p.metadata.id === 'file-opening');
   assert.equal(fileOpening.metadata.web, undefined);
   assert.equal(fileOpening.metadata.host, './catalog/host');
+  assert.doesNotMatch(webCatalog, /load: \(\) => import\("@manuelselch\/pi-plugin-file-opening/);
   for (const { manifest, metadata, directory } of plugins) {
     assert.equal(metadata.defaultEnabled, true);
     for (const environment of ['host', 'web']) {
