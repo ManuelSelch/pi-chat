@@ -3,14 +3,12 @@ import { ActionIcon, Loader, SegmentedControl, Text } from "@mantine/core";
 import { IconAlertTriangle, IconChartHistogram, IconRefresh } from "@tabler/icons-react";
 import { useUsage } from "../hooks/use-usage.js";
 import { cacheHitRate, formatCost, formatCount, formatTokens, totalTokens } from "../lib/format.js";
-import { collapseRows, collapseSeries, type Dimension, type Metric } from "../lib/usage-view.js";
+import { chartHeading, collapseRows, collapseSeries, type Dimension, type Metric } from "../lib/usage-view.js";
 import { BreakdownList } from "./BreakdownList.js";
-import { SparklineGrid } from "./SparklineGrid.js";
-import { StackedHourChart } from "./StackedHourChart.js";
+import { StackedAreaChart } from "./StackedAreaChart.js";
 
 type Range = "today" | "7d" | "30d" | "all";
 const GRID_MAX = 5;
-const LIST_MAX = 8;
 
 function Kpi({ label, value }: { label: string; value: string }) {
   return (
@@ -23,9 +21,10 @@ function Kpi({ label, value }: { label: string; value: string }) {
 
 export function UsagePanel() {
   const { state, refresh } = useUsage();
-  const [range, setRange] = useState<Range>("30d");
+  const [range, setRange] = useState<Range>("7d");
   const [metric, setMetric] = useState<Metric>("tokens");
   const [dimension, setDimension] = useState<Dimension>("model");
+  const [activeBucket, setActiveBucket] = useState<number | null>(null);
 
   if (state.status === "loading") {
     return (
@@ -60,16 +59,18 @@ export function UsagePanel() {
   const view = snapshot.ranges[range];
   const totals = view.totals;
   const chartSeries = collapseSeries(view, dimension, metric, GRID_MAX);
-  const rows = collapseRows(view, dimension, LIST_MAX);
+  const bucket = activeBucket !== null && activeBucket < view.buckets.length ? activeBucket : null;
+  const rows = collapseRows(view, dimension, GRID_MAX, bucket, metric);
   const truncated = view.seriesTotal[dimension] > GRID_MAX;
 
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-3.5 pb-2">
+    <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div role="region" aria-label="Usage content" className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-3.5 pb-2">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <SegmentedControl
           size="xs"
           value={range}
-          onChange={(value) => setRange(value as Range)}
+          onChange={(value) => { setActiveBucket(null); setRange(value as Range); }}
           aria-label="Time range"
           data={[{ label: "Today", value: "today" }, { label: "7d", value: "7d" }, { label: "30d", value: "30d" }, { label: "All", value: "all" }]}
         />
@@ -95,31 +96,30 @@ export function UsagePanel() {
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <span className="text-[10px] tracking-[0.08em] text-(--mantine-color-dimmed) uppercase">
-            {range === "today" ? "Hourly" : "Daily"}{truncated ? ` · top ${GRID_MAX - 1}` : ""}
+            {chartHeading(range, truncated, GRID_MAX)}
           </span>
           <SegmentedControl
             size="xs"
             value={dimension}
-            onChange={(value) => setDimension(value as Dimension)}
+            onChange={(value) => { setActiveBucket(null); setDimension(value as Dimension); }}
             aria-label="Breakdown dimension"
             data={[{ label: "Model", value: "model" }, { label: "Provider", value: "provider" }, { label: "Project", value: "project" }]}
           />
         </div>
-        {range === "today"
-          ? <StackedHourChart buckets={view.buckets} series={chartSeries} metric={metric} />
-          : <SparklineGrid buckets={view.buckets} series={chartSeries} metric={metric} />}
+        <StackedAreaChart range={range} buckets={view.buckets} series={chartSeries} metric={metric} activeIndex={bucket} onActiveChange={setActiveBucket} />
       </section>
 
-      <section className="flex flex-col gap-2">
-        <span className="text-[10px] tracking-[0.08em] text-(--mantine-color-dimmed) uppercase">Breakdown</span>
+      <section role="region" aria-label="Usage breakdown" className="flex flex-col gap-2">
+        <span className="text-[10px] tracking-[0.08em] text-(--mantine-color-dimmed) uppercase">{bucket === null ? "Total breakdown" : `${view.buckets[bucket]} breakdown`}</span>
         <BreakdownList rows={rows} />
       </section>
 
-      <div className="flex gap-3.5 border-t border-(--mantine-color-default-border) px-0.5 pt-2.5 pb-1 text-[10px] text-(--mantine-color-dimmed)">
+      </div>
+      <footer aria-label="Usage diagnostics" className="flex shrink-0 gap-3.5 border-t border-(--mantine-color-default-border) px-3.5 py-2.5 text-[10px] text-(--mantine-color-dimmed)">
         <span>{snapshot.meta.sessionCount} sessions</span>
         <span>{snapshot.meta.subagentSessionCount} subagents</span>
         <span>{snapshot.meta.currentStreak}-day streak</span>
-      </div>
+      </footer>
     </div>
   );
 }

@@ -1,54 +1,51 @@
-/** Monotone cubic interpolation (Fritsch-Carlson): smooth through every point without overshoot. */
-export function smoothLinePath(points: readonly { x: number; y: number }[]): string {
-  const n = points.length;
-  if (n === 0) return "";
-  if (n === 1) return `M${points[0]!.x.toFixed(2)} ${points[0]!.y.toFixed(2)}`;
-  if (n === 2) return `M${points[0]!.x.toFixed(2)} ${points[0]!.y.toFixed(2)} L${points[1]!.x.toFixed(2)} ${points[1]!.y.toFixed(2)}`;
+import type { ChartSeries } from "./usage-view.js";
 
-  const dx: number[] = [];
-  const slope: number[] = [];
-  for (let i = 0; i < n - 1; i++) {
-    const step = points[i + 1]!.x - points[i]!.x || 1;
-    dx.push(step);
-    slope.push((points[i + 1]!.y - points[i]!.y) / step);
-  }
+export type UsageRange = "today" | "7d" | "30d" | "all";
 
-  const tangent: number[] = new Array(n);
-  tangent[0] = slope[0]!;
-  for (let i = 1; i < n - 1; i++) {
-    if (slope[i - 1]! * slope[i]! <= 0) tangent[i] = 0;
-    else {
-      const w1 = 2 * dx[i]! + dx[i - 1]!;
-      const w2 = dx[i]! + 2 * dx[i - 1]!;
-      tangent[i] = (w1 + w2) / (w1 / slope[i - 1]! + w2 / slope[i]!);
-    }
-  }
-  tangent[n - 1] = slope[n - 2]!;
+interface Point { x: number; y: number }
 
-  for (let i = 0; i < n - 1; i++) {
-    if (slope[i] === 0) {
-      tangent[i] = 0;
-      tangent[i + 1] = 0;
-      continue;
-    }
-    const a = tangent[i]! / slope[i]!;
-    const b = tangent[i + 1]! / slope[i]!;
-    const magnitude = a * a + b * b;
-    if (magnitude > 9) {
-      const scale = 3 / Math.sqrt(magnitude);
-      tangent[i] = scale * a * slope[i]!;
-      tangent[i + 1] = scale * b * slope[i]!;
-    }
-  }
-
-  let path = `M${points[0]!.x.toFixed(2)} ${points[0]!.y.toFixed(2)}`;
-  for (let i = 0; i < n - 1; i++) {
-    const third = dx[i]! / 3;
-    const c1x = points[i]!.x + third;
-    const c1y = points[i]!.y + tangent[i]! * third;
-    const c2x = points[i + 1]!.x - third;
-    const c2y = points[i + 1]!.y - tangent[i + 1]! * third;
-    path += ` C${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${points[i + 1]!.x.toFixed(2)} ${points[i + 1]!.y.toFixed(2)}`;
+/** Identical easing on every boundary prevents crossing, negative bands and overshoot. */
+function boundary(points: readonly Point[]): string {
+  const first = points[0];
+  if (!first) return "";
+  let path = `M${first.x},${first.y}`;
+  for (let index = 1; index < points.length; index++) {
+    const previous = points[index - 1]!;
+    const current = points[index]!;
+    const third = (current.x - previous.x) / 3;
+    path += ` C${previous.x + third},${previous.y} ${current.x - third},${current.y} ${current.x},${current.y}`;
   }
   return path;
+}
+
+export function axisIndices(range: UsageRange, count: number): number[] {
+  if (!count) return [];
+  if (range === "today") return [...new Set([0, 6, 12, 18, count - 1].filter((index) => index < count))];
+  if (count <= 7) return Array.from({ length: count }, (_, index) => index);
+  return [0, Math.floor((count - 1) / 2), count - 1];
+}
+
+/** Coordinates are SVG viewBox units, independent of the panel's rendered width. */
+export function stackedAreaGeometry(series: readonly ChartSeries[], count: number) {
+  const totals = Array.from({ length: count }, (_, index) => series.reduce((sum, entry) => sum + (entry.values[index] ?? 0), 0));
+  const maximum = Math.max(...totals, 1);
+  const x = (index: number) => index / Math.max(count - 1, 1) * 700;
+  const y = (value: number) => 140 - value / maximum * 134;
+  const cumulative = new Array<number>(count).fill(0);
+  const points = (values: number[]): Point[] => count === 1
+    ? [{ x: 0, y: y(values[0]!) }, { x: 700, y: y(values[0]!) }]
+    : values.map((value, index) => ({ x: x(index), y: y(value) }));
+  const layers = [...series].reverse().map((entry) => {
+    const bottom = points(cumulative);
+    for (let index = 0; index < count; index++) cumulative[index] = cumulative[index]! + (entry.values[index] ?? 0);
+    const line = boundary(points(cumulative));
+    const base = boundary(bottom.reverse());
+    return { key: entry.key, color: entry.color, line, area: count ? `${line} ${base.replace(/^M/, "L")} Z` : "" };
+  });
+  const hits = Array.from({ length: count }, (_, index) => {
+    const left = index === 0 ? 0 : (x(index - 1) + x(index)) / 2;
+    const right = index === count - 1 ? 700 : (x(index) + x(index + 1)) / 2;
+    return { x: left, width: right - left };
+  });
+  return { totals, layers, hits };
 }

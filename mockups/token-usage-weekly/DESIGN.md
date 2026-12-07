@@ -1,0 +1,13 @@
+# Weekly usage chart and footer
+
+- Revision: 11. Status: approved for implementation. User: “approved. remove the bars / areas toggle and implement it”. Approval covers revision 10 with the explicitly requested removal of that toggle.
+- Preserves the approved revision 11 under [token-usage](../token-usage/DESIGN.md).
+- Today, 7d, 30d and All use smooth stacked areas only, without a Bars / Areas toggle. The selected dimension drives the stack. 7d shows seven weekday labels, oldest first and today last. It remains a rolling seven-day window, not a calendar week.
+- Areas have filled bands and smooth cubic boundaries through daily samples. All boundaries use the same easing to avoid crossing or overshoot; recorded daily values stay unchanged. No percentage normalization. Hover or keyboard focus reuses the existing bottom breakdown for the active day's tokens, cost and shares (or hour in Today). Leaving the chart or blurring restores range totals; clicking does not pin a selection. The chart readout also shows the full-range total when idle. No separate day-details component. Tokens/cost and dimension controls apply to both styles.
+- The stacked area plot extends edge-to-edge across the Usage panel, beyond content padding. First/last samples sit on the plot edges, without inset gaps. Weekday labels remain readable within content padding; controls and breakdown retain their spacing. No edge fade. No vertical readout guide or pointer-click outline. Keyboard focus retains a subtle neutral dashed outline; the active weekday is highlighted.
+- The entire Usage sidebar fills the mockup viewport by default, without the simulated app header or chat. Restore split view remains available; `?panel=split` opens the previous side-by-side layout.
+- Today uses the same smooth edge-to-edge stacked areas, with hourly samples and labels at 00:00, 06:00, 12:00, 18:00 and 23:00. Hover updates the bottom breakdown for that hour; leaving restores today’s totals. 30d and All use the same chart and hover behavior; their date axes show first/middle/last labels to avoid crowding. Range/metric/dimension controls and share breakdown remain available.
+- Headings identify the selected range; truncated series use `(top 4)`.
+- Diagnostics footer stays at the panel bottom outside the scrolling content, including short viewports and expanded mode.
+- Default selection: 7d, Areas. Existing populated/loading/empty/error and panel query states remain available.
+- Fake deterministic 90-day data only; no actual scans or long-history weekly/monthly aggregation in the mockup. Scope for review: chart and hover behavior across Today/7d/30d/All, readable date labels, pinned footer.

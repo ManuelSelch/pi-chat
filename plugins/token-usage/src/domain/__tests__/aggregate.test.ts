@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { aggregateUsage, usagePoints, type UsagePoint, type UsageMeta } from "../aggregate.js";
 import type { StatsIndex } from "../../vendor/pi-stats/types.js";
 
@@ -16,7 +16,63 @@ function point(overrides: Partial<UsagePoint> = {}): UsagePoint {
   };
 }
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("aggregateUsage", () => {
+  it.each([
+    ["2026-06-01T12:00:00+02:00", "2026-12-07T12:00:00+01:00"],
+    ["2026-01-01T12:00:00+01:00", "2026-08-01T12:00:00+02:00"],
+    ["2026-10-24T00:00:00+02:00", "2026-10-26T12:00:00+01:00"],
+    ["2026-03-28T00:00:00+01:00", "2026-03-30T12:00:00+02:00"],
+    ["2022-01-01T12:00:00+01:00", "2026-12-07T12:00:00+01:00"],
+  ])("keeps all usage across daylight-saving changes from %s to %s", (earliest, latest) => {
+    vi.stubEnv("TZ", "Europe/Berlin");
+    const now = Date.parse(latest);
+    const points = [
+      point({ timestamp: Date.parse(earliest) }),
+      point({ timestamp: now - 3_600_000 }),
+      point({ timestamp: now }),
+    ];
+
+    const snapshot = aggregateUsage(points, META, now);
+
+    expect(snapshot.ranges.all.totals.calls).toBe(3);
+    expect(snapshot.ranges.all.totals.input).toBe(300);
+    expect(snapshot.ranges.all.totals.cost).toBe(3);
+    expect(snapshot.ranges.all.totals.calls).toBeGreaterThanOrEqual(snapshot.ranges["30d"].totals.calls);
+    for (const dimension of ["model", "provider", "project"] as const) {
+      expect(snapshot.ranges.all.series[dimension].flatMap((series) => series.tokens).reduce((sum, value) => sum + value, 0)).toBe(330);
+    }
+  });
+
+  it.each([
+    ["2026-03-29T12:00:00+02:00", 12],
+    ["2026-10-25T12:00:00+01:00", 12],
+    ["2026-10-25T23:30:00+01:00", 23],
+  ])("labels local hours correctly on DST days at %s", (timestamp, hour) => {
+    vi.stubEnv("TZ", "Europe/Berlin");
+    const now = Date.parse(timestamp);
+
+    const today = aggregateUsage([point({ timestamp: now })], META, now).ranges.today;
+
+    expect(today.buckets[hour]).toBe(`${hour}:00`);
+    expect(today.series.model[0]?.tokens[hour]).toBe(110);
+    expect(today.totals.calls).toBe(1);
+  });
+
+  it("combines repeated local hours without losing usage", () => {
+    vi.stubEnv("TZ", "Europe/Berlin");
+    const points = [
+      point({ timestamp: Date.parse("2026-10-25T02:30:00+02:00") }),
+      point({ timestamp: Date.parse("2026-10-25T02:30:00+01:00") }),
+    ];
+
+    const today = aggregateUsage(points, META, Date.parse("2026-10-25T12:00:00+01:00")).ranges.today;
+
+    expect(today.series.model[0]?.tokens[2]).toBe(220);
+    expect(today.totals.calls).toBe(2);
+  });
+
   it("buckets today's points by hour", () => {
     const snapshot = aggregateUsage([point()], META, NOW);
 

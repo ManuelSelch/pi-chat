@@ -98,7 +98,6 @@ function nextLocalMonth(timestamp: number): number {
 }
 
 interface Bucket {
-  key: string;
   label: string;
   start: number;
 }
@@ -115,23 +114,29 @@ function hourBuckets(now: number): Bucket[] {
   const base = startOfLocalDay(now);
   return Array.from({ length: 24 }, (_, hour) => {
     const start = base + hour * HOUR_MS;
-    return { key: `${localDayKey(start)}T${pad(hour)}`, label: `${pad(hour)}:00`, start };
+    return { label: `${pad(hour)}:00`, start };
   });
+}
+
+function shiftLocalDays(timestamp: number, days: number): number {
+  const date = new Date(timestamp);
+  date.setDate(date.getDate() + days);
+  return date.getTime();
 }
 
 function dayBuckets(now: number, count: number): Bucket[] {
   const base = startOfLocalDay(now);
   return Array.from({ length: count }, (_, index) => {
-    const start = base - (count - 1 - index) * DAY_MS;
-    return { key: localDayKey(start), label: dayLabel(start), start };
+    const start = shiftLocalDays(base, index - count + 1);
+    return { label: dayLabel(start), start };
   });
 }
 
 function weekBuckets(now: number, earliest: number): Bucket[] {
   const buckets: Bucket[] = [];
   const end = startOfLocalDay(now);
-  for (let start = startOfLocalWeek(earliest); start <= end; start += 7 * DAY_MS) {
-    buckets.push({ key: localDayKey(start), label: dayLabel(start), start });
+  for (let start = startOfLocalWeek(earliest); start <= end; start = shiftLocalDays(start, 7)) {
+    buckets.push({ label: dayLabel(start), start });
   }
   return buckets;
 }
@@ -140,24 +145,28 @@ function monthBuckets(now: number, earliest: number): Bucket[] {
   const buckets: Bucket[] = [];
   const end = startOfLocalMonth(now);
   for (let start = startOfLocalMonth(earliest); start <= end; start = nextLocalMonth(start)) {
-    buckets.push({ key: localDayKey(start), label: monthLabel(start), start });
+    buckets.push({ label: monthLabel(start), start });
   }
   return buckets;
 }
 
 function allBuckets(now: number, earliest: number): Bucket[] {
-  const spanDays = Math.floor((startOfLocalDay(now) - startOfLocalDay(earliest)) / DAY_MS) + 1;
+  const spanDays = Math.round((startOfLocalDay(now) - startOfLocalDay(earliest)) / DAY_MS) + 1;
   if (spanDays <= 180) return dayBuckets(now, spanDays);
   if (spanDays <= 1095) return weekBuckets(now, earliest);
   return monthBuckets(now, earliest);
 }
 
-function bucketKey(timestamp: number, buckets: Bucket[]): string {
-  const span = buckets.length > 1 ? buckets[1]!.start - buckets[0]!.start : DAY_MS;
-  if (span < DAY_MS) return `${localDayKey(timestamp)}T${pad(new Date(timestamp).getHours())}`;
-  if (span === DAY_MS) return localDayKey(timestamp);
-  if (span < 28 * DAY_MS) return localDayKey(startOfLocalWeek(timestamp));
-  return localDayKey(startOfLocalMonth(timestamp));
+/** Find the interval directly: local days and weeks vary in length at DST changes. */
+function bucketIndex(timestamp: number, buckets: Bucket[]): number {
+  let low = 0;
+  let high = buckets.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (buckets[middle]!.start <= timestamp) low = middle + 1;
+    else high = middle;
+  }
+  return low - 1;
 }
 
 function emptyTotals(): UsageTotals {
@@ -207,9 +216,7 @@ interface AccruingSeries {
   cost: number[];
 }
 
-function buildRangeView(points: readonly UsagePoint[], buckets: Bucket[], now: number): RangeView {
-  const indexByKey = new Map<string, number>();
-  buckets.forEach((bucket, index) => indexByKey.set(bucket.key, index));
+function buildRangeView(points: readonly UsagePoint[], buckets: Bucket[], now: number, range: RangeKey): RangeView {
   const totals = emptyTotals();
   const dimensions: Record<Dimension, Map<string, AccruingSeries>> = {
     model: new Map(),
@@ -219,8 +226,8 @@ function buildRangeView(points: readonly UsagePoint[], buckets: Bucket[], now: n
 
   for (const point of points) {
     if (point.timestamp < buckets[0]!.start || point.timestamp > now) continue;
-    const index = indexByKey.get(bucketKey(point.timestamp, buckets));
-    if (index === undefined) continue;
+    // Today keeps 24 wall-clock slots: repeated DST hours combine in the same slot.
+    const index = range === "today" ? new Date(point.timestamp).getHours() : bucketIndex(point.timestamp, buckets);
     addTotals(totals, point.usage);
     for (const dimension of ["model", "provider", "project"] as const) {
       const identity = seriesIdentity(dimension, point);
@@ -292,7 +299,7 @@ export function aggregateUsage(points: readonly UsagePoint[], meta: UsageMeta, n
   const today = startOfLocalDay(now);
   const ranges: Record<RangeKey, Bucket[]> = {
     today: hourBuckets(now),
-    "7d": dayBuckets(now, 7),
+    "7d": dayBuckets(now, 7).map((bucket) => ({ ...bucket, label: new Date(bucket.start).toLocaleDateString("en-US", { weekday: "short" }) })),
     "30d": dayBuckets(now, 30),
     all: allBuckets(now, points.length ? Math.min(...points.map((point) => point.timestamp)) : today),
   };
@@ -302,10 +309,10 @@ export function aggregateUsage(points: readonly UsagePoint[], meta: UsageMeta, n
 
   return {
     ranges: {
-      today: buildRangeView(points, ranges.today, now),
-      "7d": buildRangeView(points, ranges["7d"], now),
-      "30d": buildRangeView(points, ranges["30d"], now),
-      all: buildRangeView(points, ranges.all, now),
+      today: buildRangeView(points, ranges.today, now, "today"),
+      "7d": buildRangeView(points, ranges["7d"], now, "7d"),
+      "30d": buildRangeView(points, ranges["30d"], now, "30d"),
+      all: buildRangeView(points, ranges.all, now, "all"),
     },
     meta: { ...meta, currentStreak: currentStreak(activeDays, now), generatedAt: now },
   };
