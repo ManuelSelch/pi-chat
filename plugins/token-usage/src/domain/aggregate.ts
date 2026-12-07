@@ -55,6 +55,8 @@ export interface UsagePoint {
 
 const PALETTE = ["#8b9baf", "#7bbda4", "#e8a05b", "#eb969b", "#7f9bd0", "#b79be0", "#6fb3b8", "#c9a06a"];
 const MAX_SERIES = 12;
+/** pi-stats' synthetic model id for compaction/summary usage with no attributable model. */
+const SUMMARY_MODEL_KEY = "Tools/summaries";
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
@@ -233,16 +235,18 @@ function buildRangeView(points: readonly UsagePoint[], buckets: Bucket[], now: n
   }
 
   const ranked = (map: Map<string, AccruingSeries>): UsageSeries[] => {
-    const list = [...map.values()]
-      .map((series) => ({ series, total: series.tokens.reduce((sum, value) => sum + value, 0) }))
+    const entries = [...map.values()].map((series) => ({ series, total: series.tokens.reduce((sum, value) => sum + value, 0) }));
+    // Unattributed summary usage is folded into Other instead of a fake model row.
+    const unattributed = entries.filter((entry) => entry.series.key === SUMMARY_MODEL_KEY).map((entry) => entry.series);
+    const list = entries
+      .filter((entry) => entry.series.key !== SUMMARY_MODEL_KEY)
       .sort((a, b) => b.total - a.total)
       .map((entry) => entry.series);
     const capacity = list.length > MAX_SERIES ? MAX_SERIES - 1 : list.length;
     const head = list.slice(0, capacity).map((series, index) => ({ ...series, color: PALETTE[index % PALETTE.length]! }));
-    const tail = list.slice(capacity);
+    const tail = [...list.slice(capacity), ...unattributed];
     if (tail.length === 0) return head;
-    // Aggregate the long tail so the browser can show a correct "Other (n)" without receiving every project.
-    const length = head[0]?.tokens.length ?? 0;
+    const length = head[0]?.tokens.length ?? tail[0]?.tokens.length ?? 0;
     return [
       ...head,
       {
@@ -258,7 +262,11 @@ function buildRangeView(points: readonly UsagePoint[], buckets: Bucket[], now: n
   return {
     totals,
     buckets: buckets.map((bucket) => bucket.label),
-    seriesTotal: { model: dimensions.model.size, provider: dimensions.provider.size, project: dimensions.project.size },
+    seriesTotal: {
+      model: dimensions.model.size - (dimensions.model.has(SUMMARY_MODEL_KEY) ? 1 : 0),
+      provider: dimensions.provider.size,
+      project: dimensions.project.size,
+    },
     series: { model: ranked(dimensions.model), provider: ranked(dimensions.provider), project: ranked(dimensions.project) },
   };
 }

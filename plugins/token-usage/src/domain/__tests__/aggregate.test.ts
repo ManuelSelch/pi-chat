@@ -45,6 +45,14 @@ describe("aggregateUsage", () => {
     expect(view.seriesTotal.project).toBe(2);
   });
 
+  it("folds unattributed summary usage into Other", () => {
+    const snapshot = aggregateUsage([point(), point({ model: "Tools/summaries", provider: "" })], META, NOW);
+    const view = snapshot.ranges["30d"];
+
+    expect(view.seriesTotal.model).toBe(1);
+    expect(view.series.model.map((series) => series.key)).toEqual(["openai-codex/gpt-6.1-sol", "__other__"]);
+  });
+
   it("aggregates a long tail into one Other series", () => {
     const points = Array.from({ length: 20 }, (_, index) => point({ cwd: `/work/p${index}`, model: `m${index}`, provider: "p" }));
 

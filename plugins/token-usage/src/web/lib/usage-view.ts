@@ -43,7 +43,12 @@ export function collapseSeries(view: RangeView, dimension: Dimension, metric: Me
   const { rest, other } = split(view.series[dimension]);
   const ranked = [...rest].sort((a, b) => sum(metricValues(b, metric)) - sum(metricValues(a, metric)));
   const toChart = (series: UsageSeries): ChartSeries => ({ key: series.key, label: series.label, sublabel: series.sublabel, color: series.color, values: metricValues(series, metric) });
-  if (trueTotal <= maxTotal) return ranked.map(toChart);
+  if (trueTotal <= maxTotal) {
+    return [
+      ...ranked.map(toChart),
+      ...(other ? [{ key: "__other__", label: "Other", color: OTHER_COLOR, values: metricValues(other, metric) }] : []),
+    ];
+  }
   const head = ranked.slice(0, maxTotal - 1);
   const tail = [...ranked.slice(maxTotal - 1), ...(other ? [other] : [])];
   const length = head[0]?.tokens.length ?? other?.tokens.length ?? 0;
@@ -59,7 +64,10 @@ export function collapseRows(view: RangeView, dimension: Dimension, max: number)
     .map((series) => ({ key: series.key, label: series.label, sublabel: series.sublabel, color: series.color, total: sum(series.tokens), cost: sum(series.cost) }))
     .sort((a, b) => b.total - a.total);
   const bounded = trueTotal <= max
-    ? ranked
+    ? [
+        ...ranked,
+        ...(other ? [{ key: "__other__", label: "Other", color: OTHER_COLOR, total: sum(other.tokens), cost: sum(other.cost) }] : []),
+      ]
     : [
         ...ranked.slice(0, max - 1),
         {

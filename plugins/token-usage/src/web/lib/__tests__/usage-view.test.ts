@@ -30,6 +30,12 @@ describe("collapseSeries", () => {
     expect(result.at(-1)).toMatchObject({ key: "__other__", label: "Other (16)" });
     expect(result.at(-1)?.values).toEqual([sum(rows.slice(4).map((row) => row.tokens[0]!)) + 100, 0]);
   });
+
+  it("keeps the server Other bucket when the dimension fits", () => {
+    const result = collapseSeries(view([series("a", [1, 2]), series("__other__", [3, 0])], 1), "project", "tokens", 5);
+
+    expect(result.map((entry) => entry.key)).toEqual(["a", "__other__"]);
+  });
 });
 
 describe("collapseRows", () => {
