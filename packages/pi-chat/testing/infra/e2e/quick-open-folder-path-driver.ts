@@ -5,7 +5,8 @@ export class QuickOpenFolderPathDriver {
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
 
   private input() {
-    return this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
+    // Home uses inline search; other views open a modal above it. Wait for the active search in either mode.
+    return this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ }).and(this.page.locator(":focus"));
   }
 
   async close(): Promise<void> {
