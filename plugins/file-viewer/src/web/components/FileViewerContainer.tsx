@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ActionIcon, Button, Group, Text } from "@mantine/core";
-import { IconFile, IconMessagePlus, IconRefresh, IconTextWrap } from "@tabler/icons-react";
+import { IconCode, IconEye, IconFile, IconMessagePlus, IconRefresh, IconTextWrap } from "@tabler/icons-react";
 import { FileBrowserLayout, FileIdentity } from "@manuelselch/pi-code-review/navigation";
 import { MarkdownViewControl, isMarkdownPath, type MarkdownViewOption } from "@manuelselch/pi-code-review/markdown/view";
 import { useFileViewerPanel } from "../hooks/use-file-viewer.js";
@@ -9,7 +9,7 @@ import { ReviewFooter } from "./ReviewFooter.js";
 const SourceView=lazy(()=>import("./SourceView.js").then(module=>({default:module.SourceView})));
 const MarkdownFilePreview=lazy(()=>import("./MarkdownFilePreview.js").then(module=>({default:module.MarkdownFilePreview})));
 type View="source"|"preview";
-const viewOptions:MarkdownViewOption<View>[]=[{value:"source",label:"Source"},{value:"preview",label:"Preview"}];
+const viewOptions:MarkdownViewOption<View>[]=[{value:"source",label:"Source",icon:<IconCode size={15}/>},{value:"preview",label:"Preview",icon:<IconEye size={15}/>}];
 
 export function FileViewerContainer() {
   const view=useFileViewerPanel();
@@ -30,7 +30,7 @@ export function FileViewerContainer() {
           <Group gap={3} wrap="nowrap">
             {markdown && <MarkdownViewControl<View> label="Markdown view" value={mode} data={viewOptions} onChange={setMode}/>}
             {file && <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Add comment on first line" disabled={preview || state.sending || loading || !!state.editor} onClick={()=>view.onBegin(1)}><IconMessagePlus size={15}/></ActionIcon>}
-            <ActionIcon size="sm" variant={state.wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={state.wrap} onClick={view.onWrap}><IconTextWrap size={16}/></ActionIcon>
+            {!preview && <ActionIcon size="sm" variant={state.wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={state.wrap} onClick={view.onWrap}><IconTextWrap size={16}/></ActionIcon>}
             <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Refresh files" disabled={state.sending || !view.host.connected || loading} onClick={view.onRefresh}><IconRefresh size={15}/></ActionIcon>
           </Group>
         </div>

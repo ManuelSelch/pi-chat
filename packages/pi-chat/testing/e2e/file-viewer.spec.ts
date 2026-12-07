@@ -63,8 +63,10 @@ test("Markdown files render the complete document in Preview while source commen
 
     await app.files.shouldRenderWholeDocument("docs/guide.md");
     await app.files.shouldDisableSourceCommentAction();
+    await app.files.shouldHideSourceOnlyActions();
 
     await app.files.selectMarkdownView("Source");
+    await app.files.shouldRestoreSourceActions();
     await app.files.shouldHaveDraft("Handle the empty case.");
     await app.files.switchPanelTabs();
     await app.files.shouldHaveDraft("Handle the empty case.");

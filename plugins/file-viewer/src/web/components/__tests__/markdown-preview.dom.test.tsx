@@ -34,12 +34,16 @@ function open(overrides:Partial<ReturnType<typeof baseView>>={}) {
   return {...render(<MantineProvider><FileViewerContainer/></MantineProvider>),view};
 }
 const firstLineAction=()=>screen.getByRole("button",{name:"Add comment on first line"}) as HTMLButtonElement;
+const wrapAction=()=>screen.queryByRole("button",{name:"Wrap lines"});
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 
 it("offers Preview only for Markdown and renders the complete file instead of source lines",async()=>{
   open();
 
   expect((screen.getByRole("radio",{name:"Source"}) as HTMLInputElement).checked).toBe(true);
+  expect(document.querySelectorAll(".tabler-icon-code")).toHaveLength(1);
+  expect(document.querySelectorAll(".tabler-icon-eye")).toHaveLength(1);
+
   fireEvent.click(screen.getByRole("radio",{name:"Preview"}));
 
   await waitFor(()=>expect(screen.getByRole("article").textContent).toBe(file.content));
@@ -70,10 +74,12 @@ it("disables the source comment action in Preview and restores it in Source",asy
   fireEvent.click(screen.getByRole("radio",{name:"Preview"}));
   await waitFor(()=>expect(screen.getByRole("article")).toBeTruthy());
   expect(firstLineAction().disabled).toBe(true);
+  expect(wrapAction()).toBeNull();
 
   fireEvent.click(screen.getByRole("radio",{name:"Source"}));
 
   await waitFor(()=>expect(firstLineAction().disabled).toBe(false));
+  expect(wrapAction()).toBeTruthy();
 });
 it("shows plain source without a view control for non-Markdown files",()=>{
   const plain:FileSnapshot={path:"src/main.ts",hash:"hash",content:"export const value = 1;"};

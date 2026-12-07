@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { MantineProvider } from "@mantine/core";
+import { MantineProvider, VisuallyHidden } from "@mantine/core";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MarkdownPreview, MarkdownViewControl, isMarkdownPath } from "../index.js";
@@ -130,4 +130,14 @@ it("offers one labelled view control shared by source and document surfaces", ()
   fireEvent.click(screen.getByRole("radio", { name: "Preview" }));
 
   expect(change).toHaveBeenCalledWith("preview");
+});
+it("keeps icon-only options named without showing a text label", () => {
+  const icon = <svg data-testid="view-icon"/>;
+  const { container } = render(<MantineProvider><MarkdownViewControl label="Markdown view" value="source"
+    data={[{ value: "source", label: "Source", icon }, { value: "preview", label: "Preview", icon }]} onChange={vi.fn()}/></MantineProvider>);
+
+  expect(container.querySelectorAll("[data-testid='view-icon']")).toHaveLength(2);
+  expect((screen.getByRole("radio", { name: "Preview" }) as HTMLInputElement).checked).toBe(false);
+  // The option label stays the accessible name without being visible.
+  expect(screen.getByText("Preview").classList.contains(VisuallyHidden.classes.root!)).toBe(true);
 });

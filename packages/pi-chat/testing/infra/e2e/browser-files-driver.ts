@@ -173,6 +173,13 @@ export class BrowserFilesDriver {
     await this.page.getByRole("textbox",{name:"Review comment",exact:true}).fill(body);
   }
   async shouldDisableSourceCommentAction() {await expect(this.page.getByRole("button",{name:"Add comment on first line",exact:true})).toBeDisabled();}
+  async shouldHideSourceOnlyActions() {
+    await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toHaveCount(0);
+    await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-eye")).toBeVisible();
+    await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-code")).toBeVisible();
+  }
+  // The open comment draft keeps the first-line action disabled, so only the wrap action is asserted here.
+  async shouldRestoreSourceActions() {await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toBeVisible();}
   async beginComment(body:string) {
     // Worker highlighting replaces the initial plain rows; wait before targeting a gutter.
     const keyword=this.source().locator("[data-line] span").filter({hasText:/^export$/}).first();
