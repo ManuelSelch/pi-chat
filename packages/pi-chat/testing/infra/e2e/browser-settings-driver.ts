@@ -120,6 +120,57 @@ export class BrowserSettingsDriver {
     expect(await this.page.evaluate(() => localStorage.getItem("pi-chat:serverEndpoint"))).toBeNull();
   }
 
+  private pluginRow(name: string) { return this.panel.getByRole("group", { name: `${name} plugin`, exact: true }); }
+
+  /** The drawer scrolls under a sticky header; center the row so controls stay clickable. */
+  private async reveal(row: Locator): Promise<void> {
+    await row.evaluate(element => element.scrollIntoView({ block: "center" }));
+  }
+
+  async setPluginEnabled(name: string, enabled: boolean): Promise<void> {
+    const row = this.pluginRow(name);
+    await this.reveal(row);
+    const toggle = row.getByRole("switch", { name: `Enable ${name}`, exact: true });
+    const serverWide = await row.getByText("Server-wide", { exact: true }).count() > 0;
+    if (await toggle.isChecked() !== enabled) {
+      // Keyboard activation follows the same control path without hit-testing the covered input.
+      await toggle.focus();
+      await this.page.keyboard.press("Space");
+    }
+    if (!enabled && serverWide) await this.page.getByRole("dialog", { name: `Disable ${name}?`, exact: true }).getByRole("button", { name: "Disable", exact: true }).click();
+    await this.shouldHavePluginEnabled(name, enabled);
+  }
+
+  async shouldHavePluginEnabled(name: string, enabled: boolean): Promise<void> {
+    const row = this.pluginRow(name);
+    const toggle = row.getByRole("switch", { name: `Enable ${name}`, exact: true });
+    await expect(toggle).toBeChecked({ checked: enabled });
+    await expect(toggle).toBeEnabled();
+    if (!enabled) await expect(row.getByText("Disabled", { exact: true })).toBeVisible();
+    else await expect(row.getByText(/^(Starting|Stopping|Failed)$/)).toHaveCount(0);
+  }
+
+  async restartPlugin(name: string): Promise<void> {
+    const row = this.pluginRow(name);
+    await this.reveal(row);
+    const serverWide = await row.getByText("Server-wide", { exact: true }).count() > 0;
+    await row.getByRole("button", { name: `Restart ${name}`, exact: true }).click();
+    if (serverWide) await this.page.getByRole("dialog", { name: `Restart ${name}?`, exact: true }).getByRole("button", { name: "Restart", exact: true }).click();
+    await this.shouldHavePluginEnabled(name, true);
+  }
+
+  async disableAllPlugins(): Promise<void> {
+    const names = await this.panel.getByRole("group", { name: "Plugins", exact: true }).getByRole("switch").evaluateAll(elements => elements.map(element => element.getAttribute("aria-label")!.replace(/^Enable /, "")));
+    expect(names).toHaveLength(7);
+    for (const name of names) await this.setPluginEnabled(name, false);
+  }
+
+  async shouldBlockPluginDraft(name: string): Promise<void> {
+    const row = this.pluginRow(name);
+    await expect(row.getByRole("switch")).toBeDisabled();
+    await expect(row.getByText("Send or discard unsent work before disabling or restarting.")).toBeVisible();
+  }
+
   async close(): Promise<void> {
     await this.page.keyboard.press("Escape");
     await expect(this.panel).not.toBeVisible();

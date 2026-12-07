@@ -13,11 +13,12 @@ interface SettingsDrawerProps {
   agentationEnabled: boolean;
   setAgentationEnabled: (value: boolean) => void;
   pluginFeatureToggles: ReactNode;
+  plugins: ReactNode;
   transcriptDensity: "comfortable" | "compact";
   setTranscriptDensity: (value: "comfortable" | "compact") => void;
 }
 
-export function SettingsDrawer({ opened, onClose, serverSettings, versions, pluginFeatureToggles, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsDrawerProps) {
+export function SettingsDrawer({ opened, onClose, serverSettings, versions, pluginFeatureToggles, plugins, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsDrawerProps) {
   const focusReturn = useComposerFocusReturn(opened);
 
   return (
@@ -37,6 +38,7 @@ export function SettingsDrawer({ opened, onClose, serverSettings, versions, plug
           </div>
         </Panel>
 
+        {plugins}
         <Panel>
           <div role="group" aria-label="Backend server">
             <Stack gap="sm">

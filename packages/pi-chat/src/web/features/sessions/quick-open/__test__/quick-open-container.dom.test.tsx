@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { pluginFixtureRequest } from "../../../../../../testing/infra/ui/plugin-client-fixture.js";
 import { MantineProvider } from "@mantine/core";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RegisteredPlugins } from "../../../../app/plugins/RegisteredPlugins.js";
 import { PluginOverlayOutlet } from "../../../../app/plugins/PluginProvider.js";
@@ -12,12 +13,15 @@ import { initialChatState } from "../../../../app/stores/chat-state.js";
 import { QuickOpenContainer } from "../components/QuickOpenContainer.js";
 
 const controller = vi.hoisted(() => ({
+  serverEndpoint: { endpoint: "ws://test/ws" }, request: undefined as unknown as typeof pluginFixtureRequest,
+  createAndFocusSession: vi.fn(),
   app: { activeSessionId: "active", tabs: [] as Tab[], tabsKnown: true, openingTabs: 0, closingSessionIds: [] as string[], connection: "open", appFeatures: [], catalogue: { projects: [] } as ProjectCatalogue },
   state: {} as typeof initialChatState, newSession: vi.fn(), openSession: vi.fn(), openProject: vi.fn(), focusTab: vi.fn(),
   inbox: { later: [] as { path: string }[] },
 }));
 vi.mock("../../../../app/AppControllerContext.js", () => ({ useAppController: () => controller }));
 beforeEach(() => {
+  controller.request = pluginFixtureRequest;
   controller.app.tabs = [];
   controller.app.activeSessionId = "";
   controller.inbox.later = [];
@@ -64,6 +68,7 @@ it.each([
   render(<MantineProvider><OverlayController><Harness /></OverlayController></MantineProvider>);
   fireEvent.click(screen.getByText("Open palette"));
   fireEvent.click(await screen.findByRole("button", { name: "/ Actions" }));
+  await act(async () => { await vi.dynamicImportSettled(); });
   fireEvent.click(screen.getByRole("option", { name: new RegExp(`Action: ${title}`) }));
   if (state === "folder") expect(await screen.findByRole("dialog", { name: "Open server folder" })).toBeTruthy();
   else expect(screen.getByRole("status").textContent).toContain(state);

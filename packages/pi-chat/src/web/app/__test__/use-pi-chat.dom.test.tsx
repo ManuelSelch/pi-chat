@@ -2,7 +2,8 @@
 import { createFolderClient } from "@manuelselch/pi-plugin-folder-opening/web";
 import { MantineProvider } from "@mantine/core";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { StrictMode } from "react";
+import { StrictMode, useMemo } from "react";
+import { createFileOpeningActions } from "@manuelselch/pi-plugin-file-opening/web";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PiClient } from "@manuelselch/pi-sdk";
 import { usePiChat } from "../hooks/use-pi-chat.js";
@@ -15,6 +16,13 @@ vi.mock("../../components/confirm/ConfirmDialogProvider.js", () => ({ useConfirm
 vi.mock("../overlays/OverlayController.js", () => ({ useOverlays: () => ({ anyOpen: false }) }));
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); Socket.instances = []; vi.stubGlobal("WebSocket", Socket); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.history.replaceState(null, "", "/"); });
+// Feature integration assertions retain their original request/cancellation coverage;
+// file actions now belong to the plugin, not the core controller snapshot.
+function useFileController() {
+  const controller = useAppController();
+  const actions = useMemo(() => createFileOpeningActions(controller.request), [controller.request]);
+  return { ...controller, ...actions };
+}
 function connect(snapshots = [snapshotData({ sessionId: "s" })]) { act(() => void vi.advanceTimersByTime(0)); const socket = Socket.current; act(() => { socket.acceptConnection(); socket.initialize(snapshots); }); return socket; }
 it("uses one PiClient, atomic ready state and disposal on unmount", () => {
   const start = vi.spyOn(PiClient.prototype, "start"); const dispose = vi.spyOn(PiClient.prototype, "dispose"); const { result, unmount } = renderHook(() => usePiChat());
@@ -124,7 +132,7 @@ it("keeps focus local and preserves it over reconnect with authoritative snapsho
 });
 
 it("keeps file requests stable, coalesced and independent of runtime errors", async () => {
-  const { result } = renderHook(() => useAppController(), { wrapper: AppControllerProvider });
+  const { result } = renderHook(() => useFileController(), { wrapper: AppControllerProvider });
   const socket = connect([snapshotData({ sessionId: "s", runtime: { status: "running", lastError: "Model failed" } })]);
   const open = result.current.openFile;
 
@@ -151,7 +159,7 @@ it("keeps file requests stable, coalesced and independent of runtime errors", as
 });
 
 it("cancels file waits on confirmed close and never replays them after reconnect", async () => {
-  const { result, unmount } = renderHook(() => useAppController(), { wrapper: AppControllerProvider });
+  const { result, unmount } = renderHook(() => useFileController(), { wrapper: AppControllerProvider });
   const socket = connect();
   const first = result.current.openFile("s", "report.pdf");
   const cancelled = expect(first).rejects.toMatchObject({ code: "cancelled", outcome: "unknown" });
@@ -183,7 +191,7 @@ it("cancels file waits on confirmed close and never replays them after reconnect
   await disposed;
 });
 it("releases completed file waits and never falls back when a plugin is unavailable", async () => {
-  const { result } = renderHook(() => useAppController(), { wrapper: AppControllerProvider });
+  const { result } = renderHook(() => useFileController(), { wrapper: AppControllerProvider });
   const socket = connect();
   const pending = result.current.openFile("s", "report.pdf");
   await act(async () => socket.reply({ value: { ok: true } }));
@@ -198,7 +206,7 @@ it("releases completed file waits and never falls back when a plugin is unavaila
 });
 
 it("times out file plugin waits without retrying OS side effects", async () => {
-  const { result } = renderHook(() => useAppController(), { wrapper: AppControllerProvider });
+  const { result } = renderHook(() => useFileController(), { wrapper: AppControllerProvider });
   const socket = connect();
   const pending = result.current.openFile("s", "report.pdf");
   const rejected = expect(pending).rejects.toMatchObject({ code: "timeout", outcome: "unknown" });

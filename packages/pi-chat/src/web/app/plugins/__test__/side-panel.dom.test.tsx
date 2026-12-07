@@ -18,7 +18,7 @@ it("renders only the selected panel's header actions beside its tabs and with a 
   fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
 
   const action = screen.getByRole("button", { name: "First action" });
-  expect(action.parentElement?.parentElement?.contains(screen.getByRole("tablist"))).toBe(true);
+  expect(screen.getByRole("tablist").parentElement?.contains(action)).toBe(true);
   fireEvent.click(screen.getByRole("tab", { name: "Two" }));
   expect(screen.queryByRole("button", { name: "First action" })).toBeNull();
 

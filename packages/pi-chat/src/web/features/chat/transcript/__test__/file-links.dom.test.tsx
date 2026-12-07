@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MantineProvider } from "@mantine/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppControllerProvider, useAppController } from "../../../../app/AppControllerContext.js";
+import { RegisteredPlugins } from "../../../../app/plugins/RegisteredPlugins.js";
 import { MessageListContainer } from "../components/MessageListContainer.js";
 import { FakeBrowserWebSocket as Socket } from "../../../../../../testing/infra/fake-browser-websocket.js";
 import { snapshotData, coreEvent, presentationEvent } from "../../../../../../testing/infra/v2-fixtures.js";
@@ -23,8 +24,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 const historicalText = "[Historical file](./report.pdf)";
 function Switch() { const chat = useAppController(); return <><button onClick={() => chat.focusTab("first")}>Focus first</button><button onClick={() => chat.focusTab("second")}>Focus second</button></>; }
-function start() {
-  render(<MantineProvider><AppControllerProvider><Switch /><MessageListContainer footerHeight={100} /></AppControllerProvider></MantineProvider>);
+async function start() {
+  render(<MantineProvider><AppControllerProvider><RegisteredPlugins><Switch /><MessageListContainer footerHeight={100} /></RegisteredPlugins></AppControllerProvider></MantineProvider>);
   act(() => void vi.advanceTimersByTime(0));
   const socket = Socket.current;
   act(() => { socket.acceptConnection(); socket.initialize([snapshotData({ sessionId: "first", projectPath: "/first", runtime: { status: "running" }, messages: [
@@ -32,12 +33,13 @@ function start() {
     { id: "custom", role: "custom", customType: "test", text: "[Custom file](./custom.md)" },
     { id: "user", role: "user", text: "[User file](./user.md)" },
   ] }), snapshotData({ sessionId: "second", projectPath: "/second", messages: [{ id: "second-old", role: "assistant", text: historicalText }] })]); });
+  await act(async () => { await vi.dynamicImportSettled(); });
   fireEvent.click(screen.getByRole("button", { name: "Focus first" }));
   return socket;
 }
 describe("transcript file actions", () => {
-  it("does not reparse historical Markdown during tokens, footer, widgets or catalogue updates", () => {
-    const socket = start();
+  it("does not reparse historical Markdown during tokens, footer, widgets or catalogue updates", async () => {
+    const socket = await start();
     expect(renders.mock.calls.filter(([text]) => text === historicalText)).toHaveLength(1);
     act(() => {
       socket.deliver(coreEvent("message.delta", { runId: "r", delta: "streamed token" }, "first", 1));
@@ -52,7 +54,7 @@ describe("transcript file actions", () => {
   });
 
   it("opens assistant/thinking/custom/user links without prompt messages and suppresses duplicates", async () => {
-    const socket = start();
+    const socket = await start();
     for (const name of ["Historical file", "Thinking file", "Custom file", "User file"]) {
       const link = screen.getByRole("link", { name, hidden: true });
       expect(link.getAttribute("href")).not.toBeNull(); // Native anchors retain Enter activation.
@@ -67,7 +69,7 @@ describe("transcript file actions", () => {
   });
 
   it("shows structured plugin failures outside chat history", async () => {
-    const socket = start();
+    const socket = await start();
     fireEvent.click(screen.getByRole("link", { name: "Historical file" }));
 
     await act(async () => socket.reply({ value: { ok: false, error: { code: "notFound", message: "File not found on the server." } } }));
@@ -76,8 +78,8 @@ describe("transcript file actions", () => {
     expect(socket.requests.slice(1).map(request => request.method)).toEqual(["plugin.call"]);
   });
 
-  it("captures the new session after switching tabs", () => {
-    const socket = start();
+  it("captures the new session after switching tabs", async () => {
+    const socket = await start();
     fireEvent.click(screen.getByRole("button", { name: "Focus second" }));
     fireEvent.click(screen.getByRole("link", { name: "Historical file" }));
     expect(socket.requests[1]).toMatchObject({ method: "plugin.call", params: { input: { sessionId: "second", path: "./report.pdf" } } });
