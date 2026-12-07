@@ -8,6 +8,7 @@ export class BrowserPreviewDriver {
   private origin = "";
   private loads = 0;
   private previousLoad: string | null = null;
+  private menuLayout?: { y: number; height: number };
 
   constructor(private readonly page: Page) {}
 
@@ -131,6 +132,23 @@ export class BrowserPreviewDriver {
     await expect(this.panel().getByText("Preview this session’s app")).toBeVisible();
     await expect(this.panel().locator("iframe")).toHaveCount(0);
     await this.shouldHaveAddress("");
+  }
+  async rememberMenuLayoutFromFiles() {
+    await this.panel().getByRole("tab", { name: "Files", exact: true }).click();
+    const box = await this.panel().getByRole("tab", { name: "Browser", exact: true }).boundingBox();
+    expect(box).not.toBeNull();
+    this.menuLayout = { y: box!.y, height: box!.height };
+  }
+  async shouldKeepMenuLayout() {
+    expect(this.menuLayout).toBeDefined();
+    const tab = this.panel().getByRole("tab", { name: "Browser", exact: true });
+    await expect.poll(async () => {
+      const box = await tab.boundingBox();
+      return box && { y: box.y, height: box.height };
+    }).toEqual(this.menuLayout);
+    const headerBorder = await this.panel().getByRole("tablist").evaluate(element =>
+      getComputedStyle(element.parentElement!).borderBottomWidth);
+    expect(headerBorder).toBe("0px");
   }
   async switchTabs() {
     await this.panel().getByRole("tab", { name: "Files", exact: true }).click();
