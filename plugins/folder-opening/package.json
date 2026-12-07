@@ -25,6 +25,14 @@
     "./host": {
       "types": "./dist/host/index.d.ts",
       "import": "./dist/host/index.js"
+    },
+    "./catalog/host": {
+      "types": "./dist/catalog/host.d.ts",
+      "import": "./dist/catalog/host.js"
+    },
+    "./catalog/web": {
+      "types": "./dist/catalog/web.d.ts",
+      "import": "./dist/catalog/web.js"
     }
   },
   "scripts": {
@@ -70,5 +78,14 @@
     "jsdom": "^30.0.1",
     "eslint": "^9.39.5",
     "typescript-eslint": "^8.72.1"
+  },
+  "piPlugin": {
+    "id": "folder-opening",
+    "name": "Folder Opening",
+    "description": "Server folder browsing and session folder picker",
+    "defaultEnabled": true,
+    "order": 0,
+    "host": "./catalog/host",
+    "web": "./catalog/web"
   }
 }

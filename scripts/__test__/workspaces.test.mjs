@@ -12,8 +12,8 @@ test('links SDK and Server workspaces through public compiled package entries', 
   assert.equal(manifest.private, true);
   assert.deepEqual(manifest.workspaces, ['packages/pi-sdk-typescript', 'packages/code-review', 'plugins/*', 'packages/pi-server', 'packages/pi-chat']);
   assert.equal(manifest.pi, undefined);
-  // Application sources must be package-owned; isolated mockups may live at root.
-  const oldRoots = ['src', 'extension', 'testing', 'public', 'themes', 'plans', 'index.html'];
+  // Application sources must be package-owned; repository-wide Markdown plans and isolated mockups may live at root.
+  const oldRoots = ['src', 'extension', 'testing', 'public', 'themes', 'index.html'];
   assert.equal(execFileSync('git', ['ls-files', '--', ...oldRoots], { cwd: root, encoding: 'utf8' }), '');
   const chat = await json('packages/pi-chat/package.json');
   assert.equal(chat.name, 'pi-chat');

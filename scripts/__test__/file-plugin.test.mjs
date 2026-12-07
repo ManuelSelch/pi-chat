@@ -8,7 +8,9 @@ const json = async path => JSON.parse(await readFile(new URL(path, root), 'utf8'
 test('file opening owns its contract, browser actions and filesystem implementation independently', async () => {
   const plugin = await json('plugins/file-opening/package.json');
   assert.equal(plugin.name, '@manuelselch/pi-plugin-file-opening');
-  assert.deepEqual(Object.keys(plugin.exports), ['.', './web', './host']);
+  for (const entry of ['.', './web', './host', './catalog/host']) assert.ok(plugin.exports[entry]);
+  assert.equal(plugin.piPlugin.host, './catalog/host');
+  assert.equal(plugin.piPlugin.web, './catalog/web');
   assert.equal(plugin.exports['.'].import, './dist/contract.js');
   assert.equal(plugin.dependencies['@manuelselch/pi-server'], undefined);
   assert.equal(plugin.dependencies['pi-chat'], undefined);

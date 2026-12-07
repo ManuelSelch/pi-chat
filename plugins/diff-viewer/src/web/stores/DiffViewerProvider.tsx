@@ -25,3 +25,9 @@ export function useDiffViewer() {
   if (!value) throw new Error("Missing diff-viewer provider");
   return value;
 }
+
+/** Review drafts survive panel unmounting and block local plugin teardown. */
+export function useDraftPresence(sessionId: string): boolean {
+  const { reviews } = useDiffViewer();
+  return Object.entries(reviews).some(([key, review]) => JSON.parse(key)[0] === sessionId && (!!review.comments.length || !!review.editor || review.sending));
+}

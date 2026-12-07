@@ -15,6 +15,10 @@
     "./web": {
       "types": "./dist/web/index.d.ts",
       "import": "./dist/web/index.js"
+    },
+    "./catalog/web": {
+      "types": "./dist/catalog/web.d.ts",
+      "import": "./dist/catalog/web.js"
     }
   },
   "scripts": {
@@ -44,5 +48,13 @@
     "jsdom": "^30.0.1",
     "eslint": "^9.39.5",
     "typescript-eslint": "^8.72.1"
+  },
+  "piPlugin": {
+    "id": "chimes",
+    "name": "Chimes",
+    "description": "Browser chimes and settings feature-toggle contribution",
+    "defaultEnabled": true,
+    "order": 1,
+    "web": "./catalog/web"
   }
 }
