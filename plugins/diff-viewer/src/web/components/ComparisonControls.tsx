@@ -8,7 +8,7 @@ import { comparisonButtonStyles, ReferencePicker } from "./ReferencePicker.js";
 interface Props {
   context: QueryState<RepositoryContext>; preferences: Preferences; update(patch:Partial<Preferences>):void;
   commits: QueryState<CommitPage>;
-  loading:boolean; disabled:boolean; onRefresh():void; wrap:boolean; onToggleWrap():void;
+  loading:boolean; disabled:boolean; onRefresh():void; wrap:boolean; onToggleWrap():void; previewing:boolean;
 }
 const modes: {value:Mode;label:string}[] = [{value:"branch",label:"Branch"},{value:"uncommitted",label:"Uncommitted"},{value:"commit",label:"Commit"}];
 export function ComparisonControls(p:Props) {
@@ -43,7 +43,10 @@ export function ComparisonControls(p:Props) {
       </div>
     </div>
     <div className="ml-auto flex items-center gap-0.5 self-start">
-      <ActionIcon variant={p.wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={p.wrap} onClick={p.onToggleWrap}><IconTextWrap size={17}/></ActionIcon>
+      {/* Markdown preview has no source lines to wrap; the slot stays so the toolbar does not shift. */}
+      <span className={p.previewing ? "invisible inline-flex" : "inline-flex"} aria-hidden={p.previewing || undefined}>
+        <ActionIcon variant={p.wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={p.wrap} disabled={p.previewing} onClick={p.onToggleWrap}><IconTextWrap size={17}/></ActionIcon>
+      </span>
       <ActionIcon variant="subtle" color="gray" aria-label="Refresh changes" loading={p.loading} disabled={p.disabled} onClick={p.onRefresh}><IconRefresh size={17}/></ActionIcon>
     </div>
   </div>;

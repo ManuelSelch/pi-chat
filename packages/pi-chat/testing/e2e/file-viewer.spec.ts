@@ -59,11 +59,13 @@ test("Markdown files render the complete document in Preview while source commen
 
     await app.files.shouldDefaultToSource("docs/guide.md");
     await app.files.beginFirstLineComment("Handle the empty case.");
+    await app.files.rememberHeaderControls();
     await app.files.selectMarkdownView("Preview");
 
     await app.files.shouldRenderWholeDocument("docs/guide.md");
     await app.files.shouldDisableSourceCommentAction();
     await app.files.shouldHideSourceOnlyActions();
+    await app.files.shouldKeepHeaderControls();
 
     await app.files.selectMarkdownView("Source");
     await app.files.shouldRestoreSourceActions();

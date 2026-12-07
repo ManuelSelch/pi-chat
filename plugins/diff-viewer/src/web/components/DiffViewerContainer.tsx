@@ -10,6 +10,7 @@ import { ReviewFooter } from "./ReviewFooter.js";
 
 export function DiffViewerContainer() {
   const [wrap,setWrap] = useState(true);
+  const [previewing,setPreviewing] = useState(false);
   const data = useDiffData();
   const commits = useCommitOptions(data.revision);
   const {host,context,diff,comparison,preferences,update} = data;
@@ -37,8 +38,8 @@ export function DiffViewerContainer() {
     diff.status==="error" ? diff.message : diff.status==="loading" ? "Loading changes…" : null;
   return <>
     <ComparisonControls wrap={wrap} onToggleWrap={()=>setWrap(current=>!current)} context={context}
-      preferences={data.preferences} update={data.update} commits={commits} loading={available && !!comparison && diff.status==="loading"} disabled={!available} onRefresh={data.refresh}/>
-    <DiffViewer key={JSON.stringify([host.activeSessionId,host.projectPath,comparison,snapshot?.baseCommit])} wrap={wrap} snapshot={snapshot} review={review} organization={data.organization} onOrganizationChange={data.setOrganization} loadDocument={loadDocument} message={message} error={available && (context.status==="error" || (!!comparison && diff.status==="error"))} onRetry={data.refresh}/>
+      preferences={data.preferences} update={data.update} commits={commits} loading={available && !!comparison && diff.status==="loading"} disabled={!available} onRefresh={data.refresh} previewing={previewing}/>
+    <DiffViewer key={JSON.stringify([host.activeSessionId,host.projectPath,comparison,snapshot?.baseCommit])} wrap={wrap} snapshot={snapshot} review={review} organization={data.organization} onOrganizationChange={data.setOrganization} loadDocument={loadDocument} onPreviewingChange={setPreviewing} message={message} error={available && (context.status==="error" || (!!comparison && diff.status==="error"))} onRetry={data.refresh}/>
     <ReviewFooter review={review}/>
   </>;
 }

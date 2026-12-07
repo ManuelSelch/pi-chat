@@ -6,6 +6,7 @@ import { expect, type ElementHandle, type Page } from "@playwright/test";
 export class BrowserDiffDriver {
   private readonly workers:string[]=[];
   private reviewPosition?:{stream:ElementHandle<HTMLElement | SVGElement>;top:number};
+  private controls?:{refresh:{x:number;y:number}|null;view:{x:number;y:number}|null};
   constructor(private readonly page:Page,private readonly projectPath:string) { page.on("worker",worker=>this.workers.push(worker.url())); }
   private diff(path:string) { return this.page.locator("diffs-container").filter({has:this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`)}); }
   private async showTree() {
@@ -148,6 +149,37 @@ export class BrowserDiffDriver {
     await expect(this.diff(path).locator("[data-line]").filter({hasText:"After revision: approved for release."})).toBeVisible();
     await expect(this.diff(path).locator("[data-line]").filter({hasText:"# Review workflow"})).toHaveCount(0);
   }
+  private async markdownControlsBox() {
+    const refresh=await this.page.getByRole("button",{name:"Refresh changes",exact:true}).boundingBox();
+    const view=await this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).boundingBox();
+    return {refresh,view};
+  }
+  async rememberMarkdownControls() {this.controls=await this.markdownControlsBox();}
+  // Diff panels and the preview surface are different containers; sub-pixel/outline differences are invisible,
+  // while a collapsed wrap slot used to shift these controls by a whole icon width.
+  async shouldKeepMarkdownControls() {
+    const now=await this.markdownControlsBox();
+    for(const key of ["refresh","view"] as const) {
+      const before=this.controls![key]!,after=now[key]!;
+      expect(Math.abs(after.x-before.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(2);
+    }
+  }
+  async shouldShowIconOnlyViews(path:string) {
+    const header=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
+    await expect(header.locator(".tabler-icon-git-compare")).toBeVisible();
+    await expect(header.locator(".tabler-icon-eye")).toBeVisible();
+  }
+  async shouldShowIconOnlyPreviewViews(path:string) {
+    const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
+    await expect(preview.locator(".tabler-icon-git-compare")).toBeVisible();
+    await expect(preview.locator(".tabler-icon-eye")).toBeVisible();
+  }
+  async shouldHideWrapInPreview() {
+    await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toHaveCount(0);
+    await expect(this.page.locator('span.invisible:has([aria-label="Wrap lines"])')).toHaveCount(1);
+  }
+  async shouldRestoreWrap() {await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toBeVisible();}
   async selectMarkdownView(path:string,view:"Diff"|"Preview") {
     const diffHeader=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
     const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});

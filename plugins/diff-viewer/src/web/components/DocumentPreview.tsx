@@ -14,7 +14,8 @@ export type LoadDocument=(path:string,side:DocumentSide,signal:AbortSignal)=>Pro
 export function DocumentPreview({file,side,onSide,onDiff,result,onRetry}:{file:ChangedFile;side:DocumentSide;onSide(value:DocumentSide):void;onDiff():void;result:QueryState<{content:string|null}>;onRetry():void}) {
   const region=useRef<HTMLElement>(null);
   useEffect(()=>{region.current?.querySelector<HTMLInputElement>('input[value="preview"]')?.focus();},[]);
-  return <section ref={region} aria-label={"Markdown preview for "+file.path} className="flex min-h-0 min-w-0 flex-1 flex-col">
+  // Insets mirror the diff panels (CodeView px-3 / layout paddingTop) so mode controls do not jump.
+  return <section ref={region} aria-label={"Markdown preview for "+file.path} className="flex min-h-0 min-w-0 flex-1 flex-col px-3 pt-4 @max-[400px]/file-browser:px-2">
     <header className="flex min-h-[62px] shrink-0 items-center gap-3 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2">
       <div className="min-w-0 flex-1"><FileIdentity path={file.path}/></div>
       <span className="@max-[400px]/file-browser:hidden"><ChangeCounts added={file.added} removed={file.removed}/></span>

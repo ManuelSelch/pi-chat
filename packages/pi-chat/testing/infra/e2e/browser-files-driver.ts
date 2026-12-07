@@ -6,6 +6,7 @@ import { expect, type Page } from "@playwright/test";
 
 /** Project fixture operations and browser mechanics for the Files panel. */
 export class BrowserFilesDriver {
+  private controls?:{refresh:{x:number;y:number}|null;view:{x:number;y:number}|null};
   constructor(private readonly page:Page,private readonly projectPath:string) {}
   private tree() {return this.page.getByRole("navigation",{name:"Project files",exact:true});}
   private source(path="src/main.ts") {return this.page.getByRole("region",{name:"Source for "+path,exact:true});}
@@ -173,6 +174,21 @@ export class BrowserFilesDriver {
     await this.page.getByRole("textbox",{name:"Review comment",exact:true}).fill(body);
   }
   async shouldDisableSourceCommentAction() {await expect(this.page.getByRole("button",{name:"Add comment on first line",exact:true})).toBeDisabled();}
+  private async headerControlsBox() {
+    const refresh=await this.page.getByRole("button",{name:"Refresh files",exact:true}).boundingBox();
+    const view=await this.markdownView().boundingBox();
+    return {refresh,view};
+  }
+  async rememberHeaderControls() {this.controls=await this.headerControlsBox();}
+  // A collapsed wrap slot used to shift these controls by a whole icon width; sub-pixel drift is invisible.
+  async shouldKeepHeaderControls() {
+    const now=await this.headerControlsBox();
+    for(const key of ["refresh","view"] as const) {
+      const before=this.controls![key]!,after=now[key]!;
+      expect(Math.abs(after.x-before.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(2);
+    }
+  }
   async shouldHideSourceOnlyActions() {
     await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toHaveCount(0);
     await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-eye")).toBeVisible();

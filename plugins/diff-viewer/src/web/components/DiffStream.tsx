@@ -17,11 +17,11 @@ import { DiffRendererBoundary } from "./DiffRendererBoundary.js";
 import { DocumentPreviewContainer } from "./DocumentPreviewContainer.js";
 import type { LoadDocument } from "./DocumentPreview.js";
 
-interface Props {organization:FileOrganization;onOrganizationChange(value:FileOrganization):void;files:ChangedFile[];wrap?:boolean;review?:ReviewActions;loadDocument?:LoadDocument}
+interface Props {organization:FileOrganization;onOrganizationChange(value:FileOrganization):void;files:ChangedFile[];wrap?:boolean;review?:ReviewActions;loadDocument?:LoadDocument;onPreviewingChange?(previewing:boolean):void}
 export function DiffStream(props:Props) {
   return <DiffRendererBoundary files={props.files}><WorkerPoolContextProvider poolOptions={poolOptions} highlighterOptions={highlighterOptions}><DiffStreamContent {...props}/></WorkerPoolContextProvider></DiffRendererBoundary>;
 }
-function DiffStreamContent({files,wrap=true,review,organization,onOrganizationChange,loadDocument}:Props) {
+function DiffStreamContent({files,wrap=true,review,organization,onOrganizationChange,loadDocument,onPreviewingChange}:Props) {
   const viewer = useRef<CodeViewHandle<Comment,undefined>>(null);
   const clicked = useRef(false);
   const surface=useRef<HTMLDivElement>(null);
@@ -61,6 +61,7 @@ function DiffStreamContent({files,wrap=true,review,organization,onOrganizationCh
   const previewFile=mode==="preview" ? visibleFiles.find(file=>file.path===active && !file.binary && /\.(?:md|markdown)$/i.test(file.path)) : undefined;
   const preview=previewFile && loadDocument;
   const showDiff=()=>{returnFocus.current=active;setMode("diff");};
+  useEffect(()=>{onPreviewingChange?.(!!preview);return ()=>{onPreviewingChange?.(false);};},[preview,onPreviewingChange]);
   useEffect(()=>{
     if(mode!=="diff" || !returnFocus.current) return;
     const header=Array.from(surface.current?.querySelectorAll<HTMLElement>("[data-diff-file]") ?? []).find(node=>node.dataset.diffFile===returnFocus.current);
