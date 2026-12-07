@@ -14,8 +14,14 @@
 - Loading is on demand and returns complete text, not patch hunks. Before reads the supplied base and rename old path; after reads the selected commit in commit mode and the working tree in uncommitted/branch mode. Branch comparisons retain merge-base-to-working-tree semantics. Root commits and unborn repositories use the empty tree as their snapshot base.
 - Missing sides return `null`; empty files return `""`. A stale/mismatched base returns `invalidBase`, never silently moves to another revision. Paths must belong to the selected comparison. Binary content returns `operationFailed`; documents over 2 MiB return `tooLarge`. Working-tree symlinks return link text without following their targets; traversal and escaping parent paths are rejected.
 
+## Markdown preview
+- Markdown file headers add Diff / Preview. Diff remains the default continuous stream; Preview displays only the selected complete document with Before / After selection, initially After. Selecting another Markdown file keeps Preview; selecting source returns to Diff. This is not a rendered-diff view.
+- The preview request uses the current project/comparison/snapshot base and cancels local waits on revision changes or unmount. Loading, error/retry and absent-side states remain explicit; empty documents are not treated as missing. Working-tree content is read on demand, not frozen at diff refresh; refresh to reconcile changed anchors.
+- The diff renderer stays mounted at the same dimensions, invisible and inert during Preview, preserving scroll geometry, comment editors and collapse state. Keyboard focus moves to the visible mode control when switching. Preview has no comment anchors; source gutter comments and delivery remain unchanged.
+- The shared renderer supplies scoped prose/code styling and lazy strict Mermaid; invalid diagrams retain source and show an error. Raw HTML is omitted, external HTTP(S) links open separately, and unresolved local links/images render neutral text. Automatic image loading and MDX execution are unsupported. Files integration is not part of this Changes feature.
+
 ## Review flow
-- Gutter plus opens a single-line comment editor; file headers contain only collapse/expand, file identity and LOC counts, with no comment button. Checkmark/Cmd-or-Ctrl+Enter saves; X/Escape cancels.
+- Gutter plus opens a single-line comment editor; file headers contain collapse/expand, file identity, LOC counts and Markdown mode controls, with no comment button. Checkmark/Cmd-or-Ctrl+Enter saves; X/Escape cancels.
 - The plugin provider owns in-memory comments and unsaved editor text by session ID, project path and comparison. Panel close/reopen retains them; a page reload discards them. Comparison preferences remain per project.
 - Anchors capture path, old/new side, line, code excerpt, base commit and original patch. Refreshes never silently move comments. A changed patch/base or missing file marks a comment outdated and blocks sending until removed and recreated.
 - Send comments submits one ordinary user message with all saved comments, original excerpts and comparison context to the captured session. It does not modify the composer draft.

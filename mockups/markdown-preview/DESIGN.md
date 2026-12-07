@@ -1,5 +1,5 @@
 # Markdown preview
-- Revision: 1. Review status: in review; not approved.
+- Revision: 1. Review status: approved.
 - Goal: simple Markdown rendering within Changes, using a future shared code-review renderer. No production changes.
 - Layout: retain a compact Changes shell and file list. Per-file Diff / Preview toggle; Preview adds Before / After and renders one complete document, not a rendered diff.
 - Default: Preview / After. Switch to Diff for the source changes. Modified, added and deleted Markdown fixtures are selectable.
@@ -10,4 +10,4 @@
 - States: default; ?mode=diff; ?side=before; ?state=added; ?state=deleted; ?state=error (invalid Mermaid appended). Query options combine.
 - Scope stays small: no side-by-side previews, rendered change highlighting, inline preview comments, editor, new panels or renderer settings. Files can reuse the renderer later but is not mocked here.
 - Verification: dependencies installed; HTTP/module serving checked (HTML, local TSX/TS/CSS and rendering dependencies); Vite ready logs inspected, server listener verified; git diff --check passed. No browser automation or screenshots. Pipeline not required for isolated mockups. User performs visual/interaction review.
-- Approval: pending explicit user approval of revision 1.
+- Approval: user explicitly approved revision 1 with “approved. implement”.

@@ -20,7 +20,7 @@ function safeLink(url: string): string {
 
 const components: Components = {
   a: ({ href, children }) => href
-    ? <a href={href} rel="noopener noreferrer">{children}</a>
+    ? <a href={href} target={href.startsWith("#") ? undefined : "_blank"} rel="noopener noreferrer">{children}</a>
     : <span>{children}</span>,
   // No document asset resolver: even remote images must not create tracking requests.
   img: ({ alt }) => <span className="pi-markdown-asset">{alt || "Image"}</span>,

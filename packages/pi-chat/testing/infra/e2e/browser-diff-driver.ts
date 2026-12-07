@@ -149,10 +149,12 @@ export class BrowserDiffDriver {
     await expect(this.diff(path).locator("[data-line]").filter({hasText:"# Review workflow"})).toHaveCount(0);
   }
   async selectMarkdownView(path:string,view:"Diff"|"Preview") {
-    const header=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
-    await expect(header).toContainText("review.md");
-    await header.locator("label").filter({hasText:new RegExp("^"+view+"$")}).click();
-    await expect(header.getByRole("radio",{name:view,exact:true})).toBeChecked();
+    const diffHeader=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
+    const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
+    const current=view==="Preview" ? diffHeader : preview;
+    await expect(current).toContainText("review.md");
+    await current.locator("label").filter({hasText:new RegExp("^"+view+"$")}).click();
+    await expect((view==="Preview" ? preview : diffHeader).getByRole("radio",{name:view,exact:true})).toBeChecked();
   }
   async selectMarkdownRevision(path:string,revision:"Before"|"After") {
     const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
