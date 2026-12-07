@@ -105,6 +105,79 @@ export class BrowserDiffDriver {
     await writeFile(join(this.projectPath,"one.ts"),Array.from({length:80},(_,i)=>"after "+i).join("\n")+"\n");
     await writeFile(join(this.projectPath,"two.ts"),"after\n");
   }
+  async prepareMarkdownPreviewChanges() {
+    const git=(...args:string[])=>execFileSync("git",["-C",this.projectPath,"-c","user.name=Test","-c","user.email=test@example.invalid",...args],{stdio:"pipe"});
+    await writeFile(join(this.projectPath,".gitignore"),"*\n!.gitignore\n!docs/\n!docs/**\n");
+    await mkdir(join(this.projectPath,"docs"),{recursive:true});
+    // These unchanged blocks sit outside the diff hunk: Preview must load the whole document.
+    const document=[
+      "# Review workflow",
+      "",
+      "```typescript",
+      "const reviewCount: number = 42;",
+      "```",
+      "",
+      "| Stage | Owner |",
+      "| --- | --- |",
+      "| Review | Maintainer |",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  Draft --> Review --> Approved",
+      "```",
+      "",
+      ...Array.from({length:12},(_,index)=>"Unchanged review guidance "+index+".\n"),
+    ].join("\n");
+    const path=join(this.projectPath,"docs/review.md");
+    await writeFile(path,document+"\nBefore revision: awaiting review.\n");
+    git("add","-A");git("commit","-m","Baseline Markdown review");git("branch","main");
+    await writeFile(path,document+"\nAfter revision: approved for release.\n");
+  }
+  async expandDocsGroup() {
+    await this.showTree();
+    const docs=this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"Docs",exact:true});
+    await expect(docs).toHaveAttribute("aria-expanded","false");
+    await docs.click();
+    await expect(docs).toHaveAttribute("aria-expanded","true");
+    await this.hideTree();
+  }
+  async shouldDefaultToMarkdownDiff(path:string) {
+    const header=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
+    await expect(header.getByRole("radio",{name:"Diff",exact:true})).toBeChecked();
+    await expect(this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true})).toHaveCount(0);
+    await expect(this.diff(path).locator("[data-line]").filter({hasText:"After revision: approved for release."})).toBeVisible();
+    await expect(this.diff(path).locator("[data-line]").filter({hasText:"# Review workflow"})).toHaveCount(0);
+  }
+  async selectMarkdownView(path:string,view:"Diff"|"Preview") {
+    const header=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
+    await expect(header).toContainText("review.md");
+    await header.locator("label").filter({hasText:new RegExp("^"+view+"$")}).click();
+    await expect(header.getByRole("radio",{name:view,exact:true})).toBeChecked();
+  }
+  async selectMarkdownRevision(path:string,revision:"Before"|"After") {
+    const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
+    await preview.locator("label").filter({hasText:new RegExp("^"+revision+"$")}).click();
+    await expect(preview.getByRole("radio",{name:revision,exact:true})).toBeChecked();
+  }
+  async shouldPreviewWholeMarkdownRevision(path:string,revision:"Before"|"After") {
+    const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
+    await expect(preview).toBeVisible();
+    await expect(preview.getByRole("radio",{name:revision,exact:true})).toBeChecked();
+    await expect(preview.getByRole("heading",{name:"Review workflow",exact:true})).toBeVisible();
+    const code=preview.locator("pre code").filter({hasText:"const reviewCount: number = 42;"});
+    await expect(code).toBeVisible();
+    const keyword=code.locator(".hljs-keyword").filter({hasText:/^const$/});
+    await expect(keyword).toBeVisible();
+    await expect.poll(()=>keyword.evaluate(element=>getComputedStyle(element).color!==getComputedStyle(element.parentElement!).color)).toBe(true);
+    await expect(preview.getByRole("table")).toContainText("Maintainer");
+    const diagram=preview.locator("svg").filter({hasText:"Approved"});
+    await expect(diagram).toBeVisible();
+    await expect(diagram).toContainText("Draft");
+    await expect(diagram).toContainText("Review");
+    await expect(preview).toContainText("Unchanged review guidance 11.");
+    await expect(preview).toContainText(revision==="After" ? "After revision: approved for release." : "Before revision: awaiting review.");
+    await expect(preview).not.toContainText(revision==="After" ? "Before revision: awaiting review." : "After revision: approved for release.");
+  }
   async prepareExpandedReviewChanges() {
     await this.prepareChanges();
     // Keep the selected file taller than either viewport so resizing need not clamp its scroll offset.

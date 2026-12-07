@@ -66,6 +66,30 @@ test("inline comments survive panel toggles and send one contextual batch withou
   } finally { await app.dispose(); }
 });
 
+test("Markdown preview renders whole revisions and preserves an unsent line comment",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
+  try {
+    await app.changes.prepareMarkdownPreviewChanges();
+    await app.sessions.create({responses:[]});
+    await app.changes.open();
+    await app.changes.expandDocsGroup();
+    await app.changes.chooseFile("docs/review.md");
+    await app.changes.shouldDefaultToMarkdownDiff("docs/review.md");
+    await app.changes.beginCommentDraft("docs/review.md","Keep this unsent Markdown review");
+
+    await app.changes.selectMarkdownView("docs/review.md","Preview");
+    await app.changes.shouldPreviewWholeMarkdownRevision("docs/review.md","After");
+    await app.changes.selectMarkdownRevision("docs/review.md","Before");
+    await app.changes.shouldPreviewWholeMarkdownRevision("docs/review.md","Before");
+    await app.changes.selectMarkdownRevision("docs/review.md","After");
+    await app.changes.shouldPreviewWholeMarkdownRevision("docs/review.md","After");
+    await app.changes.selectMarkdownView("docs/review.md","Diff");
+
+    await app.changes.shouldHaveCommentDraft("Keep this unsent Markdown review");
+    await app.changes.shouldKeepSelected("docs/review.md");
+  } finally { await app.dispose(); }
+});
+
 test("file kinds preserve folder structure and filter the continuous diff stream",async({page})=>{
   const app = await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
   try {
