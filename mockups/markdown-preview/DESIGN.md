@@ -1,0 +1,13 @@
+# Markdown preview
+- Revision: 1. Review status: approved.
+- Goal: simple Markdown rendering within Changes, using a future shared code-review renderer. No production changes.
+- Layout: retain a compact Changes shell and file list. Per-file Diff / Preview toggle; Preview adds Before / After and renders one complete document, not a rendered diff.
+- Default: Preview / After. Switch to Diff for the source changes. Modified, added and deleted Markdown fixtures are selectable.
+- Markdown uses react-markdown, remark-gfm, rehype-highlight and lazy Mermaid with strict security. Includes a table, task list, code block and changed flowchart.
+- Responsive: below 760px, replace the sidebar with a file selector. No animation.
+- Interactions: switch file, rendering mode or revision; add/remove a simulated file comment in Diff. Local comments/drafts survive mode switches. Send review stays disabled.
+- Mock-only: fake revision contents and a tiny line-diff algorithm; no Git, RPC, real comment anchoring, host connection, link/image resolution or persistence. Existing production line-comment journeys must remain intact; this prototype does not replace them.
+- States: default; ?mode=diff; ?side=before; ?state=added; ?state=deleted; ?state=error (invalid Mermaid appended). Query options combine.
+- Scope stays small: no side-by-side previews, rendered change highlighting, inline preview comments, editor, new panels or renderer settings. Files can reuse the renderer later but is not mocked here.
+- Verification: dependencies installed; HTTP/module serving checked (HTML, local TSX/TS/CSS and rendering dependencies); Vite ready logs inspected, server listener verified; git diff --check passed. No browser automation or screenshots. Pipeline not required for isolated mockups. User performs visual/interaction review.
+- Approval: user explicitly approved revision 1 with “approved. implement”.

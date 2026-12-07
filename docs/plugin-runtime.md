@@ -40,16 +40,44 @@ sequenceDiagram
 - Activation and RPC exposure are separate: a registered provider is remotely callable only when its contract is allowlisted.
 - Host activation is server-scoped, not session-scoped. [Folder-opening RPC](../plugins/folder-opening/docs/architecture.md#browsing-over-rpc) shows invocation after readiness.
 
+## Bundled catalog and management
+
+```mermaid
+sequenceDiagram
+    participant Chat as Chat backend
+    participant Catalog as Generated catalog
+    participant Server as createPiServer
+    participant Manager as Plugin manager
+    participant Prefs as Plugin preferences
+    participant UI as Browser Settings
+
+    Chat->>Catalog: pluginCatalog entries
+    Chat->>Server: pluginCatalog + preferences file
+    Server->>Prefs: load desired enabled state
+    Server->>Manager: definitions, metadata, desired, persist
+    Manager->>Manager: start enabled plugins, isolating optional failures
+    Server-->>Chat: Ready server
+    UI->>Server: plugin.enable / disable / restart
+    Server->>Prefs: persist accepted desired state
+    Server->>Manager: reconcile, withdraw and clean up or activate
+    Manager-->>Server: revisioned snapshot
+    Server-->>UI: server.plugins to every initialized connection
+```
+
+- Discovery is data-only: catalog metadata, declared environment entries and RPC exposure are validated without importing plugin code. Loading a declaration, constructing its services and running `setup` are activation, so one broken package fails only itself and management stays reachable.
+- Desired state comes from a dedicated `PluginPreferenceStore` JSON file, separate from Pi session settings. Reads validate; writes merge atomically so unknown IDs survive removal and reintroduction. Activated contracts build the RPC allowlist, so disabling a plugin withdraws its RPC exposure.
+- Attachment resolution dispatches through the current activation and rejects results from a stopped generation; no startup resolver is captured. Preferences remain server-instance scoped and affect every connected client.
+
 ## Integration details
 
 - [Chat backend](../packages/pi-chat/src/host/index.ts) awaits `createPiServer` before installing routes or listening.
-- Pi Server accepts explicit `plugins`, activates host entries once per server instance and resolves after readiness. It activates no defaults; Chat registers the file-opening, folder-opening, diff-viewer, file-viewer and attachments providers.
-- Startup precedes HTTP/WebSocket construction; failure rolls back rather than exposing a partially ready server. Server actions are available after readiness, not during setup.
-- Attachments use the same allowlisted RPC: the host registers the [attachments plugin](../plugins/attachments/README.md) and injects its resolver. Generic `sessionKey`/`readMessageImage` services resolve public runtime IDs; Server has no attachment-package dependency. Native Pi history retains sent bytes; snapshots carry only image indices/MIME types.
+- Pi Server accepts an explicit `pluginCatalog` (or explicit `plugins` for direct embeddings), activates host entries once per server instance and resolves after readiness. It activates no defaults; Chat passes the generated catalog, so [all seven plugin packages](../docs/plugins.md#features) load from metadata rather than core imports.
+- Startup precedes HTTP/WebSocket construction; failure rolls back rather than exposing a partially ready server. Server actions are available after readiness, not during setup. Optional plugin activation failures are reported per plugin instead of rejecting readiness.
+- Attachments use the same allowlisted RPC and a manager-owned resolver dispatch. Generic `sessionKey`/`readMessageImage` services resolve public runtime IDs; Server has no attachment-package dependency. Native Pi history retains sent bytes; snapshots carry only image indices/MIME types.
 - Server close owns transport, plugin and session teardown; Chat owns its injected logger and shutdown signals; its detached lifecycle helper owns managed child records.
 - Session-level Pi extensions remain distinct from server-scoped plugin activation.
 - Host runtime implementation/tests belong to [Pi Server](../packages/pi-server/README.md), not Chat. See its [lifecycle guide](../packages/pi-server/docs/PLUGINS.md).
-- Chat passes `fileOpeningContract`, `folderOpeningContract`, `diffViewerContract`, `fileViewerContract` and `attachmentsContract` in `pluginRpcContracts`. Negotiated, server-scoped `plugin.call` uses `/ws`; only allowlisted contracts/revisions/methods are callable. Provider validation and sanitized RPC errors remain Server-owned.
-- `AppControllerProvider` composes the browser [file-opening entry](../plugins/file-opening/src/web/index.ts) with the generic request boundary from `usePiChat`. File policies and OS behavior are documented [with the feature](../plugins/file-opening/README.md).
+- Catalogs declare each plugin's exposed contracts instead of Chat naming them. Negotiated, server-scoped `plugin.call` uses `/ws`; only allowlisted contracts/revisions/methods are callable. Provider validation and sanitized RPC errors remain Server-owned.
+- File-opening keeps its host contract and filesystem behavior in [its package](../plugins/file-opening/README.md); transcript links are bound to the first available plugin `useFileLink` capability, which the file viewer implements in its own panel. The shell bridges that hook into the viewer's provider, so file navigation never requires plugin providers to wrap the shell.
 - Folder browsing uses one package import with [runtime-specific folder-opening definitions](../plugins/folder-opening/docs/architecture.md#loading-and-injection): Node resolves the host provider; the browser resolves only UI contributions before rendering. RPC exposure remains explicitly allowlisted; Chat supplies generic session creation/navigation and focus capabilities; the plugin owns picker state and contributes its UI through the [browser composition](plugins.md#browser-contributions). Browsing errors remain actionable and requests can be cancelled locally.
-- Browser startup loads only web entries from the explicit plugin list; it never activates host entries. No push subscriptions or dynamic installation are wired into Chat.
+- Browser startup loads only declared web entries, lazily and per plugin, and never activates host entries. The browser manager owns endpoint-scoped enablement for browser-only plugins and suspends UI for host plugins that are stopped or unavailable; no push subscriptions or dynamic installation are wired into Chat.

@@ -1,0 +1,45 @@
+/* Scoped selectors: importing this stylesheet never changes host prose or tokens. */
+.pi-markdown {
+  box-sizing: border-box;
+  max-width: 860px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 28px 40px 64px;
+  color: var(--mantine-color-text);
+  font: 14px/1.75 var(--mantine-font-family);
+  overflow-wrap: anywhere;
+}
+.pi-markdown h1 { margin: 0 0 18px; font-size: 28px; font-weight: 650; line-height: 1.25; letter-spacing: -.025em; }
+.pi-markdown h2 { margin: 30px 0 12px; padding-bottom: 7px; border-bottom: 1px solid var(--mantine-color-default-border); font-size: 19px; font-weight: 600; }
+.pi-markdown h3, .pi-markdown h4, .pi-markdown h5, .pi-markdown h6 { margin: 24px 0 12px; font-weight: 600; }
+.pi-markdown p { margin: 12px 0; }
+.pi-markdown a { color: var(--mantine-color-anchor); text-decoration: underline; }
+.pi-markdown a:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: 2px; }
+.pi-markdown blockquote { margin: 16px 0; padding-left: 18px; border-left: 3px solid var(--mantine-color-default-border); color: var(--mantine-color-dimmed); }
+.pi-markdown hr { border: 0; border-top: 1px solid var(--mantine-color-default-border); margin: 24px 0; }
+.pi-markdown ul, .pi-markdown ol { padding-left: 22px; }
+.pi-markdown .contains-task-list { list-style: none; padding-left: 0; }
+.pi-markdown input[type="checkbox"] { accent-color: var(--mantine-primary-color-filled); margin-right: 8px; }
+.pi-markdown-table { overflow-x: auto; margin: 18px 0; }
+.pi-markdown table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pi-markdown th, .pi-markdown td { padding: 9px 14px; border: 1px solid var(--mantine-color-default-border); }
+.pi-markdown th { background: var(--mantine-color-default); font-weight: 600; }
+.pi-markdown code { font-family: var(--mantine-font-family-monospace); font-size: 12px; }
+.pi-markdown :not(pre) > code { background: var(--mantine-color-default-hover); border-radius: 3px; padding: 2px 5px; }
+.pi-markdown pre { margin: 16px 0; padding: 18px; overflow: auto; border: 1px solid var(--mantine-color-default-border); border-radius: 5px; background: var(--pi-sidebar-bg, var(--mantine-color-default)); font: 12px/1.8 var(--mantine-font-family-monospace); }
+.pi-markdown pre > code { padding: 0; background: transparent; color: var(--hljs-text, var(--mantine-color-text)); }
+.pi-markdown .hljs-keyword, .pi-markdown .hljs-literal { color: var(--hljs-keyword, var(--mantine-color-text)); }
+.pi-markdown .hljs-string, .pi-markdown .hljs-regexp { color: var(--hljs-string, var(--mantine-color-text)); }
+.pi-markdown .hljs-number { color: var(--hljs-number, var(--mantine-color-text)); }
+.pi-markdown .hljs-attr, .pi-markdown .hljs-property { color: var(--hljs-attr, var(--mantine-color-text)); }
+.pi-markdown .hljs-title { color: var(--hljs-function, var(--mantine-color-text)); }
+.pi-markdown .hljs-built_in { color: var(--hljs-builtin, var(--mantine-color-text)); }
+.pi-markdown .hljs-comment { color: var(--hljs-comment, var(--mantine-color-dimmed)); }
+.pi-markdown-diagram { margin: 16px 0; padding: 22px 10px; min-height: 100px; overflow: auto; border: 1px solid var(--mantine-color-default-border); border-radius: 5px; background: var(--pi-sidebar-bg, var(--mantine-color-default)); color: var(--mantine-color-dimmed); text-align: center; }
+.pi-markdown-diagram svg { max-width: 100%; height: auto; }
+.pi-markdown-diagram-error [role="alert"] { color: var(--mantine-color-error); }
+.pi-markdown-asset { color: var(--mantine-color-dimmed); }
+@media (max-width: 760px) {
+  .pi-markdown { padding: 24px 20px 50px; }
+  .pi-markdown h1 { font-size: 25px; }
+}

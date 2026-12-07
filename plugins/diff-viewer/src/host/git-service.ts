@@ -74,7 +74,7 @@ export class GitService {
     }
     return { commits };
   }
-  async diff(projectPath: string, comparison: Comparison): Promise<DiffSnapshot> {
+  private async selection(projectPath: string, comparison: Comparison) {
     const root = await this.root(projectPath);
     let baseCommit: string;
     let commitDiffArgs: string[] | null = null;
@@ -91,11 +91,11 @@ export class GitService {
         catch { throw new GitError("invalidBase", "This branch has no common ancestor with HEAD."); }
       } else {
         const parents = (await runGit(root, ["rev-list", "--parents", "-n", "1", ref])).trim().split(" ");
-        baseCommit = parents[1] ?? ref;
-        commitDiffArgs = parents[1] ? [baseCommit, ref] : ["--root", "--no-commit-id", "-r", ref];
+        baseCommit = parents[1] ?? (await runGit(root, ["hash-object", "-t", "tree", "--stdin"])).trim();
+        commitDiffArgs = [baseCommit, ref];
       }
     }
-    const diffCommand = commitDiffArgs && comparison.kind === "commit" && commitDiffArgs[0] === "--root" ? "diff-tree" : "diff";
+    const diffCommand = "diff";
     const diffArgs = commitDiffArgs ?? [baseCommit];
     const [names, untracked, branch] = await Promise.all([
       runGit(root, [diffCommand, "--no-ext-diff", "--no-textconv", "--find-renames", "--name-status", "-z", ...diffArgs, "--"]),
@@ -113,13 +113,17 @@ export class GitService {
     }
     const untrackedPaths = new Set(untracked.split("\0").filter(Boolean));
     for (const path of untrackedPaths) if (!entries.has(path)) entries.set(path, {status:"A"});
+    return {root, baseCommit, diffCommand, diffArgs, branch, entries, untrackedPaths};
+  }
+  async diff(projectPath: string, comparison: Comparison): Promise<DiffSnapshot> {
+    const {root, baseCommit, diffCommand, diffArgs, branch, entries, untrackedPaths} = await this.selection(projectPath, comparison);
     if (entries.size > MAX_FILES) throw new GitError("tooLarge", "More than 200 files changed. Choose a more recent base.");
     const files: ChangedFile[] = [];
     let bytes = 0;
     for (const [path, {status,oldPath}] of [...entries].sort(([a], [b]) => a.localeCompare(b))) {
       const patch = untrackedPaths.has(path)
         ? await this.untrackedPatch(root, path)
-        : await runGit(root, [diffCommand, "--no-ext-diff", "--no-textconv", "--find-renames", ...(diffCommand === "diff-tree" ? ["-p"] : []), "--unified=3", ...diffArgs, "--", ...(oldPath ? [oldPath, path] : [path])]);
+        : await runGit(root, [diffCommand, "--no-ext-diff", "--no-textconv", "--find-renames", "--unified=3", ...diffArgs, "--", ...(oldPath ? [oldPath, path] : [path])]);
       bytes += Buffer.byteLength(patch);
       if (bytes > MAX_BYTES) throw new GitError("tooLarge", "The comparison exceeds 2 MiB. Choose a more recent base.");
       const lines = parsePatch(patch);
@@ -128,26 +132,61 @@ export class GitService {
     }
     return { branch, baseCommit, files };
   }
-  private async untrackedPatch(root: string, path: string): Promise<string> {
+  async document(projectPath: string, comparison: Comparison, baseCommit: string, path: string, side: "before" | "after"): Promise<{content: string | null}> {
+    if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(baseCommit)) throw new GitError("invalidBase", "The document base must be a full Git object ID.");
+    if (!path || path.includes("\0") || isAbsolute(path) || path.split("/").some(part => part === ".." || part === "." || !part))
+      throw new GitError("operationFailed", "A changed path is outside this repository.");
+    const selection = await this.selection(projectPath, comparison);
+    if (selection.baseCommit !== baseCommit) throw new GitError("invalidBase", "The comparison base changed. Refresh before loading this document.");
+    const file = selection.entries.get(path);
+    if (!file) throw new GitError("operationFailed", "This path does not belong to the selected comparison.");
+    if ((side === "before" && file.status === "A") || (side === "after" && file.status === "D")) return {content:null};
+    let content: string;
+    if (side === "after" && comparison.kind !== "commit") {
+      content = this.documentText(await this.workingBytes(selection.root, path));
+    } else {
+      const revision = side === "before" ? baseCommit : comparison.kind === "commit" ? comparison.sha : baseCommit;
+      const object = revision + ":" + (side === "before" ? file.oldPath ?? path : path);
+      const size = Number((await runGit(selection.root, ["cat-file", "-s", object])).trim());
+      if (size > MAX_BYTES) throw new GitError("tooLarge", "The document exceeds 2 MiB.");
+      content = this.documentText(Buffer.from(await runGit(selection.root, ["cat-file", "blob", object])));
+    }
+    return {content};
+  }
+  private documentText(bytes: Buffer): string {
+    if (bytes.length > MAX_BYTES) throw new GitError("tooLarge", "The document exceeds 2 MiB.");
+    if (bytes.includes(0)) throw new GitError("operationFailed", "Binary documents cannot be previewed.");
+    return bytes.toString("utf8");
+  }
+  private async workingBytes(root: string, path: string): Promise<Buffer> {
     const absolute = resolve(root, path);
     const inside = relative(root, absolute);
     if (inside === ".." || inside.startsWith(".." + sep) || isAbsolute(inside)) throw new GitError("operationFailed", "A changed path is outside this repository.");
     const info = await lstat(absolute);
     let bytes: Buffer;
+    const canonicalParent = await realpath(resolve(absolute, ".."));
+    const parent = relative(root, canonicalParent);
+    if (parent === ".." || parent.startsWith(".." + sep) || isAbsolute(parent)) throw new GitError("operationFailed", "A changed path is outside this repository.");
     if (info.isSymbolicLink()) bytes = Buffer.from(await readlink(absolute));
     else {
-      const canonicalParent = await realpath(resolve(absolute, ".."));
-      const parent = relative(root, canonicalParent);
-      if (parent === ".." || parent.startsWith(".." + sep) || isAbsolute(parent)) throw new GitError("operationFailed", "A changed path is outside this repository.");
-      if (!info.isFile() || info.size > MAX_BYTES) throw new GitError("tooLarge", "An untracked file is too large or not a regular file.");
+      if (!info.isFile() || info.size > MAX_BYTES) throw new GitError("tooLarge", "A changed file is too large or not a regular file.");
       const handle = await open(absolute, constants.O_RDONLY | constants.O_NOFOLLOW);
       try {
         const buffer = Buffer.alloc(MAX_BYTES + 1);
-        const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-        if (bytesRead > MAX_BYTES) throw new GitError("tooLarge", "An untracked file exceeds 2 MiB.");
-        bytes = buffer.subarray(0, bytesRead);
+        let length = 0;
+        while (length < buffer.length) {
+          const {bytesRead} = await handle.read(buffer, length, buffer.length - length, length);
+          if (!bytesRead) break;
+          length += bytesRead;
+        }
+        if (length > MAX_BYTES) throw new GitError("tooLarge", "A changed file exceeds 2 MiB.");
+        bytes = buffer.subarray(0, length);
       } finally { await handle.close(); }
     }
+    return bytes;
+  }
+  private async untrackedPatch(root: string, path: string): Promise<string> {
+    const bytes = await this.workingBytes(root, path);
     if (bytes.includes(0)) return "Binary files differ\n";
     const text = bytes.toString("utf8");
     if (!text) return "";

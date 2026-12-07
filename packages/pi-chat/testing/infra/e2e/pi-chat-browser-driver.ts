@@ -21,15 +21,10 @@ import { BrowserThemeDriver } from "./browser-theme-driver.js";
 import { BrowserWidgetsDriver } from "./browser-widgets-driver.js";
 import { BrowserExtensionsDriver } from "./browser-extensions-driver.js";
 import { WidgetExtensionFixture } from "../pi-chat/fixtures/widget-extension-fixture.js";
-import { createFileOpeningPlugin } from "@manuelselch/pi-plugin-file-opening/host";
-import { folderOpeningPlugin } from "@manuelselch/pi-plugin-folder-opening";
-import { folderOpeningContract } from "@manuelselch/pi-plugin-folder-opening";
-import { fileOpeningContract } from "@manuelselch/pi-plugin-file-opening";
-import { diffViewerPlugin, diffViewerContract } from "@manuelselch/pi-plugin-diff-viewer";
-import { createFileViewerPlugin, fileViewerContract } from "@manuelselch/pi-plugin-file-viewer/host";
+import { pluginCatalog } from "../../../src/generated/plugin-catalog-host.js";
 import { BrowserFilesDriver } from "./browser-files-driver.js";
 import { createAttachmentsPlugin, UploadStore, attachmentsContract } from "@manuelselch/pi-plugin-attachments/host";
-import type { AttachmentResolver } from "@manuelselch/pi-server";
+import type { ServerPluginServices } from "@manuelselch/pi-server";
 import { BrowserAttachmentsDriver } from "./browser-attachments-driver.js";
 import { BrowserDiffDriver } from "./browser-diff-driver.js";
 import { BrowserPanelDriver } from "./browser-panel-driver.js";
@@ -104,16 +99,13 @@ export class PiChatBrowserDriver {
           execFileSync("git", ["-C", repository, "worktree", "add", "-b", options.projectBranch, world.projectPath], { stdio: "ignore" });
         }
       }
-      let resolveAttachments: AttachmentResolver;
       const createServer = () => createPiServer({
         staticDirectory: resolve("dist/web"), runtimeFactory: world.factory, restart: options.restart,
-        plugins: services => {
+        pluginCatalog: pluginCatalog.map(entry => entry.id === "attachments" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
           const attachments = createAttachmentsPlugin(services, new UploadStore(join(world.projectPath, ".attachment-uploads")));
-          resolveAttachments = attachments.resolve;
-          return [createFileOpeningPlugin(services), folderOpeningPlugin, diffViewerPlugin, createFileViewerPlugin(services), attachments.plugin];
-        },
-        resolveAttachments: (sessionId, references) => resolveAttachments(sessionId, references),
-        pluginRpcContracts: [fileOpeningContract, folderOpeningContract, diffViewerContract, fileViewerContract, attachmentsContract],
+          return { plugin: attachments.plugin, rpcContracts: [attachmentsContract], resolveAttachments: attachments.resolve };
+        } }) } : entry),
+        pluginPreferencesFile: join(world.projectPath, ".pi-chat", "plugins.json"),
         catalogue: {
           lister: { listAll: () => world.listSessions() },
           sessionsDirectory: world.sessionDir,

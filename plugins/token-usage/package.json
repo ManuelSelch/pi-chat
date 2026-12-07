@@ -26,6 +26,14 @@
     "./host": {
       "types": "./dist/host/index.d.ts",
       "import": "./dist/host/index.js"
+    },
+    "./catalog/host": {
+      "types": "./dist/catalog/host.d.ts",
+      "import": "./dist/catalog/host.js"
+    },
+    "./catalog/web": {
+      "types": "./dist/catalog/web.d.ts",
+      "import": "./dist/catalog/web.js"
     }
   },
   "scripts": {
@@ -60,6 +68,15 @@
     "react": {
       "optional": true
     }
+  },
+  "piPlugin": {
+    "id": "token-usage",
+    "name": "Token Usage",
+    "description": "Token and cost usage charts from local Pi sessions",
+    "defaultEnabled": true,
+    "order": 7,
+    "host": "./catalog/host",
+    "web": "./catalog/web"
   },
   "devDependencies": {
     "@types/node": "^26.5.1",

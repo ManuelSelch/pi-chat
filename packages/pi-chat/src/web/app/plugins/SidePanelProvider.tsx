@@ -12,7 +12,10 @@ export function SidePanelProvider({children,view}:{children:ReactNode; view:Plug
   const panels = usePluginSidePanels({view});
   const [mode,setMode] = useState<PanelMode>("closed");
   const [active,setActive] = useState<string | null>(null);
-  useEffect(()=>{if (!panels.length) setMode("closed");},[panels.length]);
+  useEffect(()=>{
+    if (!panels.length) setMode("closed");
+    if (active && !panels.some(panel=>panel.id===active)) setActive(panels[0]?.id ?? null);
+  },[panels,active]);
   return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,active,select:setActive,
     openPanel:id=>{
       if (!panels.some(panel=>panel.id===id)) return false;

@@ -21,7 +21,7 @@ export const selectTranscript = (chat: ChatSnapshot) => ({ state: pick(chat.stat
 export const selectPrompts = (chat: ChatSnapshot) => ({ app: pick(chat.app, ["serverInstanceId", "activeSessionId"]), promptPresentation: chat.promptPresentation });
 export const selectLayout = (chat: ChatSnapshot) => ({ app: pick(chat.app, ["tabs", "activeSessionId", "viewClosed", "closingSessionIds", "tabsKnown", "openingTabs"]), state: pick(chat.state, ["widgets"]) });
 export const selectKeyboard = (chat: ChatSnapshot) => ({ abort: chat.abort, state: pick(chat.state, ["status", "prompts"]), minimized: chat.promptPresentation.minimized });
-export const selectPlugins = (chat: ChatSnapshot) => ({ request: chat.request, createAndFocusSession: chat.createAndFocusSession, app: pick(chat.app, ["tabs", "activeSessionId", "connection"]), state: pick(chat.state, ["projectPath"]) });
+export const selectPlugins = (chat: ChatSnapshot) => ({ request: chat.request, createAndFocusSession: chat.createAndFocusSession, serverEndpoint: chat.serverEndpoint, app: pick(chat.app, ["tabs", "activeSessionId", "connection"]), state: pick(chat.state, ["projectPath"]) });
 export const selectInbox = (chat: ChatSnapshot) => chat.inbox;
 
 /** Lifecycle input excludes transcripts, but retains all navigation/reconciliation fields. */

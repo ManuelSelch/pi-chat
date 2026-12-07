@@ -92,7 +92,7 @@ it("collects multiple plugins and filters static command placements", () => {
   expect(result.current.projects.map(command => command.id)).toEqual(["example.open", "other.open"]);
 });
 
-it("provides commands on the first commit without publishing them from effects", () => {
+it("publishes commands before paint through the root store", () => {
   const observed: string[][] = [];
   renderHook(() => {
     const commands = usePluginCommands("menus");
@@ -101,5 +101,5 @@ it("provides commands on the first commit without publishing them from effects",
     wrapper: ({ children }) => <PluginProvider plugins={[example.plugin]} host={host}>{children}</PluginProvider>,
   });
 
-  expect(observed).toEqual([["example.open"]]);
+  expect(observed).toEqual([[], ["example.open"]]);
 });

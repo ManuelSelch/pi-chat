@@ -8,11 +8,8 @@
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
-@source "../../../../../plugins/diff-viewer/dist/web";
-@source "../../../../../plugins/token-usage/dist/web";
+@source "../../../../../plugins";
 @source "../../../../code-review/dist";
-@source "../../../../../plugins/file-viewer/dist/web";
-@source "../../../../../plugins/browser/dist/web";
 
 /* General plugin panel, independent of contributed feature content. */
 .pi-side-panel { position: fixed; top: var(--pi-header-height); right: 0; bottom: 0; width: var(--pi-workspace-right); display: flex; flex-direction: column; z-index: 101; }

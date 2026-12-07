@@ -7,6 +7,8 @@ coverage/
 coverage-e2e/
 /coverage-packages/
 .scannerwork/
+/packages/pi-chat/src/generated/plugin-catalog-host.ts
+/packages/pi-chat/src/generated/plugin-catalog-web.ts
 *.log
 .DS_Store
 /packages/pi-chat/docs/images/showcase/preview.html

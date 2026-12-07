@@ -17,6 +17,7 @@ export function createDiffViewerHost(service = new GitService()): HostPluginEntr
       context: input => safely(() => service.context(input.projectPath)),
       commits: input => safely(() => service.commits(input.projectPath)),
       diff: input => safely(() => service.diff(input.projectPath, input.comparison)),
+      document: input => safely(() => service.document(input.projectPath, input.comparison, input.baseCommit, input.path, input.side)),
     });
   } };
 }

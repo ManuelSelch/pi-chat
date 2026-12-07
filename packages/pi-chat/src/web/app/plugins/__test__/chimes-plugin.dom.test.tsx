@@ -6,7 +6,7 @@ let app: ChimesPluginDriver;
 beforeEach(() => { app = new ChimesPluginDriver(); });
 afterEach(() => app.dispose());
 
-it("contributes the existing switch to Feature Toggles and keeps playback alive after Settings closes", async () => {
+it("contributes the existing switch to Preferences and keeps playback alive after Settings closes", async () => {
   await app.mount();
   app.shouldHavePlayedChimes(0);
   await app.openSettings();

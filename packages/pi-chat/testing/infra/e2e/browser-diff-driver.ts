@@ -6,6 +6,7 @@ import { expect, type ElementHandle, type Page } from "@playwright/test";
 export class BrowserDiffDriver {
   private readonly workers:string[]=[];
   private reviewPosition?:{stream:ElementHandle<HTMLElement | SVGElement>;top:number};
+  private controls?:{refresh:{x:number;y:number}|null;view:{x:number;y:number}|null};
   constructor(private readonly page:Page,private readonly projectPath:string) { page.on("worker",worker=>this.workers.push(worker.url())); }
   private diff(path:string) { return this.page.locator("diffs-container").filter({has:this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`)}); }
   private async showTree() {
@@ -104,6 +105,112 @@ export class BrowserDiffDriver {
     git("add","-A");git("commit","-m","Prepare viewer");
     await writeFile(join(this.projectPath,"one.ts"),Array.from({length:80},(_,i)=>"after "+i).join("\n")+"\n");
     await writeFile(join(this.projectPath,"two.ts"),"after\n");
+  }
+  async prepareMarkdownPreviewChanges() {
+    const git=(...args:string[])=>execFileSync("git",["-C",this.projectPath,"-c","user.name=Test","-c","user.email=test@example.invalid",...args],{stdio:"pipe"});
+    await writeFile(join(this.projectPath,".gitignore"),"*\n!.gitignore\n!docs/\n!docs/**\n");
+    await mkdir(join(this.projectPath,"docs"),{recursive:true});
+    // These unchanged blocks sit outside the diff hunk: Preview must load the whole document.
+    const document=[
+      "# Review workflow",
+      "",
+      "```typescript",
+      "const reviewCount: number = 42;",
+      "```",
+      "",
+      "| Stage | Owner |",
+      "| --- | --- |",
+      "| Review | Maintainer |",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  Draft --> Review --> Approved",
+      "```",
+      "",
+      ...Array.from({length:12},(_,index)=>"Unchanged review guidance "+index+".\n"),
+    ].join("\n");
+    const path=join(this.projectPath,"docs/review.md");
+    await writeFile(path,document+"\nBefore revision: awaiting review.\n");
+    git("add","-A");git("commit","-m","Baseline Markdown review");git("branch","main");
+    await writeFile(path,document+"\nAfter revision: approved for release.\n");
+  }
+  async expandDocsGroup() {
+    await this.showTree();
+    const docs=this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"Docs",exact:true});
+    await expect(docs).toHaveAttribute("aria-expanded","false");
+    await docs.click();
+    await expect(docs).toHaveAttribute("aria-expanded","true");
+    await this.hideTree();
+  }
+  async shouldDefaultToMarkdownDiff(path:string) {
+    const header=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
+    await expect(header.getByRole("radio",{name:"Diff",exact:true})).toBeChecked();
+    await expect(this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true})).toHaveCount(0);
+    await expect(this.diff(path).locator("[data-line]").filter({hasText:"After revision: approved for release."})).toBeVisible();
+    await expect(this.diff(path).locator("[data-line]").filter({hasText:"# Review workflow"})).toHaveCount(0);
+  }
+  private async markdownControlsBox() {
+    const refresh=await this.page.getByRole("button",{name:"Refresh changes",exact:true}).boundingBox();
+    const view=await this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).boundingBox();
+    return {refresh,view};
+  }
+  async rememberMarkdownControls() {this.controls=await this.markdownControlsBox();}
+  // Diff panels and the preview surface are different containers; sub-pixel/outline differences are invisible,
+  // while a collapsed wrap slot used to shift these controls by a whole icon width.
+  async shouldKeepMarkdownControls() {
+    const now=await this.markdownControlsBox();
+    for(const key of ["refresh","view"] as const) {
+      const before=this.controls![key]!,after=now[key]!;
+      expect(Math.abs(after.x-before.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(2);
+    }
+  }
+  async shouldShowIconOnlyViews(path:string) {
+    const header=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
+    await expect(header.locator(".tabler-icon-git-compare")).toBeVisible();
+    await expect(header.locator(".tabler-icon-eye")).toBeVisible();
+  }
+  async shouldShowIconOnlyPreviewViews(path:string) {
+    const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
+    await expect(preview.locator(".tabler-icon-git-compare")).toBeVisible();
+    await expect(preview.locator(".tabler-icon-eye")).toBeVisible();
+  }
+  async shouldHideWrapInPreview() {
+    await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toHaveCount(0);
+    await expect(this.page.locator('span.invisible:has([aria-label="Wrap lines"])')).toHaveCount(1);
+  }
+  async shouldRestoreWrap() {await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toBeVisible();}
+  async selectMarkdownView(path:string,view:"Diff"|"Preview") {
+    const diffHeader=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
+    const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
+    const current=view==="Preview" ? diffHeader : preview;
+    await expect(current).toContainText("review.md");
+    await current.locator("label").filter({hasText:new RegExp("^"+view+"$")}).click();
+    await expect((view==="Preview" ? preview : diffHeader).getByRole("radio",{name:view,exact:true})).toBeChecked();
+  }
+  async selectMarkdownRevision(path:string,revision:"Before"|"After") {
+    const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
+    await preview.locator("label").filter({hasText:new RegExp("^"+revision+"$")}).click();
+    await expect(preview.getByRole("radio",{name:revision,exact:true})).toBeChecked();
+  }
+  async shouldPreviewWholeMarkdownRevision(path:string,revision:"Before"|"After") {
+    const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
+    await expect(preview).toBeVisible();
+    await expect(preview.getByRole("radio",{name:revision,exact:true})).toBeChecked();
+    await expect(preview.getByRole("heading",{name:"Review workflow",exact:true})).toBeVisible();
+    const code=preview.locator("pre code").filter({hasText:"const reviewCount: number = 42;"});
+    await expect(code).toBeVisible();
+    const keyword=code.locator(".hljs-keyword").filter({hasText:/^const$/});
+    await expect(keyword).toBeVisible();
+    await expect.poll(()=>keyword.evaluate(element=>getComputedStyle(element).color!==getComputedStyle(element.parentElement!).color)).toBe(true);
+    await expect(preview.getByRole("table")).toContainText("Maintainer");
+    const diagram=preview.locator("svg").filter({hasText:"Approved"});
+    await expect(diagram).toBeVisible();
+    await expect(diagram).toContainText("Draft");
+    await expect(diagram).toContainText("Review");
+    await expect(preview).toContainText("Unchanged review guidance 11.");
+    await expect(preview).toContainText(revision==="After" ? "After revision: approved for release." : "Before revision: awaiting review.");
+    await expect(preview).not.toContainText(revision==="After" ? "Before revision: awaiting review." : "After revision: approved for release.");
   }
   async prepareExpandedReviewChanges() {
     await this.prepareChanges();
@@ -340,7 +447,10 @@ export class BrowserDiffDriver {
     await expect(line).toContainText("<script>window.diffInjected=true</script>");
     expect(await this.page.evaluate(()=>Object.hasOwn(window,"diffInjected"))).toBe(false);
   }
-  async open() { await this.page.getByRole("button",{name:"Toggle side panel"}).click(); }
+  async open() {
+    await this.page.getByRole("button",{name:"Toggle side panel"}).click();
+    await this.page.getByRole("tab",{name:"Changes",exact:true}).click();
+  }
   async close() { await this.page.getByRole("button",{name:"Toggle side panel"}).click(); }
   async chooseFile(path:string) {
     await this.showTree();
@@ -550,8 +660,17 @@ export class BrowserDiffDriver {
     await expect(second.getByText("+1",{exact:true})).toBeVisible();
     await expect(second.getByText("−1",{exact:true})).toBeVisible();
   }
-  async shouldBeUnavailable() {
-    await expect(this.page.getByRole("button",{name:"Toggle side panel"})).toHaveCount(0);
+  async shouldShowOnlyUsageAtHome() {
+    const toggle = this.page.getByRole("button",{name:"Toggle side panel"});
+    await expect(toggle).toBeVisible();
+    if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+    const panel = this.page.getByRole("complementary",{name:"Side panel"});
+    await expect(panel).toHaveAttribute("data-single-tab","true");
+    await expect(panel.getByRole("status",{name:"Loading usage"})
+      .or(panel.getByRole("button",{name:"Rescan sessions"}))
+      .or(panel.getByText("No usage yet",{exact:true}))).toBeVisible();
+    await expect(this.page.getByRole("navigation",{name:"Changed files"})).toHaveCount(0);
+    await this.close();
     await this.shouldBeClosed();
   }
   async shouldBeAvailableAndClosed() {

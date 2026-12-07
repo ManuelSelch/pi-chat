@@ -7,11 +7,16 @@ const summary = { sessionId: "runtime", title: "Example", projectPath: "/p", pro
 const snapshot = { sessionId: "runtime", throughSequence: 0, projectPath: "/p", messages: [], runtime: { status: "idle" }, steeringMessages: [], settings, commands: [], prompts: [], presentation };
 const inventory = { revision: 0, sessions: [summary] };
 const projects = { revision: 0, catalogue: { projects: [] } };
+const plugins = { revision: 0, plugins: [{ id: "example", name: "Example", description: "Example plugin", enabled: true, status: "active", generation: 1 }] };
 const completed = { state: "completed" };
 const accepted = { state: "accepted", operationId: "operation" };
 const opened = { summary, snapshot, theme: themeFixture };
 export const operationExamples: Record<Method, { params: object; result: object; sessionId?: string }> = {
-  "server.initialize": { params: { client: { name: "test", version: "1.0" }, capabilities: ["presentation"] }, result: { protocolVersion: 2, serverVersion: "0.0.0", serverInstanceId: "server", connectionId: "connection", capabilities: ["presentation"], inventory, projects, snapshots: [snapshot] } },
+  "server.initialize": { params: { client: { name: "test", version: "1.0" }, capabilities: ["presentation"] }, result: { protocolVersion: 2, serverVersion: "0.0.0", serverInstanceId: "server", connectionId: "connection", capabilities: ["presentation"], inventory, projects, plugins, snapshots: [snapshot] } },
+  "plugin.list": { params: {}, result: plugins },
+  "plugin.enable": { params: { pluginId: "example" }, result: plugins },
+  "plugin.disable": { params: { pluginId: "example" }, result: plugins },
+  "plugin.restart": { params: { pluginId: "example" }, result: plugins },
   "server.ping": { params: {}, result: completed },
   "server.restart": { params: {}, result: accepted },
   "session.create": { params: { projectPath: "/p" }, result: opened },
@@ -38,6 +43,7 @@ const eventData: Record<Event["event"], object> = {
   "session.closed": { reason: "requested" },
   "session.list.changed": inventory,
   "session.replaced": { previousSessionId: "old", snapshot },
+  "server.plugins": plugins,
   "server.stopping": { reason: "restart" },
   "message.delta": { runId: "run", delta: "Hello" },
   "message.thinking.delta": { runId: "run", delta: "Thinking" },
@@ -55,7 +61,7 @@ const eventData: Record<Event["event"], object> = {
   "presentation.changed": presentation,
   "project.list.changed": projects,
 };
-const globalEvents = new Set(["session.list.changed", "session.replaced", "server.stopping", "project.list.changed"]);
+const globalEvents = new Set(["server.plugins", "session.list.changed", "session.replaced", "server.stopping", "project.list.changed"]);
 const unsequenced = new Set(["session.snapshot", "presentation.changed"]);
 export function validExamples() {
   return {

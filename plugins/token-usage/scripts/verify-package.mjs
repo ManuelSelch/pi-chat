@@ -6,11 +6,15 @@ const { tokenUsagePlugin, tokenUsageContract } = await import("@manuelselch/pi-p
 assert.equal(tokenUsagePlugin.id, tokenUsageContract.id);
 assert.equal(typeof tokenUsagePlugin.host().setup, "function");
 assert.equal("web" in tokenUsagePlugin, false);
+const { createPlugin } = await import("@manuelselch/pi-plugin-token-usage/catalog/host");
+assert.deepEqual(createPlugin(), { plugin: tokenUsagePlugin, rpcContracts: [tokenUsageContract] });
 execFileSync(process.execPath, ["--conditions=browser", "--input-type=module", "-e", `
 import assert from "node:assert/strict";
 import { tokenUsagePlugin, tokenUsageUI } from "@manuelselch/pi-plugin-token-usage";
 assert.equal("host" in tokenUsagePlugin, false);
 assert.equal(tokenUsagePlugin.web(), tokenUsageUI);
 assert.equal(tokenUsageUI.contributions[0].placement, "side-panel");
+const { plugin } = await import("@manuelselch/pi-plugin-token-usage/catalog/web");
+assert.equal(plugin, tokenUsagePlugin);
 `], { stdio: "pipe" });
 console.log("Verified isolated host/web entries and compiled token-usage artifacts.");

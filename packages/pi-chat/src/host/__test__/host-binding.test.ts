@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { listen, createServer } = vi.hoisted(() => ({ listen: vi.fn(), createServer: vi.fn() }));
-vi.mock("../version-route.js", () => ({ installVersionRoute: vi.fn() }));
-vi.mock("../../shared/node/package-version.js", () => ({ packageVersion: () => "0.2.0" }));
 vi.mock("@manuelselch/pi-server", () => ({
   createPiServer: (options: unknown) => { createServer(options); return { httpServer: { listen, on: vi.fn() } }; },
   createFileLogger: () => ({ info: vi.fn(), error: vi.fn() }),
@@ -23,22 +21,25 @@ describe("server host binding", () => {
     await import("../index.js");
 
     const options = createServer.mock.calls[0]![0];
-    expect(options.plugins({ getSession: vi.fn() })).toEqual([
+    const entries = await Promise.all(options.pluginCatalog.map(async (entry: { load(): Promise<{ createPlugin(services: unknown): unknown }> }) => (await entry.load()).createPlugin({ getSession: vi.fn(), sessionKey: vi.fn(), readMessageImage: vi.fn() }))) as { plugin: { id: string }; rpcContracts: { id: string; version: number }[] }[];
+    expect(entries).toHaveLength(6);
+    expect(entries.map(entry => entry.plugin)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "file-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "folder-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "diff-viewer", host: expect.any(Function) }),
       expect.objectContaining({ id: "token-usage", host: expect.any(Function) }),
       expect.objectContaining({ id: "file-viewer", host: expect.any(Function) }),
       expect.objectContaining({ id: "attachments", host: expect.any(Function) }),
-    ]);
-    expect(options.pluginRpcContracts).toEqual([
+    ]));
+    expect(entries.flatMap(entry => entry.rpcContracts)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "file-opening", version: 1 }),
       expect.objectContaining({ id: "folder-opening", version: 1 }),
-      expect.objectContaining({ id: "diff-viewer", version: 2 }),
+      expect.objectContaining({ id: "diff-viewer", version: 3 }),
       expect.objectContaining({ id: "token-usage", version: 1 }),
       expect.objectContaining({ id: "file-viewer", version: 1 }),
       expect.objectContaining({ id: "attachments", version: 1 }),
-    ]);
+    ]));
+    expect(options.pluginPreferencesFile).toContain("plugins.json");
   });
 
   it.each([

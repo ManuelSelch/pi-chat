@@ -127,6 +127,184 @@
         },
         "method": {
           "type": "string",
+          "const": "plugin.list"
+        },
+        "params": {
+          "type": "object",
+          "properties": {}
+        },
+        "sessionId": {
+          "not": {}
+        }
+      },
+      "required": [
+        "version",
+        "type",
+        "requestId",
+        "method",
+        "params"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number",
+          "const": 2
+        },
+        "type": {
+          "type": "string",
+          "const": "request"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "method": {
+          "type": "string",
+          "const": "plugin.enable"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "pluginId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+            }
+          },
+          "required": [
+            "pluginId"
+          ]
+        },
+        "sessionId": {
+          "not": {}
+        }
+      },
+      "required": [
+        "version",
+        "type",
+        "requestId",
+        "method",
+        "params"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number",
+          "const": 2
+        },
+        "type": {
+          "type": "string",
+          "const": "request"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "method": {
+          "type": "string",
+          "const": "plugin.disable"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "pluginId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+            }
+          },
+          "required": [
+            "pluginId"
+          ]
+        },
+        "sessionId": {
+          "not": {}
+        }
+      },
+      "required": [
+        "version",
+        "type",
+        "requestId",
+        "method",
+        "params"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number",
+          "const": 2
+        },
+        "type": {
+          "type": "string",
+          "const": "request"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "method": {
+          "type": "string",
+          "const": "plugin.restart"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "pluginId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+            }
+          },
+          "required": [
+            "pluginId"
+          ]
+        },
+        "sessionId": {
+          "not": {}
+        }
+      },
+      "required": [
+        "version",
+        "type",
+        "requestId",
+        "method",
+        "params"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number",
+          "const": 2
+        },
+        "type": {
+          "type": "string",
+          "const": "request"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "method": {
+          "type": "string",
           "const": "plugin.call"
         },
         "params": {

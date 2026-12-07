@@ -6,9 +6,12 @@ import { expect, type Page } from "@playwright/test";
 
 /** Project fixture operations and browser mechanics for the Files panel. */
 export class BrowserFilesDriver {
+  private controls?:{refresh:{x:number;y:number}|null;view:{x:number;y:number}|null};
   constructor(private readonly page:Page,private readonly projectPath:string) {}
   private tree() {return this.page.getByRole("navigation",{name:"Project files",exact:true});}
   private source(path="src/main.ts") {return this.page.getByRole("region",{name:"Source for "+path,exact:true});}
+  private preview(path:string) {return this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});}
+  private markdownView() {return this.page.getByRole("region",{name:"File viewer",exact:true}).getByRole("radiogroup",{name:"Markdown view",exact:true});}
   private async showTree() {
     const toggle=this.page.getByRole("button",{name:"Toggle file tree",exact:true});
     if(await toggle.isVisible() && await toggle.getAttribute("aria-expanded")==="false") await toggle.click();
@@ -152,6 +155,89 @@ export class BrowserFilesDriver {
     await expect(this.page.getByRole("textbox",{name:"Project-relative file path"})).toHaveCount(0);
     await expect(this.page.getByRole("button",{name:"Open",exact:true})).toHaveCount(0);
   }
+  async prepareMarkdownPreviewFiles() {
+    await mkdir(join(this.projectPath,"docs"),{recursive:true});
+    await mkdir(join(this.projectPath,"src"),{recursive:true});
+    await writeFile(join(this.projectPath,"src","main.ts"),'export const value = "hello";\n');
+    await writeFile(join(this.projectPath,"docs","guide.md"),[
+      "# Review guide",
+      "",
+      "```typescript",
+      "const reviewCount: number = 42;",
+      "```",
+      "",
+      "| Stage | Owner |",
+      "| --- | --- |",
+      "| Review | Maintainer |",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  Draft --> Review --> Approved",
+      "```",
+      "",
+      ...Array.from({length:12},(_,index)=>"Review guidance "+index+".\n"),
+    ].join("\n"));
+  }
+  async chooseGuide() {
+    await this.showTree();
+    const docs=this.tree().getByRole("button",{name:"docs",exact:true});
+    if(await docs.getAttribute("aria-expanded")==="false") await docs.click();
+    await this.tree().getByRole("button",{name:"docs/guide.md",exact:true}).click();
+    await expect(this.source("docs/guide.md")).toBeVisible();
+  }
+  async shouldDefaultToSource(path:string) {
+    await expect(this.markdownView().getByRole("radio",{name:"Source",exact:true})).toBeChecked();
+    await expect(this.source(path)).toBeVisible();
+    await expect(this.preview(path)).toHaveCount(0);
+  }
+  async selectMarkdownView(view:"Source"|"Preview") {
+    await this.markdownView().locator("label").filter({hasText:new RegExp("^"+view+"$")}).click();
+    await expect(this.markdownView().getByRole("radio",{name:view,exact:true})).toBeChecked();
+  }
+  async shouldRenderWholeDocument(path:string) {
+    const preview=this.preview(path);
+    await expect(preview).toBeVisible();
+    await expect(preview).toContainText("Add comments in Source");
+    await expect(preview.getByRole("heading",{name:"Review guide",exact:true})).toBeVisible();
+    const code=preview.locator("pre code").filter({hasText:"const reviewCount: number = 42;"});
+    await expect(code).toBeVisible();
+    const keyword=code.locator(".hljs-keyword").filter({hasText:/^const$/});
+    await expect(keyword).toBeVisible();
+    await expect.poll(()=>keyword.evaluate(element=>getComputedStyle(element).color!==getComputedStyle(element.parentElement!).color)).toBe(true);
+    await expect(preview.getByRole("table")).toContainText("Maintainer");
+    const diagram=preview.locator("svg").filter({hasText:"Approved"});
+    await expect(diagram).toBeVisible();
+    await expect(preview).toContainText("Review guidance 11.");
+    // The complete document renders while the source surface stays mounted but hidden.
+    await expect(this.page.locator(`[aria-label="File viewer"] [inert] [aria-label=${JSON.stringify("Source for "+path)}]`)).toHaveCount(1);
+  }
+  async beginFirstLineComment(body:string) {
+    await this.page.getByRole("button",{name:"Add comment on first line",exact:true}).click();
+    await this.page.getByRole("textbox",{name:"Review comment",exact:true}).fill(body);
+  }
+  async shouldDisableSourceCommentAction() {await expect(this.page.getByRole("button",{name:"Add comment on first line",exact:true})).toBeDisabled();}
+  private async headerControlsBox() {
+    const refresh=await this.page.getByRole("button",{name:"Refresh files",exact:true}).boundingBox();
+    const view=await this.markdownView().boundingBox();
+    return {refresh,view};
+  }
+  async rememberHeaderControls() {this.controls=await this.headerControlsBox();}
+  // A collapsed wrap slot used to shift these controls by a whole icon width; sub-pixel drift is invisible.
+  async shouldKeepHeaderControls() {
+    const now=await this.headerControlsBox();
+    for(const key of ["refresh","view"] as const) {
+      const before=this.controls![key]!,after=now[key]!;
+      expect(Math.abs(after.x-before.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(2);
+    }
+  }
+  async shouldHideSourceOnlyActions() {
+    await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toHaveCount(0);
+    await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-eye")).toBeVisible();
+    await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-code")).toBeVisible();
+  }
+  // The open comment draft keeps the first-line action disabled, so only the wrap action is asserted here.
+  async shouldRestoreSourceActions() {await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toBeVisible();}
   async beginComment(body:string) {
     // Worker highlighting replaces the initial plain rows; wait before targeting a gutter.
     const keyword=this.source().locator("[data-line] span").filter({hasText:/^export$/}).first();
