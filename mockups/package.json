@@ -10,8 +10,12 @@
     "@mantine/hooks": "9.6.1",
     "@pierre/diffs": "1.7.1",
     "@tabler/icons-react": "3.46.0",
+    "mermaid": "12.4.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-markdown": "10.1.0",
+    "rehype-highlight": "7.0.2",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
