@@ -20,7 +20,7 @@ test("Tools opens on seven days with all projects and switches between calls and
   await reports.shouldShowActivityRow("bash", "2");
   await reports.shouldShowActivityRow("codemode", "1");
   await reports.shouldShowActivityRow("edit", "1");
-  reports.shouldNotOfferTiming();
+  reports.shouldOfferDuration();
 
   reports.chooseMetric("Failures");
 

@@ -13,7 +13,7 @@ export interface ActivityToolbarProps {
 export function ActivityToolbar(props: ActivityToolbarProps) {
   return <>
     <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <SegmentedControl size="xs" aria-label="Activity report" value={props.report} onChange={value => props.onReport(value as ActivityReport)} data={[{ label: "Tools", value: "tools" }, { label: "Messages", value: "messages" }]} />
+      <SegmentedControl size="xs" aria-label="Activity report" value={props.report} onChange={value => props.onReport(value as ActivityReport)} data={[{ label: "Tools", value: "tools" }, { label: "Duration", value: "duration" }, { label: "Messages", value: "messages" }]} />
       <ActionIcon variant="subtle" color="gray" aria-label={props.failed ? "Retry activity" : "Refresh activity"} onClick={props.onRefresh}><IconRefresh size={16} /></ActionIcon>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3">

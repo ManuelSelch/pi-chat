@@ -1,7 +1,15 @@
 import type { ActivityRange, ActivityScope, ActivitySnapshot } from "../../../../activity/contract.js";
 
-/** Controlled transport values, independent of production aggregation. */
-export function activityPanelFixture(scope: ActivityScope, range: ActivityRange, appended = false): ActivitySnapshot {
+export type DurationFixture = "complete" | "mixed" | "unknown";
+
+/**
+ * Controlled transport values, independent of production aggregation.
+ * Duration fixtures keep timed and untimed records consistent with the reported totals:
+ * - complete: every record carries a duration.
+ * - mixed: only one assistant message and two tool calls carry one.
+ * - unknown: nothing carries a duration, so Duration must report unavailable timing.
+ */
+export function activityPanelFixture(scope: ActivityScope, range: ActivityRange, appended = false, duration: DurationFixture | null = null): ActivitySnapshot {
   const buckets = range === "today" ? Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, "0")}:00`)
     : range === "7d" ? ["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"]
     : range === "30d" ? Array.from({ length: 30 }, (_, i) => `Day ${i + 1}`) : ["Dec 7", "Dec 8"];
@@ -16,6 +24,10 @@ export function activityPanelFixture(scope: ActivityScope, range: ActivityRange,
   const human = buckets.map(() => 0);
   const assistant = buckets.map(() => 0);
   const toolCalls = buckets.map(() => 0);
+  const agentMs = buckets.map(() => 0);
+  const toolMs = buckets.map(() => 0);
+  let missingAgent = 0;
+  let missingTool = 0;
   const names = ["read", "bash", "codemode", "edit"];
   const colors = ["#8b9baf", "#7bbda4", "#bc9acb", "#d9a16d"];
   const tools = names.map((label, i) => ({ key: label, label, color: colors[i]!, calls: buckets.map(() => 0), failed: buckets.map(() => 0) }));
@@ -23,9 +35,13 @@ export function activityPanelFixture(scope: ActivityScope, range: ActivityRange,
   const ten = range === "today" ? 10 : buckets.length - 1;
   const eleven = range === "today" ? 11 : ten;
   const yesterday = buckets.length - 2;
-  function record(bucket: number, project: number, h: number, a: number, calls: number[], failed: number[]) {
+  function record(bucket: number, project: number, h: number, a: number, calls: number[], failed: number[], timing: number[] = [0, 0], untimed: number[] = [0, 0]) {
     human[bucket]! += h;
     assistant[bucket]! += a;
+    agentMs[bucket]! += timing[0]!;
+    toolMs[bucket]! += timing[1]!;
+    missingAgent += untimed[0]!;
+    missingTool += untimed[1]!;
     toolCalls[bucket]! += calls.reduce((sum, n) => sum + n, 0);
     tools.forEach((tool, i) => {
       tool.calls[bucket]! += calls[i]!;
@@ -34,19 +50,28 @@ export function activityPanelFixture(scope: ActivityScope, range: ActivityRange,
       projects[project]!.failed[bucket]! += failed[i]!;
     });
   }
+  const complete: Record<DurationFixture, { current: [number[], number[]][]; single: [number[], number[]] }> = {
+    complete: { current: [[[3000, 600], [0, 0]], [[3000, 0], [0, 0]]], single: [[4000, 400], [0, 0]] },
+    // Current session only: two assistants and two tool calls carried no duration.
+    mixed: { current: [[[1000, 200], [1, 1]], [[0, 0], [1, 1]]], single: [[0, 0], [1, 1]] },
+    unknown: { current: [[[0, 0], [2, 3]], [[0, 0], [1, 1]]], single: [[0, 0], [1, 1]] },
+  };
+  const timing = duration ? complete[duration] : null;
   if (includeCurrent) {
-    record(ten, 0, 1, 2, [1, 1, 1, 0], [0, 1, 0, 0]);
-    record(eleven, 0, 1, 1, [0, 0, 0, 1], [0, 0, 0, 0]);
+    const [first, second] = timing?.current ?? [[[0, 0], [0, 0]], [[0, 0], [0, 0]]];
+    record(ten, 0, 1, 2, [1, 1, 1, 0], [0, 1, 0, 0], first![0], first![1]);
+    record(eleven, 0, 1, 1, [0, 0, 0, 1], [0, 0, 0, 0], second![0], second![1]);
     if (appended) record(eleven, 0, 0, 1, [1, 0, 0, 0], [0, 0, 0, 0]);
   }
-  if (includeSibling) record(yesterday, 0, 1, 1, [1, 0, 0, 0], [0, 0, 0, 0]);
-  if (includeChild) record(ten, 0, 1, 1, [1, 0, 0, 0], [0, 0, 0, 0]);
-  if (includeOther) record(ten, 1, 1, 1, [0, 1, 0, 0], [0, 0, 0, 0]);
+  if (includeSibling) record(yesterday, 0, 1, 1, [1, 0, 0, 0], [0, 0, 0, 0], timing?.single[0], timing?.single[1]);
+  if (includeChild) record(ten, 0, 1, 1, [1, 0, 0, 0], [0, 0, 0, 0], timing?.single[0], timing?.single[1]);
+  if (includeOther) record(ten, 1, 1, 1, [0, 1, 0, 0], [0, 0, 0, 0], timing?.single[0], timing?.single[1]);
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
   return {
     buckets, tools, projects,
     totals: { human: sum(human), assistant: sum(assistant), toolCalls: sum(toolCalls), failed: tools.reduce((total, tool) => total + sum(tool.failed), 0) },
     messages: { human, assistant, toolCalls },
+    durations: { agent: agentMs, tool: toolMs, missingAgent, missingTool },
     availableProjects: [{ key: "/repo/chat", label: "chat" }, { key: "/repo/server", label: "server" }],
     sessionCount: current || sibling ? 1 : 5, generatedAt: new Date(2026, 11, 8, 18).getTime(),
   };

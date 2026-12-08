@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activitySeries, seriesTotal } from "../view.js";
+import { activityDuration, activitySeries, activityTiming, seriesTotal } from "../view.js";
 import { activityPanelFixture } from "../../../web/components/__tests__/support/activity-panel-fixture.js";
 
 describe("activity view preparation", () => {
@@ -20,6 +20,24 @@ describe("activity view preparation", () => {
     expect(failed.find(entry => entry.key === "read")?.values.every(value => value === 0)).toBe(true);
     expect(failed.find(entry => entry.key === "bash")?.color).toBe(calls.find(entry => entry.key === "bash")?.color);
     expect(seriesTotal(failed.find(entry => entry.key === "bash")!.values)).toBe(1);
+  });
+
+  it("reports recorded model and tool durations separately with explicit missing coverage", () => {
+    const snapshot = activityPanelFixture({ kind: "session", sessionPath: "/history/current.jsonl" }, "today", false, "mixed");
+
+    const series = activitySeries(snapshot, "duration", "tool", "calls");
+
+    expect(series.map(entry => [entry.label, seriesTotal(entry.values)])).toEqual([
+      ["Agent (model)", 1000], ["Tool execution", 200],
+    ]);
+    expect(activityTiming(snapshot)).toMatchObject({ agentAvailable: true, toolAvailable: true, unavailable: false, partial: true });
+  });
+
+  it("treats untimed history as unavailable and formats durations for humans", () => {
+    const snapshot = activityPanelFixture({ kind: "all" }, "7d", false, "unknown");
+
+    expect(activityTiming(snapshot)).toMatchObject({ unavailable: true, agentAvailable: false, toolAvailable: false });
+    expect([0, 200, 1400, 6000, 90_000].map(activityDuration)).toEqual(["0ms", "200ms", "1.4s", "6s", "1m 30s"]);
   });
 
   it("folds a large tail without losing counts or changing chart/breakdown membership", () => {

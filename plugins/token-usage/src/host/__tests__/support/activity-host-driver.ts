@@ -40,6 +40,11 @@ const msg = (id: string, role: string, content: unknown = [], timestamp = at(), 
 });
 const call = (id: string, name: string) => ({ type: "toolCall", id, name, arguments: {} });
 const result = (id: string, name: string, isError = false, timestamp = at()) => msg(`result-${id}`, "toolResult", [], timestamp, { toolCallId: id, toolName: name, isError });
+const durationField = (ms: number | undefined) => ms === undefined ? {} : { durationMs: ms };
+const assistantAt = (id: string, calls: unknown[], ms: number | undefined, timestamp: number) => msg(id, "assistant", calls, timestamp, durationField(ms));
+const toolResultAt = (id: string, name: string, isError: boolean, ms: number | undefined, timestamp: number, extra: Record<string, unknown> = {}) =>
+  msg(`result-${id}`, "toolResult", [], timestamp, { toolCallId: id, toolName: name, isError, ...durationField(ms), ...extra });
+type DurationKind = "complete" | "mixed" | "unknown" | "overlap";
 
 export class ActivityHostDriver {
   private root = "";
@@ -125,5 +130,70 @@ export class ActivityHostDriver {
   async refresh(scope: ActivityScope): Promise<void> { await this.request(scope, this.range, true); }
   async failNextScan(): Promise<void> { this.fail = true; }
   shouldReportScanFailure(): void { expect(this.response).toEqual({ ok: false, error: { code: "scanFailed", message: "controlled scan failure" } }); }
+  /**
+   * Timed variant of the history fixture. "overlap" adds a nested read inside the
+   * codemode result, which must not be counted as a second tool execution.
+   */
+  async givenDurationHistory(kind: DurationKind): Promise<void> {
+    const shapes: Record<DurationKind, { agent: (number | undefined)[]; tool: (number | undefined)[]; nested: boolean }> = {
+      complete: { agent: [1000, 2000, 3000], tool: [100, 200, 300], nested: false },
+      mixed: { agent: [1000, undefined, -1], tool: [0, 200, -1], nested: false },
+      unknown: { agent: [undefined, undefined, undefined], tool: [undefined, undefined, undefined], nested: false },
+      overlap: { agent: [1000, 2000, 3000], tool: [100, 100, 300], nested: true },
+    };
+    const shape = shapes[kind];
+    this.root = await mkdtemp(join(tmpdir(), "activity-host-"));
+    const nestedCalls = { calls: [{ id: "nested-read", name: "read", status: "ok", durationMs: 250 }], complete: true };
+    const current = [
+      msg("u1", "user", "private prompt"),
+      assistantAt("a1", [call("r1", "read"), call("b1", "bash")], shape.agent[0], at()),
+      toolResultAt("r1", "read", false, shape.tool[0], at()),
+      toolResultAt("b1", "bash", true, shape.tool[1], at()),
+      assistantAt("a2", [call("c1", "codemode")], shape.agent[1], at()),
+      toolResultAt("c1", "codemode", false, shape.tool[2], at(), shape.nested ? { nestedCalls } : {}),
+      msg("u2", "user", "private prompt", at(8, 11)),
+      assistantAt("a3", [call("e1", "edit")], shape.agent[2], at(8, 11)),
+    ];
+    const timedSingle = (u: string, a: string, id: string, tool: string, day: number) => [
+      msg(u, "user", [], at(day)), assistantAt(a, [call(id, tool)], 4000, at(day)), toolResultAt(id, tool, false, 400, at(day)),
+    ];
+    for (const [id, cwd, entries, file] of [
+      ["current", "/repo/chat/worktrees/activity", current, "current.jsonl"],
+      ["fork", "/repo/chat", current, "fork.jsonl"],
+      ["sibling", "/repo/chat", timedSingle("u3", "a4", "r2", "read", 7), "sibling.jsonl"],
+      ["other", "/repo/server", timedSingle("u4", "a5", "b2", "bash", 8), "other.jsonl"],
+      ["child", "/repo/chat", timedSingle("u5", "a6", "r3", "read", 8), "run-1/session.jsonl"],
+    ] as const) {
+      const path = join(this.root, "sessions", file);
+      await mkdir(join(path, ".."), { recursive: true });
+      await writeFile(path, [...[{ type: "session", id, cwd, timestamp: at(7) }], ...entries].map(x => JSON.stringify(x)).join("\n") + "\n");
+    }
+    await mkdir(join(this.root, "extension"));
+    const scanner = { scan: async (refresh: boolean) => {
+      if (this.fail) { this.fail = false; throw new Error("controlled scan failure"); }
+      return scanStats({ agentDir: this.root, sessionRoots: [join(this.root, "sessions")], env: {}, force: refresh });
+    } };
+    await createTokenUsageHost(scanner, { repositoryRoot: async cwd => cwd.startsWith("/repo/chat") ? "/repo/chat" : cwd }, () => now).setup({
+      provide: (contract: { id: string }, implementation: unknown) => { if (contract.id === activityContract.id) this.rpc = implementation as typeof this.rpc; },
+      onCleanup() {}, signal: { throwIfAborted() {} },
+    } as unknown as HostPluginContext);
+  }
+  private durations(): { agent: number; tool: number; missingAgent: number; missingTool: number } {
+    const value = this.snapshot().durations;
+    const total = (values: number[]) => values.reduce((sum, entry) => sum + entry, 0);
+    return { agent: total(value.agent), tool: total(value.tool), missingAgent: value.missingAgent, missingTool: value.missingTool };
+  }
+  shouldHaveDurations(agentMs: number, toolMs: number, missingAgent: number, missingTool: number): void {
+    expect(this.durations()).toEqual({ agent: agentMs, tool: toolMs, missingAgent, missingTool });
+  }
+  shouldHaveDurationBucket(label: string, agentMs: number, toolMs: number): void {
+    const value = this.snapshot(); const i = value.buckets.indexOf(label);
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect({ agent: value.durations.agent[i], tool: value.durations.tool[i] }).toEqual({ agent: agentMs, tool: toolMs });
+  }
+  async appendTimedActivity(agentMs: number, toolMs: number): Promise<void> {
+    const records = [assistantAt("a7", [call("r4", "read")], agentMs, at(8, 12)), toolResultAt("r4", "read", false, toolMs, at(8, 12))];
+    await appendFile(join(this.root, "sessions/current.jsonl"), records.map(x => JSON.stringify(x)).join("\n") + "\n");
+  }
   async dispose(): Promise<void> { if (this.root) await rm(this.root, { recursive: true, force: true }); }
 }

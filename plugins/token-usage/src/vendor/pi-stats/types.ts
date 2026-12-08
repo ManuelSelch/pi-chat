@@ -35,12 +35,16 @@ export interface ToolCallRecord {
 	timestamp: number;
 	toolName: string;
 	isError: boolean;
+	/** Recorded execution duration; absent means the transcript never recorded one. */
+	durationMs?: number;
 }
 
 export interface ActivityMessageRecord {
 	fingerprint: string;
 	timestamp: number;
 	role: "user" | "assistant";
+	/** Recorded model-response duration, present for assistant messages only. */
+	durationMs?: number;
 }
 
 export interface ActivityInvocationRecord extends ToolCallRecord {
@@ -72,7 +76,7 @@ export interface CachedFileRecord {
 }
 
 export interface StatsCacheFile {
-	version: 5;
+	version: 6;
 	files: Record<string, CachedFileRecord>;
 }
 
