@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { ActionIcon, Button, Checkbox, Loader, Modal, Popover, Select, TextInput } from '@mantine/core';
 import { IconArrowRight, IconGitBranch, IconPlus, IconX } from '@tabler/icons-react';
 
 export type Worktree = { branch: string; base: string; merged: boolean; removed: boolean; title: string; prompt: string; sessions: number };
 export type Risk = 'clean' | 'dirty' | 'conflict' | 'running';
-export type Dialog = 'create' | 'merge' | 'remove' | null;
+export type Dialog = 'create' | 'move' | 'merge' | 'remove' | null;
 
-export function CreateDialog({ opened, setupError, onOpen, onClose, onCreate }: { opened: boolean; setupError: boolean; onOpen(): void; onClose(): void; onCreate(branch: string, base: string): void }) {
+export function CreateDialog({ opened, setupError, onOpen, onClose, onCreate, mode = 'new', sourceBranch = 'main', target, blocked = false }: { opened: boolean; setupError: boolean; onOpen(): void; onClose(): void; onCreate(branch: string, base: string): void; mode?: 'new' | 'move'; sourceBranch?: string; target?: ReactElement; blocked?: boolean }) {
   const [branch, setBranch] = useState('feat/keyboard-navigation');
-  const [base, setBase] = useState<string | null>('main');
+  const [base, setBase] = useState<string | null>(sourceBranch);
   const [step, setStep] = useState<'form' | 'creating' | 'error'>(setupError ? 'error' : 'form');
   const create = async () => {
     setStep('creating');
@@ -18,13 +18,15 @@ export function CreateDialog({ opened, setupError, onOpen, onClose, onCreate }: 
     setStep('form');
   };
   return <Popover opened={opened} onChange={open => { if (!open && step !== 'creating') onClose(); }} position="bottom-end" width={320} shadow="md" trapFocus returnFocus closeOnClickOutside={step !== 'creating'} closeOnEscape={step !== 'creating'}>
-    <Popover.Target><ActionIcon aria-label="New worktree session" variant="subtle" color="gray" onClick={() => { if (step === 'creating') return; if (opened) onClose(); else onOpen(); }}><IconPlus size={18}/></ActionIcon></Popover.Target>
-    <Popover.Dropdown className="create-popover" role="dialog" aria-label="New worktree">
-      <div className="create-heading"><span>New worktree</span>{step !== 'creating' && <ActionIcon size="xs" aria-label="Close creation" color="gray" variant="subtle" onClick={onClose}><IconX size={14}/></ActionIcon>}</div>
-      {step === 'creating' ? <div className="inline-progress"><Loader size={14} color="gray"/><span>Preparing session…</span></div> : <form className="quick-create-form" onSubmit={event => { event.preventDefault(); if (branch.trim() && base) void create(); }}>
+    <Popover.Target>{target ?? <ActionIcon aria-label="New worktree session" variant="subtle" color="gray" onClick={() => { if (step === 'creating') return; if (opened) onClose(); else onOpen(); }}><IconPlus size={18}/></ActionIcon>}</Popover.Target>
+    <Popover.Dropdown className="create-popover" role="dialog" aria-label={mode === 'move' ? 'Move session to worktree' : 'New worktree'}>
+      <div className="create-heading"><span>{mode === 'move' ? 'Move to worktree' : 'New worktree'}</span>{step !== 'creating' && <ActionIcon size="xs" aria-label="Close creation" color="gray" variant="subtle" onClick={onClose}><IconX size={14}/></ActionIcon>}</div>
+      {step === 'creating' ? <div className="inline-progress"><Loader size={14} color="gray"/><span>{mode === 'move' ? 'Moving conversation…' : 'Preparing session…'}</span></div> : <form className="quick-create-form" onSubmit={event => { event.preventDefault(); if (branch.trim() && base && !blocked) void create(); }}>
         <TextInput autoFocus aria-label="Branch name" placeholder="Branch name" size="xs" value={branch} onChange={event => setBranch(event.currentTarget.value)} required pattern="[A-Za-z0-9][A-Za-z0-9_/-]*"/>
-        {step === 'error' && <div className="warning">Setup failed. Worktree kept; session not opened.</div>}
-        <div className="create-bottom"><IconGitBranch size={13}/><span>From</span><Select aria-label="Base branch" className="base-picker" size="xs" value={base} onChange={setBase} data={['main', 'develop']} allowDeselect={false} comboboxProps={{ withinPortal: false }}/><Button type="submit" size="compact-xs" color="gray" disabled={!branch.trim() || !base}>{step === 'error' ? 'Retry setup' : 'Create'}</Button></div>
+        {mode === 'move' && <p className="consequence">Conversation and draft kept. Tools switch to the new worktree.</p>}
+        {blocked && <div className="warning">Wait for this session to finish before moving.</div>}
+        {step === 'error' && <div className="warning">{mode === 'move' ? 'Setup failed. Session stays in its original checkout.' : 'Setup failed. Worktree kept; session not opened.'}</div>}
+        <div className="create-bottom"><IconGitBranch size={13}/><span>From</span><Select aria-label="Base branch" className="base-picker" size="xs" value={base} onChange={setBase} data={[...new Set([sourceBranch, 'main', 'develop'])]} allowDeselect={false} comboboxProps={{ withinPortal: false }}/><Button type="submit" size="compact-xs" color="gray" disabled={!branch.trim() || !base || blocked}>{step === 'error' ? 'Retry setup' : mode === 'move' ? 'Create & move' : 'Create'}</Button></div>
       </form>}
     </Popover.Dropdown>
   </Popover>;

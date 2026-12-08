@@ -10,6 +10,7 @@ button:focus-visible { outline: 2px solid #aebdd0; outline-offset: -2px; }
 .app-header { height: 58px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 22px; border-bottom: 1px solid var(--line); }
 .repository { color: #aaaebc; font-size: 12px; }
 .muted { color: var(--muted); font-size: 12px; }
+.branch-anchor { display: flex; min-width: 0; }
 .branch-menu { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 5px; font-size: 12px; min-width: 0; }
 .branch-menu span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .branch-menu svg { flex-shrink: 0; }
