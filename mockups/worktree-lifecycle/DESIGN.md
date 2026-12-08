@@ -1,54 +1,41 @@
 # Worktree lifecycle
 
-- Revision: 3. Status: in review. Approval: none.
-- Preferred direction: header menu, per user feedback. This preference is not implementation approval.
-- Creation is branch + base + Create only; no first-message field, path, or redundant Cancel button. Header close dismisses it; successful creation opens an empty session.
-- Feedback applied: removal always closes referencing idle sessions; no separate session-closing toggle. Smaller confirmation with branch, conditional warnings, one consequence summary, and actions.
+- Revision: 4. Status: in review. Approval: none.
+- Preferred direction: header menu, per user feedback; not implementation approval.
 - Goal: quickly create a worktree session, merge it back, and remove it safely. Session organization is not the goal.
 - Scope: isolated mockups; no production changes or real Git operations.
+- Reference: [T3 Code comparison and deliberate differences](T3-COMPARISON.md).
 
-## Alternatives
+## Current design
 
-- `?concept=menu`: branch menu holds merge/remove; header plus opens quick creation. Least persistent UI.
-- `?concept=bar`: compact worktree action bar keeps merge and removal visible beside the branch.
-- `?concept=panel`: worktree side panel shows target, status, sessions, and lifecycle actions together.
-- Each alternative supports the same creation, merge, and removal dialogs. Flat existing session sidebar is unchanged in intent and only minimally represented.
+- Header plus directly opens an anchored creation popover: branch input, inline From selector, Create. Header close dismisses it.
+- No first message, path, Cancel button, extra workspace mode, or automatic naming. Creation opens an empty session immediately.
+- Branch menu: New session here, New session in main checkout, Merge into target, Remove worktree.
+- Merge confirmation: plain source → target row, small commit/file summary, optional removal, conditional warnings, one action. No redundant Cancel or checkout path.
+- Removal confirmation: branch, conditional warnings, one consequence summary, one action. No session-closing toggle.
+- Removal always closes referencing idle sessions and returns to main checkout; branch and saved conversations are kept.
+- Multiple sessions per worktree remain valid. New worktrees start with one session.
+- Working sessions block merge/removal. Dirty state blocks merge and requires explicit discard consent for removal. Both checkouts must be clean to merge.
+- Conflict simulation aborts the merge, reports target unchanged, and keeps the worktree. Setup failure keeps the worktree without opening a session; retry simulates recovery.
+- Narrow viewports retain compact popovers and overlay side panels. Mantine default motion only.
 
-## Review paths
+## Review links and controls
 
-- Header plus → New worktree session → branch/base → Create → empty session in the new worktree. No message is sent.
-- Branch menu/action bar/side panel → Merge → inspect source/target and summary → Merge, optionally remove afterward.
-- Removal explicitly retains branch and saved conversations. Confirming removal always closes referencing idle sessions and returns to main checkout before directory deletion; there is no separate closure consent toggle. Merge-and-remove follows the same rule.
-- Multiple sessions per worktree remain valid. Newly created worktrees start with one session.
-- Removal without merging warns that commits remain only on the retained branch.
-- Dirty state blocks merge and requires explicit discard consent for removal. Working sessions block merge/removal.
-- Conflict simulation aborts the merge, reports target unchanged, and keeps the worktree; change the mock Git-state selector to Clean to simulate resolving it.
-- Setup failure keeps the worktree without opening the session; retry simulates successful setup and session opening.
-- Narrow viewports use overlay side panels; header controls close them. No animation beyond Mantine defaults.
-
-## Direct states
-
-- `?concept=menu&state=create`: quick-create dialog.
-- `?concept=bar&state=merge`: merge confirmation.
-- `?concept=panel&state=remove`: removal confirmation.
+- `?concept=menu`: preferred header design. `&state=create`, `&state=merge`, `&state=remove`: open its respective control.
 - `state=dirty`, `state=conflict`, `state=running`: merge with the selected safety condition.
-- `state=setup-error`: creation dialog in recoverable setup-error state.
-- `state=merged`: worktree already merged, ready for removal.
-- Top Git-state selector is a prototype review control, not proposed production UI.
+- `state=setup-error`: creation popover in recoverable setup-error state. `state=merged`: ready for removal.
+- Lower-left Mockup control reveals the Git-state selector and earlier action-bar/side-panel alternatives; not proposed application UI.
+- After simulating a conflict, change Git state to Clean to simulate resolution before retrying.
+- Earlier alternatives remain accessible with `?concept=bar` and `?concept=panel`; only header direction is preferred.
+- Agentation is local/copy-and-paste only. Paste the collected annotation batch into chat.
 
-## Proposed behavior and limitations
+## Limitations
 
-- Uses named branches and the existing ~/.worktrees location convention.
-- New creation/bootstrap and closing idle sessions before removal are design proposals, not approved extension behavior. The current extension refuses removal while its own session runs there; safe navigation/session release requires technical design and executable scenario approval.
-- Real merge targets must reflect the primary checkout's actual branch, not blindly reuse creation base. Both are main/develop consistently in this fake environment.
-- Create/setup delay, sessions, commits, files, dirty state, conflicts, and all success results are simulated locally. No filesystem, editor, Git, agent, or setup calls.
-- Git summaries are fixed illustrative data, not recalculated history. Session sidebar/history and New session here are abbreviated context, not a complete session-management implementation.
-- No branch deletion, push, PR workflow, automatic commit, automatic session stopping, bulk cleanup, or production persistence.
-- Existing archive/Later and other app capabilities are omitted, not removed. Saved conversations surviving directory deletion does not imply they can execute without a valid checkout.
-- Agentation is local/copy-and-paste only. HTTP/module checks are not browser rendering or interaction verification.
-
-## Review
-
-- Review the preferred header-menu direction, creation friction, and merge/removal confirmation.
-- Copy Agentation annotations as one Markdown batch and paste into chat.
+- Fake React state only; no filesystem, Git, agent, editor, setup, persistence, or network operations.
+- New bootstrap/session release is proposed behavior. The extension currently refuses removing its own cwd; safe navigation/session release needs technical design and executable scenario approval.
+- Real merge targets must reflect the primary checkout's actual branch, not blindly reuse creation base. Both are consistently main/develop in this fake environment.
+- Commit/file summaries are fixed illustrative data. Session sidebar/history and checkout switching are abbreviated, not complete session management.
+- Branch deletion, push, PR workflow, automatic commit/cleanup, and production persistence remain out of scope.
+- Existing archive/Later and other app capabilities are omitted, not removed. Retaining saved conversations does not guarantee execution without a valid checkout.
+- HTTP/module serving checks do not prove browser rendering or interactions. Browser automation and screenshots are not requested.
 - No design or scenario approval received. Earlier organization-focused concepts are superseded, not implementation requirements.
