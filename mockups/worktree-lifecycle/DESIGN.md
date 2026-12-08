@@ -1,7 +1,7 @@
 # Worktree lifecycle
 
-- Revision: 8. Status: in review for moving an existing session into a new worktree. Prior revision 6 header-menu approval remains the baseline, not approval of this addition.
-- Approval evidence: user said “mockup approved. use variant 01 header menu”. Approved source: revision 6, Git commit 3226204.
+- Revision: 8. Status: approved for visual/interaction intent, variant 01 header menu only, including Move.
+- Approval evidence: user said “approved. looks good. use variant 01 header menu”. Approved source: revision 8, Git commit `bf51a18`. This supersedes revision 6's header-menu approval.
 - Scenario approval and production implementation authorization remain separate.
 - Goal: quickly create a worktree session, merge it back, and remove it safely. Session organization is not the goal.
 - Scope: isolated mockups; no production changes or real Git operations.
@@ -45,4 +45,4 @@
 - Branch deletion, push, PR workflow, automatic commit/cleanup, and production persistence remain out of scope.
 - Existing archive/Later and other app capabilities are omitted, not removed. Retaining saved conversations does not guarantee execution without a valid checkout.
 - HTTP/module serving checks do not prove browser rendering or interactions. Browser automation and screenshots are not requested.
-- Variant 01 revision 6 design approved; revision 8 move-session addition not yet approved. No executable scenario approval received. Earlier organization-focused concepts are superseded, not implementation requirements.
+- Variant 01 revision 8 design approved, including the move-session addition. No executable scenario approval received. Earlier organization-focused concepts are superseded, not implementation requirements.
