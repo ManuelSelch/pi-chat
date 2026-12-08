@@ -16,9 +16,9 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
-    id: 'lifecycle', label: 'Worktree lifecycle', path: '/worktree-lifecycle/', revision: '7', status: 'in-review',
+    id: 'lifecycle', label: 'Worktree lifecycle', path: '/worktree-lifecycle/', revision: '8', status: 'in-review',
     variants: [{ value: 'menu', label: '01 Header menu' }, { value: 'bar', label: '02 Action bar' }, { value: 'panel', label: '03 Side panel' }],
-    states: [{ value: 'normal', label: 'Normal' }, { value: 'main', label: 'Discuss on main' }, { value: 'move', label: 'Move to worktree' }, { value: 'move-error', label: 'Move setup error' }, { value: 'create', label: 'Create' }, { value: 'merge', label: 'Merge' }, { value: 'remove', label: 'Remove' }, { value: 'setup-error', label: 'Setup error' }],
+    states: [{ value: 'normal', label: 'Normal' }, { value: 'main', label: 'Discuss on main' }, { value: 'move', label: 'Move' }, { value: 'move-error', label: 'Move setup error' }, { value: 'create', label: 'Create' }, { value: 'merge', label: 'Merge' }, { value: 'remove', label: 'Remove' }, { value: 'setup-error', label: 'Setup error' }],
     options: [{ id: 'risk', label: 'Git state', choices: [{ value: 'clean', label: 'Clean' }, { value: 'dirty', label: 'Uncommitted changes' }, { value: 'conflict', label: 'Merge conflict' }, { value: 'running', label: 'Agent working' }] }],
     toggles: [{ id: 'sidebar', label: 'Session sidebar' }, { id: 'merged', label: 'Already merged' }],
   },

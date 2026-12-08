@@ -11,7 +11,7 @@ function BranchMenu({ tree, onMerge, onRemove, onHere, onMain, onMove }: { tree:
   return <Menu position="bottom-start" width={190}><Menu.Target><UnstyledButton className="branch-menu"><IconGitBranch size={14}/><span>{tree.removed ? 'main' : tree.branch}</span><IconChevronDown size={12}/></UnstyledButton></Menu.Target><Menu.Dropdown>
     <Menu.Item leftSection={<IconMessagePlus size={14}/>} onClick={onHere}>New session</Menu.Item>
     <Menu.Item leftSection={<IconMessagePlus size={14}/>} onClick={onMain}>New in main</Menu.Item>
-    <Menu.Item leftSection={<IconArrowFork size={14}/>} onClick={onMove}>Move to worktree</Menu.Item><Menu.Divider/>
+    <Menu.Item leftSection={<IconArrowFork size={14}/>} onClick={onMove}>Move</Menu.Item><Menu.Divider/>
     <Menu.Item leftSection={<IconGitMerge size={14}/>} disabled={tree.removed || tree.merged} onClick={onMerge}>Merge</Menu.Item>
     <Menu.Item leftSection={<IconTrash size={14}/>} color="red" disabled={tree.removed} onClick={onRemove}>Remove</Menu.Item>
   </Menu.Dropdown></Menu>;
