@@ -1,12 +1,13 @@
 # Shared mockup dev toolbar
 
-- Revision: 3. Status: in review. Toolbar approval: none.
+- Revision: 4. Status: in review. Toolbar approval: none.
 - Scope: adapt this session's two mockup pages to one preview window. Skill extraction is deferred as requested.
 - Reference: inspected CSMM's `frontend/src/dev-tools/toolbar.tsx`, `dev-tools.tsx`, and `toolbar-button.tsx`: floating dark pill, expanding tools, panel above, accessible icon controls, reduced-motion support.
 
 ## Use
 
 - Open `/` once. The bottom-right tool button expands/collapses four actionable icons: Pages, Variants, States, Options. No decorative icon or persistent page label.
+- Pages uses a single browser-window icon, not overlapping sheets. Menus match CSMM's `panel.tsx`: #1a1a1a background, no border, 16px corners, 8px padding, tight rows, muted headings, blue selection accents. Options uses an inline Git-state selector and compact toggles.
 - Each icon opens only its compact menu; only one menu is open at a time. Closing the toolbar closes its menus. No oversized all-in-one panel or hover tooltips.
 - Pages selects Worktree lifecycle or Session organization (superseded). Variants shows approval and revision context; States selects the review state.
 - Options contains only page-specific settings and toggles. All selections update the same preview window.

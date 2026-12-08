@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { ActionIcon, Badge, Checkbox, Menu, Popover, Select } from '@mantine/core';
-import { IconAdjustmentsHorizontal, IconCheck, IconFiles, IconLayout, IconPlayerPlay, IconTool, IconX } from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconCheck, IconBrowser, IconLayout, IconPlayerPlay, IconTool, IconX } from '@tabler/icons-react';
 import { mockupPages, type Selection } from './registry';
 
 type Panel = 'pages' | 'variants' | 'states' | 'options';
 function MenuAction({ label, icon, opened, onChange, children }: { label: string; icon: ReactNode; opened: boolean; onChange(open: boolean): void; children: ReactNode }) {
-  return <Menu opened={opened} onChange={onChange} position="top-end" width={230} shadow="md" zIndex={100000}>
+  return <Menu opened={opened} onChange={onChange} position="top-end" width={210} shadow="md" zIndex={100000}>
     <Menu.Target><ActionIcon size={34} radius="xl" variant={opened ? 'light' : 'subtle'} color="gray" aria-label={label}>{icon}</ActionIcon></Menu.Target>
     <Menu.Dropdown className="dev-menu">{children}</Menu.Dropdown>
   </Menu>;
@@ -21,7 +21,7 @@ export function DevToolbar({ selection, opened, onToggle, onPage, onChange }: {
   return <aside className="dev-dock" aria-label="Mockup developer toolbar">
     <div className="dev-pill" data-open={opened}>
       <div className="dev-tools" inert={!opened} aria-hidden={!opened}><div>
-        <MenuAction label="Pages" icon={<IconFiles size={18}/>} opened={isOpen('pages')} onChange={togglePanel('pages')}>
+        <MenuAction label="Pages" icon={<IconBrowser size={18}/>} opened={isOpen('pages')} onChange={togglePanel('pages')}>
           <Menu.Label>Pages</Menu.Label>
           {mockupPages.map(item => <Menu.Item key={item.id} rightSection={selected(item.id, selection.page)} onClick={() => onPage(item.id)}><div className="dev-menu-entry"><span>{item.label}</span>{item.status === 'superseded' && <small>Superseded</small>}</div></Menu.Item>)}
         </MenuAction>
@@ -33,10 +33,10 @@ export function DevToolbar({ selection, opened, onToggle, onPage, onChange }: {
           <Menu.Label>States</Menu.Label>
           {page.states.map(state => <Menu.Item key={state.value} rightSection={selected(state.value, selection.state)} onClick={() => onChange({ ...selection, state: state.value })}>{state.label}</Menu.Item>)}
         </MenuAction>
-        <Popover opened={isOpen('options')} onChange={togglePanel('options')} position="top-end" width={220} shadow="md" zIndex={100000}>
+        <Popover opened={isOpen('options')} onChange={togglePanel('options')} position="top-end" width={210} shadow="md" zIndex={100000}>
           <Popover.Target><ActionIcon size={34} radius="xl" variant={isOpen('options') ? 'light' : 'subtle'} color="gray" aria-label="Options" onClick={() => setPanel(panel === 'options' ? null : 'options')}><IconAdjustmentsHorizontal size={18}/></ActionIcon></Popover.Target>
           <Popover.Dropdown className="dev-options" role="dialog" aria-label="Mockup options">
-            {(page.options ?? []).map(option => <Select key={option.id} label={option.label} data={option.choices} value={selection.options[option.id]} onChange={value => { if (value) onChange({ ...selection, options: { ...selection.options, [option.id]: value } }); }} allowDeselect={false} size="xs" comboboxProps={{ withinPortal: false }}/>) }
+            {(page.options ?? []).map(option => <div className="dev-option-row" key={option.id}><span>{option.label}</span><Select aria-label={option.label} data={option.choices} value={selection.options[option.id]} onChange={value => { if (value) onChange({ ...selection, options: { ...selection.options, [option.id]: value } }); }} allowDeselect={false} size="xs" classNames={{ dropdown: 'dev-select-menu' }} comboboxProps={{ withinPortal: false, position: 'top-end', width: 180 }}/></div>) }
             {page.toggles.map(toggle => <Checkbox key={toggle.id} size="xs" label={toggle.label} checked={selection.toggles[toggle.id]} onChange={event => onChange({ ...selection, toggles: { ...selection.toggles, [toggle.id]: event.currentTarget.checked } })}/>)}
           </Popover.Dropdown>
         </Popover>
