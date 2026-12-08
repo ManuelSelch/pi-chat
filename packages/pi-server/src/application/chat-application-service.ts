@@ -172,8 +172,30 @@ export class ChatApplicationService {
   }
 
   /** Read only the named runtime; never scan the catalogue or mutate a session. */
-  getSession(sessionId: string): { projectPath: string } {
-    return { projectPath: this.sessions.get(sessionId).snapshot().projectPath };
+  getSession(sessionId: string): { projectPath: string; sessionPath?: string; status: "idle" | "running" | "blocked" } {
+    const snapshot = this.sessions.get(sessionId).snapshot();
+    return {
+      projectPath: snapshot.projectPath,
+      ...(snapshot.sessionPath ? { sessionPath: snapshot.sessionPath } : {}),
+      status: snapshot.prompts.length ? "blocked" : snapshot.isStreaming ? "running" : "idle",
+    };
+  }
+
+  /**
+   * Continue a session's conversation in another checkout, returning the
+   * continuation's runtime id. Idle state is rechecked at mutation time; a
+   * running or blocked session is refused without touching the active turn.
+   */
+  async relocateSession(sessionId: string, projectPath: string): Promise<string> {
+    if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("Wait for the current session change to finish.");
+    const adapter = this.sessions.get(sessionId);
+    if (this.pendingWork.has(sessionId) || adapter.snapshot().isStreaming || adapter.snapshot().prompts.length > 0)
+      throw new SessionBusyError("Stop the current run before moving this session.");
+    this.sessionMutations.add(sessionId);
+    try {
+      await adapter.moveToProject(projectPath);
+      return adapter.snapshot().sessionId;
+    } finally { this.sessionMutations.delete(sessionId); }
   }
 
   readMessageImage(sessionId: string, messageId: string, index: number): ImageContent {

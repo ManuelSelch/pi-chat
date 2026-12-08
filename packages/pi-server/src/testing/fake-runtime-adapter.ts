@@ -22,14 +22,16 @@ export class FakeRuntimeAdapter implements RuntimeAdapter {
    */
   private readonly promptRegistry = new UiPromptRegistry((prompts) => this.emit({ type: "prompts", prompts }));
 
+  private projectPath = process.cwd();
+
   /** Named when a test needs two tabs: the registry keys them by session id. */
-  constructor(private readonly id: string = "fake-session") {}
+  constructor(private id: string = "fake-session") {}
 
   snapshot(): RuntimeSnapshot {
     return {
       sessionId: this.id,
       sessionPath: `${this.id}.jsonl`,
-      projectPath: process.cwd(),
+      projectPath: this.projectPath,
       messages: [...this.messages],
       isStreaming: this.streaming,
       actions: {
@@ -78,6 +80,14 @@ export class FakeRuntimeAdapter implements RuntimeAdapter {
 
   async compact(): Promise<void> {}
   async reload(): Promise<void> {}
+
+  /** Test double: rekeys the runtime and keeps its projected transcript. */
+  async moveToProject(projectPath: string): Promise<void> {
+    const previousSessionId = this.id;
+    this.projectPath = projectPath;
+    this.id = `${previousSessionId}-moved`;
+    this.emit({ type: "sessionSwitch", previousSessionId, sessionId: this.id });
+  }
   async completeCommandArguments(_commandName: string, _argumentPrefix: string): Promise<CommandCompletionItem[]> { return []; }
 
   /**

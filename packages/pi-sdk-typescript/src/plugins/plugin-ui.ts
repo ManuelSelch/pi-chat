@@ -3,7 +3,7 @@ import type { PiClient } from "../client.js";
 import type { CancellationSignal } from "../platform.js";
 
 export type CommandPlacement = "menus" | "projects";
-export type PluginUIPlacement = "settings.feature-toggles" | "side-panel";
+export type PluginUIPlacement = "settings.feature-toggles" | "side-panel" | "session.header-context" | "session.header-actions";
 
 export interface PluginUIContext {
   readonly view: "home" | "transcript";
@@ -27,6 +27,15 @@ export type PluginUIContribution<View> = {
   Icon(): View;
   /** Actions rendered beside the selected panel's tabs, or alone for a single panel. */
   Header?(): View;
+} | {
+  /** Replaces the contextual header fragment; only shown for an active session. */
+  readonly placement: "session.header-context";
+  readonly available?: (context: PluginUIContext) => boolean;
+} | {
+  /** Appended to the header action group; only shown for an active session. */
+  readonly placement: "session.header-actions";
+  readonly label: string;
+  readonly available?: (context: PluginUIContext) => boolean;
 });
 
 export interface PluginCommand {
@@ -48,6 +57,8 @@ export interface PluginUIHost {
   request<T>(invoke: (client: PiClient) => Promise<T>): Promise<T>;
   /** Creates a session and navigates to it; rejection leaves navigation unchanged. */
   createSession(path: string, signal?: CancellationSignal): Promise<string>;
+  /** Selects an already-open session tab; ignores unknown ids. */
+  focusSession(sessionId: string): void;
   useOverlayFocus(opened: boolean): {
     readonly returnFocus: false;
     readonly onExitTransitionEnd: () => void;

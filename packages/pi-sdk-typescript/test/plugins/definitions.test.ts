@@ -117,6 +117,17 @@ test("accepts settings-only UI with host-defined placements and readonly session
   expectTypeOf<PluginUIHost["sessions"][number]["status"]>().toEqualTypeOf<"idle" | "running" | "blocked">();
 });
 
+test("accepts shell-defined session header placements", () => {
+  const context: PluginUIContribution<string> = { id: "session.header", placement: "session.header-context", Component: () => "branch" };
+  const action: PluginUIContribution<string> = { id: "session.action", placement: "session.header-actions", label: "New in worktree", Component: () => "+" };
+
+  expect(context.Component()).toBe("branch");
+  expect(action.Component()).toBe("+");
+  // @ts-expect-error Header actions carry an accessible label.
+  const unlabeled: PluginUIContribution<string> = { id: "session.action", placement: "session.header-actions", Component: () => "+" };
+  void unlabeled;
+});
+
 test("UI contributions have no independent plugin identity", () => {
   expectTypeOf<PluginUI<string>>().not.toHaveProperty("id");
 

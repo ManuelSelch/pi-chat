@@ -28,6 +28,10 @@ export async function loadPluginUIs(plugins: readonly Plugin<ReactNode>[]): Prom
   return loaded;
 }
 
+const KNOWN_PLACEMENTS = new Set<string>([
+  "settings.feature-toggles", "side-panel", "session.header-context", "session.header-actions",
+]);
+
 function validatePluginUIs(plugins: readonly LoadedPluginUI[]): void {
   const commandIds = new Set<string>();
   const contributionIds = new Set<string>();
@@ -38,9 +42,11 @@ function validatePluginUIs(plugins: readonly LoadedPluginUI[]): void {
       if (contributionIds.has(contribution.id)) throw new Error(`Duplicate contribution: ${contribution.id}`);
       contributionIds.add(contribution.id);
       const placement: string = contribution.placement;
-      if (placement !== "settings.feature-toggles" && placement !== "side-panel") throw new Error(`Unknown UI placement: ${placement}`);
+      if (!KNOWN_PLACEMENTS.has(placement)) throw new Error(`Unknown UI placement: ${placement}`);
       if (contribution.placement === "side-panel" && (!contribution.label?.trim() || typeof contribution.Icon !== "function"))
         throw new Error(`Side-panel contribution ${contribution.id} needs a label and icon.`);
+      if (contribution.placement === "session.header-actions" && !contribution.label?.trim())
+        throw new Error(`Header-action contribution ${contribution.id} needs a label.`);
     }
     for (const action of plugin.ui.widgetLinkActions ?? []) {
       if (!action.id.startsWith(`${plugin.id}.`)) throw new Error(`Widget-link action ${action.id} must use the ${plugin.id} namespace.`);

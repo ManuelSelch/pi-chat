@@ -2,7 +2,7 @@ import { homedir, tmpdir } from "node:os";
 import { mkdtemp, writeFile, symlink, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { ChatApplicationService } from "../../../../src/application/chat-application-service.js";
+import { ChatApplicationService, SessionBusyError } from "../../../../src/application/chat-application-service.js";
 import { FakeRuntimeAdapter } from "../../../infra/fake-runtime-adapter.js";
 
 function service(archiveSpy = vi.fn(async () => {})) {
@@ -110,6 +110,41 @@ describe("closing the last tab", () => {
     await chat.openSession("/sessions/project/other.jsonl");
 
     expect(chat.openSessionIds()).toHaveLength(1);
+  });
+});
+
+describe("relocating a session", () => {
+  function relocatable() {
+    const runtime = new FakeRuntimeAdapter("source");
+    const factory = {
+      continueProject: async () => new FakeRuntimeAdapter(), openSession: async () => new FakeRuntimeAdapter(), newSession: async () => new FakeRuntimeAdapter(),
+    };
+    const projectSessions = { catalogue: async () => ({ projects: [] }), rememberProject: vi.fn(async () => {}), archive: vi.fn(async () => {}) } as any;
+    return { chat: new ChatApplicationService(runtime, factory, projectSessions), runtime };
+  }
+
+  it("continues the conversation in another checkout and rekeys the runtime", async () => {
+    const { chat, runtime } = relocatable();
+
+    const next = await chat.relocateSession("source", "/worktrees/feature");
+
+    expect(next).toBe("source-moved");
+    expect(chat.openSessionIds()).toEqual(["source-moved"]);
+    expect(chat.getSession("source-moved").projectPath).toBe("/worktrees/feature");
+    expect(runtime.snapshot().messages).toEqual([]);
+    await chat.dispose();
+  });
+
+  it("refuses a running session without moving it or stopping the turn", async () => {
+    const { chat, runtime } = relocatable();
+    const move = vi.spyOn(runtime, "moveToProject");
+    vi.spyOn(runtime, "snapshot").mockReturnValue({ ...runtime.snapshot(), isStreaming: true });
+
+    await expect(chat.relocateSession("source", "/worktrees/feature")).rejects.toBeInstanceOf(SessionBusyError);
+
+    expect(move).not.toHaveBeenCalled();
+    expect(chat.openSessionIds()).toEqual(["source"]);
+    await chat.dispose();
   });
 });
 

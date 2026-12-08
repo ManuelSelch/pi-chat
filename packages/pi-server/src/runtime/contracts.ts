@@ -65,6 +65,11 @@ export interface RuntimeAdapter {
   setModel(model: string): Promise<void>;
   compact(): Promise<void>;
   reload(): Promise<void>;
+  /**
+   * Continue this conversation in another project checkout (Worktrees Move).
+   * Saved history is forked into the target; an unwritten session starts fresh there.
+   */
+  moveToProject(projectPath: string): Promise<void>;
   completeCommandArguments(commandName: string, argumentPrefix: string): Promise<CommandCompletionItem[]>;
   subscribe(listener: (event: RuntimeEvent) => void): () => void;
   dispose(): Promise<void> | void;

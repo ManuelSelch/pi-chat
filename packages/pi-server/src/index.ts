@@ -36,9 +36,15 @@ export interface CatalogueOptions {
 }
 export interface ServerPluginServices {
   /** Available to handlers after server readiness, not during plugin setup. */
-  getSession(sessionId: string): Promise<{ projectPath: string }>;
+  getSession(sessionId: string): Promise<{ projectPath: string; sessionPath?: string; status: "idle" | "running" | "blocked" }>;
   sessionKey(sessionId: string): Promise<string>;
   readMessageImage(sessionId: string, messageId: string, index: number): Promise<ImageContent>;
+  /** Creates a fresh session in a project checkout and returns its public id. */
+  createSession(projectPath: string): Promise<string>;
+  /** Continues a session's conversation in another checkout, returning its public id. */
+  relocateSession(sessionId: string, projectPath: string): Promise<string>;
+  /** Archives or restores a saved conversation by its server-local path. */
+  archiveSession(sessionPath: string, archived: boolean): Promise<void>;
 }
 export type { HostPluginCatalogEntry } from "./plugins/catalog.js";
 
@@ -83,6 +89,18 @@ function createPluginServices(resources: ServerResources): ServerPluginServices 
     getSession: async sessionId => {
       if (!resources.transport) throw new Error("Server application is not ready.");
       return resources.transport.getSession(sessionId);
+    },
+    createSession: async projectPath => {
+      if (!resources.transport) throw new Error("Server application is not ready.");
+      return resources.transport.createPluginSession(projectPath);
+    },
+    relocateSession: async (sessionId, projectPath) => {
+      if (!resources.transport) throw new Error("Server application is not ready.");
+      return resources.transport.relocatePluginSession(sessionId, projectPath);
+    },
+    archiveSession: async (sessionPath, archived) => {
+      if (!resources.transport) throw new Error("Server application is not ready.");
+      return resources.transport.archivePluginSession(sessionPath, archived);
     },
   };
 }

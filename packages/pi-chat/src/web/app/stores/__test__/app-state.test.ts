@@ -89,9 +89,21 @@ it("keeps the selected tab when a worktree switch replaces its runtime", () => {
   expect(state.activeSessionId).toBe("worktree");
   expect(state.tabs.map(tab => tab.sessionId)).toContain("worktree");
 
+  expect(state.replacement).toMatchObject({ revision: 1, previousSessionId: "b", sessionId: "worktree" });
+
   state = harness.reduce(state, { version: 2, type: "event", serverInstanceId: "process", event: "session.list.changed", data: { revision: 1, sessions: [summary(snapshotData({ sessionId: "a" })), summary(replacement)] } });
   expect(state.activeSessionId).toBe("worktree");
+  expect(state.replacement).toMatchObject({ revision: 1, previousSessionId: "b", sessionId: "worktree" });
 });
+it("records the replaced and continuation saved paths for draft handover", () => {
+  state = harness.reduce(state, { type: "focusSession", sessionId: "b" });
+  const replacement = snapshotData({ sessionId: "worktree", sessionPath: "/worktree.jsonl" });
+
+  state = harness.reduce(state, { version: 2, type: "event", serverInstanceId: "process", event: "session.replaced", data: { previousSessionId: "b", snapshot: replacement } });
+
+  expect(state.replacement).toMatchObject({ previousSessionId: "b", sessionId: "worktree", sessionPath: "/worktree.jsonl" });
+});
+
 it("replaces a background runtime without stealing focus", () => {
   state = harness.reduce(state, { type: "focusSession", sessionId: "a" });
   const replacement = snapshotData({ sessionId: "worktree", projectPath: "/project-worktree" });

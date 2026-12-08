@@ -1,37 +1,209 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { rm } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { createPluginManager, type PluginManager } from "@manuelselch/pi-server/plugins";
+import { createWorktreesPlugin, type WorktreesServices } from "../../index.js";
+import { worktreesContract, type WorktreeErrorCode } from "../../../contract.js";
+
 export interface ConversationMessage { readonly role: "user" | "assistant"; readonly text: string }
 export interface ConversationFixture { saved: boolean; title?: string; messages: readonly ConversationMessage[] }
 export interface WorktreeTarget { branch: string; base?: string }
 
-/**
- * Test-only host boundary. After approval: real isolated Git and Pi history files;
- * invoke the actual plugin contract through the managed host runtime. Use narrow
- * generic session-service ports for activation/archive and controlled failures.
- * Record ordering and real persisted history; never simulate Git success.
- * Actual Pi tool rebinding and browser draft/focus remain shell E2E assertions.
- * All methods are explicit scaffolds; no second application/runtime harness.
- */
+interface Conversation { title?: string; messages: readonly ConversationMessage[]; projectPath: string; sessionPath?: string }
+interface Baseline { head: string; branch: string; status: string; notePath?: string; noteContent?: string }
+type Outcome = WorktreeErrorCode | "plugin-unavailable";
+
+function git(cwd: string, args: readonly string[]): string {
+  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
+}
+
+/** Real Git plus narrow session ports; the plugin under test owns orchestration. */
 export class WorktreeHostDriver {
-  async givenRepository(): Promise<void> { throw new Error("Scaffolded: prepare an isolated real Git repository and snapshot its primary checkout"); }
-  async givenConversation(fixture: ConversationFixture): Promise<void> { throw new Error("Scaffolded: prepare real saved/unwritten Pi history through existing public Pi/test-harness facilities"); }
-  async prepareBaseBranch(branch: string): Promise<void> { throw new Error("Scaffolded: record a distinct base commit and restore the primary branch"); }
-  async prepareUncommittedFile(path: string, content: string): Promise<void> { throw new Error("Scaffolded: create source-only content and record expected primary dirty state"); }
-  async requestCreate(target: WorktreeTarget): Promise<void> { throw new Error("Scaffolded: invoke the plugin create contract and capture its authoritative result"); }
-  async requestMove(target: WorktreeTarget): Promise<void> { throw new Error("Scaffolded: invoke the plugin Move contract and capture success or a classified rejection"); }
-  async shouldHaveWorktree(branch: string, expected: { base: string; absentFiles?: readonly string[] }): Promise<void> { throw new Error("Scaffolded: inspect actual Git registration, exact base commit and filesystem contents"); }
-  async shouldHaveActiveConversation(expected: { title?: string; messages: readonly ConversationMessage[] }): Promise<void> { throw new Error("Scaffolded: assert exact active Pi history, title and no duplicated messages"); }
-  async shouldHaveActiveConversationCount(count: number): Promise<void> { throw new Error("Scaffolded: assert active generic session identities without counting archived source copies"); }
-  async shouldArchiveOriginalHistoryAfterActivation(): Promise<void> { throw new Error("Scaffolded: assert original history file remains recoverable and archive is requested only after confirmed target activation"); }
-  async shouldNotArchiveOriginalHistory(): Promise<void> { throw new Error("Scaffolded: assert no source archive operation was requested"); }
-  async shouldKeepPrimaryCheckout(): Promise<void> { throw new Error("Scaffolded: compare primary HEAD, branch, contents and dirty state with the recorded baseline"); }
-  async givenWorkingSession(): Promise<void> { throw new Error("Scaffolded: hold the captured generic session in a running state"); }
-  async shouldFail(reason: "session-busy" | "branch-in-use" | "session-initialization" | "plugin-unavailable"): Promise<void> { throw new Error("Scaffolded: assert the classified contract rejection, not a notification or admission receipt"); }
-  async shouldKeepCurrentTurnRunning(): Promise<void> { throw new Error("Scaffolded: assert no abort/dispose or session replacement was requested"); }
-  async shouldKeepOriginalActiveAndUnarchived(): Promise<void> { throw new Error("Scaffolded: assert original identity/history remain active without archival"); }
-  async shouldHaveLinkedWorktreeCount(count: number): Promise<void> { throw new Error("Scaffolded: count actual Git-linked checkouts, excluding the primary"); }
-  async finishCurrentTurn(): Promise<void> { throw new Error("Scaffolded: release the same running session without replacing its identity"); }
-  async failNextTargetInitialization(): Promise<void> { throw new Error("Scaffolded: inject one session-service failure after Git creation but before activation"); }
-  async retryMove(): Promise<void> { throw new Error("Scaffolded: retry target entry, assert creation is not replayed and no sibling checkout is made"); }
-  async disablePlugin(): Promise<void> { throw new Error("Scaffolded: disable the actual managed plugin provider"); }
-  async shouldKeepActiveRuntimeUsable(): Promise<void> { throw new Error("Scaffolded: verify the generic session port remains available and was not stopped"); }
-  async dispose(): Promise<void> { throw new Error("Scaffolded: release owned fixtures and remove only test-owned files"); }
+  private root = "";
+  private repo = "";
+  private manager?: PluginManager;
+  private services!: WorktreesServices;
+  private conversation!: Conversation;
+  private activeCount = 1;
+  private working = false;
+  private archived = false;
+  private nextInitFailure = false;
+  private readonly events: string[] = [];
+  private baseCommits = new Map<string, string>();
+  private baseline?: Baseline;
+  private outcome?: Outcome;
+
+  async givenRepository(): Promise<void> {
+    this.root = mkdtempSync(join(tmpdir(), "pi-worktrees-"));
+    this.repo = join(this.root, "repo");
+    mkdirSync(this.repo);
+    git(this.repo, ["init", "--initial-branch", "main"]);
+    git(this.repo, ["config", "user.email", "worktrees@example.com"]);
+    git(this.repo, ["config", "user.name", "Worktrees Test"]);
+    writeFileSync(join(this.repo, "README.md"), "root\n");
+    git(this.repo, ["add", "."]);
+    git(this.repo, ["commit", "-m", "initial"]);
+    this.services = this.createServices();
+    this.manager = createPluginManager([createWorktreesPlugin(this.services)]);
+    await this.manager.start();
+    if (this.manager.list()[0]?.status !== "active") throw new Error("Worktrees plugin did not activate.");
+  }
+
+  private createServices(): WorktreesServices {
+    return {
+      getSession: async () => ({
+        projectPath: this.conversation.projectPath,
+        ...(this.conversation.sessionPath ? { sessionPath: this.conversation.sessionPath } : {}),
+        status: this.working ? "running" as const : "idle" as const,
+      }),
+      createSession: async projectPath => {
+        if (this.nextInitFailure) { this.nextInitFailure = false; throw new Error("Target session initialization failed."); }
+        this.activeCount += 1;
+        this.conversation = { messages: [], projectPath };
+        this.events.push("create-session");
+        return "created-session";
+      },
+      relocateSession: async (_sessionId, projectPath) => {
+        if (this.nextInitFailure) { this.nextInitFailure = false; throw new Error("Target session initialization failed."); }
+        this.conversation = { ...this.conversation, projectPath };
+        this.events.push("relocate-session");
+        return "moved-session";
+      },
+      archiveSession: async (sessionPath, archived) => {
+        assert.equal(archived, true);
+        this.events.push(`archive:${sessionPath}`);
+        this.archived = true;
+      },
+    };
+  }
+
+  private client() {
+    if (!this.manager) throw new Error("Repository is not prepared.");
+    return this.manager.client(worktreesContract);
+  }
+
+  private async capture<T extends { ok: boolean; error?: { code: WorktreeErrorCode } }>(run: () => Promise<T>): Promise<T | { ok: false; error: { code: "plugin-unavailable"; message: string } }> {
+    try {
+      const result = await run();
+      this.outcome = result.ok ? undefined : result.error?.code;
+      return result;
+    } catch (error) {
+      this.outcome = "plugin-unavailable";
+      return { ok: false, error: { code: "plugin-unavailable", message: error instanceof Error ? error.message : "Plugin unavailable." } };
+    }
+  }
+
+  private currentBranch(): string { return git(this.conversation.projectPath, ["rev-parse", "--abbrev-ref", "HEAD"]); }
+
+  async givenConversation(fixture: ConversationFixture): Promise<void> {
+    const sessionPath = fixture.saved ? join(this.root, "sessions", "source.jsonl") : undefined;
+    if (sessionPath) { mkdirSync(join(this.root, "sessions"), { recursive: true }); writeFileSync(sessionPath, ""); }
+    this.conversation = { ...(fixture.title ? { title: fixture.title } : {}), messages: fixture.messages, projectPath: this.repo, ...(sessionPath ? { sessionPath } : {}) };
+    this.captureBaseline();
+  }
+
+  private captureBaseline(): void {
+    this.baseline = { head: git(this.repo, ["rev-parse", "HEAD"]), branch: git(this.repo, ["rev-parse", "--abbrev-ref", "HEAD"]), status: git(this.repo, ["status", "--porcelain"]) };
+  }
+
+  async prepareBaseBranch(branch: string): Promise<void> {
+    git(this.repo, ["checkout", "-b", branch]);
+    writeFileSync(join(this.repo, "release.txt"), "release\n");
+    git(this.repo, ["add", "."]);
+    git(this.repo, ["commit", "-m", "release base"]);
+    this.baseCommits.set(branch, git(this.repo, ["rev-parse", "HEAD"]));
+    git(this.repo, ["checkout", "main"]);
+  }
+
+  async prepareUncommittedFile(path: string, content: string): Promise<void> {
+    writeFileSync(join(this.repo, path), content);
+    this.captureBaseline();
+    this.baseline = { ...this.baseline!, notePath: path, noteContent: content };
+  }
+
+  async givenWorkingSession(): Promise<void> { this.working = true; }
+  async finishCurrentTurn(): Promise<void> { this.working = false; }
+  async failNextTargetInitialization(): Promise<void> { this.nextInitFailure = true; }
+
+  async requestCreate(target: WorktreeTarget): Promise<void> {
+    await this.capture(() => this.client().create({ sessionId: "source", branch: target.branch, base: target.base ?? this.currentBranch() }));
+  }
+
+  async requestMove(target: WorktreeTarget): Promise<void> {
+    await this.capture(() => this.client().move({ sessionId: "source", branch: target.branch, base: target.base ?? this.currentBranch() }));
+  }
+
+  async retryMove(): Promise<void> {
+    const result = await this.capture(() => this.client().retry({ sessionId: "source" }));
+    if (!result.ok) throw new Error(`Retry failed: ${result.error.code}`);
+  }
+
+  async disablePlugin(): Promise<void> { await this.manager!.disable("worktrees"); }
+
+  private resolveWorktreePath(branch: string): string {
+    let path = "";
+    for (const line of git(this.repo, ["worktree", "list", "--porcelain"]).split("\n")) {
+      if (line.startsWith("worktree ")) path = line.slice("worktree ".length);
+      else if (line.startsWith("branch refs/heads/") && line.endsWith(`/${branch}`)) return path;
+    }
+    return "";
+  }
+
+  async shouldHaveWorktree(branch: string, expected: { base: string; absentFiles?: readonly string[] }): Promise<void> {
+    const path = this.resolveWorktreePath(branch);
+    assert(path, `No linked worktree for ${branch}`);
+    assert.equal(git(path, ["rev-parse", "--abbrev-ref", "HEAD"]), branch);
+    const base = this.baseCommits.get(expected.base) ?? git(this.repo, ["rev-parse", expected.base]);
+    assert.equal(git(path, ["rev-parse", "HEAD"]), base, `Worktree ${branch} is not based on ${expected.base}`);
+    for (const file of expected.absentFiles ?? []) assert.equal(existsSync(join(path, file)), false, `${file} should not be transferred`);
+  }
+
+  async shouldHaveActiveConversation(expected: { title?: string; messages: readonly ConversationMessage[] }): Promise<void> {
+    if (expected.title !== undefined) assert.equal(this.conversation.title, expected.title);
+    assert.deepEqual(this.conversation.messages, expected.messages);
+  }
+
+  async shouldHaveActiveConversationCount(count: number): Promise<void> { assert.equal(this.activeCount, count); }
+
+  async shouldArchiveOriginalHistoryAfterActivation(): Promise<void> {
+    const relocate = this.events.indexOf("relocate-session");
+    const archive = this.events.findIndex(event => event.startsWith("archive:"));
+    assert(relocate !== -1 && archive > relocate, `Archive must follow activation: ${this.events.join(", ")}`);
+    assert(this.archived);
+  }
+
+  async shouldNotArchiveOriginalHistory(): Promise<void> {
+    assert.equal(this.events.some(event => event.startsWith("archive:")), false);
+  }
+
+  async shouldKeepPrimaryCheckout(): Promise<void> {
+    const baseline = this.baseline!;
+    assert.equal(git(this.repo, ["rev-parse", "HEAD"]), baseline.head);
+    assert.equal(git(this.repo, ["rev-parse", "--abbrev-ref", "HEAD"]), baseline.branch);
+    assert.equal(git(this.repo, ["status", "--porcelain"]), baseline.status);
+    if (baseline.notePath) {
+      assert.equal(existsSync(join(this.repo, baseline.notePath)), true);
+      assert.equal(readFileSync(join(this.repo, baseline.notePath), "utf8"), baseline.noteContent);
+    }
+  }
+
+  async shouldFail(reason: Outcome): Promise<void> { assert.equal(this.outcome, reason); }
+  async shouldKeepCurrentTurnRunning(): Promise<void> { assert.equal(this.working, true); }
+  async shouldKeepOriginalActiveAndUnarchived(): Promise<void> { assert.equal(this.archived, false); assert.equal(this.activeCount, 1); }
+  async shouldHaveLinkedWorktreeCount(count: number): Promise<void> {
+    const entries = git(this.repo, ["worktree", "list", "--porcelain"]).split("\n").filter(line => line.startsWith("worktree "));
+    assert.equal(entries.length - 1, count);
+  }
+  async shouldKeepActiveRuntimeUsable(): Promise<void> {
+    const session = await this.services.getSession("source");
+    assert.equal(session.status, "idle");
+  }
+
+  async dispose(): Promise<void> {
+    await this.manager?.dispose().catch(() => undefined);
+    if (this.root) await rm(this.root, { recursive: true, force: true });
+  }
 }

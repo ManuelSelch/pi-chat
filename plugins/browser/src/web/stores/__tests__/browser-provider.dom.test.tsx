@@ -10,7 +10,7 @@ const origin = "http://localhost:8788";
 beforeEach(() => {
   host = {
     activeSessionId: "one", sessions: [{ sessionId: "one", status: "idle" }, { sessionId: "two", status: "idle" }],
-    connected: true, request: vi.fn(), createSession: vi.fn(),
+    connected: true, request: vi.fn(), createSession: vi.fn(), focusSession: vi.fn(),
     useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd() {} }),
   };
 });

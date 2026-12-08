@@ -12,6 +12,15 @@ export type AppAction =
   | { type: "closePending"; sessionId: string }
   | { type: "commandFailed"; error: string; opening?: boolean; closingSessionId?: string };
 
+/** Transient handover record for one runtime replacement; consumed by the draft provider. */
+export interface SessionReplacement {
+  revision: number;
+  previousSessionId: string;
+  sessionId: string;
+  previousSessionPath?: string;
+  sessionPath?: string;
+}
+
 export interface AppState {
   serverInstanceId?: string;
   tabs: ReadonlyDeep<AppTab[]>;
@@ -30,6 +39,8 @@ export interface AppState {
   catalogueKnown: boolean;
   connection: "connecting" | "open";
   error?: string;
+  /** Latest runtime replacement, kept for the draft-handover effect. */
+  replacement?: SessionReplacement;
 }
 
 export const initialAppState: AppState = {
@@ -71,6 +82,7 @@ export function reduceAppMessage(state: AppState, action: AppAction, source?: Re
 
   const { state: sdk, message } = action;
   if (sdk === source) return state;
+  const replacementEvent = message?.type === "event" && message.event === "session.replaced" ? message.data : undefined;
   let sessions = state.sessions;
   if (sdk.sessions !== source?.sessions) {
     const id = message?.type === "event" && "sessionId" in message ? message.sessionId : undefined;
@@ -90,22 +102,29 @@ export function reduceAppMessage(state: AppState, action: AppAction, source?: Re
     }
   }
   const inventoryChanged = sdk.inventory !== source?.inventory;
-  if (!inventoryChanged && sdk.connection === source?.connection && sdk.catalogue === source?.catalogue && sdk.projectsRevision === source?.projectsRevision && sdk.features === source?.features && sdk.serverInstanceId === source?.serverInstanceId)
+  if (!inventoryChanged && !replacementEvent && sdk.connection === source?.connection && sdk.catalogue === source?.catalogue && sdk.projectsRevision === source?.projectsRevision && sdk.features === source?.features && sdk.serverInstanceId === source?.serverInstanceId)
     return sessions === state.sessions ? state : { ...state, sessions };
   const tabs = inventoryChanged ? sdk.inventory.map(tab => ({ ...tab, status: tab.status === "closing" ? "blocked" as const : tab.status })) : state.tabs;
   const closingRuntimePaths = inventoryChanged ? sdk.inventory.flatMap(tab => tab.status === "closing" && tab.sessionPath ? [tab.sessionPath] : []) : state.closingRuntimePaths;
   // A runtime switch replaces the selected identity; transfer focus before
   // treating a missing selected runtime as a closed conversation.
-  const replacement = message?.type === "event" && message.event === "session.replaced" ? message.data : undefined;
+  const replacement = replacementEvent;
   const selectedId = replacement?.previousSessionId === state.activeSessionId ? replacement.snapshot.sessionId : state.activeSessionId;
   const selectedRemoved = state.connection === "open" && sdk.connection.phase === "ready"
     && state.tabs.some(tab => tab.sessionId === state.activeSessionId)
     && !tabs.some(tab => tab.sessionId === selectedId);
   const viewClosed = state.viewClosed || selectedRemoved;
+  const replacementRecord: SessionReplacement | undefined = replacement ? {
+    revision: (state.replacement?.revision ?? 0) + 1,
+    previousSessionId: replacement.previousSessionId,
+    sessionId: replacement.snapshot.sessionId,
+    ...(state.sessions[replacement.previousSessionId]?.sessionPath ? { previousSessionPath: state.sessions[replacement.previousSessionId]!.sessionPath } : {}),
+    ...(replacement.snapshot.sessionPath ? { sessionPath: replacement.snapshot.sessionPath } : {}),
+  } : state.replacement;
   let next: AppState = { ...state, serverInstanceId: sdk.serverInstanceId, sessions, closingRuntimePaths,
     tabs, viewClosed, activeSessionId: viewClosed ? "" : tabs.some(tab => tab.sessionId === selectedId) ? selectedId : tabs[0]?.sessionId ?? "",
     closingSessionIds: tabs === state.tabs ? state.closingSessionIds : state.closingSessionIds.filter(id => tabs.some(tab => tab.sessionId === id)),
-    catalogue: sdk.catalogue, catalogueKnown: sdk.projectsRevision > 0, appFeatures: sdk.features };
+    catalogue: sdk.catalogue, catalogueKnown: sdk.projectsRevision > 0, appFeatures: sdk.features, replacement: replacementRecord };
   if (sdk.connection.phase === "ready") next = { ...next, tabsKnown: true, connection: "open", error: state.connection === "open" ? state.error : undefined };
   else {
     const { phase, error } = sdk.connection;

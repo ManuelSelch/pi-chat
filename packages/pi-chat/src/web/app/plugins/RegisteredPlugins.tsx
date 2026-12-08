@@ -30,8 +30,9 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     projectPath: chat.state.projectPath || undefined,
     request: chat.request,
     createSession: chat.createAndFocusSession,
+    focusSession: chat.focusTab,
     useOverlayFocus: useComposerFocusReturn,
-  }), [sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, chat.request, chat.createAndFocusSession]);
+  }), [sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, chat.request, chat.createAndFocusSession, chat.focusTab]);
   const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean) => void) => chat.request(async client => {
     let previous: PluginSnapshot | undefined;
     let wasConnected: boolean | undefined;

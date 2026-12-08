@@ -86,7 +86,7 @@ test('derives embedding dependencies and lockfile edges, including removed and r
 test('current catalogs retain UI order and only dedicated environment entries', async () => {
   const plugins = await discoverPluginCatalog();
   const webCatalog = await readFile(new URL('../../packages/pi-chat/src/generated/plugin-catalog-web.ts', import.meta.url), 'utf8');
-  assert.deepEqual([...webCatalog.matchAll(/"id": "([^"]+)"/g)].map(match => match[1]), ['folder-opening', 'chimes', 'diff-viewer', 'file-viewer', 'browser', 'attachments', 'file-opening', 'token-usage']);
+  assert.deepEqual([...webCatalog.matchAll(/"id": "([^"]+)"/g)].map(match => match[1]), ['folder-opening', 'chimes', 'diff-viewer', 'file-viewer', 'browser', 'attachments', 'file-opening', 'token-usage', 'worktrees']);
   const fileOpening = plugins.find(p => p.metadata.id === 'file-opening');
   assert.equal(fileOpening.metadata.web, undefined);
   assert.equal(fileOpening.metadata.host, './catalog/host');

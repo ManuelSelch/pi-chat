@@ -1,0 +1,59 @@
+import { z } from "zod";
+import { defineRemoteContract } from "@manuelselch/pi-sdk/plugins";
+
+/** Classified failures surfaced inline; unexpected exceptions stay sanitized by Server. */
+export const worktreeErrorCodeSchema = z.enum([
+  "invalid-branch",
+  "branch-in-use",
+  "workspace-unavailable",
+  "git-failed",
+  "session-busy",
+  "session-initialization",
+]);
+
+export const worktreeContextSchema = z.object({
+  branches: z.array(z.string()),
+  currentBranch: z.string(),
+  defaultBase: z.string(),
+}).strict();
+
+export const worktreeSessionSchema = z.object({
+  sessionId: z.string().min(1),
+  projectPath: z.string().min(1),
+}).strict();
+
+const error = z.object({
+  ok: z.literal(false),
+  error: z.object({ code: worktreeErrorCodeSchema, message: z.string() }),
+}).strict();
+
+function result<T extends z.ZodType>(value: T) {
+  return z.discriminatedUnion("ok", [z.object({ ok: z.literal(true), value }).strict(), error]);
+}
+
+export const worktreesContract = defineRemoteContract({
+  id: "worktrees",
+  version: 1,
+  methods: {
+    context: {
+      input: z.object({ sessionId: z.string().min(1) }).strict(),
+      output: result(worktreeContextSchema),
+    },
+    create: {
+      input: z.object({ sessionId: z.string().min(1), branch: z.string().min(1), base: z.string().min(1) }).strict(),
+      output: result(worktreeSessionSchema),
+    },
+    move: {
+      input: z.object({ sessionId: z.string().min(1), branch: z.string().min(1), base: z.string().min(1) }).strict(),
+      output: result(worktreeSessionSchema),
+    },
+    retry: {
+      input: z.object({ sessionId: z.string().min(1) }).strict(),
+      output: result(worktreeSessionSchema),
+    },
+  },
+});
+
+export type WorktreeContext = z.infer<typeof worktreeContextSchema>;
+export type WorktreeErrorCode = z.infer<typeof worktreeErrorCodeSchema>;
+export type WorktreeResult<T> = { ok: true; value: T } | { ok: false; error: { code: WorktreeErrorCode; message: string } };

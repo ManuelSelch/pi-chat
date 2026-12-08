@@ -1,3 +1,5 @@
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   SessionManager,
   type AgentSessionRuntime,
@@ -19,6 +21,10 @@ import { availableModels, offeredModels } from "./models.js";
 import { createPiRuntime } from "./runtime-factory.js";
 import { handleNativeCommand, NATIVE_COMMANDS } from "./native-commands.js";
 import { bindExtensionCommandContext, bindWebUiContext, extensionCommandContextActions } from "./extension-bindings.js";
+
+function assertProjectDirectory(path: string): void {
+  if (!existsSync(path) || !statSync(path).isDirectory()) throw new Error(`Project checkout is unavailable: ${path}`);
+}
 
 /** How often, and for how long, an abort is checked against the session. */
 const ABORT_WATCH_INTERVAL_MS = 250;
@@ -258,6 +264,27 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
 
   async compact(): Promise<void> {
     await this.compactSession();
+  }
+
+  /**
+   * Fork saved history into the target checkout, or start an unwritten session
+   * there. The runtime emits `sessionSwitch`; replacement and archival stay with
+   * the caller.
+   */
+  async moveToProject(projectPath: string): Promise<void> {
+    if (this.disposed) throw new Error("Session is closed.");
+    const target = resolve(projectPath);
+    assertProjectDirectory(target);
+    const sourcePath = this.runtime.session.sessionFile;
+    if (sourcePath && existsSync(sourcePath)) {
+      const forked = SessionManager.forkFrom(sourcePath, target).getSessionFile();
+      if (!forked) throw new Error("Forked session has no file.");
+      await this.runtime.switchSession(forked, { cwdOverride: target });
+      return;
+    }
+    const fresh = SessionManager.create(target).getSessionFile();
+    if (!fresh) throw new Error("New session has no file.");
+    await this.runtime.switchSession(fresh, { cwdOverride: target });
   }
 
   private async compactSession(): Promise<void> {

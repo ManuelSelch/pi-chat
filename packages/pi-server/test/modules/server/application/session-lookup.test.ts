@@ -24,8 +24,8 @@ describe("generic session lookup", () => {
     chat.subscribe(events);
     const before = first.snapshot();
 
-    expect(chat.getSession("first")).toEqual({ projectPath: "/first-project" });
-    expect(chat.getSession("second")).toEqual({ projectPath: "/second-project" });
+    expect(chat.getSession("first")).toEqual({ projectPath: "/first-project", sessionPath: "first.jsonl", status: "running" });
+    expect(chat.getSession("second")).toEqual({ projectPath: "/second-project", sessionPath: "second.jsonl", status: "idle" });
     expect(first.snapshot()).toBe(before);
     for (const spy of [prompt, abort, secondPrompt, events, catalogue]) expect(spy).not.toHaveBeenCalled();
     await chat.dispose();

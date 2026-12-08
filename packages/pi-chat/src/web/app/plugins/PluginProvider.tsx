@@ -168,6 +168,20 @@ export function usePluginDraftPresence() { const { all, sessionId } = usePlugins
 export function usePluginDraftIds(): readonly string[] { return usePlugins().all.filter(slot => slot.state.drafts.size > 0).map(slot => slot.activation.plugin.id); }
 export function usePluginHasDraft(id: string): boolean { return usePluginDraftIds().includes(id); }
 export function usePluginSessionId() { return useContext(PluginContext).sessionId; }
+/** First header context replaces the default branch/title fragment; absent means fall back. */
+export function usePluginHeaderContext() {
+  const { sessionId, available } = usePlugins();
+  return available.flatMap(slot => slot.activation.contributions)
+    .filter(item => item.placement === "session.header-context")
+    .filter(item => item.available?.({ view: sessionId ? "transcript" : "home" }) ?? true);
+}
+/** Header actions append to the existing action group for an active session. */
+export function usePluginHeaderActions() {
+  const { sessionId, available } = usePlugins();
+  return available.flatMap(slot => slot.activation.contributions)
+    .filter(item => item.placement === "session.header-actions")
+    .filter(item => item.available?.({ view: sessionId ? "transcript" : "home" }) ?? true);
+}
 export function usePluginSidePanels(context: PluginUIContext) {
   return usePlugins().available.flatMap(slot => slot.activation.contributions).filter(item => item.placement === "side-panel").filter(item => item.available?.(context) ?? true);
 }

@@ -71,6 +71,25 @@ it("accepts labeled generic side-panel contributions", async () => {
   expect(loaded[0]?.ui.contributions).toEqual(contributions);
 });
 
+it("accepts session header context and action contributions", async () => {
+  const { plugin } = examplePlugin();
+  const contributions = [
+    { id: "example.header-context", placement: "session.header-context" as PluginUIPlacement, Component: () => null },
+    { id: "example.header-action", placement: "session.header-actions" as PluginUIPlacement, label: "New in worktree", Component: () => null },
+  ];
+
+  const loaded = await loadComposition([{ ...plugin, ui: { ...plugin.ui, contributions } }]);
+
+  expect(loaded[0]?.ui.contributions).toEqual(contributions);
+});
+
+it("rejects session header actions without a label", async () => {
+  const { plugin } = examplePlugin();
+  const contributions = [{ id: "example.header-action", placement: "session.header-actions" as const, label: "", Component: () => null }];
+
+  await expect(loadComposition([{ ...plugin, ui: { ...plugin.ui, contributions } }])).rejects.toThrow("needs a label");
+});
+
 function loadComposition(plugins: readonly LoadedPluginUI[]) {
   return loadPluginUIs(plugins.map(({ id, ui }) => ({ id, web: () => ui })));
 }

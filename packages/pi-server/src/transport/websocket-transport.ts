@@ -38,7 +38,7 @@ export class WebSocketTransport {
     this.server.on("connection", socket => this.connect(socket));
   }
   /** Plugin input carries public incarnation IDs, never raw adapter IDs. */
-  getSession(sessionId: string): { projectPath: string } {
+  getSession(sessionId: string): { projectPath: string; sessionPath?: string; status: "idle" | "running" | "blocked" } {
     return this.chat.getSession(this.publisher.rawId(sessionId));
   }
   sessionKey(sessionId: string): string {
@@ -46,6 +46,16 @@ export class WebSocketTransport {
   }
   readMessageImage(sessionId: string, messageId: string, index: number) {
     return this.chat.readMessageImage(this.publisher.rawId(sessionId), messageId, index);
+  }
+  /** Generic plugin transitions return public IDs; the publisher owns the mapping. */
+  async createPluginSession(projectPath: string): Promise<string> {
+    return this.publisher.wireId(await this.chat.newSession(projectPath));
+  }
+  async relocatePluginSession(sessionId: string, projectPath: string): Promise<string> {
+    return this.publisher.wireId(await this.chat.relocateSession(this.publisher.rawId(sessionId), projectPath));
+  }
+  async archivePluginSession(sessionPath: string, archived: boolean): Promise<void> {
+    await this.chat.archiveSession(sessionPath, archived);
   }
   async close(): Promise<void> {
     this.unsubscribe();

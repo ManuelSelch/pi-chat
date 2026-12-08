@@ -1,11 +1,30 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { SessionReplacement } from "../../../../app/stores/app-state.js";
 
 interface DraftState { values: Record<string, string>; paths: Record<string, string> }
 const DraftContext = createContext<{ state: DraftState; set: React.Dispatch<React.SetStateAction<DraftState>> } | undefined>(undefined);
 
+/** Moves a draft from the replaced runtime/saved path onto the continuation. */
+function transferDraft(state: DraftState, handover: SessionReplacement): DraftState {
+  const sources = [handover.previousSessionPath ? `path:${handover.previousSessionPath}` : undefined, `runtime:${handover.previousSessionId}`].filter((key): key is string => key !== undefined);
+  const source = sources.find(key => (state.values[key] ?? "") !== "");
+  if (!source) return state;
+  const target = handover.sessionPath ? `path:${handover.sessionPath}` : `runtime:${handover.sessionId}`;
+  if (target === source || (state.values[target] ?? "") !== "") return state;
+  const values = { ...state.values, [target]: state.values[source]! };
+  delete values[`runtime:${handover.previousSessionId}`];
+  return { values, paths: { ...state.paths, [handover.sessionId]: target } };
+}
+
 /** Page-lifetime ownership above the composer; parking never deletes a draft. */
-export function SessionDraftProvider({ children }: { children: ReactNode }) {
+export function SessionDraftProvider({ children, handover }: { children: ReactNode; handover?: SessionReplacement }) {
   const [state, set] = useState<DraftState>({ values: {}, paths: {} });
+  const applied = useRef(0);
+  useLayoutEffect(() => {
+    if (!handover || handover.revision === applied.current) return;
+    applied.current = handover.revision;
+    set(previous => transferDraft(previous, handover));
+  }, [handover]);
   return <DraftContext.Provider value={{ state, set }}>{children}</DraftContext.Provider>;
 }
 
