@@ -12,6 +12,7 @@
 - Recorded durations are disjoint: model time excludes tool execution, and tool time accumulates real work, so parallel calls can overlap and are not wall-clock elapsed time. Durations nested inside another tool, such as a codemode script's own tool calls, are already part of that tool's duration and are not added again.
 - Missing or invalid durations stay unknown instead of becoming zero or a timestamp-gap estimate. Pending calls and legacy records without durations are therefore untimed. Duration totals show **—** with "Timing not recorded" when nothing in scope is timed, and "Some records have no recorded timing" when only part of the scope is timed. Counts stay available in the other reports.
 - The Duration chart draws the two series as independent lines rather than stacked areas, because adding model and tool time would describe a total that no wall clock measured.
+- Contract revision 2 adds the per-bucket durations block (agent and tool milliseconds plus missing counts); revision 1 reported counts only. There is no legacy fallback, and counts keep their revision 1 meaning.
 
 ## Ownership
 

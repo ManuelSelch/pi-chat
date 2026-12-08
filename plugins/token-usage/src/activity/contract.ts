@@ -22,7 +22,7 @@ export const activitySnapshotSchema = z.object({
   sessionCount: count, generatedAt: z.number(),
 }).strict();
 export const activityContract = defineRemoteContract({
-  id: "token-usage.activity", version: 1,
+  id: "token-usage.activity", version: 2,
   methods: { snapshot: {
     input: z.object({ refresh: z.boolean(), range, scope }).strict(),
     output: z.discriminatedUnion("ok", [
