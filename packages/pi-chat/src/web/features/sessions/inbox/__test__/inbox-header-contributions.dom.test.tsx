@@ -26,7 +26,7 @@ function renderHeader(ui?: PluginUI<ReactNode>) {
     <MantineProvider>
       <PluginProvider plugins={plugins} host={{
         sessions: [], activeSessionId: "runtime", connected: true,
-        request: vi.fn(), createSession: vi.fn(), focusSession: vi.fn(),
+        request: vi.fn(), createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(),
         useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd: vi.fn() }),
       }}>
         <AppShell>

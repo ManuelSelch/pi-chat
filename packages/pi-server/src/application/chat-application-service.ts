@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { validateProjectPath } from "../projects/project-path.js";
 import type { ImageContent, UiPromptResult, WebFeature } from "@manuelselch/pi-sdk/protocol";
 import type { RuntimeAdapter, RuntimeAdapterFactory, RuntimeEvent, RuntimeSnapshot } from "../runtime/contracts.js";
@@ -172,11 +172,12 @@ export class ChatApplicationService {
   }
 
   /** Read only the named runtime; never scan the catalogue or mutate a session. */
-  getSession(sessionId: string): { projectPath: string; sessionPath?: string; status: "idle" | "running" | "blocked" } {
+  getSession(sessionId: string): { projectPath: string; sessionPath?: string; saved: boolean; status: "idle" | "running" | "blocked" } {
     const snapshot = this.sessions.get(sessionId).snapshot();
     return {
       projectPath: snapshot.projectPath,
       ...(snapshot.sessionPath ? { sessionPath: snapshot.sessionPath } : {}),
+      saved: snapshot.sessionPath !== undefined && existsSync(snapshot.sessionPath),
       status: snapshot.prompts.length ? "blocked" : snapshot.isStreaming ? "running" : "idle",
     };
   }

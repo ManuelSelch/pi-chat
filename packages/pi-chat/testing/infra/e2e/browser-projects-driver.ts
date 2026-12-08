@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { createSessionFromQuickSwitcher } from "./browser-session-actions.js";
 import type { TestWorld } from "../pi-chat/test-world.js";
@@ -5,13 +7,33 @@ import type { TestWorld } from "../pi-chat/test-world.js";
 /** Assertions use the rendered panel; no catalogue or socket state is mocked. */
 export class BrowserProjectsDriver {
   private readonly panel: Locator;
+  private readonly baseline: { head: string; branch: string; status: string } | undefined;
 
   constructor(private readonly page: Page, private readonly world: TestWorld) {
     this.panel = page.getByRole("dialog", { name: "Sessions", exact: true }).or(page.getByRole("navigation", { name: "Sessions", exact: true }));
+    this.baseline = this.captureBaseline();
+  }
+
+  private git(args: readonly string[]): string {
+    return execFileSync("git", ["-C", this.world.projectPath, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  }
+  /** Test infrastructure writes .pi-chat metadata; only user checkout changes count. */
+  private status(): string {
+    // Pi and test infrastructure write agent metadata into the checkout.
+    return this.git(["status", "--porcelain"]).split("\n").filter(line => !/(\.pi-(chat|sessions)\/|auth\.json$|models-store\.json$|\.pi\/)/.test(line)).join("\n");
+  }
+  private captureBaseline(): { head: string; branch: string; status: string } | undefined {
+    try { return { head: this.git(["rev-parse", "HEAD"]), branch: this.git(["rev-parse", "--abbrev-ref", "HEAD"]), status: this.status() }; }
+    catch { return undefined; }
   }
 
   // Cross-package runtime-tool isolation assertion; feature-owned Git cases live in plugins/worktrees.
-  async shouldKeepPrimaryCheckout(): Promise<void> { throw new Error("Scaffolded: compare primary HEAD, branch, user-file contents and dirty state against the fixture baseline"); }
+  async shouldKeepPrimaryCheckout(): Promise<void> {
+    assert(this.baseline, "Primary checkout baseline needs a Git repository");
+    expect(this.git(["rev-parse", "HEAD"])).toBe(this.baseline.head);
+    expect(this.git(["rev-parse", "--abbrev-ref", "HEAD"])).toBe(this.baseline.branch);
+    expect(this.status()).toBe(this.baseline.status);
+  }
 
   async open(): Promise<void> {
     if (!await this.panel.isVisible()) await this.page.getByRole("button", { name: "Sessions", exact: true }).click();

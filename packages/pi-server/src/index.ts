@@ -36,7 +36,7 @@ export interface CatalogueOptions {
 }
 export interface ServerPluginServices {
   /** Available to handlers after server readiness, not during plugin setup. */
-  getSession(sessionId: string): Promise<{ projectPath: string; sessionPath?: string; status: "idle" | "running" | "blocked" }>;
+  getSession(sessionId: string): Promise<{ projectPath: string; sessionPath?: string; saved: boolean; status: "idle" | "running" | "blocked" }>;
   sessionKey(sessionId: string): Promise<string>;
   readMessageImage(sessionId: string, messageId: string, index: number): Promise<ImageContent>;
   /** Creates a fresh session in a project checkout and returns its public id. */

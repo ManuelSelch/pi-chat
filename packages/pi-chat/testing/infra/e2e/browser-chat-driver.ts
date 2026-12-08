@@ -37,8 +37,11 @@ export class BrowserChatDriver {
     await expect(this.page.getByRole("main").getByText(text, { exact: true })).toBeVisible();
   }
 
-  /** Scenario-review scaffold: exact rendered user/assistant transcript count; notices are not messages. */
-  async shouldHaveMessageCount(count: number): Promise<void> { throw new Error("Scaffolded: assert exact user/assistant transcript count without counting notices"); }
+  /** Exact rendered user/assistant transcript count; notices and tool activity are not messages. */
+  async shouldHaveMessageCount(count: number): Promise<void> {
+    // One article per user/assistant transcript message; notices and tool activity are not articles.
+    await expect.poll(() => this.page.getByRole("main").locator("article").count()).toBe(count);
+  }
 
   async shouldShowUserMessage(text: string): Promise<void> {
     await expect(this.page.getByRole("main").getByText(text, { exact: true })).toBeVisible();

@@ -276,13 +276,14 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
     const target = resolve(projectPath);
     assertProjectDirectory(target);
     const sourcePath = this.runtime.session.sessionFile;
+    const sessionDir = this.runtime.session.sessionManager.getSessionDir() || undefined;
     if (sourcePath && existsSync(sourcePath)) {
-      const forked = SessionManager.forkFrom(sourcePath, target).getSessionFile();
+      const forked = SessionManager.forkFrom(sourcePath, target, sessionDir).getSessionFile();
       if (!forked) throw new Error("Forked session has no file.");
       await this.runtime.switchSession(forked, { cwdOverride: target });
       return;
     }
-    const fresh = SessionManager.create(target).getSessionFile();
+    const fresh = SessionManager.create(target, sessionDir).getSessionFile();
     if (!fresh) throw new Error("New session has no file.");
     await this.runtime.switchSession(fresh, { cwdOverride: target });
   }

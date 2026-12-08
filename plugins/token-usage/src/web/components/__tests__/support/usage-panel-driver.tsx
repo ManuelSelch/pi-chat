@@ -28,7 +28,7 @@ export class UsagePanelDriver {
     this.activityMode = true;
     this.nextScanFails = state === "error";
     this.activityHost = {
-      connected: true, activeSessionId: this.activeSession, sessions: [], focusSession: () => {},
+      connected: true, activeSessionId: this.activeSession, sessions: [], focusSession: () => {}, focusComposer: () => {},
       request: async invoke => invoke({
         getState: () => ({ sessions: {
           "runtime-current": { sessionPath: "/history/current.jsonl" },

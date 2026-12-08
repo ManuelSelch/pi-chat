@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { loadPluginUIs, type LoadedPluginUI } from "../load-plugin-ui.js";
-import type { CommandPlacement, PluginUIPlacement } from "@manuelselch/pi-sdk/plugins";
+import type { CommandPlacement, PluginUIContribution, PluginUIPlacement } from "@manuelselch/pi-sdk/plugins";
+import type { ReactNode } from "react";
 import { examplePlugin } from "./plugin-fixture.js";
 
 it("loads UI under the declaration identity without activating host logic", async () => {
@@ -73,9 +74,9 @@ it("accepts labeled generic side-panel contributions", async () => {
 
 it("accepts session header context and action contributions", async () => {
   const { plugin } = examplePlugin();
-  const contributions = [
-    { id: "example.header-context", placement: "session.header-context" as PluginUIPlacement, Component: () => null },
-    { id: "example.header-action", placement: "session.header-actions" as PluginUIPlacement, label: "New in worktree", Component: () => null },
+  const contributions: readonly PluginUIContribution<ReactNode>[] = [
+    { id: "example.header-context", placement: "session.header-context", Component: () => null },
+    { id: "example.header-action", placement: "session.header-actions", label: "New in worktree", Component: () => null },
   ];
 
   const loaded = await loadComposition([{ ...plugin, ui: { ...plugin.ui, contributions } }]);

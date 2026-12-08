@@ -31,6 +31,25 @@ it("starts on Home with open sessions and allows explicit selection", () => {
   expect(atHome(state)).toBe(false);
   expect(activeSession(state).messages[0]).toMatchObject({ text: "second" });
 });
+it("does not project another session's state while a selected runtime is loading", () => {
+  state = reduceAppMessage(state, { type: "focusSession", sessionId: "pending" });
+
+  expect(activeSession(state).messages).toEqual([]);
+  expect(activeSession(state).sessionPath).toBeUndefined();
+});
+
+it("focuses a session that appears with a later inventory update", () => {
+  state = reduceAppMessage(state, { type: "focusSession", sessionId: "a" });
+  state = reduceAppMessage(state, { type: "focusSession", sessionId: "future" });
+  expect(state.activeSessionId).not.toBe("future");
+  expect(state.pendingFocusSessionId).toBe("future");
+
+  state = harness.reduce(state, { version: 2, type: "event", serverInstanceId: "process", event: "session.list.changed", data: { revision: 1, sessions: [summary(snapshotData({ sessionId: "a" })), summary(snapshotData({ sessionId: "future" }))] } });
+
+  expect(state.activeSessionId).toBe("future");
+  expect(state.pendingFocusSessionId).toBeUndefined();
+});
+
 it("closes only the selected view and preserves deliberate deselection across SDK updates", () => {
   state = reduceAppMessage(state, { type: "closeView" });
 

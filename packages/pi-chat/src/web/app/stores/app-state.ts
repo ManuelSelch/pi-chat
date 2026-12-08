@@ -41,6 +41,8 @@ export interface AppState {
   error?: string;
   /** Latest runtime replacement, kept for the draft-handover effect. */
   replacement?: SessionReplacement;
+  /** A requested selection that appears with the next inventory update. */
+  pendingFocusSessionId?: string;
 }
 
 export const initialAppState: AppState = {
@@ -60,14 +62,19 @@ export function visibleTabs(state: Pick<AppState, "tabs" | "closingSessionIds">)
 }
 export function activeSession(state: AppState): ChatState {
   if (state.viewClosed) return initialChatState;
-  return (Object.hasOwn(state.sessions, state.activeSessionId) ? state.sessions[state.activeSessionId] : undefined)
-    ?? Object.values(state.sessions)[0] ?? initialChatState;
+  const selected = Object.hasOwn(state.sessions, state.activeSessionId) ? state.sessions[state.activeSessionId] : undefined;
+  if (selected) return selected;
+  // A selected runtime whose snapshot has not arrived yet is empty, never another session's state.
+  if (state.activeSessionId) return initialChatState;
+  return Object.values(state.sessions)[0] ?? initialChatState;
 }
 
 /** Application presentation only; PiClient is the sole wire/projection owner. */
 export function reduceAppMessage(state: AppState, action: AppAction, source?: ReadonlyDeep<ClientState>): AppState {
   if (action.type === "closeView") return { ...state, activeSessionId: "", viewClosed: true };
-  if (action.type === "focusSession") return state.tabs.some(tab => tab.sessionId === action.sessionId) ? { ...state, activeSessionId: action.sessionId, viewClosed: false } : state;
+  if (action.type === "focusSession") return state.tabs.some(tab => tab.sessionId === action.sessionId)
+    ? { ...state, activeSessionId: action.sessionId, viewClosed: false, pendingFocusSessionId: undefined }
+    : { ...state, pendingFocusSessionId: action.sessionId };
   if (action.type === "sessionOpened") return { ...state, activeSessionId: action.sessionId, viewClosed: false, error: undefined, openingTabs: Math.max(0, state.openingTabs - 1) };
   if (action.type === "openPending") return { ...state, openingTabs: state.openingTabs + 1 };
   if (action.type === "closePending") {
@@ -121,8 +128,12 @@ export function reduceAppMessage(state: AppState, action: AppAction, source?: Re
     ...(state.sessions[replacement.previousSessionId]?.sessionPath ? { previousSessionPath: state.sessions[replacement.previousSessionId]!.sessionPath } : {}),
     ...(replacement.snapshot.sessionPath ? { sessionPath: replacement.snapshot.sessionPath } : {}),
   } : state.replacement;
+  // A focus requested before the tab existed applies once its runtime arrives.
+  const pendingFocus = state.pendingFocusSessionId && tabs.some(tab => tab.sessionId === state.pendingFocusSessionId) ? state.pendingFocusSessionId : undefined;
+  const activeId = viewClosed ? "" : pendingFocus ?? (tabs.some(tab => tab.sessionId === selectedId) ? selectedId : tabs[0]?.sessionId ?? "");
   let next: AppState = { ...state, serverInstanceId: sdk.serverInstanceId, sessions, closingRuntimePaths,
-    tabs, viewClosed, activeSessionId: viewClosed ? "" : tabs.some(tab => tab.sessionId === selectedId) ? selectedId : tabs[0]?.sessionId ?? "",
+    tabs, viewClosed, activeSessionId: activeId,
+    ...(pendingFocus ? { pendingFocusSessionId: undefined } : {}),
     closingSessionIds: tabs === state.tabs ? state.closingSessionIds : state.closingSessionIds.filter(id => tabs.some(tab => tab.sessionId === id)),
     catalogue: sdk.catalogue, catalogueKnown: sdk.projectsRevision > 0, appFeatures: sdk.features, replacement: replacementRecord };
   if (sdk.connection.phase === "ready") next = { ...next, tabsKnown: true, connection: "open", error: state.connection === "open" ? state.error : undefined };

@@ -1,12 +1,12 @@
 # Scenario ownership and boundary changes
 
-- Revision: 3 (package-owned draft). Outcomes retained; verification boundaries redistributed explicitly, not silently deleted.
-- Draft methods throw. No behavioral coverage is implemented/passing yet; all package tests and E2E remain scaffolded.
+- Revision: 4 (package, core and thin E2E implemented). Outcomes retained; verification boundaries redistributed explicitly, not silently deleted.
+- All three boundaries are green: 7 host, 6 UI and the eight thin browser E2E journeys.
 
 ## Approval handover: slice, scenarios, boundaries
 
 - **Slice:** first optional `plugins/worktrees` slice only (header-plus creation and Move). Merge/removal stay out.
-- **Scenarios:** see the boundary table below; tests are scaffolded/not run.
+- **Scenarios:** see the boundary table below; package host/UI suites and thin browser E2E journeys are green.
 - **Behavior changes:** no production behavior changes in this revision. Only test drafts, drivers, and this boundary map changed.
 - **Open questions:** none; earlier source-history/setup decisions are settled and recorded in [SLICE.md](SLICE.md).
 - **Approval requested:** approval of this scenario revision (package-first test placement and boundary redistribution) before implementation begins.

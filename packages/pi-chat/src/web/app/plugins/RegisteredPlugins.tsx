@@ -3,7 +3,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import type { Plugin, PluginUIHost } from "@manuelselch/pi-sdk/plugins";
 import { pluginCatalog } from "../../../generated/plugin-catalog-web.js";
 import { useAppController } from "../AppControllerContext.js";
-import { useComposerFocusReturn } from "../../hooks/composer-focus.js";
+import { focusComposer, useComposerFocusReturn } from "../../hooks/composer-focus.js";
 import { loadPluginUIs } from "./load-plugin-ui.js";
 import { ManagedPlugins } from "./ManagedPlugins.js";
 import type { BrowserPluginEntry, PluginSnapshot } from "./browser-plugin-manager.js";
@@ -31,6 +31,7 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     request: chat.request,
     createSession: chat.createAndFocusSession,
     focusSession: chat.focusTab,
+    focusComposer: () => { focusComposer(); },
     useOverlayFocus: useComposerFocusReturn,
   }), [sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, chat.request, chat.createAndFocusSession, chat.focusTab]);
   const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean) => void) => chat.request(async client => {

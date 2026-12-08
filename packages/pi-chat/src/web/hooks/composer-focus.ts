@@ -1,8 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 /** The app has one composer. Never override an open/exiting dialog's ownership. */
+/** Closed popovers keep a hidden dialog in the DOM; only visible dialogs own focus. */
+function hasVisibleDialog(): boolean {
+  return [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].some(dialog =>
+    !dialog.hidden && dialog.getAttribute("aria-hidden") !== "true" && window.getComputedStyle(dialog).display !== "none");
+}
+
 export function focusComposer(element = document.querySelector<HTMLTextAreaElement>("[data-pi-composer]")): boolean {
-  if (!element?.isConnected || element.disabled || element.closest('[hidden], [aria-hidden="true"]') || document.querySelector('[role="dialog"]')) return false;
+  if (!element?.isConnected || element.disabled || element.closest('[hidden], [aria-hidden="true"]') || hasVisibleDialog()) return false;
   if (document.activeElement !== element) element.focus({ preventScroll: true });
   return document.activeElement === element;
 }

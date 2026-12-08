@@ -3,7 +3,7 @@ import { worktreesContract, type WorktreeContext, type WorktreeErrorCode, type W
 import { createWorktreesGit, GitFailure, type WorktreesGit } from "./git.js";
 
 export interface WorktreesServices {
-  getSession(sessionId: string): Promise<{ projectPath: string; sessionPath?: string; status: "idle" | "running" | "blocked" }>;
+  getSession(sessionId: string): Promise<{ projectPath: string; sessionPath?: string; saved: boolean; status: "idle" | "running" | "blocked" }>;
   createSession(projectPath: string): Promise<string>;
   relocateSession(sessionId: string, projectPath: string): Promise<string>;
   archiveSession(sessionPath: string, archived: boolean): Promise<void>;
@@ -73,7 +73,8 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
       } catch (error) {
         return failure(classify(error, "git-failed"), message(error, "Creating the worktree failed.")) as WorktreeResult<{ sessionId: string; projectPath: string }>;
       }
-      return activate(worktree.path, session.sessionPath, sessionId, true);
+      // An unwritten session has no saved file to archive.
+      return activate(worktree.path, session.saved ? session.sessionPath : undefined, sessionId, true);
     },
     async retry(sessionId: string) {
       const pending = recovery.get(sessionId);

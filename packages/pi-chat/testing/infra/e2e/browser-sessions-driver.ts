@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { createSessionFromQuickSwitcher } from "./browser-session-actions.js";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { AssistantResponse, TestSessionResources, TestWorld } from "../pi-chat/test-world.js";
@@ -14,17 +16,114 @@ export interface CreateWorktreeSessionOptions extends CreateBrowserSessionOption
 /** Session identity comes from rendered sidebar rows, never from their order. */
 export class BrowserSessionsDriver {
   private readonly ids = new WeakMap<BrowserSessionHandle, string>();
+  private readonly titles = new WeakMap<BrowserSessionHandle, string>();
+  private pendingMoveTitle?: string;
 
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
 
-  // Scenario-review scaffolds. These must fail explicitly until mechanics are approved.
-  async shouldHaveWorktreeControls(visible: boolean): Promise<void> { throw new Error("Scaffolded: assert exactly one contributed create action and Move menu when enabled, or no plugin-contributed UI/commands/overlays when disabled (native commands excluded); do not repair focus or navigate"); }
-  async openWorktreeCreation(): Promise<void> { throw new Error("Scaffolded: open the header worktree creation popover"); }
-  async openWorktreeMove(): Promise<void> { throw new Error("Scaffolded: open Move from the current session's branch menu"); }
-  async createWorktree(options: CreateWorktreeSessionOptions): Promise<BrowserSessionHandle> { throw new Error("Scaffolded: submit creation, reserve response resources, and capture the new session handle"); }
-  async moveToWorktree(session: BrowserSessionHandle, target: WorktreeSessionTarget): Promise<void> { throw new Error("Scaffolded: submit Move and remap this conversation's handle only after confirmed replacement"); }
-  async shouldRetainMovedTitle(session: BrowserSessionHandle): Promise<void> { throw new Error("Scaffolded: compare the moved title with the title captured before Move"); }
-  async shouldRunToolsInWorktree(session: BrowserSessionHandle, branch: string): Promise<void> { throw new Error("Scaffolded: exercise real runtime tools against worktree-only probe files, not just projected labels"); }
+  /** Exactly one contributed create action and one branch menu while enabled; none when disabled. */
+  async shouldHaveWorktreeControls(visible: boolean): Promise<void> {
+    const create = this.page.getByRole("button", { name: "New worktree session", exact: true });
+    const menu = this.page.getByRole("button", { name: "Worktree menu", exact: true });
+    await expect(create).toHaveCount(visible ? 1 : 0);
+    await expect(menu).toHaveCount(visible ? 1 : 0);
+    if (!visible) return;
+    await menu.click();
+    await expect(this.worktreeForm("Move session to worktree")).toBeVisible();
+    await this.page.keyboard.press("Escape");
+  }
+
+  async openWorktreeCreation(): Promise<void> {
+    await this.page.getByRole("button", { name: "New worktree session", exact: true }).click();
+    await expect(this.worktreeForm("New worktree")).toBeVisible();
+  }
+
+  async openWorktreeMove(): Promise<void> {
+    // Capture the live title before the popover owns focus or the phone drawer opens.
+    await this.openNavigation();
+    const selected = this.rows().filter({ has: this.page.locator('button[aria-current="true"]') });
+    await expect(selected).toHaveCount(1);
+    this.pendingMoveTitle = await this.titleOf(await selected.getAttribute("data-session-id") ?? "");
+    await this.closePhoneNavigation();
+    await this.page.getByRole("button", { name: "Worktree menu", exact: true }).click();
+    await expect(this.worktreeForm("Move session to worktree")).toBeVisible();
+  }
+
+  async createWorktree(options: CreateWorktreeSessionOptions): Promise<BrowserSessionHandle> {
+    const release = this.world.reserveSession(options.responses, options);
+    try {
+      const form = this.worktreeForm("New worktree");
+      await form.getByRole("textbox", { name: "Branch name", exact: true }).fill(options.branch);
+      await this.selectBase(form, options.base);
+      const before = await this.selectedRowId();
+      await form.getByRole("button", { name: "Create", exact: true }).click();
+      const id = await this.waitForSelectionChange(before);
+      const handle = Object.freeze({ [handleBrand]: true as const });
+      this.ids.set(handle, id);
+      return handle;
+    } finally { release(); }
+  }
+
+  async moveToWorktree(session: BrowserSessionHandle, target: WorktreeSessionTarget): Promise<void> {
+    const before = this.ids.get(session);
+    assert(before, "Unknown session handle");
+    if (this.pendingMoveTitle !== undefined) this.titles.set(session, this.pendingMoveTitle);
+    const form = this.worktreeForm("Move session to worktree");
+    await form.getByRole("textbox", { name: "Branch name", exact: true }).fill(target.branch);
+    if (target.base) await this.selectBase(form, target.base);
+    await form.getByRole("button", { name: "Create worktree and move session", exact: true }).click();
+    this.ids.set(session, await this.waitForSelectionChange(before));
+  }
+
+  async shouldRetainMovedTitle(session: BrowserSessionHandle): Promise<void> {
+    const id = this.ids.get(session);
+    const expected = this.titles.get(session);
+    assert(id && expected, "Move must capture the source title first");
+    await this.openNavigation();
+    await expect.poll(() => this.titleOf(id)).toBe(expected);
+    await this.closePhoneNavigation();
+  }
+
+  /** A worktree-only probe read through real bash proves the runtime cwd moved. */
+  async shouldRunToolsInWorktree(_session: BrowserSessionHandle, branch: string): Promise<void> {
+    const probe = `worktree-probe-${branch.replaceAll("/", "-")}.txt`;
+    writeFileSync(join(this.worktreePath(branch), probe), "worktree-context-probe\n");
+    const composer = this.page.getByRole("textbox", { name: "Message Pi" });
+    await composer.fill(`!cat ${probe}`);
+    await composer.press("Enter");
+    await expect(this.page.getByRole("main").getByText("worktree-context-probe", { exact: false })).toHaveCount(1);
+  }
+
+  private worktreeForm(name: string): Locator { return this.page.locator(`form[aria-label="${name}"]`); }
+  private worktreePath(branch: string): string {
+    const repository = this.world.projectPath;
+    return join(dirname(repository), `${basename(repository)}-worktrees`, branch.replaceAll("/", "-"));
+  }
+  private async selectBase(form: Locator, base: string): Promise<void> {
+    await form.getByRole("combobox", { name: "Base branch" }).click();
+    await this.page.getByRole("option", { name: base, exact: true }).click();
+  }
+  private async selectedRowId(): Promise<string | undefined> {
+    await this.openNavigation();
+    const selected = this.rows().filter({ has: this.page.locator('button[aria-current="true"]') });
+    await expect(selected).toHaveCount(1);
+    const id = await selected.getAttribute("data-session-id");
+    await this.closePhoneNavigation();
+    return id ?? undefined;
+  }
+  private async waitForSelectionChange(before: string | undefined): Promise<string> {
+    await this.openNavigation();
+    const selected = this.rows().filter({ has: this.page.locator('button[aria-current="true"]') });
+    await expect.poll(async () => await selected.getAttribute("data-session-id") ?? "").not.toBe(before ?? "");
+    const id = await selected.getAttribute("data-session-id");
+    assert(id, "The continuation must have a runtime identity");
+    await this.closePhoneNavigation();
+    return id;
+  }
+  private async titleOf(id: string): Promise<string> {
+    const label = await this.panel().locator(`[data-session-id="${id}"]`).getByRole("button", { name: /^Open / }).getAttribute("aria-label");
+    return (label ?? "").replace(/^Open /, "");
+  }
 
   private panel(): Locator {
     return this.page.getByRole("navigation", { name: "Sessions", exact: true }).or(this.page.getByRole("dialog", { name: "Sessions", exact: true }));
@@ -55,8 +154,9 @@ export class BrowserSessionsDriver {
       if (await homeSearch.isVisible()) await homeSearch.press("Enter");
       else await createSessionFromQuickSwitcher(this.page);
       const composer = this.page.getByRole("textbox", { name: "Message Pi" });
-      await expect(composer).toBeVisible();
-      await expect(composer).toBeEnabled();
+      // Coverage-instrumented runs create sessions slowly; allow the full test timeout.
+      await expect(composer).toBeVisible({ timeout: 15_000 });
+      await expect(composer).toBeEnabled({ timeout: 15_000 });
       await expect(composer).not.toHaveAttribute("aria-busy", "true");
       await expect(this.page.getByText("Opening…", { exact: true })).not.toBeVisible();
       await expect(this.page.getByText("Connecting…", { exact: true })).not.toBeVisible();
@@ -67,6 +167,7 @@ export class BrowserSessionsDriver {
       assert(id, "New session must have a runtime identity");
       const handle = Object.freeze({ [handleBrand]: true as const });
       this.ids.set(handle, id);
+      this.titles.set(handle, await this.titleOf(id));
       await this.closePhoneNavigation();
       return handle;
     } finally { release(); }

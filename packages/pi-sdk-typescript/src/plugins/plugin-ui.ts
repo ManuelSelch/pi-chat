@@ -59,6 +59,8 @@ export interface PluginUIHost {
   createSession(path: string, signal?: CancellationSignal): Promise<string>;
   /** Selects an already-open session tab; ignores unknown ids. */
   focusSession(sessionId: string): void;
+  /** Returns focus to the active session composer. */
+  focusComposer(): void;
   useOverlayFocus(opened: boolean): {
     readonly returnFocus: false;
     readonly onExitTransitionEnd: () => void;

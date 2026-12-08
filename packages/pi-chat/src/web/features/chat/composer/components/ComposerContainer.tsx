@@ -56,7 +56,8 @@ function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitt
   const connecting = app.connection === "connecting" && app.tabs.length === 0;
   const loading = app.openingTabs > 0 || !app.activeSessionId;
   const focus = useCallback(() => {
-    if (!home && !loading && !overlays.anyOpen && state.prompts.length === 0) focusComposer(composerRef.current);
+    if (home || loading || overlays.anyOpen || state.prompts.length > 0) return false;
+    return focusComposer(composerRef.current);
   }, [home, loading, overlays.anyOpen, state.prompts.length]);
 
   const footerItems = [
@@ -116,6 +117,8 @@ function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitt
     composerRef.current?.setSelectionRange(pendingCaret.current, pendingCaret.current);
     pendingCaret.current = undefined;
   }, [input, selection, focus]);
+
+
 
   function openCommandMenu(): void {
     changeInput("/");

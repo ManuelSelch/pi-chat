@@ -50,6 +50,7 @@ export class WorktreeUiDriver {
       request: async invoke => invoke(this.client()),
       createSession: async path => { this.created.push(path); return "created"; },
       focusSession: id => this.focused.push(id),
+      focusComposer: () => {},
       useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd: () => {} }),
     };
   }
@@ -82,10 +83,11 @@ export class WorktreeUiDriver {
   private lifecycle(): Call[] { return this.calls.filter(call => call.method !== "context"); }
 
   async open(mode: Mode): Promise<void> {
-    await act(async () => {
-      if (mode === "create") fireEvent.click(screen.getByRole("button", { name: "New worktree session" }));
-      else fireEvent.click(screen.getByRole("button", { name: "Worktree menu" }));
-    });
+    if (mode === "create") {
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "New worktree session" })); });
+    } else {
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Worktree menu" })); });
+    }
     await screen.findByRole("form", { name: mode === "move" ? "Move session to worktree" : "New worktree" });
   }
 

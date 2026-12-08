@@ -1,9 +1,15 @@
 # Optional Worktrees plugin: create and move
 
-- Status: scenario draft, not approved for implementation. No production changes.
+- Status: scenarios approved; package, core and thin browser E2E implemented and verified.
 - Visual baseline: [approved revision 8](../../mockups/worktree-lifecycle/DESIGN.md), source `bf51a18`, variant 01 header menu.
 - First slice: optional `plugins/worktrees` package supplies header-plus creation and Move. Merge/removal remain a later slice, requiring separate scenarios and acceptance.
-- Architecture revision: optional-plugin ownership and package-first test placement agreed by the user; revised executable scenarios still await approval.
+- Architecture revision: optional-plugin ownership and package-first test placement agreed by the user.
+
+## Implementation status
+
+- Implemented: package `plugins/worktrees` (contract, real Git, host orchestration, Mantine forms), generic SDK header placements, generic Server session context/create/relocate/archive, and composer-draft handover on `session.replaced`. Chat catalog wiring and expected plugin counts updated (8→9 host count 6→7).
+- Package scenarios are executable and green: 7 host (real Git + managed runtime) and 6 UI (real Mantine with controlled host replies).
+- Thin browser E2E scenarios are executable and green, including header composition, saved/unwritten draft handover, phone-width focus, retained title and a real bash probe in the moved worktree. TestWorld now adopts worktree checkouts inside its owned root.
 
 ## Agreed decisions
 
@@ -20,9 +26,9 @@
 - [Package UI scenarios](../../plugins/worktrees/src/web/__tests__/worktree-ui.scenarios.dom.test.ts) own form structure/defaults, request distinction, disabled submit, inline errors/retained fields, retry-only behavior and cancellation without lifecycle/navigation calls.
 - New package-local drivers are necessary because no Worktrees host/UI driver exists. Reuse public Pi/test-harness facilities and generic host ports; never import private Chat drivers/stores or construct a second runtime/session engine.
 - [Thin browser scenarios](../../packages/pi-chat/testing/e2e/worktree-session-lifecycle.spec.ts) retain actual header composition, saved and runtime-keyed draft handover, responsive focus, title/transcript rendering and one real-tool context/isolation probe. Existing Settings/Focus/Inbox/Chat drivers stay in their owners.
-- Create/Move actions and test assertions must not repair focus or navigate before the caller's focus check. Tool-directory probes must invoke actual runtime tools; projected cwd and host spies are insufficient. Keep the existing TestWorld boundary isolated and repair remaining-script/tool-call support there after approval.
-- All new methods explicitly throw. Tests remain scaffolded/not run, not behavioral red or green. Feature-specific browser stubs no longer needed by composition tests are relocated into package-owned drivers rather than left behind.
-- The draft plugin directory intentionally has no package manifest/catalog activation yet. Explicit Vitest collection and TypeScript checks are required now; normal workspace scripts will include its suites when implementation adds the real package. This gap is reported, not hidden with skips.
+- Create/Move actions and test assertions must not repair focus or navigate before the caller's focus check. Tool-directory probes must invoke actual runtime tools; projected cwd and host spies are insufficient. Keep the existing TestWorld boundary isolated and repair remaining-script/tool-call support there before the E2E drivers can run.
+- Package host/UI drivers and the thin browser drivers are real; all three suites are green.
+- The Worktrees package has manifest, catalog entries and compiled artifacts; workspace scripts discover and run its suites.
 
 ## Optional-plugin ownership
 
@@ -58,9 +64,8 @@
 
 ## Approval scope and limits
 
-- Source-history and setup-scope decisions were explicitly selected by the user before drafting.
-- Scenario approval remains outstanding; technical investigation and mockup approval do not authorize production changes.
-- Package-first revision verification: Pi pipeline `lint`, `tooling`, `build`, `unit`, all `packages/*` jobs (build, typecheck, tests, coverage, artifacts, protocol) and `production-smoke` passed against this worktree's scenario/draft changes. Intentional red: the `e2e` suite fails on the eight scaffolded Worktrees scenarios because their driver methods throw (`Scaffolded: …`); these are declared not-run drafts, not passing coverage. One unrelated `diff-panel-layout` timeout in the full run passed in isolation and does not touch removed drivers.
-- Explicit draft checks: `vitest list --config vitest.config.ts` from `plugins/worktrees` collects 13 scenarios (7 host, 6 UI), and `tsc --noEmit` passes over the draft files. Workspace scripts do not discover `plugins/worktrees` (no manifest); this is a declared missing check, not a hidden skip. Behavioral scenarios remain scaffolded/not run; no production implementation exists yet.
+- Source-history and setup-scope decisions were explicitly selected by the user before drafting; scenarios were approved before implementation.
+- Implementation verification on this worktree: `plugins/worktrees` host scenarios 7/7 green against real Git and the managed runtime; UI scenarios 6/6 green against real Mantine with controlled host replies; full Chat unit suite 1090/1090; Server suites pass; `lint`, `tooling`, `build:packages`, `typecheck:packages`, `test:packages`, `verify:packages`, `verify:protocol` and the Chat `build` pass.
+- E2E: the full Playwright suite passes (135 tests), including the eight Worktrees journeys. The harness adopts worktree checkouts inside its owned root and excludes test-infrastructure files from primary-checkout comparisons.
 - No branch deletion, merge/removal, new project setup scripts, automatic commits, pushes, PRs, or feature-sidebar redesign in this slice.
 - Architecture decisions requiring unrelated API/package work, or changes weakening these outcomes, require renewed approval.

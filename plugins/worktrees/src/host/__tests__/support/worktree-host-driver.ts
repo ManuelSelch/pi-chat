@@ -57,6 +57,7 @@ export class WorktreeHostDriver {
       getSession: async () => ({
         projectPath: this.conversation.projectPath,
         ...(this.conversation.sessionPath ? { sessionPath: this.conversation.sessionPath } : {}),
+        saved: this.conversation.sessionPath !== undefined,
         status: this.working ? "running" as const : "idle" as const,
       }),
       createSession: async projectPath => {
