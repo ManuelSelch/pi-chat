@@ -1,6 +1,8 @@
 # Worktree lifecycle
 
-- Revision: 2. Status: in review. Approval: none.
+- Revision: 3. Status: in review. Approval: none.
+- Preferred direction: header menu, per user feedback. This preference is not implementation approval.
+- Creation is branch + base + Create only; no first-message field, path, or redundant Cancel button. Header close dismisses it; successful creation opens an empty session.
 - Feedback applied: removal always closes referencing idle sessions; no separate session-closing toggle. Smaller confirmation with branch, conditional warnings, one consequence summary, and actions.
 - Goal: quickly create a worktree session, merge it back, and remove it safely. Session organization is not the goal.
 - Scope: isolated mockups; no production changes or real Git operations.
@@ -14,14 +16,14 @@
 
 ## Review paths
 
-- Header plus → New worktree session → branch/base/optional first message → Create & start (or Create & open).
+- Header plus → New worktree session → branch/base → Create → empty session in the new worktree. No message is sent.
 - Branch menu/action bar/side panel → Merge → inspect source/target and summary → Merge, optionally remove afterward.
 - Removal explicitly retains branch and saved conversations. Confirming removal always closes referencing idle sessions and returns to main checkout before directory deletion; there is no separate closure consent toggle. Merge-and-remove follows the same rule.
 - Multiple sessions per worktree remain valid. Newly created worktrees start with one session.
 - Removal without merging warns that commits remain only on the retained branch.
 - Dirty state blocks merge and requires explicit discard consent for removal. Working sessions block merge/removal.
 - Conflict simulation aborts the merge, reports target unchanged, and keeps the worktree; change the mock Git-state selector to Clean to simulate resolving it.
-- Setup failure keeps the worktree and unsent prompt; retry simulates successful setup.
+- Setup failure keeps the worktree without opening the session; retry simulates successful setup and session opening.
 - Narrow viewports use overlay side panels; header controls close them. No animation beyond Mantine defaults.
 
 ## Direct states
@@ -47,6 +49,6 @@
 
 ## Review
 
-- Choose the lifecycle-action placement, then review creation friction and merge/removal consent.
+- Review the preferred header-menu direction, creation friction, and merge/removal confirmation.
 - Copy Agentation annotations as one Markdown batch and paste into chat.
 - No design or scenario approval received. Earlier organization-focused concepts are superseded, not implementation requirements.
