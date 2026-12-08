@@ -1,7 +1,8 @@
 # Incremental catalogue title cache
 
+- Superseded by the [combined session index](session-index.md), which folds listing and title/provenance into one fingerprint-validated read. This page records the earlier title-only slice.
 - Implemented scope: reuse durable session titles/provenance across full refreshes and server restarts; preserve external rename/clear, file replacement, deletion, archive metadata and failure recovery.
-- Implementation: [SessionNameIndex](../../packages/pi-server/src/projects/session-name-index.ts); [approved executable scenarios](../../packages/pi-server/test/modules/server/projects/session-name-index.test.ts).
+- Implementation: [SessionIndex](../../packages/pi-server/src/projects/session-index.ts); [approved executable scenarios](../../packages/pi-server/test/modules/server/projects/session-index.test.ts).
 - Evidence: [before](baseline.json), [after](title-cache.json). The after-run records base Git revision, dirty source paths, compiled implementation hashes and the measurement-script hash.
 
 ## Measurements
@@ -27,7 +28,7 @@
 
 ## Current behavior and limitations
 
-- The index filename appends `.session-names.json` to the complete metadata filename, so custom metadata names cannot collide; a regression test covers that case. It is disposable, private-mode derived storage, not another transcript store; see [configuration](../../packages/pi-server/docs/CONFIGURATION.md).
+- The title-only slice appended `.session-names.json` to the complete metadata filename; the [combined index](session-index.md) now uses `.session-index.json`. Either way custom metadata names cannot collide; a regression test covers the current case. It is disposable, private-mode derived storage, not another transcript store; see [configuration](../../packages/pi-server/docs/CONFIGURATION.md).
 - Fingerprints use device/inode, size and nanosecond mtime/ctime. Missing/corrupt caches rebuild; failed reads are retried; racing file versions are not cached under the wrong fingerprint. Unlisted entries are pruned on full scans. Cache-write failures do not block catalogue loading.
 - SDK session listing, Git discovery, prompt completion and sidebar rendering are unchanged; they remain the dominant uncovered costs, including cold start.
 - Next candidates, each needing its own reviewed slice and better measurement isolation: incremental session listing for cold start, prompt-completion decoupling, and browser CPU profiling of the ~1 s stalls.

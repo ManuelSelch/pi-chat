@@ -34,7 +34,7 @@ flowchart LR
 | Live runtime registry | Server [SessionRegistry](../packages/pi-server/src/application/session-registry.ts) | Until explicit runtime close or server shutdown |
 | Public runtime IDs, event sequence, catalogue revisions | Server [publisher](../packages/pi-server/src/transport/server-publisher.ts) | Current server/runtime incarnation |
 | Saved-session catalogue | Server [ProjectSessionService](../packages/pi-server/src/projects/project-session-service.ts), derived from history/discovery | Rescanned cache, not another transcript store |
-| Derived session titles/provenance | Server [SessionNameIndex](../packages/pi-server/src/projects/session-name-index.ts); transcript files remain authoritative | Disposable disk cache; file-version validated on full scans, reused across restarts |
+| Derived session listings and titles/provenance | Server [SessionIndex](../packages/pi-server/src/projects/session-index.ts); transcript files remain authoritative | Disposable disk cache; file-version validated on full scans, reused across restarts |
 | Archive/project metadata | Server [ProjectMetadataStore](../packages/pi-server/src/projects/project-metadata-store.ts) | Separate JSON file on disk |
 | Client mirror, pending requests, recovery | SDK [PiClient](../packages/pi-sdk-typescript/src/client.ts) and [session reducer](../packages/pi-sdk-typescript/src/session-state.ts) | Client instance; rebuilt from server state |
 | Selected conversation, Home, optimistic navigation, transient notices | Chat [app state](../packages/pi-chat/src/web/app/stores/app-state.ts) | Browser page |

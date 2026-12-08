@@ -1,0 +1,146 @@
+{
+  "measurementScriptSha256": "103061a78888ff07a57284ce26ba1482bf34128c4ed99d377476d3e534a076ec",
+  "implementationSha256": {
+    "project-session-service.js": "c226dbc5b1c637218e46dfd835da05d9c86047780a3f261bc1828f2f68e04914",
+    "pi-session-store.js": "661376008c03fcfd98af1ca4e0e8093d43d11899bbc1ef07db3e43541fde931a",
+    "session-index.js": "1a31f9739ffb2fffd21f966c960c947bceaa433a42ebabfe3e48220a83961bfe",
+    "session-transcript.js": "8934434a2a368268cea4be81f8864b18dded018fa9822ef37555c05ad97234f3"
+  },
+  "revision": "909a763e523d417099edeabd77830e3bff277571",
+  "dirty": "M docs/architecture.md\n M docs/performance/title-cache.md\n M packages/pi-server/docs/ARCHITECTURE.md\n M packages/pi-server/docs/CONFIGURATION.md\n M packages/pi-server/src/projects/pi-session-store.ts\n M packages/pi-server/src/projects/project-session-service.ts\n D packages/pi-server/src/projects/session-name-index.ts\n M packages/pi-server/test/infra/project-catalogue-driver.ts\nD  packages/pi-server/test/modules/server/projects/session-name-index.test.ts\n M scripts/measure-journeys.ts\n?? docs/performance/session-index.json\n?? packages/pi-server/src/projects/session-index.ts\n?? packages/pi-server/src/projects/session-transcript.ts\n?? packages/pi-server/test/modules/server/projects/session-index.test.ts\n?? packages/pi-server/test/modules/server/projects/session-listing-parity.test.ts",
+  "environment": {
+    "node": "v26.14.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M2 Max",
+    "logicalCpus": 12
+  },
+  "notes": [
+    "Production assets; no browser coverage or CPU throttling.",
+    "Browser fixtures use real Pi sessions and scripted model replies; not the user's installed extensions.",
+    "Fresh browser context per run; OS filesystem cache is not flushed.",
+    "Driver timings include Playwright actions/assertion polling, and are not pure backend latency.",
+    "Three/five samples are exploratory; p95 is effectively the maximum, not a stable tail estimate.",
+    "Local catalogue reads real history and a temporary copy of metadata; derived session-index writes are temporary. Local paths and contents are omitted.",
+    "Direct catalogue runs share a temporary session index across recreated services: first cold, then restart-warm. Browser contexts/fixture metadata directories remain fresh per run."
+  ],
+  "summary": {
+    "local-catalogue-full-scan": {
+      "n": 3,
+      "median": 1925.546375,
+      "p95": 5225.662875,
+      "max": 5225.662875
+    },
+    "local-name-provenance-pass": {
+      "n": 3,
+      "median": 3268.725542,
+      "p95": 3274.689000000002,
+      "max": 3274.689000000002
+    },
+    "local-catalogue-metadata-refresh": {
+      "n": 3,
+      "median": 7.04608300000109,
+      "p95": 7.35766700000022,
+      "max": 7.35766700000022
+    },
+    "local-catalogue-same-service-refresh": {
+      "n": 3,
+      "median": 1932.7175410000018,
+      "p95": 1938.3906670000015,
+      "max": 1938.3906670000015
+    }
+  },
+  "samples": [
+    {
+      "journey": "local-catalogue-full-scan",
+      "ms": 5225.662875,
+      "details": {
+        "run": 0,
+        "sessionIndex": "cold",
+        "sessions": 1608,
+        "projects": 419,
+        "sessionListMs": 3284.6866250000003,
+        "gitCalls": 355,
+        "gitTotalMs": 1860.1953770000018,
+        "gitWorstMs": 17.027624999999716,
+        "eventLoopMaxMs": 12.632063
+      }
+    },
+    {
+      "journey": "local-name-provenance-pass",
+      "ms": 3255.8131249999997
+    },
+    {
+      "journey": "local-catalogue-metadata-refresh",
+      "ms": 7.35766700000022,
+      "details": {
+        "transcriptBytes": 1101313233
+      }
+    },
+    {
+      "journey": "local-catalogue-same-service-refresh",
+      "ms": 1938.3906670000015
+    },
+    {
+      "journey": "local-catalogue-full-scan",
+      "ms": 1925.546375,
+      "details": {
+        "run": 1,
+        "sessionIndex": "restart-warm",
+        "sessions": 1608,
+        "projects": 419,
+        "sessionListMs": 34.89075000000048,
+        "gitCalls": 355,
+        "gitTotalMs": 1812.9775469999804,
+        "gitWorstMs": 14.078499999999622,
+        "eventLoopMaxMs": 16.269311
+      }
+    },
+    {
+      "journey": "local-name-provenance-pass",
+      "ms": 3268.725542
+    },
+    {
+      "journey": "local-catalogue-metadata-refresh",
+      "ms": 7.04608300000109,
+      "details": {
+        "transcriptBytes": 1101313233
+      }
+    },
+    {
+      "journey": "local-catalogue-same-service-refresh",
+      "ms": 1911.693333000003
+    },
+    {
+      "journey": "local-catalogue-full-scan",
+      "ms": 1919.1771660000013,
+      "details": {
+        "run": 2,
+        "sessionIndex": "restart-warm",
+        "sessions": 1608,
+        "projects": 419,
+        "sessionListMs": 32.92070800000147,
+        "gitCalls": 355,
+        "gitTotalMs": 1809.007571000002,
+        "gitWorstMs": 15.520916999998008,
+        "eventLoopMaxMs": 12.034047
+      }
+    },
+    {
+      "journey": "local-name-provenance-pass",
+      "ms": 3274.689000000002
+    },
+    {
+      "journey": "local-catalogue-metadata-refresh",
+      "ms": 6.694542000001093,
+      "details": {
+        "transcriptBytes": 1101313233
+      }
+    },
+    {
+      "journey": "local-catalogue-same-service-refresh",
+      "ms": 1932.7175410000018
+    }
+  ],
+  "wireRuns": []
+}
