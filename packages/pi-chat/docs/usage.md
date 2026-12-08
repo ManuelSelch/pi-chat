@@ -40,7 +40,7 @@
 
 ## Changes panel
 
-- With a transcript open, toggle **Changes** using the header’s sidebar icon. The panel closes on Home and remains closed when a transcript opens again. On wide screens it sits beside chat; in a narrow workspace it replaces chat until closed, preserving the draft and scroll position.
+- With a transcript open, toggle **Changes** using the header’s sidebar icon. Each session remembers its closed, split or expanded mode and selected tab while the page is open; new sessions start closed. Home has separate panel state. Reloading resets this memory. On wide screens it sits beside chat; in a narrow workspace it replaces chat until closed, preserving the draft and scroll position.
 - Use the adjacent expand icon for full-workspace review below the app header. Expanded mode shows only the restore icon; restore or press Escape outside an editor/popup to return to split view. Comparison, file selection, review comments and chat drafts remain intact. This layout feature is shared by all side-panel plugins; a single panel has no redundant tab header.
 - **Uncommitted** shows staged, unstaged and non-ignored untracked changes.
 - **Branch** is the default mode. It defaults to local `main` (or `origin/main` if local `main` is absent) and compares its merge-base with HEAD against the working tree. Select another local or remote-tracking branch if needed; no branches are fetched.

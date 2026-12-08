@@ -101,6 +101,8 @@ for (const layout of ["docked", "composer"] as const) {
       await app.preview.shouldShow("second");
 
       await app.sessions.switchTo(first);
+      await app.panel.shouldBeClosed();
+      await app.preview.open();
       await app.preview.shouldShow("first");
       await app.preview.close();
       await app.chat.shouldHaveDraft("Keep my chat draft");

@@ -167,6 +167,7 @@ export function usePluginDraftPresence() { const { all, sessionId } = usePlugins
 /** Plugin IDs owning drafts in any host session, including suspended activations. */
 export function usePluginDraftIds(): readonly string[] { return usePlugins().all.filter(slot => slot.state.drafts.size > 0).map(slot => slot.activation.plugin.id); }
 export function usePluginHasDraft(id: string): boolean { return usePluginDraftIds().includes(id); }
+export function usePluginSessionId() { return useContext(PluginContext).sessionId; }
 export function usePluginSidePanels(context: PluginUIContext) {
   return usePlugins().available.flatMap(slot => slot.activation.contributions).filter(item => item.placement === "side-panel").filter(item => item.available?.(context) ?? true);
 }
