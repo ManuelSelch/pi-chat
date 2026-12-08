@@ -34,12 +34,10 @@ test("disabling Worktrees removes only its controls and re-enabling restores one
   await app.sessions.shouldBeSelected(source);
   await app.chat.shouldShowAssistantReply("Agreed implementation plan");
   await app.sessions.shouldHaveCount(1);
-  await app.projects.shouldHaveLinkedWorktreeCount(0);
 
   await app.focus.submitDraft();
 
   await app.chat.shouldShowAssistantReply("Ordinary chat still works");
-  await app.projects.shouldKeepPrimaryCheckout();
 
   await app.settings.open();
   await app.settings.setPluginEnabled("Worktrees", true);
@@ -48,7 +46,6 @@ test("disabling Worktrees removes only its controls and re-enabling restores one
   await app.sessions.shouldHaveWorktreeControls(true);
   await app.sessions.shouldBeSelected(source);
   await app.sessions.shouldHaveCount(1);
-  await app.projects.shouldHaveLinkedWorktreeCount(0);
 });
 
 test("disabling Worktrees keeps an existing worktree conversation, draft and branch context usable", async () => {
@@ -70,10 +67,6 @@ test("disabling Worktrees keeps an existing worktree conversation, draft and bra
   await app.inbox.shouldShowHeaderWorktree("feat/optional-ui", "Plan feature");
   await app.chat.shouldShowAssistantReply("Agreed implementation plan");
   await app.sessions.shouldHaveCount(1);
-  await app.sessions.shouldKeepArchivedSource(source);
-  await app.projects.shouldHaveWorktree("feat/optional-ui", { base: "main" });
-  await app.sessions.shouldRunToolsInWorktree(source, "feat/optional-ui");
-  await app.projects.shouldKeepPrimaryCheckout();
 
   const other = await app.sessions.create({ responses: [] });
   await app.sessions.switchTo(source);
@@ -82,7 +75,6 @@ test("disabling Worktrees keeps an existing worktree conversation, draft and bra
   await app.chat.shouldShowAssistantReply("Agreed implementation plan");
   await app.sessions.shouldHaveWorktreeControls(false);
   await app.sessions.shouldHaveCount(2);
-  await app.projects.shouldHaveLinkedWorktreeCount(1);
   await app.sessions.switchTo(other);
   await app.sessions.shouldBeSelected(other);
 });
@@ -98,8 +90,6 @@ test("native worktree commands still create and enter a checkout when the UI plu
 
   await app.inbox.open();
   await app.inbox.shouldShowWorktreeSession("optional-worktrees", "feature/new-checkout");
-  await app.projects.shouldHaveWorktree("feature/new-checkout", { base: "main" });
-  await app.projects.shouldHaveLinkedWorktreeCount(1);
   await app.quickOpen.open();
   await app.quickOpen.shouldShowWorktreeSession("optional-worktrees", "feature/new-checkout");
 });

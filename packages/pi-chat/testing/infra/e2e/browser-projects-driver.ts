@@ -10,12 +10,8 @@ export class BrowserProjectsDriver {
     this.panel = page.getByRole("dialog", { name: "Sessions", exact: true }).or(page.getByRole("navigation", { name: "Sessions", exact: true }));
   }
 
-  // Scenario-review scaffolds: all filesystem/Git operations must remain inside TestWorld-owned paths.
-  async prepareWorktreeBase(branch: string): Promise<void> { throw new Error("Scaffolded: create a distinct base commit/branch, record its identity, and restore the primary checkout"); }
-  async prepareUncommittedFile(path: string, content: string): Promise<void> { throw new Error("Scaffolded: create a source-only file and snapshot the expected primary branch, HEAD, status and contents"); }
-  async shouldHaveWorktree(branch: string, expected: { base: string; absentFiles?: readonly string[] }): Promise<void> { throw new Error("Scaffolded: assert actual Git worktree registration, branch, exact base commit and requested absent files"); }
+  // Cross-package runtime-tool isolation assertion; feature-owned Git cases live in plugins/worktrees.
   async shouldKeepPrimaryCheckout(): Promise<void> { throw new Error("Scaffolded: compare primary HEAD, branch, user-file contents and dirty state against the fixture baseline"); }
-  async shouldHaveLinkedWorktreeCount(count: number): Promise<void> { throw new Error("Scaffolded: count actual Git-registered linked worktrees, excluding the primary checkout"); }
 
   async open(): Promise<void> {
     if (!await this.panel.isVisible()) await this.page.getByRole("button", { name: "Sessions", exact: true }).click();

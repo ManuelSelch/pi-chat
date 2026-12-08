@@ -21,18 +21,10 @@ export class BrowserSessionsDriver {
   async shouldHaveWorktreeControls(visible: boolean): Promise<void> { throw new Error("Scaffolded: assert exactly one contributed create action and Move menu when enabled, or no plugin-contributed UI/commands/overlays when disabled (native commands excluded); do not repair focus or navigate"); }
   async openWorktreeCreation(): Promise<void> { throw new Error("Scaffolded: open the header worktree creation popover"); }
   async openWorktreeMove(): Promise<void> { throw new Error("Scaffolded: open Move from the current session's branch menu"); }
-  async shouldOfferWorktreeBase(base: string): Promise<void> { throw new Error("Scaffolded: assert the selected base in the worktree form"); }
   async createWorktree(options: CreateWorktreeSessionOptions): Promise<BrowserSessionHandle> { throw new Error("Scaffolded: submit creation, reserve response resources, and capture the new session handle"); }
   async moveToWorktree(session: BrowserSessionHandle, target: WorktreeSessionTarget): Promise<void> { throw new Error("Scaffolded: submit Move and remap this conversation's handle only after confirmed replacement"); }
-  async submitRejectedWorktreeMove(session: BrowserSessionHandle, target: WorktreeSessionTarget): Promise<void> { throw new Error("Scaffolded: submit Move and wait for an authoritative failure without remapping the handle"); }
   async shouldRetainMovedTitle(session: BrowserSessionHandle): Promise<void> { throw new Error("Scaffolded: compare the moved title with the title captured before Move"); }
-  async shouldKeepArchivedSource(session: BrowserSessionHandle): Promise<void> { throw new Error("Scaffolded: assert the original history still exists, is archived, and differs from the active continuation"); }
-  async shouldKeepUnarchivedSource(session: BrowserSessionHandle): Promise<void> { throw new Error("Scaffolded: assert the original runtime/history remains current and unarchived"); }
   async shouldRunToolsInWorktree(session: BrowserSessionHandle, branch: string): Promise<void> { throw new Error("Scaffolded: exercise real runtime tools against worktree-only probe files, not just projected labels"); }
-  async shouldBlockWorktreeMove(): Promise<void> { throw new Error("Scaffolded: assert the busy warning and disabled Move submission without stopping the turn"); }
-  async shouldShowWorktreeFailure(reason: "branch-in-use" | "session-initialization"): Promise<void> { throw new Error("Scaffolded: assert the user-visible worktree failure for this operation"); }
-  async failNextWorktreeSessionOpen(): Promise<void> { throw new Error("Scaffolded: inject one target runtime-initialization failure at the existing isolated TestWorld factory boundary"); }
-  async retryWorktreeMove(session: BrowserSessionHandle): Promise<void> { throw new Error("Scaffolded: retry entry into the already-created checkout without replaying Git creation"); }
 
   private panel(): Locator {
     return this.page.getByRole("navigation", { name: "Sessions", exact: true }).or(this.page.getByRole("dialog", { name: "Sessions", exact: true }));
