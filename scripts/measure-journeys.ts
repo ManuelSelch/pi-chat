@@ -1,20 +1,22 @@
 // Diagnostic only: run from packages/pi-chat after an uninstrumented build.
-// npx tsx scripts/measure-journeys.ts [--local-catalogue] [--real-scale] [--output=path.json]
+// npx tsx ../../scripts/measure-journeys.ts [--local-catalogue] [--real-scale] [--output=path.json]
 // --real-scale-only omits the small-fixture runs. Local modes read real history;
 // all browser mutations still target TestWorld's temporary sessions/repository.
 import { chromium, expect, type Page } from "@playwright/test";
 import { performance, monitorEventLoopDelay } from "node:perf_hooks";
-import { writeFile, stat, readFile } from "node:fs/promises";
+import { writeFile, stat, readFile, mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { cpus, platform, arch } from "node:os";
-import { PiChatBrowserDriver } from "../testing/infra/e2e/pi-chat-browser-driver.js";
-import { worktreeCommandFixture } from "../testing/infra/pi-chat/fixtures/worktree-command-fixture.js";
+import { cpus, platform, arch, tmpdir } from "node:os";
+import { PiChatBrowserDriver } from "../packages/pi-chat/testing/infra/e2e/pi-chat-browser-driver.js";
+import { worktreeCommandFixture } from "../packages/pi-chat/testing/infra/pi-chat/fixtures/worktree-command-fixture.js";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { TestWorld } from "../testing/infra/pi-chat/test-world.js";
-import { ProjectSessionService } from "../../pi-server/dist/projects/project-session-service.js";
-import { PiSessionStore, readLatestSessionNameInfo } from "../../pi-server/dist/projects/pi-session-store.js";
-import { WorktreeDiscovery } from "../../pi-server/dist/projects/worktree-discovery.js";
+import { TestWorld } from "../packages/pi-chat/testing/infra/pi-chat/test-world.js";
+import { ProjectSessionService } from "../packages/pi-server/dist/projects/project-session-service.js";
+import { PiSessionStore, readLatestSessionNameInfo } from "../packages/pi-server/dist/projects/pi-session-store.js";
+import { WorktreeDiscovery } from "../packages/pi-server/dist/projects/worktree-discovery.js";
+import { ProjectMetadataStore } from "../packages/pi-server/dist/projects/project-metadata-store.js";
 
 const samples: { journey: string; ms: number; details?: unknown }[] = [];
 const wireRuns: unknown[] = [];
@@ -39,6 +41,16 @@ function distribution(values: number[]) {
 // Read-only: no real session is opened, archived, renamed or created.
 // Record only aggregate counts/timings, never session content or paths.
 async function localCatalogue() {
+  // Copy archive/removal state; keep all derived-cache writes out of real storage.
+  const root = await mkdtemp(join(tmpdir(), "pi-catalogue-measure-"));
+  try {
+    const metadata = new ProjectMetadataStore(join(root, "projects.json"));
+    await writeFile(metadata.path, JSON.stringify(await new ProjectMetadataStore().read()), { mode: 0o600 });
+    await scanLocalCatalogue(metadata);
+  } finally { await rm(root, { recursive: true, force: true }); }
+}
+
+async function scanLocalCatalogue(metadata: ProjectMetadataStore) {
   for (let run = 0; run < 3; run++) {
     const loop = monitorEventLoopDelay({ resolution: 10 });
     loop.enable();
@@ -60,14 +72,14 @@ async function localCatalogue() {
       rows.push({ stage: "git-discovery", ms: performance.now() - start });
       return result;
     };
-    const service = new ProjectSessionService(store, undefined, discovery);
+    const service = new ProjectSessionService(store, undefined, discovery, metadata);
     const start = performance.now();
     const catalogue = await service.catalogue();
     const total = performance.now() - start;
     loop.disable();
     const gitRows = rows.filter(row => row.stage === "git-discovery");
     samples.push({ journey: "local-catalogue-full-scan", ms: total, details: {
-      run, sessions: records.length, projects: catalogue.projects.length,
+      run, titleIndex: run === 0 ? "cold" : "restart-warm", sessions: records.length, projects: catalogue.projects.length,
       sessionListMs: rows.find(row => row.stage === "session-list")?.ms,
       gitCalls: gitRows.length, gitTotalMs: gitRows.reduce((sum, row) => sum + row.ms, 0),
       gitWorstMs: Math.max(0, ...gitRows.map(row => row.ms)),
@@ -82,6 +94,7 @@ async function localCatalogue() {
       await service.catalogue(undefined, { metadataOnly: true });
       return performance.now() - start;
     })(), details: { transcriptBytes: sizes.reduce((a, b) => a + b, 0) } });
+    await measure("local-catalogue-same-service-refresh", () => service.catalogue());
   }
 }
 
@@ -236,10 +249,13 @@ if (!process.argv.includes("--real-scale-only")) await browserJourneys();
 if (process.argv.includes("--real-scale") || process.argv.includes("--real-scale-only")) await browserJourneys(true);
 const report = {
   measurementScriptSha256: createHash("sha256").update(await readFile(new URL(import.meta.url))).digest("hex"),
+  implementationSha256: Object.fromEntries(await Promise.all([
+    "project-session-service.js", "pi-session-store.js", "session-name-index.js",
+  ].map(async file => [file, createHash("sha256").update(await readFile(new URL(`../packages/pi-server/dist/projects/${file}`, import.meta.url))).digest("hex")]))),
   revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
   dirty: execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim(),
   environment: { node: process.version, platform: platform(), arch: arch(), cpu: cpus()[0]?.model, logicalCpus: cpus().length },
-  notes: ["Production assets; no browser coverage or CPU throttling.", "Browser fixtures use real Pi sessions and scripted model replies; not the user's installed extensions.", "Fresh browser context per run; OS filesystem cache is not flushed.", "Driver timings include Playwright actions/assertion polling, and are not pure backend latency.", "Three/five samples are exploratory; p95 is effectively the maximum, not a stable tail estimate.", "Local catalogue reads real history and metadata but does not mutate them; local paths and contents are omitted."],
+  notes: ["Production assets; no browser coverage or CPU throttling.", "Browser fixtures use real Pi sessions and scripted model replies; not the user's installed extensions.", "Fresh browser context per run; OS filesystem cache is not flushed.", "Driver timings include Playwright actions/assertion polling, and are not pure backend latency.", "Three/five samples are exploratory; p95 is effectively the maximum, not a stable tail estimate.", "Local catalogue reads real history and a temporary copy of metadata; derived title-index writes are temporary. Local paths and contents are omitted.", "Direct catalogue runs share a temporary title index across recreated services: first cold, then restart-warm. Browser contexts/fixture metadata directories remain fresh per run."],
   summary: Object.fromEntries([...new Set(samples.map(sample => sample.journey))].map(journey => [journey, distribution(samples.filter(sample => sample.journey === journey).map(sample => sample.ms))])),
   samples, wireRuns,
 };
