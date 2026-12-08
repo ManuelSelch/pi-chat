@@ -4,6 +4,8 @@ import {
 	addUsage,
 	emptyUsage,
 	totalTokens,
+	type ActivityMessageRecord,
+	type ActivityInvocationRecord,
 	type DayStats,
 	type ModelStats,
 	type ProjectStats,
@@ -277,6 +279,9 @@ export function parseSessionText(filePath: string, text: string): ParseResult {
 	const headerTimestamp = timestamp(header.timestamp, 0);
 	const usage: UsageRecord[] = [];
 	const toolCalls: ToolCallRecord[] = [];
+	const activityMessages: ActivityMessageRecord[] = [];
+	const requests = new Map<string, ActivityInvocationRecord>();
+	const results = new Map<string, ToolCallRecord>();
 	let malformedLines = 0;
 	let earliestActivityAt = Number.POSITIVE_INFINITY;
 	let lastActivityAt = headerTimestamp;
@@ -292,7 +297,29 @@ export function parseSessionText(filePath: string, text: string): ParseResult {
 				lastActivityAt = Math.max(lastActivityAt, entryTimestamp);
 			}
 			const toolCall = normalizeToolCall(entry, header.id, index, headerTimestamp || entryTimestamp);
-			if (toolCall) toolCalls.push(toolCall);
+			if (toolCall) {
+				toolCalls.push(toolCall);
+				const message = object(entryRecord?.message);
+				const key = typeof message?.toolCallId === "string" && message.toolCallId ? message.toolCallId : typeof entryRecord?.id === "string" && entryRecord.id ? `result:${entryRecord.id}` : toolCall.fingerprint;
+				const previous = results.get(key);
+				results.set(key, { ...toolCall, fingerprint: key, isError: toolCall.isError || previous?.isError === true });
+			}
+			const message = entryRecord?.type === "message" ? object(entryRecord.message) : undefined;
+			if (message?.role === "user" || message?.role === "assistant") {
+				const id = typeof entryRecord?.id === "string" && entryRecord.id ? entryRecord.id : `${header.id}:${index}`;
+				const time = timestamp(message.timestamp, timestamp(entryRecord?.timestamp, headerTimestamp));
+				activityMessages.push({ fingerprint: id, timestamp: time, role: message.role });
+				if (message.role === "assistant" && Array.isArray(message.content)) {
+					for (const [partIndex, value] of message.content.entries()) {
+						const part = object(value);
+						if (part?.type !== "toolCall") continue;
+						const key = typeof part.id === "string" && part.id ? part.id : `${id}:tool:${partIndex}`;
+						if (!requests.has(key)) requests.set(key, {
+							fingerprint: key, timestamp: time, toolName: normalizeToolName(typeof part.name === "string" ? part.name : "tool"), isError: false, requested: true,
+						});
+					}
+				}
+			}
 			const normalized = normalizeEntry(entry, header.id, filePath, index, headerTimestamp || entryTimestamp);
 			if (normalized) {
 				usage.push(normalized);
@@ -306,6 +333,11 @@ export function parseSessionText(filePath: string, text: string): ParseResult {
 		}
 	}
 
+	for (const [key, result] of results) {
+		const request = requests.get(key);
+		if (request) request.isError ||= result.isError;
+		else requests.set(key, { ...result, requested: false });
+	}
 	const createdAt = headerTimestamp || (Number.isFinite(earliestActivityAt) ? earliestActivityAt : 0);
 	return {
 		ignored: false,
@@ -319,6 +351,8 @@ export function parseSessionText(filePath: string, text: string): ParseResult {
 			source: sessionSource(filePath),
 			usage,
 			toolCalls,
+			activityMessages,
+			activityInvocations: [...requests.values()],
 		},
 	};
 }

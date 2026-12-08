@@ -37,6 +37,17 @@ export interface ToolCallRecord {
 	isError: boolean;
 }
 
+export interface ActivityMessageRecord {
+	fingerprint: string;
+	timestamp: number;
+	role: "user" | "assistant";
+}
+
+export interface ActivityInvocationRecord extends ToolCallRecord {
+	/** False for a result whose invocation was not recorded in this transcript. */
+	requested: boolean;
+}
+
 export interface SessionRecord {
 	path: string;
 	sessionId: string;
@@ -46,6 +57,8 @@ export interface SessionRecord {
 	source: SessionSource;
 	usage: UsageRecord[];
 	toolCalls: ToolCallRecord[];
+	activityMessages: ActivityMessageRecord[];
+	activityInvocations: ActivityInvocationRecord[];
 }
 
 export interface CachedFileRecord {
@@ -59,7 +72,7 @@ export interface CachedFileRecord {
 }
 
 export interface StatsCacheFile {
-	version: 4;
+	version: 5;
 	files: Record<string, CachedFileRecord>;
 }
 

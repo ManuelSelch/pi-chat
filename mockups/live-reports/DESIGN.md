@@ -1,0 +1,15 @@
+# Activity reports
+- Revision: 2. Status: approved. Approval: user explicitly said "approved" for the reviewed revision.
+- Goal: activity charts alongside existing Usage; no changes to token/cost reports.
+- Layout: existing dark side panel, expandable; Tools / Time / Messages; Today / 7d / 30d / All; all projects, one project, or current session.
+- Tools: calls and failures, grouped by tool or project. All tools count; no Bash-specific filter.
+- Time: separate, unstacked agent-active and summed tool-duration lines. Agent time excludes waits for the user and includes tool execution. Parallel tools may overlap; durations are not additive.
+- Messages: human messages, assistant messages, and tool calls are separate counts, not tool-result messages. Assistant counting details require executable scenario agreement.
+- All time-series charts use smooth, shared cubic easing through exact bucket values without overshoot or crossing stacked bands.
+- Hover or keyboard-focus chart buckets for breakdown values; leaving restores totals. Group colours stay stable.
+- Timing semantics remain documented here; omit the explanatory paragraph from the Time view per user feedback.
+- Manual refresh suffices. Cheap automatic updates are optional pending implementation feasibility; no polling promise.
+- Responsive: narrow screens show panel only; scope controls wrap. Expanded content width is bounded.
+- States: default populated; ?state=empty, loading, error, unknown. Unknown timing is visible on the Time tab, not zero. Error retry and refresh simulate a successful reload. ?panel=split shows chat context.
+- Fake data only: fixed illustrative calendar, project/session subsets, refresh increments, runtime and counts. No telemetry, filesystem scan, persistence, real chat or network calls. Reuses existing mockup shell/styles; production will follow real components.
+- Pending: visual approval, timing availability/collection design, message-count semantics, subagent attribution, and executable scenario approval before implementation.

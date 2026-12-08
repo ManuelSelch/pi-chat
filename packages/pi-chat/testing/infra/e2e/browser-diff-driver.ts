@@ -665,19 +665,6 @@ export class BrowserDiffDriver {
     await expect(second.getByText("+1",{exact:true})).toBeVisible();
     await expect(second.getByText("−1",{exact:true})).toBeVisible();
   }
-  async shouldShowOnlyUsageAtHome() {
-    const toggle = this.page.getByRole("button",{name:"Toggle side panel"});
-    await expect(toggle).toBeVisible();
-    if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
-    const panel = this.page.getByRole("complementary",{name:"Side panel"});
-    await expect(panel).toHaveAttribute("data-single-tab","true");
-    await expect(panel.getByRole("status",{name:"Loading usage"})
-      .or(panel.getByRole("button",{name:"Rescan sessions"}))
-      .or(panel.getByText("No usage yet",{exact:true}))).toBeVisible();
-    await expect(this.page.getByRole("navigation",{name:"Changed files"})).toHaveCount(0);
-    await this.close();
-    await this.shouldBeClosed();
-  }
   async shouldBeAvailableAndClosed() {
     await expect(this.page.getByRole("button",{name:"Toggle side panel"})).toHaveAttribute("aria-expanded","false");
     await this.shouldBeClosed();

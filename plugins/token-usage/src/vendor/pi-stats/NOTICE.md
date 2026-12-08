@@ -8,4 +8,6 @@ Local modifications:
 - `UsageRecord.provider?: string` added and populated from the assistant/tool message, `usage` entry or sidecar record, so the panel can group by provider. The TUI extension does not need this field.
 - `statsCachePath()` writes to `<agentDir>/pi-token-usage/cache.json` instead of the TUI's `<agentDir>/pi-stats/cache.json`, so provider-aware records are not dropped when the TUI rebuilds its own cache.
 
-The rest of `types.ts`, `stats.ts` and `cache.ts` is unchanged. Re-sync from upstream when pi-stats changes.
+- Cache version 5 adds content-free recorded user/assistant message identities and tool-invocation records for Activity reports, independently of model usage. Invocation requests and results are paired without double-counting; pending requests are retained. Earlier cache versions are rebuilt.
+
+Reconcile these local changes when re-syncing from upstream pi-stats.

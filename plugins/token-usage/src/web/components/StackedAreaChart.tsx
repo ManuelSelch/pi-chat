@@ -7,14 +7,16 @@ interface StackedAreaChartProps {
   buckets: string[];
   series: ChartSeries[];
   metric: Metric;
+  label?: string;
+  formatValue?(value: number): string;
   activeIndex: number | null;
   onActiveChange(index: number | null): void;
 }
 
-export function StackedAreaChart({ range, buckets, series, metric, activeIndex, onActiveChange }: StackedAreaChartProps) {
+export function StackedAreaChart({ range, buckets, series, metric, activeIndex, onActiveChange, label = "Usage as stacked areas", formatValue }: StackedAreaChartProps) {
   const { totals, layers, hits } = stackedAreaGeometry(series, buckets.length);
   const value = activeIndex === null ? totals.reduce((sum, total) => sum + total, 0) : (totals[activeIndex] ?? 0);
-  const format = (amount: number) => metric === "cost" ? formatCost(amount) : formatTokens(amount);
+  const format = formatValue ?? ((amount: number) => metric === "cost" ? formatCost(amount) : formatTokens(amount));
   const position = (index: number) => index / Math.max(buckets.length - 1, 1) * 100;
 
   return (
@@ -24,7 +26,7 @@ export function StackedAreaChart({ range, buckets, series, metric, activeIndex, 
         <span>{format(value)}</span>
       </div>
       <div className="-mx-3.5 h-[140px] shrink-0 border-b border-(--mantine-color-default-border)">
-        <svg className="block h-full w-full overflow-hidden" viewBox="0 0 700 140" preserveAspectRatio="none" role="group" aria-label="Usage as stacked areas" onMouseLeave={() => onActiveChange(null)}>
+        <svg className="block h-full w-full overflow-hidden" viewBox="0 0 700 140" preserveAspectRatio="none" role="group" aria-label={label} onMouseLeave={() => onActiveChange(null)}>
           {layers.map((layer) => (
             <g key={layer.key} aria-hidden="true">
               <path d={layer.area} fill={layer.color} fillOpacity={0.65} />

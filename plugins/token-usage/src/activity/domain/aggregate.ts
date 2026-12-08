@@ -1,0 +1,68 @@
+import { hourBuckets, dayBuckets, allBuckets, bucketIndex } from "../../domain/aggregate.js";
+import type { StatsIndex, ActivityInvocationRecord } from "../../vendor/pi-stats/types.js";
+import type { ActivityRange, ActivityScope, ActivitySnapshot } from "../contract.js";
+
+const palette = ["#8b9baf", "#7bbda4", "#e8a05b", "#eb969b", "#7f9bd0", "#b79be0", "#6fb3b8", "#c9a06a"];
+function color(key: string): string {
+  let hash = 0;
+  for (const char of key) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+  return palette[hash % palette.length]!;
+}
+function label(key: string): string {
+  const name = key.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || key || "unknown";
+  return name === "manuelselch" ? "Quick Chats" : name;
+}
+
+/** Scope first; copied fork ids deduplicate only inside the selected history. */
+export function aggregateActivity(index: StatsIndex, keys: ReadonlyMap<string, string>, scope: ActivityScope, range: ActivityRange, now: number): ActivitySnapshot {
+  const project = (cwd: string) => keys.get(cwd) ?? cwd;
+  const sessions = index.sessions.filter(session => scope.kind === "all" || (scope.kind === "session" ? session.path === scope.sessionPath : project(session.cwd) === scope.project));
+  const messages = new Map<string, { timestamp: number; role: "user" | "assistant" }>();
+  const invocations = new Map<string, ActivityInvocationRecord & { project: string }>();
+  for (const session of sessions) {
+    for (const record of session.activityMessages) if (!messages.has(record.fingerprint)) messages.set(record.fingerprint, record);
+    for (const record of session.activityInvocations) {
+      const previous = invocations.get(record.fingerprint);
+      if (!previous || (record.requested && !previous.requested)) invocations.set(record.fingerprint, { ...record, project: project(session.cwd), isError: record.isError || previous?.isError === true });
+      else previous.isError ||= record.isError;
+    }
+  }
+  let earliest = now;
+  for (const record of [...messages.values(), ...invocations.values()]) earliest = Math.min(earliest, record.timestamp);
+  const buckets = range === "today" ? hourBuckets(now) : range === "all" ? allBuckets(now, earliest) : dayBuckets(now, range === "7d" ? 7 : 30);
+  if (range === "7d") for (const bucket of buckets) bucket.label = new Date(bucket.start).toLocaleDateString("en-US", { weekday: "short" });
+  const zeros = () => new Array<number>(buckets.length).fill(0);
+  const value: ActivitySnapshot = {
+    buckets: buckets.map(bucket => bucket.label), totals: { human: 0, assistant: 0, toolCalls: 0, failed: 0 },
+    messages: { human: zeros(), assistant: zeros(), toolCalls: zeros() }, tools: [], projects: [],
+    availableProjects: [...new Set(index.sessions.map(session => project(session.cwd)))].sort().map(key => ({ key, label: label(key) })),
+    sessionCount: sessions.length, generatedAt: now,
+  };
+  const slot = (timestamp: number) => timestamp < buckets[0]!.start || timestamp > now ? -1 : range === "today" ? new Date(timestamp).getHours() : bucketIndex(timestamp, buckets);
+  for (const record of messages.values()) {
+    const i = slot(record.timestamp);
+    if (i < 0) continue;
+    const kind = record.role === "user" ? "human" : "assistant";
+    value.totals[kind]++;
+    value.messages[kind][i]!++;
+  }
+  const tools = new Map<string, ActivitySnapshot["tools"][number]>();
+  const projects = new Map<string, ActivitySnapshot["projects"][number]>();
+  for (const record of invocations.values()) {
+    const i = slot(record.timestamp);
+    if (i < 0) continue;
+    value.totals.toolCalls++;
+    value.messages.toolCalls[i]!++;
+    if (record.isError) value.totals.failed++;
+    for (const [map, key, name] of [[tools, record.toolName, record.toolName], [projects, record.project, label(record.project)]] as const) {
+      let row = map.get(key);
+      if (!row) { row = { key, label: name, color: color(key), calls: zeros(), failed: zeros() }; map.set(key, row); }
+      row.calls[i]!++;
+      if (record.isError) row.failed[i]!++;
+    }
+  }
+  const sort = (map: typeof tools) => [...map.values()].sort((a,b) => a.key.localeCompare(b.key));
+  value.tools = sort(tools);
+  value.projects = sort(projects);
+  return value;
+}

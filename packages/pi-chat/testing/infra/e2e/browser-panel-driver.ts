@@ -3,6 +3,34 @@ import { expect, type Page } from "@playwright/test";
 /** Shared shell layout, independent of panel content. */
 export class BrowserPanelDriver {
   constructor(private readonly page:Page) {}
+  async shouldShowUsageAndActivityAtHome(): Promise<void> {
+    const toggle = this.page.getByRole("button", { name: "Toggle side panel" });
+    await expect(toggle).toBeVisible();
+    if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+    const panel = this.page.getByRole("complementary", { name: "Side panel" });
+    await expect(panel).toHaveAttribute("data-single-tab", "false");
+    await expect(panel.getByRole("tab")).toHaveCount(2);
+    const usage = panel.getByRole("tab", { name: "Usage", exact: true });
+    const activity = panel.getByRole("tab", { name: "Activity", exact: true });
+    await expect(usage).toBeVisible();
+    await expect(activity).toBeVisible();
+    await usage.click();
+    await expect(panel.getByRole("status", { name: "Loading usage" })
+      .or(panel.getByRole("button", { name: "Rescan sessions" }))
+      .or(panel.getByText("No usage yet", { exact: true }))).toBeVisible();
+    await activity.click();
+    const reports = panel.getByRole("radiogroup", { name: "Activity report" });
+    await expect(reports).toBeVisible();
+    await expect(reports.getByText("Tools", { exact: true })).toBeVisible();
+    await expect(reports.getByRole("radio", { name: "Tools", exact: true })).toBeChecked();
+    await expect(reports.getByText("Messages", { exact: true })).toBeVisible();
+    await expect(panel.getByRole("combobox", { name: "Session or project" })).toBeVisible();
+    await expect(panel.getByRole("tab", { name: "Changes", exact: true })).toHaveCount(0);
+    await expect(this.page.getByRole("navigation", { name: "Changed files" })).toHaveCount(0);
+    await toggle.click();
+    await expect(panel).toHaveCount(0);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  }
   async expand() { await this.page.getByRole("button",{name:"Expand side panel",exact:true}).click(); }
   async restore() { await this.page.getByRole("button",{name:"Restore split view",exact:true}).click(); }
   async restoreWithEscape() { await this.page.getByRole("button",{name:"Restore split view",exact:true}).press("Escape"); }

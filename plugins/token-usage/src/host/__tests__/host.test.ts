@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HostPluginContext } from "@manuelselch/pi-sdk/plugins";
-import { createTokenUsageHost } from "../index.js";
+import { createTokenUsageHost, tokenUsagePlugin } from "../index.js";
+import { activityContract } from "../../activity/contract.js";
 import type { StatsIndex } from "../../vendor/pi-stats/types.js";
 
 const NOW = Date.now();
@@ -9,7 +10,7 @@ function session(cwd: string): StatsIndex["sessions"][number] {
   return {
     path: `/${cwd}.jsonl`, sessionId: cwd, cwd, createdAt: NOW, lastActivityAt: NOW, source: "main",
     usage: [{ fingerprint: `f-${cwd}`, timestamp: NOW, model: "openai-codex/gpt", provider: "openai-codex", usage: { input: 10, output: 1, cacheRead: 0, cacheWrite: 0, reasoning: 0, cost: 0.1, calls: 1 }, kind: "assistant" }],
-    toolCalls: [],
+    toolCalls: [], activityMessages: [], activityInvocations: [],
   };
 }
 
@@ -41,6 +42,12 @@ async function setup(scanner: { scan(refresh: boolean): Promise<StatsIndex> }, r
 }
 
 describe("token-usage host", () => {
+  it("declares the activity contract alongside the unchanged usage contract", () => {
+    expect(activityContract.id).toBe("token-usage.activity");
+    expect(activityContract.version).toBe(1);
+    expect(tokenUsagePlugin.provides).toContain(activityContract);
+    expect(tokenUsagePlugin.provides).toHaveLength(2);
+  });
   it("returns a snapshot over the contract", async () => {
     const implementation = await setup({ scan: async () => index([session("/work/a")]) });
 

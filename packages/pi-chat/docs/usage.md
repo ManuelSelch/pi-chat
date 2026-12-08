@@ -49,6 +49,13 @@
 - Use Refresh to reread Git. There is no editing, staging, reverting or automatic polling. Large comparisons fail with an actionable limit message.
 - Comparison choices survive panel toggling and project switching during the page lifetime, but not browser reloads.
 
+## Usage and activity reports
+
+- Open the side panel and select **Usage** for token/cost charts or **Activity** for tool calls, failures and message counts.
+- Activity offers **Tools** and **Messages**, Today / 7d / 30d / All, and all-project, project or current-session scope. It starts on Tools, 7d and All projects. Search project names in the bounded picker; All projects and Current session stay pinned. Folder paths are not shown.
+- Use Refresh to reread recorded history. Current session follows the selected conversation; aggregate scopes include saved subagents and deduplicate copied fork history. Unsaved activity is not guaranteed to appear.
+- Hover or keyboard-focus chart buckets for their breakdown; leaving restores totals. Timing charts are not yet available. See [counting rules](../../../plugins/token-usage/docs/activity.md).
+
 ## Browser previews
 
 - Open a conversation, toggle the header's side panel, then select **Browser**. Start a mockup/development server and enter its full HTTP(S) URL; press Enter or **Go**.

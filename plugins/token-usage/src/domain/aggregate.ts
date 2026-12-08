@@ -110,7 +110,7 @@ function monthLabel(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
-function hourBuckets(now: number): Bucket[] {
+export function hourBuckets(now: number): Bucket[] {
   const base = startOfLocalDay(now);
   return Array.from({ length: 24 }, (_, hour) => {
     const start = base + hour * HOUR_MS;
@@ -124,7 +124,7 @@ function shiftLocalDays(timestamp: number, days: number): number {
   return date.getTime();
 }
 
-function dayBuckets(now: number, count: number): Bucket[] {
+export function dayBuckets(now: number, count: number): Bucket[] {
   const base = startOfLocalDay(now);
   return Array.from({ length: count }, (_, index) => {
     const start = shiftLocalDays(base, index - count + 1);
@@ -150,7 +150,7 @@ function monthBuckets(now: number, earliest: number): Bucket[] {
   return buckets;
 }
 
-function allBuckets(now: number, earliest: number): Bucket[] {
+export function allBuckets(now: number, earliest: number): Bucket[] {
   const spanDays = Math.round((startOfLocalDay(now) - startOfLocalDay(earliest)) / DAY_MS) + 1;
   if (spanDays <= 180) return dayBuckets(now, spanDays);
   if (spanDays <= 1095) return weekBuckets(now, earliest);
@@ -158,7 +158,7 @@ function allBuckets(now: number, earliest: number): Bucket[] {
 }
 
 /** Find the interval directly: local days and weeks vary in length at DST changes. */
-function bucketIndex(timestamp: number, buckets: Bucket[]): number {
+export function bucketIndex(timestamp: number, buckets: Bucket[]): number {
   let low = 0;
   let high = buckets.length;
   while (low < high) {

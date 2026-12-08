@@ -145,7 +145,7 @@ describe("usagePoints", () => {
       sessions: [{
         path: "/s.jsonl", sessionId: "s", cwd: "/work/a", createdAt: 0, lastActivityAt: 0, source: "main",
         usage: [{ fingerprint: "f", timestamp: NOW, model: "openai-codex/gpt", provider: "openai-codex", usage: { input: 1, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, cost: 0.1, calls: 1 }, kind: "assistant" }],
-        toolCalls: [],
+        toolCalls: [], activityMessages: [], activityInvocations: [],
       }],
       usage: [{ fingerprint: "g", timestamp: NOW, model: "anthropic/claude", kind: "sidecar", usage: { input: 2, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, cost: 0.2, calls: 1 } }],
       toolCalls: [],

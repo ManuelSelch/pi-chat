@@ -5,7 +5,7 @@ import type { StatsIndex } from "../../vendor/pi-stats/types.js";
 function index(cwds: string[]): StatsIndex {
   return {
     sessions: cwds.map((cwd) => ({
-      path: `${cwd}.jsonl`, sessionId: cwd, cwd, createdAt: 0, lastActivityAt: 0, source: "main", usage: [], toolCalls: [],
+      path: `${cwd}.jsonl`, sessionId: cwd, cwd, createdAt: 0, lastActivityAt: 0, source: "main", usage: [], toolCalls: [], activityMessages: [], activityInvocations: [],
     })),
     usage: [],
     toolCalls: [],
