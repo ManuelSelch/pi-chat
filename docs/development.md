@@ -18,6 +18,7 @@
 - Chat keeps colocated module tests plus package-local cross-feature scenarios and drivers. See the [testing guide](../packages/pi-chat/testing/README.md).
 - Swift unit/probe and real-server compatibility tests remain in the separate [Swift SDK repository](https://github.com/ManuelSelch/pi-sdk-swift/tree/main/integration).
 - Run suites serially when they share compiled assets; production restart smoke intentionally rebuilds them.
+- [Journey performance diagnostics and baseline](performance/README.md) measure production assets separately from coverage; local-history modes are opt-in and read-only.
 
 ## CI and coverage
 
