@@ -33,7 +33,13 @@ function shouldUseAppTheme() {
   const css = [...document.querySelectorAll("style[data-mantine-styles]")].map(el => el.textContent).join("\n");
   expect(css).toContain("--mantine-color-body: #18191e");
 }
-beforeEach(() => { vi.useFakeTimers(); Socket.instances = []; vi.stubGlobal("WebSocket", Socket); localStorage.clear(); });
+beforeEach(() => {
+  vi.useFakeTimers(); Socket.instances = []; vi.stubGlobal("WebSocket", Socket); localStorage.clear();
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation(query => ({
+    ...matchMedia(query), matches: query === "(prefers-color-scheme: dark)",
+  }));
+});
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it("caches runtime palettes without recoloring the app on switching, snapshots or reconnect", async () => {
