@@ -22,6 +22,7 @@ export class UsagePanelDriver {
   }
 
   chooseRange(label: string) { fireEvent.click(screen.getByRole("radio", { name: label })); }
+  chooseDimension(label: string) { fireEvent.click(screen.getByRole("radio", { name: label })); }
   chooseMetric(label: string) { fireEvent.click(screen.getByRole("radio", { name: label })); }
   hoverBucket(index: number) { fireEvent.mouseEnter(this.bucket(index)); }
   focusBucket(index: number) { fireEvent.focus(this.bucket(index)); }

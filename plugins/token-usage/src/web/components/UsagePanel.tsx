@@ -23,7 +23,7 @@ export function UsagePanel() {
   const { state, refresh } = useUsage();
   const [range, setRange] = useState<Range>("7d");
   const [metric, setMetric] = useState<Metric>("tokens");
-  const [dimension, setDimension] = useState<Dimension>("model");
+  const [dimension, setDimension] = useState<Dimension>("project");
   const [activeBucket, setActiveBucket] = useState<number | null>(null);
 
   if (state.status === "loading") {

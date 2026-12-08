@@ -200,7 +200,8 @@ function seriesIdentity(dimension: Dimension, point: UsagePoint): { key: string;
   }
   if (dimension === "project") {
     const project = point.project ?? point.cwd ?? "unknown";
-    return { key: project || "unknown", label: basename(project) };
+    const name = basename(project);
+    return { key: project || "unknown", label: name === "manuelselch" ? "Quick Chats" : name };
   }
   const model = point.model || "unknown";
   const bare = model.split("/").pop() ?? model;

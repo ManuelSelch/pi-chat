@@ -13,6 +13,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 test.each(["Today", "7d", "30d", "All"])("%s shows smooth areas and reuses the bottom breakdown while hovering", (range) => {
+  usage.chooseDimension("Model");
   usage.chooseRange(range);
   usage.shouldShowAreasOnly();
   usage.shouldShowHeading("Total breakdown");
@@ -29,6 +30,7 @@ test.each(["Today", "7d", "30d", "All"])("%s shows smooth areas and reuses the b
 });
 
 test("supports hourly keyboard inspection without pinning a clicked day", () => {
+  usage.chooseDimension("Model");
   usage.chooseRange("Today");
   usage.focusBucket(10);
   usage.shouldShowRow("alpha", "100", 1);
@@ -41,6 +43,7 @@ test("supports hourly keyboard inspection without pinning a clicked day", () => 
 });
 
 test("changes the readout metric without changing breakdown token and cost figures", () => {
+  usage.chooseDimension("Model");
   usage.chooseRange("Today");
   usage.chooseMetric("Cost");
   usage.hoverBucket(10);
@@ -50,6 +53,7 @@ test("changes the readout metric without changing breakdown token and cost figur
 });
 
 test("labels all seven weekdays and resets inspection when changing ranges", () => {
+  usage.chooseDimension("Model");
   usage.chooseRange("7d");
   usage.shouldShowWeekdays();
   usage.hoverBucket(6);
@@ -57,6 +61,11 @@ test("labels all seven weekdays and resets inspection when changing ranges", () 
 
   usage.shouldShowHeading("Total breakdown");
   usage.shouldShowRow("alpha", "300", 3);
+});
+
+test("opens with Project selected and shows the project breakdown", () => {
+  usage.shouldSelectRange("Project");
+  usage.shouldShowRow("project", "1.0k", 10);
 });
 
 test("opens on the approved seven-day range", () => {

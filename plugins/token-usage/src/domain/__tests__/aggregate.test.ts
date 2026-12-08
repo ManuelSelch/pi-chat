@@ -101,6 +101,24 @@ describe("aggregateUsage", () => {
     expect(view.seriesTotal.project).toBe(2);
   });
 
+  it.each(["today", "7d", "30d", "all"] as const)("labels manuelselch Quick Chats in %s without changing identity or totals", (range) => {
+    const snapshot = aggregateUsage([
+      point({ cwd: "/Users/manuelselch" }),
+      point({ cwd: "/work/pi-chat" }),
+    ], META, NOW);
+
+    const view = snapshot.ranges[range];
+
+    expect(view.series.project).toMatchObject([
+      { key: "/Users/manuelselch", label: "Quick Chats" },
+      { key: "/work/pi-chat", label: "pi-chat" },
+    ]);
+    expect(view.seriesTotal.project).toBe(2);
+    expect(view.totals.calls).toBe(2);
+    expect(view.totals.input).toBe(200);
+    expect(view.totals.cost).toBe(2);
+  });
+
   it("folds unattributed summary usage into Other", () => {
     const snapshot = aggregateUsage([point(), point({ model: "Tools/summaries", provider: "" })], META, NOW);
     const view = snapshot.ranges["30d"];
