@@ -18,6 +18,7 @@ export class BrowserSessionsDriver {
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
 
   // Scenario-review scaffolds. These must fail explicitly until mechanics are approved.
+  async shouldHaveWorktreeControls(visible: boolean): Promise<void> { throw new Error("Scaffolded: assert exactly one contributed create action and Move menu when enabled, or no plugin-contributed UI/commands/overlays when disabled (native commands excluded); do not repair focus or navigate"); }
   async openWorktreeCreation(): Promise<void> { throw new Error("Scaffolded: open the header worktree creation popover"); }
   async openWorktreeMove(): Promise<void> { throw new Error("Scaffolded: open Move from the current session's branch menu"); }
   async shouldOfferWorktreeBase(base: string): Promise<void> { throw new Error("Scaffolded: assert the selected base in the worktree form"); }
