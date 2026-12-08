@@ -26,7 +26,7 @@ html::-webkit-scrollbar {
 
 /*
  * Markdown content styling. Everything keys off Mantine CSS variables, so
- * The application provider fixes the theme, including body portals.
+ * the application provider follows system appearance, including body portals.
  */
 .markdown {
   line-height: 1.65;

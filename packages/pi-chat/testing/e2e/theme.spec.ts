@@ -2,6 +2,9 @@ import { test } from "../infra/e2e/coverage/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 import { themeData } from "../infra/v2-fixtures.js";
 
+// Existing runtime-palette regressions deliberately exercise the preserved dark palette.
+test.use({ colorScheme: "dark" });
+
 test("AppTheme stays fixed while runtime themes color extension widgets and preserve literal ANSI", async ({ page }) => {
   const app = await PiChatBrowserDriver.start(page, { probeThemeReconnect: true });
   const dark = themeData();

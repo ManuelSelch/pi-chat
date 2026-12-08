@@ -17,7 +17,13 @@ function shouldUseAppTheme() {
   expect(styles).toContain("--mantine-color-default: #202127");
   expect(styles).toContain("--mantine-color-text: #e5e5ed");
 }
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation(query => ({
+    ...matchMedia(query), matches: query === "(prefers-color-scheme: dark)",
+  }));
+});
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 it("uses AppTheme on first visit, including portalled dialogs and after remount", () => {
@@ -37,12 +43,12 @@ it.each([JSON.stringify({ ...themeData(), appearance: "light" }), "invalid JSON"
   shouldUseAppTheme();
 });
 
-it("does not read or write legacy runtime appearance storage, even when storage throws", () => {
+it("does not read or write any appearance storage, even when storage throws", () => {
   const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("Storage unavailable"); });
   const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Storage unavailable"); });
   render(<AppThemeProvider><Probe /></AppThemeProvider>);
 
   shouldUseAppTheme();
-  expect(read).not.toHaveBeenCalledWith("pi-chat:lastTheme");
+  expect(read).not.toHaveBeenCalled();
   expect(write).not.toHaveBeenCalled();
 });
