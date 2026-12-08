@@ -161,8 +161,8 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 
 - Opening or switching a session pins the transcript to its latest message.
 - Message updates and delayed Markdown/image layout growth keep following until the reader scrolls up; returning to the bottom resumes following.
-- [Scroll hook](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-auto-scroll.ts) owns follow intent, layout observation and animation-frame cleanup.
-- [Browser scenarios](../packages/pi-chat/testing/e2e/transcript-scroll.spec.ts) verify Home opening, session switching, reload and reader opt-out against actual viewport/composer geometry.
+- [Scroll hook](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-auto-scroll.ts) owns follow intent and layout observation. Updates and resize notifications share one animation-frame correction to the physical document bottom; already-pinned positions and elastic overscroll require no scroll write.
+- [Browser scenarios](../packages/pi-chat/testing/e2e/transcript-scroll.spec.ts) verify Home opening, session switching, reload, reader opt-out and fast return-to-bottom stability against actual viewport/composer geometry.
 
 ### Focus and overlays
 

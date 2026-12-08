@@ -7,14 +7,11 @@ import { useAutoScroll } from "../hooks/use-auto-scroll.js";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-/**
- * jsdom has no layout, so the hook's window measurements are backed by a
- * mutable viewport. Distance from the bottom is
- * `scrollHeight - scrollY - innerHeight`.
- */
+/** jsdom has no layout; these values model the document's scroll geometry. */
 const viewport = { scrollY: 0, scrollHeight: 2000, innerHeight: 1000 };
 
 function installViewport(): void {
@@ -36,7 +33,6 @@ function Harness({ followKey, sessionId = "session", footerHeight = 100 }: { fol
   return <div ref={bottomRef} data-testid="bottom" />;
 }
 
-/** Let the hook's coalesced animation frame run. */
 async function flushFrame(): Promise<void> {
   await act(async () => {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -44,6 +40,7 @@ async function flushFrame(): Promise<void> {
 }
 
 describe("useAutoScroll", () => {
+  let scrollTo: ReturnType<typeof vi.spyOn>;
   let scrollIntoView: ReturnType<typeof vi.spyOn>;
   let resizeTranscript: () => void;
   let observe: ReturnType<typeof vi.fn>;
@@ -59,127 +56,224 @@ describe("useAutoScroll", () => {
     });
     viewport.scrollHeight = 2000;
     viewport.innerHeight = 1000;
+    viewport.scrollY = 0;
     installViewport();
+    // The sentinel is inside a padded container. Model its target separately
+    // from the physical bottom, as confirmed by the real-browser geometry probe.
+    scrollIntoView = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {
+      viewport.scrollY = viewport.scrollHeight - viewport.innerHeight - 32;
+    });
+    scrollTo = vi.spyOn(window, "scrollTo").mockImplementation((options?: ScrollToOptions | number) => {
+      if (typeof options === "object") viewport.scrollY = Math.max(0, Math.min(options.top ?? viewport.scrollY, viewport.scrollHeight - viewport.innerHeight));
+    });
+  });
+
+  it("opens at the physical document bottom, not the sentinel above its padding", async () => {
+    render(<Harness followKey="1" />);
+    await flushFrame();
+
+    expect(distanceFromBottom()).toBe(0);
+  });
+
+  it("does not write scroll position when already at the bottom", async () => {
     atBottom();
-    scrollIntoView = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {});
+    render(<Harness followKey="1" />);
+    await flushFrame();
+    act(() => resizeTranscript());
+    await flushFrame();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(0);
+  });
+
+  it.each([0.5, -30])("does not fight rounding or elastic overscroll at distance %s", async (distance) => {
+    atBottom();
+    viewport.scrollY -= distance;
+    render(<Harness followKey="1" />);
+    await flushFrame();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(distance);
+  });
+
+  it("cancels a queued resize correction on unmount", async () => {
+    const { unmount } = render(<Harness followKey="1" />);
+    await flushFrame();
+    scrollTo.mockClear();
+
+    viewport.scrollHeight += 60;
+    act(() => resizeTranscript());
+    unmount();
+    await flushFrame();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(60);
   });
 
   it("follows while pinned and keeps following on updates", async () => {
     const { rerender } = render(<Harness followKey="1" />);
     await flushFrame();
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(0);
 
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
+    viewport.scrollHeight += 100;
     rerender(<Harness followKey="2" />);
     await flushFrame();
-    expect(scrollIntoView).toHaveBeenCalled();
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
   });
 
-  it("stops following on an upward wheel inside the bottom slack, where position alone stays near the bottom", async () => {
+  it("stops following on an upward wheel inside the bottom slack", async () => {
     const { rerender } = render(<Harness followKey="1" />);
     await flushFrame();
-
-    // Inside the 96px follow slack, but higher than the 4px re-pin point. In
-    // compact mode a burst of collapsed tool calls leaves the reader exactly
-    // here, so position alone would keep pulling them down.
     viewport.scrollY -= 50;
-    expect(distanceFromBottom()).toBe(50);
     fireEvent.wheel(window, { deltaY: -20 });
+    scrollTo.mockClear();
 
-    scrollIntoView.mockClear();
+    viewport.scrollHeight += 10;
     rerender(<Harness followKey="2" />);
     await flushFrame();
-    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(60);
   });
 
   it("stops following when the reader uses the keyboard to scroll up", async () => {
     const { rerender } = render(<Harness followKey="1" />);
     await flushFrame();
-
     viewport.scrollY -= 20;
     fireEvent.keyDown(window, { key: "ArrowUp" });
+    scrollTo.mockClear();
 
-    scrollIntoView.mockClear();
     rerender(<Harness followKey="2" />);
     await flushFrame();
-    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(20);
   });
 
-  it("re-checks follow intent in the animation frame so a scroll away before it runs wins", async () => {
+  it("re-checks follow intent in the animation frame so scrolling away wins", async () => {
     const { rerender } = render(<Harness followKey="1" />);
     await flushFrame();
-
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
+    viewport.scrollHeight += 10;
     rerender(<Harness followKey="2" />);
-    // The frame is scheduled but has not run yet; the reader now scrolls up.
+
     viewport.scrollY -= 60;
     fireEvent.wheel(window, { deltaY: -20 });
     await flushFrame();
-    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(70);
   });
 
   it("resumes following once the reader returns to the bottom", async () => {
     const { rerender } = render(<Harness followKey="1" />);
     await flushFrame();
-
     viewport.scrollY -= 50;
     fireEvent.wheel(window, { deltaY: -20 });
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
     rerender(<Harness followKey="2" />);
     await flushFrame();
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
 
     atBottom();
     fireEvent.scroll(window);
+    viewport.scrollHeight += 10;
     rerender(<Harness followKey="3" />);
     await flushFrame();
-    expect(scrollIntoView).toHaveBeenCalled();
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
   });
 
   it("observes main padding changes at the border box and follows them", async () => {
     const { getByRole } = render(<main><Harness followKey="1" /></main>);
     await flushFrame();
     expect(observe).toHaveBeenCalledWith(getByRole("main"), { box: "border-box" });
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
 
     viewport.scrollHeight += 60;
     act(() => resizeTranscript());
+    await flushFrame();
 
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
   });
 
   it("follows delayed transcript layout growth without another message update", async () => {
     render(<Harness followKey="1" />);
     await flushFrame();
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
 
     viewport.scrollHeight += 600;
     act(() => resizeTranscript());
+    await flushFrame();
 
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
+  });
+
+  it("coalesces resize notifications and message updates into one correction", async () => {
+    const { rerender } = render(<Harness followKey="1" />);
+    await flushFrame();
+    scrollTo.mockClear();
+    scrollIntoView.mockClear();
+
+    viewport.scrollHeight += 60;
+    act(() => { resizeTranscript(); resizeTranscript(); });
+    rerender(<Harness followKey="2" />);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await flushFrame();
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
+  });
+
+  it("lets upward reader input cancel a queued resize correction", async () => {
+    render(<Harness followKey="1" />);
+    await flushFrame();
+    scrollTo.mockClear();
+
+    viewport.scrollHeight += 60;
+    act(() => resizeTranscript());
+    viewport.scrollY -= 20;
+    fireEvent.wheel(window, { deltaY: -20 });
+    await flushFrame();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(80);
   });
 
   it("repositions the latest reply when the composer height changes", async () => {
     const { rerender } = render(<Harness followKey="1" footerHeight={100} />);
     await flushFrame();
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
 
+    viewport.scrollHeight += 100;
     rerender(<Harness followKey="1" footerHeight={200} />);
     await flushFrame();
 
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
   });
 
   it("does not follow composer height changes after the reader scrolls up", async () => {
     const { rerender } = render(<Harness followKey="1" footerHeight={100} />);
     await flushFrame();
+    viewport.scrollY -= 50;
     fireEvent.wheel(window, { deltaY: -20 });
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
 
+    viewport.scrollHeight += 100;
     rerender(<Harness followKey="1" footerHeight={200} />);
     await flushFrame();
 
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(150);
   });
 
   it("does not follow delayed layout growth after the reader scrolls up", async () => {
@@ -187,42 +281,40 @@ describe("useAutoScroll", () => {
     await flushFrame();
     viewport.scrollY -= 50;
     fireEvent.wheel(window, { deltaY: -20 });
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
 
     viewport.scrollHeight += 600;
     act(() => resizeTranscript());
-
-    expect(scrollIntoView).not.toHaveBeenCalled();
-  });
-
-  it("opens a long session at the bottom without requiring prior scroll position", async () => {
-    viewport.scrollY = 0;
-    render(<Harness followKey="1" />);
     await flushFrame();
-    expect(scrollIntoView).toHaveBeenCalled();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(650);
   });
 
-  it("pins a newly selected session after the reader scrolled up in the previous one", async () => {
+  it("pins a newly selected session after scrolling up in the previous one", async () => {
     const { rerender } = render(<Harness followKey="1" />);
     await flushFrame();
     viewport.scrollY -= 300;
     fireEvent.wheel(window, { deltaY: -300 });
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
 
     rerender(<Harness sessionId="another-session" followKey="1" />);
     await flushFrame();
 
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
   });
 
   it("keeps following updates after StrictMode replays mount effects", async () => {
     const { rerender } = render(<StrictMode><Harness followKey="1" /></StrictMode>);
     await flushFrame();
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
 
+    viewport.scrollHeight += 60;
     rerender(<StrictMode><Harness followKey="2" /></StrictMode>);
     await flushFrame();
 
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
   });
 });

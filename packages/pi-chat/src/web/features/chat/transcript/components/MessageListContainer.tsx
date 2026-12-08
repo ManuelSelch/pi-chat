@@ -32,7 +32,7 @@ export function MessageListContainer({ footerHeight }: MessageListContainerProps
         compact={density === "compact"}
         renderImages={renderImages}
       />
-      <div ref={bottomRef} aria-hidden="true" style={{ scrollMarginBottom: footerHeight }} />
+      <div ref={bottomRef} aria-hidden="true" />
     </Container>
   );
 }
