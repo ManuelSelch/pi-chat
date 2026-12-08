@@ -1,7 +1,8 @@
 # Worktree lifecycle
 
-- Revision: 6. Status: in review. Approval: none.
-- Preferred direction: header menu, per user feedback; not implementation approval.
+- Revision: 6. Status: approved for visual/interaction intent, variant 01 header menu only.
+- Approval evidence: user said “mockup approved. use variant 01 header menu”. Approved source: revision 6, Git commit 3226204.
+- Scenario approval and production implementation authorization remain separate.
 - Goal: quickly create a worktree session, merge it back, and remove it safely. Session organization is not the goal.
 - Scope: isolated mockups; no production changes or real Git operations.
 - Reference: [T3 Code comparison and deliberate differences](T3-COMPARISON.md).
@@ -26,7 +27,7 @@
 - `state=setup-error`: creation popover in recoverable setup-error state. `state=merged`: ready for removal.
 - Lower-left Mockup control reveals the Git-state selector and earlier action-bar/side-panel alternatives; not proposed application UI.
 - After simulating a conflict, change Git state to Clean to simulate resolution before retrying.
-- Earlier alternatives remain accessible with `?concept=bar` and `?concept=panel`; only header direction is preferred.
+- Earlier alternatives remain accessible with `?concept=bar` and `?concept=panel`; neither is approved.
 - Agentation is local/copy-and-paste only. Paste the collected annotation batch into chat.
 
 ## Limitations
@@ -38,4 +39,4 @@
 - Branch deletion, push, PR workflow, automatic commit/cleanup, and production persistence remain out of scope.
 - Existing archive/Later and other app capabilities are omitted, not removed. Retaining saved conversations does not guarantee execution without a valid checkout.
 - HTTP/module serving checks do not prove browser rendering or interactions. Browser automation and screenshots are not requested.
-- No design or scenario approval received. Earlier organization-focused concepts are superseded, not implementation requirements.
+- Variant 01 design approved; no executable scenario approval received. Earlier organization-focused concepts are superseded, not implementation requirements.
