@@ -45,10 +45,11 @@ export function LifecycleMockup() {
   const initialConcept = params.get('concept');
   const state = params.get('state');
   const [concept, setConcept] = useState<Concept>(initialConcept === 'bar' || initialConcept === 'panel' ? initialConcept : 'menu');
-  const [risk, setRisk] = useState<Risk>(state === 'dirty' || state === 'conflict' || state === 'running' ? state : 'clean');
-  const [tree, setTree] = useState<Worktree>({ ...initialTree, merged: state === 'merged' });
+  const simulatedRisk = params.get('risk') ?? state;
+  const [risk, setRisk] = useState<Risk>(simulatedRisk === 'dirty' || simulatedRisk === 'conflict' || simulatedRisk === 'running' ? simulatedRisk : 'clean');
+  const [tree, setTree] = useState<Worktree>({ ...initialTree, merged: state === 'merged' || params.get('merged') === '1' });
   const [dialog, setDialog] = useState<Dialog>(state === 'create' || state === 'setup-error' ? 'create' : state === 'remove' ? 'remove' : state === 'merge' || state === 'dirty' || state === 'conflict' || state === 'running' ? 'merge' : null);
-  const [sidebar, setSidebar] = useState(false);
+  const [sidebar, setSidebar] = useState(params.get('sidebar') === '1');
   const [panel, setPanel] = useState(true);
   const [notice, setNotice] = useState('');
   const [sessionTitle, setSessionTitle] = useState('Improve quick open');

@@ -1,0 +1,3 @@
+/* Only the shared preview host opts into these presentation changes. */
+body[data-dev-preview] .concept-bar { display: none; }
+body[data-dev-preview] .mockup-annotation-toolbar { left: 20px !important; right: auto !important; bottom: 20px !important; }

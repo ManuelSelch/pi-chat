@@ -4,6 +4,9 @@ import { Agentation } from 'agentation';
 import { LifecycleMockup } from './LifecycleMockup';
 import '@mantine/core/styles.css';
 import './styles.css';
+import '../dev-toolbar/embed.css';
+
+document.body.toggleAttribute('data-dev-preview', new URLSearchParams(location.search).get('embed') === '1');
 
 const theme = createTheme({ primaryColor: 'gray', defaultRadius: 'sm', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' });
-createRoot(document.getElementById('root')!).render(<MantineProvider theme={theme} forceColorScheme="dark"><LifecycleMockup/>{import.meta.env.DEV && <Agentation/>}</MantineProvider>);
+createRoot(document.getElementById('root')!).render(<MantineProvider theme={theme} forceColorScheme="dark"><LifecycleMockup/>{import.meta.env.DEV && <Agentation className="mockup-annotation-toolbar"/>}</MantineProvider>);

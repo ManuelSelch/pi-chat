@@ -1,0 +1,19 @@
+:root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #18191e; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.dev-preview, .dev-preview-frame { display: block; width: 100%; height: 100dvh; border: 0; }
+.dev-dock { position: fixed; right: 20px; bottom: 20px; z-index: 99999; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; color: #eee; font-size: 13px; }
+.dev-pill { display: flex; align-items: center; height: 44px; border-radius: 999px; background: #1a1a1a; box-shadow: 0 8px 24px #0005; }
+.dev-tools { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 360ms cubic-bezier(.19,1,.22,1); }
+.dev-tools > div { min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 240ms ease; white-space: nowrap; }
+.dev-pill[data-open='true'] .dev-tools { grid-template-columns: 1fr; }
+.dev-pill[data-open='true'] .dev-tools > div { padding-left: 14px; opacity: 1; }
+.dev-page-name { max-width: 170px; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: #b6bbc7; }
+.dev-divider { height: 18px; width: 1px; background: #ffffff26; }
+.dev-toggle { flex-shrink: 0; }
+.dev-panel { display: flex; flex-direction: column; gap: 14px; width: 320px; max-width: calc(100vw - 32px); padding: 18px; border: 1px solid #363943; border-radius: 12px; background: #202127; box-shadow: 0 12px 40px #0006; max-height: calc(100dvh - 180px); overflow: auto; }
+.dev-panel-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: 12px; }
+.dev-toggles { display: flex; flex-direction: column; gap: 13px; padding-top: 4px; }
+.dev-dock button:focus-visible { outline: 2px solid #8393ac; outline-offset: 2px; }
+@media (max-width: 480px) { .dev-dock { right: 12px; bottom: 20px; } .dev-panel { width: min(320px, calc(100vw - 24px)); } .dev-page-name { max-width: 150px; } }
+@media (prefers-reduced-motion: reduce) { .dev-tools, .dev-tools > div { transition: none; } }

@@ -92,7 +92,7 @@ export function WorktreeMockup() {
   const [newSessionIds, setNewSessionIds] = useState<string[]>([]);
   const [newFeatureOpen, setNewFeatureOpen] = useState(params.get('state') === 'create');
   const [overview, setOverview] = useState(true);
-  const [sidebar, setSidebar] = useState(true);
+  const [sidebar, setSidebar] = useState(params.get('sidebar') !== '0');
   const [notice, setNotice] = useState('');
   const active = features.find(f => f.id === activeId)!;
   const session = active.sessions.find(s => s.id === sessionId) ?? active.sessions[0]!;

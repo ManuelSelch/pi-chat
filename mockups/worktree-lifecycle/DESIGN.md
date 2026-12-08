@@ -22,6 +22,8 @@
 
 ## Review links and controls
 
+- Shared single-window review: open `/`, then use the [shared dev toolbar](../dev-toolbar/DESIGN.md) to switch page, variant, state, Git risk, and toggles. Embedded mode hides the older per-page controls; this is review infrastructure, not an approved application-layout change.
+
 - `?concept=menu`: preferred header design. `&state=create`, `&state=merge`, `&state=remove`: open its respective control.
 - `state=dirty`, `state=conflict`, `state=running`: merge with the selected safety condition.
 - `state=setup-error`: creation popover in recoverable setup-error state. `state=merged`: ready for removal.

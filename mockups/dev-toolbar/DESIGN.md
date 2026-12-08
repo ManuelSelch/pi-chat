@@ -1,0 +1,26 @@
+# Shared mockup dev toolbar
+
+- Revision: 1. Status: in review. Toolbar approval: none.
+- Scope: adapt this session's two mockup pages to one preview window. Skill extraction is deferred as requested.
+- Reference: inspected CSMM's `frontend/src/dev-tools/toolbar.tsx`, `dev-tools.tsx`, and `toolbar-button.tsx`: floating dark pill, expanding tools, panel above, accessible icon controls, reduced-motion support.
+
+## Use
+
+- Open `/` once. The bottom-right tool button expands/collapses the shared controls.
+- Page selects Worktree lifecycle or Session organization (superseded).
+- Variant, State, page-specific options, and toggles update the current preview without opening a new tab.
+- Reset reloads the selected mockup without changing review settings.
+- Selection is in the host URL for reload, sharing, and browser back/forward. Per-page selections are remembered in React state while switching pages; no browser storage.
+- Toolbar opens initially for discoverability. Its open state and selections survive ordinary React Fast Refresh, not a full reload.
+- Agentation remains inside the displayed page for native element/source annotations; embedded mode places it bottom-left, opposite the dev toolbar. Existing page-specific mockup controls are hidden in embedded mode.
+
+## Implementation
+
+- `registry.ts` declares pages, variants, states, options, and toggles; registered query keys are forwarded to each mockup.
+- `DevToolbar.tsx` owns shared presentation. `MockupPreview.tsx` owns selection/history and a same-origin iframe.
+- Iframe isolation keeps the existing mockups' global CSS, React roots, Mantine themes, and Agentation instances from conflicting.
+- Changing a setting reloads the frame intentionally: local conversation interactions reset, while selected controls remain. No cross-frame messaging, backend, persistence, or application router.
+- Lifecycle options include Git risk; toggles include sidebar and already-merged state. Organization includes its variants, existing review states, and sidebar toggle.
+- Registry marks only lifecycle header-menu variant as approved design revision 6. Other lifecycle variants are alternatives; organization is superseded. Toolbar changes do not reopen or grant production approval.
+- Original URLs and source remain available. Approved application-layout source is identified by Git commit `3226204`; later edits only add review query inputs/embedding presentation.
+- No production code, project dependencies, or skill files changed. HTTP/module checks are not browser interaction or visual verification.
