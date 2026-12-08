@@ -44,7 +44,7 @@ async function setup(scanner: { scan(refresh: boolean): Promise<StatsIndex> }, r
 describe("token-usage host", () => {
   it("declares the activity contract alongside the unchanged usage contract", () => {
     expect(activityContract.id).toBe("token-usage.activity");
-    expect(activityContract.version).toBe(1);
+    expect(activityContract.version).toBe(2);
     expect(tokenUsagePlugin.provides).toContain(activityContract);
     expect(tokenUsagePlugin.provides).toHaveLength(2);
   });

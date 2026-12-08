@@ -3,6 +3,45 @@ import { expect, type Page } from "@playwright/test";
 /** Real computed styles and socket lifecycle stay behind the feature DSL. */
 export class BrowserThemeDriver {
   constructor(private readonly page: Page) {}
+  async setSystemAppearance(mode: "light" | "dark"): Promise<void> {
+    await this.page.emulateMedia({ colorScheme: mode });
+  }
+  async shouldFollowSystemAppearance(mode: "light" | "dark"): Promise<void> {
+    const light = mode === "light";
+    await expect(this.page.locator("html")).toHaveAttribute("data-mantine-color-scheme", mode);
+    await expect(this.page.locator("body")).toHaveCSS("background-color", light ? "rgb(247, 248, 250)" : "rgb(24, 25, 30)");
+    await expect(this.page.locator("body")).toHaveCSS("color", light ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
+    await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", light ? "rgb(215, 219, 226)" : "rgb(48, 49, 59)");
+    const tokens = {
+      "--mantine-color-blue-filled": light ? "#506780" : "#8b9baf",
+      "--mantine-color-green-6": light ? "#28735a" : "#7bbda4",
+      "--mantine-color-red-6": light ? "#b63e49" : "#f08080",
+      "--mantine-color-orange-6": light ? "#965414" : "#e8a05b",
+      "--mantine-color-gray-7": light ? "#252731" : "#e5e5ed",
+      "--mantine-color-default": light ? "#ffffff" : "#202127",
+      "--mantine-color-default-color": light ? "#252731" : "#e5e5ed",
+      "--mantine-color-default-border": light ? "#d7dbe2" : "#30313b",
+    };
+    for (const [name, value] of Object.entries(tokens))
+      await expect.poll(() => this.page.locator("html").evaluate((el, token) => getComputedStyle(el).getPropertyValue(token).trim(), name)).toBe(value);
+    const ready = this.page.getByRole("img", { name: "Ready", exact: true }).first();
+    if (await ready.count())
+      await expect(ready).toHaveCSS("background-color", light ? "rgb(40, 115, 90)" : "rgb(123, 189, 164)");
+  }
+  async shouldThemePortalForSystemAppearance(mode: "light" | "dark"): Promise<void> {
+    const dialog = this.page.getByRole("dialog", { name: "Settings" });
+    await expect(dialog).toHaveCSS("background-color", mode === "light" ? "rgb(247, 248, 250)" : "rgb(24, 25, 30)");
+    await expect(dialog).toHaveCSS("color", mode === "light" ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
+    const button = dialog.getByRole("button").first();
+    await expect(button).toBeVisible();
+  }
+  async rememberConflictingAppearance(system: "light" | "dark"): Promise<void> {
+    await this.page.evaluate(mode => {
+      const opposite = mode === "light" ? "dark" : "light";
+      localStorage.setItem("pi-chat:lastTheme", JSON.stringify({ appearance: opposite }));
+      localStorage.setItem("mantine-color-scheme-value", opposite);
+    }, system);
+  }
   async shouldUseAppTheme(): Promise<void> {
     await this.shouldUseAppThemeShell();
     await expect(this.page.getByRole("img", { name: "Ready", exact: true }).first()).toHaveCSS("background-color", "rgb(123, 189, 164)");

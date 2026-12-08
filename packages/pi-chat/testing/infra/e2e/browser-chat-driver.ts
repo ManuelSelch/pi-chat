@@ -1,6 +1,8 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type JSHandle, type Locator, type Page } from "@playwright/test";
 
 export class BrowserChatDriver {
+  private scrollTrace?: JSHandle<{ positions: number[]; frame: number }>;
+
   constructor(
     private readonly page: Page,
     private readonly composer: Locator,
@@ -76,6 +78,68 @@ export class BrowserChatDriver {
     await this.page.mouse.move(main.x + main.width / 2, 300);
     await this.page.mouse.wheel(0, -600);
     await expect.poll(() => this.page.evaluate(() => window.scrollY)).toBeLessThan(previous - 100);
+  }
+
+  /**
+   * Start recording frame-by-frame scroll positions, then use a large downward
+   * wheel gesture. Keep recording through subsequent response/layout changes.
+   */
+  async scrollFastToBottom(): Promise<void> {
+    const main = await this.page.getByRole("main").boundingBox();
+    if (!main) throw new Error("Transcript is not visible");
+    await this.page.mouse.move(main.x + main.width / 2, 300);
+    this.scrollTrace = await this.page.evaluateHandle(() => {
+      const trace = { positions: [window.scrollY], frame: 0 };
+      function sample(): void {
+        trace.positions.push(window.scrollY);
+        trace.frame = requestAnimationFrame(sample);
+      }
+      trace.frame = requestAnimationFrame(sample);
+      return trace;
+    });
+    await this.page.mouse.wheel(0, 10000);
+    await expect.poll(() => this.page.evaluate(() =>
+      Math.abs(document.documentElement.scrollHeight - window.innerHeight - window.scrollY),
+    )).toBeLessThanOrEqual(1);
+  }
+
+  /**
+   * Assert the trace never reverses upward by more than 1 CSS pixel, reaches
+   * the document bottom within 1 CSS pixel, and stays there for a bounded
+   * observation window. Checking only the final position would miss flicker.
+   */
+  async shouldStayAtBottomWithoutBouncing(): Promise<void> {
+    const trace = this.scrollTrace;
+    if (!trace) throw new Error("Start a fast scroll before asserting stability");
+    try {
+      const result = await trace.evaluate(async (recording) => {
+        const deadline = performance.now() + 500;
+        let maxDistance = 0;
+        await new Promise<void>((resolve) => {
+          function sample(now: number): void {
+            maxDistance = Math.max(maxDistance, Math.abs(document.documentElement.scrollHeight - window.innerHeight - window.scrollY));
+            if (now >= deadline) resolve();
+            else requestAnimationFrame(sample);
+          }
+          requestAnimationFrame(sample);
+        });
+        const positions = [...recording.positions, window.scrollY];
+        let peak = positions[0]!;
+        let maxUpwardMovement = 0;
+        for (const y of positions) {
+          peak = Math.max(peak, y);
+          maxUpwardMovement = Math.max(maxUpwardMovement, peak - y);
+        }
+        return { maxUpwardMovement, maxDistance, samples: positions.length };
+      });
+      expect(result.samples).toBeGreaterThan(2);
+      expect(result.maxUpwardMovement, "Transcript reversed upward during a downward scroll or follow update").toBeLessThanOrEqual(1);
+      expect(result.maxDistance, "Transcript did not remain at the document bottom").toBeLessThanOrEqual(1);
+    } finally {
+      await trace.evaluate((recording) => cancelAnimationFrame(recording.frame));
+      await trace.dispose();
+      this.scrollTrace = undefined;
+    }
   }
 
   async shouldBeIdle(): Promise<void> {

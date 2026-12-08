@@ -101,12 +101,14 @@ the server's Pi environment, not by adding secrets to the endpoint URL.
 
 ## Pi themes
 
-- The interface uses a fixed dark theme, including Home and dialogs. Session
-  selection, browser appearance and old `pi-chat:lastTheme` storage do not change it.
+- The interface follows system light/dark appearance, including Home and dialogs,
+  and updates live when the OS setting changes. There is no manual theme selector.
+- Session selection and saved appearance overrides (`pi-chat:lastTheme` and
+  Mantine's color-scheme storage) do not change interface appearance.
 - Colours live in `src/web/lib/theme/pi-chat-theme.ts`. Session states are
   blocked red, ready green, working orange and Later gray.
 - Runtime Pi themes only affect extension-generated ANSI output. Literal RGB/ANSI
-  colours are preserved; syntax highlighting uses the existing GitHub-dark palette.
+  colours are preserved; syntax highlighting follows the interface's GitHub light/dark palettes.
 
 ### Runtime themes
 

@@ -31,7 +31,7 @@ test("old caches reparse usage-free messages and invocation records, then reuse 
     expect(reparsed.sessions[0]?.activityMessages.map(record => record.role)).toEqual(["user", "assistant"]);
     expect(reparsed.sessions[0]?.activityInvocations).toEqual([{ fingerprint: "r", timestamp, toolName: "read", requested: true, isError: false }]);
     const persisted = await readFile(cachePath, "utf8");
-    expect(JSON.parse(persisted).version).toBe(5);
+    expect(JSON.parse(persisted).version).toBe(6);
     expect(persisted).not.toMatch(/private prompt|private path|arguments/);
     const reused = await scanStats(options);
     expect(reused.diagnostics.reusedFiles).toBe(1);

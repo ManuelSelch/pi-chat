@@ -57,8 +57,8 @@ node scripts/run-playwright-coverage.mjs testing/e2e/composer-focus.spec.ts --wo
 
 ## Transcript scroll regressions
 
-- [Browser scenarios](e2e/transcript-scroll.spec.ts) assert that opening, switching and reloading a long session show the latest reply above the composer, while completion preserves manual scroll-up.
-- DOM hook tests cover follow intent, delayed layout growth and StrictMode cleanup; they do not prove actual scrolling.
+- [Browser scenarios](e2e/transcript-scroll.spec.ts) assert latest-reply placement on opening/switching/reload, reader opt-out, and fast downward-scroll stability through completion. Scroll traces reject upward reversals over 1 CSS pixel and require staying at the physical bottom for 500ms after settlement.
+- DOM hook tests model padded-sentinel versus document-bottom geometry, follow intent, coalesced layout corrections and StrictMode cleanup; they do not prove actual scrolling.
 - Review opening/navigation outcomes separately from streaming opt-out. Do not infer preserved scroll intent just because a newly mounted transcript starts far from the bottom.
 - `toBeVisible()` only proves rendering, not viewport placement. Scroll assertions must not scroll/focus the target into view themselves.
 

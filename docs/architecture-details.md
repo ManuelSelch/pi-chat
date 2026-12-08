@@ -161,8 +161,8 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 
 - Opening or switching a session pins the transcript to its latest message.
 - Message updates and delayed Markdown/image layout growth keep following until the reader scrolls up; returning to the bottom resumes following.
-- [Scroll hook](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-auto-scroll.ts) owns follow intent, layout observation and animation-frame cleanup.
-- [Browser scenarios](../packages/pi-chat/testing/e2e/transcript-scroll.spec.ts) verify Home opening, session switching, reload and reader opt-out against actual viewport/composer geometry.
+- [Scroll hook](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-auto-scroll.ts) owns follow intent and layout observation. Updates and resize notifications share one animation-frame correction to the physical document bottom; already-pinned positions and elastic overscroll require no scroll write.
+- [Browser scenarios](../packages/pi-chat/testing/e2e/transcript-scroll.spec.ts) verify Home opening, session switching, reload, reader opt-out and fast return-to-bottom stability against actual viewport/composer geometry.
 
 ### Focus and overlays
 
@@ -207,7 +207,7 @@ the composer column: at most two bottom-aligned cards per row, and a lone last
 card of an odd count spans the row. Below-composer and docked widgets remain
 stacked.
 
-- `AppThemeProvider` owns the fixed application theme, including portals.
+- `AppThemeProvider` owns system-following light/dark appearance, including portals. Mantine observes OS changes; a non-persistent color-scheme manager ignores stored appearance overrides. Scheme-specific CSS variables own surfaces, named color shades and semantic colors.
 - Runtime Pi themes only color extension ANSI output, not the interface.
 - See [theme configuration](../packages/pi-chat/docs/configuration.md#pi-themes) for setup and lifetime.
 

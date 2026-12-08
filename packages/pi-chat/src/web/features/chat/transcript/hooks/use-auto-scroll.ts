@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 // Slack while following; re-pinning after the reader takes over requires
 // actually reaching the bottom, so a small nudge up is not undone by the next
@@ -11,27 +11,30 @@ function distanceFromBottom(): number {
   return documentElement.scrollHeight - window.scrollY - window.innerHeight;
 }
 
+function scrollToBottom(): void {
+  // Use the same physical bottom as the scroll listener. Aligning the sentinel
+  // inside the padded transcript instead moves a reader at the bottom upward.
+  // Also leave subpixel rounding and elastic overscroll to the browser.
+  if (distanceFromBottom() <= 1) return;
+  window.scrollTo({ top: Math.max(0, document.documentElement.scrollHeight - window.innerHeight), behavior: "instant" });
+}
+
 export function useAutoScroll({ sessionId, followKey, footerHeight }: { sessionId: string; followKey: string; footerHeight: number }) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const shouldFollowRef = useRef(true);
   const previousSessionIdRef = useRef<string | null>(null);
   const frameRef = useRef<number | null>(null);
 
-  function scrollToBottom(): void {
-    bottomRef.current?.scrollIntoView({ block: "end", behavior: "auto" });
-  }
+  const schedule = useCallback(() => {
+    if (frameRef.current !== null) return;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = null;
+      // Reader intent can change after either an update or a resize notification.
+      if (shouldFollowRef.current) scrollToBottom();
+    });
+  }, []);
 
   useLayoutEffect(() => {
-    function schedule(): void {
-      if (frameRef.current !== null) return;
-      frameRef.current = requestAnimationFrame(() => {
-        frameRef.current = null;
-        // The reader may have scrolled away between the effect and the frame;
-        // without this re-check a compact burst yanks them back repeatedly.
-        if (shouldFollowRef.current) scrollToBottom();
-      });
-    }
-
     if (previousSessionIdRef.current !== sessionId) {
       previousSessionIdRef.current = sessionId;
       shouldFollowRef.current = true;
@@ -45,7 +48,7 @@ export function useAutoScroll({ sessionId, followKey, footerHeight }: { sessionI
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
     };
-  }, [sessionId, followKey, footerHeight]);
+  }, [sessionId, followKey, footerHeight, schedule]);
 
   useLayoutEffect(() => {
     // Lazy content and the main area's composer padding can grow after the
@@ -53,13 +56,13 @@ export function useAutoScroll({ sessionId, followKey, footerHeight }: { sessionI
     const transcript = bottomRef.current?.parentElement;
     if (!transcript) return;
     const observer = new ResizeObserver(() => {
-      if (shouldFollowRef.current) scrollToBottom();
+      if (shouldFollowRef.current) schedule();
     });
     observer.observe(transcript);
     const main = transcript.closest("main");
     if (main) observer.observe(main, { box: "border-box" });
     return () => observer.disconnect();
-  }, []);
+  }, [schedule]);
 
   useEffect(() => {
     // Position alone cannot end following in compact mode: a burst of collapsed

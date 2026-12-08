@@ -12,4 +12,4 @@
 - Projects are grouped by their Git repository: linked worktrees and subdirectories roll into the repository root (`git rev-parse --git-common-dir`, cached per process), so dozens of worktrees of one repo count once. Directories outside a repository fall back to their own path.
 - Reading is entirely local; no network or billing API. Costs are the estimates Pi already recorded, not an invoice.
 - No per-session token/cost drill-down, live provider-limit queries, pricing lookup or persistence.
-- The separate **Activity** tab reports tool calls/failures and message counts by current session or project, with smooth time-series charts and manual refresh. See [activity behavior and ownership](docs/activity.md).
+- The separate **Activity** tab reports tool calls/failures, message counts and recorded model/tool durations by current session or project, with time-series charts and manual refresh. Recorded durations require Activity contract revision 2 (revision 1 reported counts only, with no legacy fallback). See [activity behavior and ownership](docs/activity.md).

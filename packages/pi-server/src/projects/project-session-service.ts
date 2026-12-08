@@ -5,7 +5,8 @@ import { dirname, resolve } from "node:path";
 import { ProjectMetadataStore } from "./project-metadata-store.js";
 import type { ActiveSessionSummary, ChatProjectSummary, ChatSessionSummary, ProjectCatalogue, ProjectSessionLister } from "./catalogue-types.js";
 import { formatProjectDisplayPath, formatProjectName } from "./project-display.js";
-import { PiSessionStore, readLatestSessionNameInfo } from "./pi-session-store.js";
+import { PiSessionStore } from "./pi-session-store.js";
+import { SessionIndex } from "./session-index.js";
 import { type WorktreeRepository, WorktreeDiscovery } from "./worktree-discovery.js";
 export { readLatestSessionNameInfo } from "./pi-session-store.js";
 export type { ActiveSessionSummary, ChatProjectSummary, ChatSessionSummary, ProjectCatalogue, ProjectSessionLister } from "./catalogue-types.js";
@@ -29,19 +30,25 @@ export interface CatalogueOptions {
 
 export class ProjectSessionService {
   private readonly store: PiSessionStore;
+  private readonly lister: ProjectSessionLister;
+  private readonly names: SessionIndex;
   /** Last disk/worktree scan, before the archive overlay. */
   private scannedProjects?: Map<string, ChatProjectSummary>;
   private discoveryGeneration = 0;
   private readonly repositories = new Map<string, { generation: number; repository: WorktreeRepository }>();
 
   constructor(
-    private readonly lister: ProjectSessionLister = new PiSessionStore(),
+    lister?: ProjectSessionLister,
     sessionsRoot?: string,
     private readonly discovery: Pick<WorktreeDiscovery, "forDirectory"> = new WorktreeDiscovery(),
     private readonly metadata = new ProjectMetadataStore(sessionsRoot ? resolve(dirname(sessionsRoot), "pi-chat", "projects.json") : undefined),
     private readonly homePath: string | null | undefined = homedir(),
   ) {
-    this.store = new PiSessionStore(sessionsRoot);
+    // One shared cache lets the default lister read each changed transcript once
+    // while title discovery reuses the same validated entries.
+    this.names = new SessionIndex(`${metadata.path}.session-index.json`);
+    this.lister = lister ?? new PiSessionStore(sessionsRoot, this.names);
+    this.store = new PiSessionStore(sessionsRoot, this.names);
   }
 
   async archive(sessionPath: string, archived: boolean): Promise<void> {
@@ -75,10 +82,11 @@ export class ProjectSessionService {
   private async scanProjects(projectPaths: readonly string[], active?: ActiveSessionSummary): Promise<Map<string, ChatProjectSummary>> {
     const generation = ++this.discoveryGeneration;
     const sessions = await this.lister.listAll();
+    const { names } = await this.names.readAll(sessions.map(session => session.path));
     const byProject = new Map<string, ChatProjectSummary>();
 
     for (const session of sessions) {
-      const nameInfo = await readLatestSessionNameInfo(session.path);
+      const nameInfo = names.get(session.path)!;
       const cwd = session.cwd?.trim();
       if (!cwd) continue;
       const projectPath = await canonicalPath(cwd);

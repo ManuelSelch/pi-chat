@@ -17,14 +17,22 @@ function label(key: string): string {
 export function aggregateActivity(index: StatsIndex, keys: ReadonlyMap<string, string>, scope: ActivityScope, range: ActivityRange, now: number): ActivitySnapshot {
   const project = (cwd: string) => keys.get(cwd) ?? cwd;
   const sessions = index.sessions.filter(session => scope.kind === "all" || (scope.kind === "session" ? session.path === scope.sessionPath : project(session.cwd) === scope.project));
-  const messages = new Map<string, { timestamp: number; role: "user" | "assistant" }>();
+  const messages = new Map<string, { timestamp: number; role: "user" | "assistant"; durationMs?: number }>();
   const invocations = new Map<string, ActivityInvocationRecord & { project: string }>();
   for (const session of sessions) {
-    for (const record of session.activityMessages) if (!messages.has(record.fingerprint)) messages.set(record.fingerprint, record);
+    for (const record of session.activityMessages) {
+      const previous = messages.get(record.fingerprint);
+      // A copied fork entry may predate the recorded duration; keep whichever copy has one.
+      if (!previous || (previous.durationMs === undefined && record.durationMs !== undefined)) messages.set(record.fingerprint, record);
+    }
     for (const record of session.activityInvocations) {
       const previous = invocations.get(record.fingerprint);
-      if (!previous || (record.requested && !previous.requested)) invocations.set(record.fingerprint, { ...record, project: project(session.cwd), isError: record.isError || previous?.isError === true });
-      else previous.isError ||= record.isError;
+      const durationMs = record.durationMs ?? previous?.durationMs;
+      if (!previous || (record.requested && !previous.requested)) invocations.set(record.fingerprint, { ...record, project: project(session.cwd), isError: record.isError || previous?.isError === true, ...(durationMs === undefined ? {} : { durationMs }) });
+      else {
+        previous.isError ||= record.isError;
+        previous.durationMs ??= record.durationMs;
+      }
     }
   }
   let earliest = now;
@@ -34,7 +42,8 @@ export function aggregateActivity(index: StatsIndex, keys: ReadonlyMap<string, s
   const zeros = () => new Array<number>(buckets.length).fill(0);
   const value: ActivitySnapshot = {
     buckets: buckets.map(bucket => bucket.label), totals: { human: 0, assistant: 0, toolCalls: 0, failed: 0 },
-    messages: { human: zeros(), assistant: zeros(), toolCalls: zeros() }, tools: [], projects: [],
+    messages: { human: zeros(), assistant: zeros(), toolCalls: zeros() },
+    durations: { agent: zeros(), tool: zeros(), missingAgent: 0, missingTool: 0 }, tools: [], projects: [],
     availableProjects: [...new Set(index.sessions.map(session => project(session.cwd)))].sort().map(key => ({ key, label: label(key) })),
     sessionCount: sessions.length, generatedAt: now,
   };
@@ -45,6 +54,10 @@ export function aggregateActivity(index: StatsIndex, keys: ReadonlyMap<string, s
     const kind = record.role === "user" ? "human" : "assistant";
     value.totals[kind]++;
     value.messages[kind][i]!++;
+    if (record.role === "assistant") {
+      if (record.durationMs === undefined) value.durations.missingAgent++;
+      else value.durations.agent[i]! += record.durationMs;
+    }
   }
   const tools = new Map<string, ActivitySnapshot["tools"][number]>();
   const projects = new Map<string, ActivitySnapshot["projects"][number]>();
@@ -54,6 +67,8 @@ export function aggregateActivity(index: StatsIndex, keys: ReadonlyMap<string, s
     value.totals.toolCalls++;
     value.messages.toolCalls[i]!++;
     if (record.isError) value.totals.failed++;
+    if (record.durationMs === undefined) value.durations.missingTool++;
+    else value.durations.tool[i]! += record.durationMs;
     for (const [map, key, name] of [[tools, record.toolName, record.toolName], [projects, record.project, label(record.project)]] as const) {
       let row = map.get(key);
       if (!row) { row = { key, label: name, color: color(key), calls: zeros(), failed: zeros() }; map.set(key, row); }

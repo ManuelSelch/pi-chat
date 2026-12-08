@@ -60,6 +60,11 @@ function normalizeUsage(value: unknown): UsageTotals | undefined {
 	};
 }
 
+/** Persisted monotonic duration. Missing or invalid values stay unknown instead of becoming zero. */
+function executionDuration(value: unknown): number | undefined {
+	return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : undefined;
+}
+
 function timestamp(value: unknown, fallback: number): number {
 	if (typeof value === "number" && Number.isFinite(value)) return value;
 	if (typeof value === "string") {
@@ -245,11 +250,13 @@ function normalizeToolCall(
 	const entryTimestamp = timestamp(entry.timestamp, fallbackTimestamp);
 	// The provider tool-call id survives session forks verbatim, so it is the natural dedup key.
 	const toolCallId = typeof message.toolCallId === "string" && message.toolCallId.length > 0 ? message.toolCallId : undefined;
+	const durationMs = executionDuration(message.durationMs);
 	return {
 		fingerprint: toolCallId ?? fingerprint([sessionId, lineIndex, toolName, entryTimestamp]).slice(0, 16),
 		timestamp: timestamp(message.timestamp, entryTimestamp),
 		toolName: normalizeToolName(toolName),
 		isError: message.isError === true,
+		...(durationMs === undefined ? {} : { durationMs }),
 	};
 }
 
@@ -302,13 +309,15 @@ export function parseSessionText(filePath: string, text: string): ParseResult {
 				const message = object(entryRecord?.message);
 				const key = typeof message?.toolCallId === "string" && message.toolCallId ? message.toolCallId : typeof entryRecord?.id === "string" && entryRecord.id ? `result:${entryRecord.id}` : toolCall.fingerprint;
 				const previous = results.get(key);
-				results.set(key, { ...toolCall, fingerprint: key, isError: toolCall.isError || previous?.isError === true });
+				const durationMs = toolCall.durationMs ?? previous?.durationMs;
+				results.set(key, { ...toolCall, fingerprint: key, isError: toolCall.isError || previous?.isError === true, ...(durationMs === undefined ? {} : { durationMs }) });
 			}
 			const message = entryRecord?.type === "message" ? object(entryRecord.message) : undefined;
 			if (message?.role === "user" || message?.role === "assistant") {
 				const id = typeof entryRecord?.id === "string" && entryRecord.id ? entryRecord.id : `${header.id}:${index}`;
 				const time = timestamp(message.timestamp, timestamp(entryRecord?.timestamp, headerTimestamp));
-				activityMessages.push({ fingerprint: id, timestamp: time, role: message.role });
+				const durationMs = message.role === "assistant" ? executionDuration(message.durationMs) : undefined;
+				activityMessages.push({ fingerprint: id, timestamp: time, role: message.role, ...(durationMs === undefined ? {} : { durationMs }) });
 				if (message.role === "assistant" && Array.isArray(message.content)) {
 					for (const [partIndex, value] of message.content.entries()) {
 						const part = object(value);
@@ -335,7 +344,11 @@ export function parseSessionText(filePath: string, text: string): ParseResult {
 
 	for (const [key, result] of results) {
 		const request = requests.get(key);
-		if (request) request.isError ||= result.isError;
+		if (request) {
+			request.isError ||= result.isError;
+			// The request part carries no timing; the matching result supplies it.
+			request.durationMs ??= result.durationMs;
+		}
 		else requests.set(key, { ...result, requested: false });
 	}
 	const createdAt = headerTimestamp || (Number.isFinite(earliestActivityAt) ? earliestActivityAt : 0);

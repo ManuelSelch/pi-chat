@@ -5,7 +5,7 @@ import type { PluginUIHost } from "@manuelselch/pi-sdk/plugins";
 import type { ActivityRange, ActivityScope } from "../../../../activity/contract.js";
 import { ActivityContainer } from "../../../../activity/ui/ActivityContainer.js";
 import { TokenUsageProvider } from "../../../stores/TokenUsageProvider.js";
-import { activityPanelFixture } from "./activity-panel-fixture.js";
+import { activityPanelFixture, type DurationFixture } from "./activity-panel-fixture.js";
 import { expect, vi } from "vitest";
 import { aggregateUsage, type UsagePoint } from "../../../../domain/aggregate.js";
 import { useUsage } from "../../../hooks/use-usage.js";
@@ -22,6 +22,7 @@ export class UsagePanelDriver {
   private deferNextResponse = false;
   private releaseResponse?: () => void;
   private projectChoices?: { key: string; label: string }[];
+  private durationKind: DurationFixture | null = null;
   private requestedProject?: string;
 
   async openActivity(state: "history" | "empty" | "loading" | "error" = "history"): Promise<void> {
@@ -42,7 +43,7 @@ export class UsagePanelDriver {
           }
           const scope: ActivityScope = state === "empty" ? { kind: "session", sessionPath: "/history/missing.jsonl" } : input.scope;
           if (input.scope.kind === "project") this.requestedProject = input.scope.project;
-          const value = activityPanelFixture(scope, input.range, this.appended);
+          const value = activityPanelFixture(scope, input.range, this.appended, this.durationKind);
           if (this.projectChoices) value.availableProjects = this.projectChoices;
           const response = { ok: true, value };
           if (this.deferNextResponse) {
@@ -61,7 +62,7 @@ export class UsagePanelDriver {
   private activityTree() {
     return <MantineProvider env="test"><TokenUsageProvider host={this.activityHost!}><ActivityContainer /></TokenUsageProvider></MantineProvider>;
   }
-  chooseReport(label: "Tools" | "Messages"): void { this.chooseMetric(label); }
+  chooseReport(label: "Tools" | "Duration" | "Messages"): void { this.chooseMetric(label); }
   async chooseScope(label: "All projects" | "Current session" | "chat" | "server"): Promise<void> {
     const trigger = this.scopeTrigger();
     if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger);
@@ -129,7 +130,42 @@ export class UsagePanelDriver {
     expect(option.getAttribute("aria-disabled")).toBe("true");
     this.dismissScopePicker();
   }
-  shouldNotOfferTiming(): void { expect(screen.queryByRole("radio", { name: "Time" })).toBeNull(); }
+  givenDurationActivity(kind: DurationFixture): void { this.durationKind = kind; }
+  async shouldShowDurationTotals(agent: string, tool: string): Promise<void> {
+    await waitFor(() => {
+      const region = screen.getByRole("region", { name: "Activity totals" });
+      for (const [label, value] of [["Agent (model)", agent], ["Tool execution", tool]] as const) {
+        const metric = within(region).getByRole("group", { name: label });
+        expect(within(metric).getByText(value)).toBeTruthy();
+      }
+    });
+  }
+  async shouldShowTimingUnavailable(): Promise<void> {
+    await waitFor(() => expect(screen.getByText("Timing not recorded")).toBeTruthy());
+  }
+  givenLongDurationActivity(): void { this.givenDurationActivity("long"); }
+  // jsdom checks layout configuration, not rendered geometry.
+  shouldBalanceDurationTotals(): void {
+    const region = screen.getByRole("region", { name: "Activity totals" });
+    expect(region.classList.contains("grid-cols-2")).toBe(true);
+    expect(region.classList.contains("@min-[560px]:grid-cols-4")).toBe(false);
+    const metrics = within(region).getAllByRole("group");
+    expect(metrics).toHaveLength(2);
+    for (const metric of metrics) {
+      expect(metric.classList.contains("items-center")).toBe(true);
+      expect(metric.classList.contains("text-center")).toBe(true);
+    }
+  }
+  shouldKeepStandardTotalsLayout(): void {
+    const region = screen.getByRole("region", { name: "Activity totals" });
+    expect(region.classList.contains("grid-cols-2")).toBe(true);
+    expect(region.classList.contains("@min-[560px]:grid-cols-4")).toBe(true);
+    for (const metric of within(region).getAllByRole("group")) {
+      expect(metric.classList.contains("items-center")).toBe(false);
+      expect(metric.classList.contains("text-center")).toBe(false);
+    }
+  }
+  shouldOfferDuration(): void { expect(screen.getByRole("radio", { name: "Duration" })).toBeTruthy(); }
 
   // Paths are internal fixture identities, never displayed/searchable. Check
   // scroll configuration here; jsdom does not prove responsive geometry.
@@ -237,7 +273,8 @@ export class UsagePanelDriver {
     expect(footer.className).toContain("shrink-0");
     expect(scroll.className).toContain("overflow-auto");
   }
-  private chart() { return screen.getByRole("group", { name: this.activityMode ? "Activity as stacked areas" : "Usage as stacked areas" }); }
+  // Duration renders independent lines under its own chart name; both are activity charts.
+  private chart() { return screen.getByRole("group", { name: this.activityMode ? /^Activity (as stacked areas|duration)$/ : "Usage as stacked areas" }); }
   private bucket(index: number) {
     const bucket = this.chart().querySelector(`[data-bucket-index="${index}"]`);
     if (!bucket) throw new Error(`Missing usage bucket ${index}`);

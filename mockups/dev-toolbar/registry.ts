@@ -28,6 +28,13 @@ export const mockupPages: MockupPage[] = [
     states: [{ value: 'normal', label: 'Normal' }, { value: 'create', label: 'Create feature' }, { value: 'shared', label: 'Shared worktree warning' }],
     toggles: [{ id: 'sidebar', label: 'Session sidebar', defaultValue: true }],
   },
+  {
+    id: 'activity-duration-polish', label: 'Activity duration polish', path: '/activity-duration-polish/', revision: '1', status: 'approved', approvedVariant: 'centered',
+    variants: [{ value: 'centered', label: 'Centered equal columns' }],
+    states: ['populated', 'unknown', 'empty', 'loading', 'error'].map(value => ({ value, label: value })),
+    options: [{ id: 'panel', label: 'Panel', choices: [{ value: 'expanded', label: 'Expanded' }, { value: 'split', label: 'Split' }] }],
+    toggles: [],
+  },
 ];
 
 export type Selection = { page: string; variant: string; state: string; options: Record<string, string>; toggles: Record<string, boolean> };

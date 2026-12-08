@@ -1,0 +1,6005 @@
+{
+  "measurementScriptSha256": "76dd62cc01ddef133906492885daf5e649cffb058d374bb23901e476911f7818",
+  "implementationSha256": {
+    "project-session-service.js": "1d29312d3419020a99706a3d57a0286560299fb6359af291398936381710f5bf",
+    "pi-session-store.js": "1be7fd2687ec856f69b2f41751516e1367f35bc77cb8152d48e4d34393f2876f",
+    "session-name-index.js": "a2723837d5b315d00410338230b6b05a6eae0561097379d98b5b12f0f645ecfd"
+  },
+  "revision": "7e94e2bb12d1eaf4a27ee468ac2163909379794e",
+  "dirty": "M docs/architecture.md\n M docs/performance/README.md\n D packages/pi-chat/scripts/measure-journeys.ts\n M packages/pi-server/docs/ARCHITECTURE.md\n M packages/pi-server/docs/CONFIGURATION.md\n M packages/pi-server/src/projects/pi-session-store.ts\n M packages/pi-server/src/projects/project-session-service.ts\n M packages/pi-server/test/modules/server/projects/project-archive.test.ts\n M packages/pi-server/test/modules/server/projects/project-session-service.test.ts\n?? docs/performance/title-cache.json\n?? docs/performance/title-cache.md\n?? packages/pi-server/src/projects/session-name-index.ts\n?? packages/pi-server/test/infra/project-catalogue-driver.ts\n?? packages/pi-server/test/modules/server/projects/session-name-index.test.ts\n?? scripts/measure-journeys.ts",
+  "environment": {
+    "node": "v26.14.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M2 Max",
+    "logicalCpus": 12
+  },
+  "notes": [
+    "Production assets; no browser coverage or CPU throttling.",
+    "Browser fixtures use real Pi sessions and scripted model replies; not the user's installed extensions.",
+    "Fresh browser context per run; OS filesystem cache is not flushed.",
+    "Driver timings include Playwright actions/assertion polling, and are not pure backend latency.",
+    "Three/five samples are exploratory; p95 is effectively the maximum, not a stable tail estimate.",
+    "Local catalogue reads real history and a temporary copy of metadata; derived title-index writes are temporary. Local paths and contents are omitted.",
+    "Direct catalogue runs share a temporary title index across recreated services: first cold, then restart-warm. Browser contexts/fixture metadata directories remain fresh per run."
+  ],
+  "summary": {
+    "local-catalogue-full-scan": {
+      "n": 3,
+      "median": 6888.644709,
+      "p95": 19720.290958,
+      "max": 19720.290958
+    },
+    "local-name-provenance-pass": {
+      "n": 3,
+      "median": 6459.858665999993,
+      "p95": 8072.669374999998,
+      "max": 8072.669374999998
+    },
+    "local-catalogue-metadata-refresh": {
+      "n": 3,
+      "median": 7.995666999995592,
+      "p95": 8.351834000000963,
+      "max": 8.351834000000963
+    },
+    "local-catalogue-same-service-refresh": {
+      "n": 3,
+      "median": 7885.389209000001,
+      "p95": 8594.755750000004,
+      "max": 8594.755750000004
+    },
+    "isolated-driver-start-including-networkidle": {
+      "n": 5,
+      "median": 722.8962080000056,
+      "p95": 758.562832999989,
+      "max": 758.562832999989
+    },
+    "isolated-navigation-to-home": {
+      "n": 5,
+      "median": 108.89999997615814,
+      "p95": 111.10000002384186,
+      "max": 111.10000002384186
+    },
+    "isolated-session-create-driver": {
+      "n": 5,
+      "median": 87.79508400001214,
+      "p95": 95.62529100000393,
+      "max": 95.62529100000393
+    },
+    "composer-empty-automation-wall": {
+      "n": 5,
+      "median": 1026.221749999997,
+      "p95": 1104.6736660000024,
+      "max": 1104.6736660000024
+    },
+    "composer-empty-input-to-raf": {
+      "n": 5,
+      "median": 7.899999976158142,
+      "p95": 8.100000023841858,
+      "max": 8.100000023841858
+    },
+    "isolated-quick-switcher-open-driver": {
+      "n": 5,
+      "median": 19.215457999991486,
+      "p95": 50.17029100000218,
+      "max": 50.17029100000218
+    },
+    "isolated-archive-to-home-driver": {
+      "n": 5,
+      "median": 43.45600000000559,
+      "p95": 69.2429170000105,
+      "max": 69.2429170000105
+    },
+    "isolated-worktree-command-to-sidebar-driver": {
+      "n": 5,
+      "median": 83.1115839999984,
+      "p95": 174.92720800000825,
+      "max": 174.92720800000825
+    },
+    "isolated-worktree-switcher-visible-driver": {
+      "n": 5,
+      "median": 40.0271250000078,
+      "p95": 61.99199999999837,
+      "max": 61.99199999999837
+    },
+    "composer-20-rich-turns-automation-wall": {
+      "n": 1,
+      "median": 1110.0353750000068,
+      "p95": 1110.0353750000068,
+      "max": 1110.0353750000068
+    },
+    "composer-20-rich-turns-input-to-raf": {
+      "n": 1,
+      "median": 7.700000047683716,
+      "p95": 7.700000047683716,
+      "max": 7.700000047683716
+    },
+    "real-scale-isolated-driver-start-including-networkidle": {
+      "n": 3,
+      "median": 812.2005000000063,
+      "p95": 837.4781250000233,
+      "max": 837.4781250000233
+    },
+    "real-scale-isolated-navigation-to-home": {
+      "n": 3,
+      "median": 131.5,
+      "p95": 152.89999997615814,
+      "max": 152.89999997615814
+    },
+    "real-scale-navigation-to-catalogue-received-upper-bound": {
+      "n": 3,
+      "median": 11571.5,
+      "p95": 30743.30000001192,
+      "max": 30743.30000001192
+    },
+    "real-scale-isolated-session-create-driver": {
+      "n": 3,
+      "median": 2721.8725829999894,
+      "p95": 3335.536791999999,
+      "max": 3335.536791999999
+    },
+    "real-scale-composer-empty-automation-wall": {
+      "n": 3,
+      "median": 2363.27120800002,
+      "p95": 4662.069083999988,
+      "max": 4662.069083999988
+    },
+    "real-scale-composer-empty-input-to-raf": {
+      "n": 3,
+      "median": 4.100000023841858,
+      "p95": 4.200000047683716,
+      "max": 4.200000047683716
+    },
+    "real-scale-isolated-quick-switcher-open-driver": {
+      "n": 3,
+      "median": 281.80879099998856,
+      "p95": 324.1528340000077,
+      "max": 324.1528340000077
+    },
+    "real-scale-isolated-archive-to-home-driver": {
+      "n": 3,
+      "median": 11184.968083999993,
+      "p95": 18557.748708,
+      "max": 18557.748708
+    },
+    "real-scale-isolated-worktree-command-to-sidebar-driver": {
+      "n": 3,
+      "median": 3281.665000000008,
+      "p95": 3358.5750419999968,
+      "max": 3358.5750419999968
+    },
+    "real-scale-isolated-worktree-switcher-visible-driver": {
+      "n": 3,
+      "median": 363.50974999999744,
+      "p95": 367.3127079999831,
+      "max": 367.3127079999831
+    }
+  },
+  "samples": [
+    {
+      "journey": "local-catalogue-full-scan",
+      "ms": 19720.290958,
+      "details": {
+        "run": 0,
+        "titleIndex": "cold",
+        "sessions": 1607,
+        "projects": 419,
+        "sessionListMs": 7402.873833,
+        "gitCalls": 355,
+        "gitTotalMs": 2550.05921200004,
+        "gitWorstMs": 31.05437499999971,
+        "eventLoopMaxMs": 64.421887
+      }
+    },
+    {
+      "journey": "local-name-provenance-pass",
+      "ms": 4472.746707999999
+    },
+    {
+      "journey": "local-catalogue-metadata-refresh",
+      "ms": 7.206791999997222,
+      "details": {
+        "transcriptBytes": 1098103566
+      }
+    },
+    {
+      "journey": "local-catalogue-same-service-refresh",
+      "ms": 7240.374540999997
+    },
+    {
+      "journey": "local-catalogue-full-scan",
+      "ms": 6888.644709,
+      "details": {
+        "run": 1,
+        "titleIndex": "restart-warm",
+        "sessions": 1607,
+        "projects": 419,
+        "sessionListMs": 4448.890667,
+        "gitCalls": 355,
+        "gitTotalMs": 2266.9438399999926,
+        "gitWorstMs": 19.439083000004757,
+        "eventLoopMaxMs": 60.260351
+      }
+    },
+    {
+      "journey": "local-name-provenance-pass",
+      "ms": 8072.669374999998
+    },
+    {
+      "journey": "local-catalogue-metadata-refresh",
+      "ms": 8.351834000000963,
+      "details": {
+        "transcriptBytes": 1098156228
+      }
+    },
+    {
+      "journey": "local-catalogue-same-service-refresh",
+      "ms": 8594.755750000004
+    },
+    {
+      "journey": "local-catalogue-full-scan",
+      "ms": 6264.996207999997,
+      "details": {
+        "run": 2,
+        "titleIndex": "restart-warm",
+        "sessions": 1607,
+        "projects": 419,
+        "sessionListMs": 3582.4412500000035,
+        "gitCalls": 355,
+        "gitTotalMs": 2564.321327999969,
+        "gitWorstMs": 36.80187499999738,
+        "eventLoopMaxMs": 63.995903
+      }
+    },
+    {
+      "journey": "local-name-provenance-pass",
+      "ms": 6459.858665999993
+    },
+    {
+      "journey": "local-catalogue-metadata-refresh",
+      "ms": 7.995666999995592,
+      "details": {
+        "transcriptBytes": 1098196524
+      }
+    },
+    {
+      "journey": "local-catalogue-same-service-refresh",
+      "ms": 7885.389209000001
+    },
+    {
+      "journey": "isolated-driver-start-including-networkidle",
+      "ms": 724.5280420000054
+    },
+    {
+      "journey": "isolated-navigation-to-home",
+      "ms": 108.89999997615814,
+      "details": {
+        "homeMs": 108.89999997615814,
+        "longTasks": [],
+        "jsBytes": 782227
+      }
+    },
+    {
+      "journey": "isolated-session-create-driver",
+      "ms": 88.74812499999825
+    },
+    {
+      "journey": "composer-empty-automation-wall",
+      "ms": 1004.4771249999903
+    },
+    {
+      "journey": "composer-empty-input-to-raf",
+      "ms": 8,
+      "details": {
+        "n": 80,
+        "median": 8,
+        "p95": 15.800000011920929,
+        "max": 16.099999964237213,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.30000001192092896,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.30000001192092896,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 164
+      }
+    },
+    {
+      "journey": "isolated-quick-switcher-open-driver",
+      "ms": 50.17029100000218
+    },
+    {
+      "journey": "isolated-archive-to-home-driver",
+      "ms": 43.45600000000559
+    },
+    {
+      "journey": "isolated-worktree-command-to-sidebar-driver",
+      "ms": 83.1115839999984
+    },
+    {
+      "journey": "isolated-worktree-switcher-visible-driver",
+      "ms": 39.723500000007334
+    },
+    {
+      "journey": "composer-20-rich-turns-automation-wall",
+      "ms": 1110.0353750000068
+    },
+    {
+      "journey": "composer-20-rich-turns-input-to-raf",
+      "ms": 7.700000047683716,
+      "details": {
+        "n": 80,
+        "median": 7.700000047683716,
+        "p95": 15.699999988079071,
+        "max": 16.599999964237213,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.3999999761581421,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.5,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.699999988079071,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.800000011920929,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.30000001192092896,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.6000000238418579,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.6000000238418579,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 3037
+      }
+    },
+    {
+      "journey": "isolated-driver-start-including-networkidle",
+      "ms": 758.562832999989
+    },
+    {
+      "journey": "isolated-navigation-to-home",
+      "ms": 105.30000001192093,
+      "details": {
+        "homeMs": 105.30000001192093,
+        "longTasks": [],
+        "jsBytes": 782227
+      }
+    },
+    {
+      "journey": "isolated-session-create-driver",
+      "ms": 65.69354200000816
+    },
+    {
+      "journey": "composer-empty-automation-wall",
+      "ms": 1104.6736660000024
+    },
+    {
+      "journey": "composer-empty-input-to-raf",
+      "ms": 7.199999988079071,
+      "details": {
+        "n": 80,
+        "median": 7.199999988079071,
+        "p95": 15.599999964237213,
+        "max": 16.30000001192093,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.40000003576278687,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 164
+      }
+    },
+    {
+      "journey": "isolated-quick-switcher-open-driver",
+      "ms": 19.215457999991486
+    },
+    {
+      "journey": "isolated-archive-to-home-driver",
+      "ms": 49.69574999999895
+    },
+    {
+      "journey": "isolated-worktree-command-to-sidebar-driver",
+      "ms": 174.92720800000825
+    },
+    {
+      "journey": "isolated-worktree-switcher-visible-driver",
+      "ms": 36.629750000007334
+    },
+    {
+      "journey": "isolated-driver-start-including-networkidle",
+      "ms": 722.8962080000056
+    },
+    {
+      "journey": "isolated-navigation-to-home",
+      "ms": 109.5,
+      "details": {
+        "homeMs": 109.5,
+        "longTasks": [],
+        "jsBytes": 782227
+      }
+    },
+    {
+      "journey": "isolated-session-create-driver",
+      "ms": 95.62529100000393
+    },
+    {
+      "journey": "composer-empty-automation-wall",
+      "ms": 1069.3742079999938
+    },
+    {
+      "journey": "composer-empty-input-to-raf",
+      "ms": 7.800000011920929,
+      "details": {
+        "n": 80,
+        "median": 7.800000011920929,
+        "p95": 15.699999988079071,
+        "max": 16.30000001192093,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.2999999523162842,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.2999999523162842,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 164
+      }
+    },
+    {
+      "journey": "isolated-quick-switcher-open-driver",
+      "ms": 15.218124999999418
+    },
+    {
+      "journey": "isolated-archive-to-home-driver",
+      "ms": 69.2429170000105
+    },
+    {
+      "journey": "isolated-worktree-command-to-sidebar-driver",
+      "ms": 104.66233300000022
+    },
+    {
+      "journey": "isolated-worktree-switcher-visible-driver",
+      "ms": 61.99199999999837
+    },
+    {
+      "journey": "isolated-driver-start-including-networkidle",
+      "ms": 691.4715419999993
+    },
+    {
+      "journey": "isolated-navigation-to-home",
+      "ms": 99.59999996423721,
+      "details": {
+        "homeMs": 99.59999996423721,
+        "longTasks": [],
+        "jsBytes": 782227
+      }
+    },
+    {
+      "journey": "isolated-session-create-driver",
+      "ms": 74.44287499999336
+    },
+    {
+      "journey": "composer-empty-automation-wall",
+      "ms": 982.8295419999922
+    },
+    {
+      "journey": "composer-empty-input-to-raf",
+      "ms": 8.100000023841858,
+      "details": {
+        "n": 80,
+        "median": 8.100000023841858,
+        "p95": 15.5,
+        "max": 16.5,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 164
+      }
+    },
+    {
+      "journey": "isolated-quick-switcher-open-driver",
+      "ms": 25.847832999992534
+    },
+    {
+      "journey": "isolated-archive-to-home-driver",
+      "ms": 36.14254199998686
+    },
+    {
+      "journey": "isolated-worktree-command-to-sidebar-driver",
+      "ms": 80.63504100000137
+    },
+    {
+      "journey": "isolated-worktree-switcher-visible-driver",
+      "ms": 44.945999999996275
+    },
+    {
+      "journey": "isolated-driver-start-including-networkidle",
+      "ms": 708.3476250000094
+    },
+    {
+      "journey": "isolated-navigation-to-home",
+      "ms": 111.10000002384186,
+      "details": {
+        "homeMs": 111.10000002384186,
+        "longTasks": [],
+        "jsBytes": 782227
+      }
+    },
+    {
+      "journey": "isolated-session-create-driver",
+      "ms": 87.79508400001214
+    },
+    {
+      "journey": "composer-empty-automation-wall",
+      "ms": 1026.221749999997
+    },
+    {
+      "journey": "composer-empty-input-to-raf",
+      "ms": 7.899999976158142,
+      "details": {
+        "n": 80,
+        "median": 7.899999976158142,
+        "p95": 15.699999988079071,
+        "max": 16.30000001192093,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.2999999523162842,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keyup",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.30000001192092896,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.30000001192092896,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.30000001192092896,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 164
+      }
+    },
+    {
+      "journey": "isolated-quick-switcher-open-driver",
+      "ms": 16.524457999999868
+    },
+    {
+      "journey": "isolated-archive-to-home-driver",
+      "ms": 29.567458999998053
+    },
+    {
+      "journey": "isolated-worktree-command-to-sidebar-driver",
+      "ms": 77.5537500000064
+    },
+    {
+      "journey": "isolated-worktree-switcher-visible-driver",
+      "ms": 40.0271250000078
+    },
+    {
+      "journey": "real-scale-isolated-driver-start-including-networkidle",
+      "ms": 736.4556250000023
+    },
+    {
+      "journey": "real-scale-isolated-navigation-to-home",
+      "ms": 99.39999997615814,
+      "details": {
+        "homeMs": 99.39999997615814,
+        "longTasks": [],
+        "jsBytes": 782227
+      }
+    },
+    {
+      "journey": "real-scale-navigation-to-catalogue-received-upper-bound",
+      "ms": 11571.5
+    },
+    {
+      "journey": "real-scale-isolated-session-create-driver",
+      "ms": 2646.3179999999993
+    },
+    {
+      "journey": "real-scale-composer-empty-automation-wall",
+      "ms": 1568.992790999997
+    },
+    {
+      "journey": "real-scale-composer-empty-input-to-raf",
+      "ms": 4.100000023841858,
+      "details": {
+        "n": 80,
+        "median": 4.100000023841858,
+        "p95": 13.900000035762787,
+        "max": 17.899999976158142,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 34689
+      }
+    },
+    {
+      "journey": "real-scale-isolated-quick-switcher-open-driver",
+      "ms": 281.80879099998856
+    },
+    {
+      "journey": "real-scale-isolated-archive-to-home-driver",
+      "ms": 9837.862292000005
+    },
+    {
+      "journey": "real-scale-isolated-worktree-command-to-sidebar-driver",
+      "ms": 3358.5750419999968
+    },
+    {
+      "journey": "real-scale-isolated-worktree-switcher-visible-driver",
+      "ms": 363.50974999999744
+    },
+    {
+      "journey": "real-scale-isolated-driver-start-including-networkidle",
+      "ms": 837.4781250000233
+    },
+    {
+      "journey": "real-scale-isolated-navigation-to-home",
+      "ms": 152.89999997615814,
+      "details": {
+        "homeMs": 152.89999997615814,
+        "longTasks": [],
+        "jsBytes": 782227
+      }
+    },
+    {
+      "journey": "real-scale-navigation-to-catalogue-received-upper-bound",
+      "ms": 30743.30000001192
+    },
+    {
+      "journey": "real-scale-isolated-session-create-driver",
+      "ms": 3335.536791999999
+    },
+    {
+      "journey": "real-scale-composer-empty-automation-wall",
+      "ms": 4662.069083999988
+    },
+    {
+      "journey": "real-scale-composer-empty-input-to-raf",
+      "ms": 4,
+      "details": {
+        "n": 80,
+        "median": 4,
+        "p95": 12.200000047683716,
+        "max": 16.099999964237213,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.30000001192092896,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.30000001192092896,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 34689
+      }
+    },
+    {
+      "journey": "real-scale-isolated-quick-switcher-open-driver",
+      "ms": 324.1528340000077
+    },
+    {
+      "journey": "real-scale-isolated-archive-to-home-driver",
+      "ms": 18557.748708
+    },
+    {
+      "journey": "real-scale-isolated-worktree-command-to-sidebar-driver",
+      "ms": 3281.665000000008
+    },
+    {
+      "journey": "real-scale-isolated-worktree-switcher-visible-driver",
+      "ms": 367.3127079999831
+    },
+    {
+      "journey": "real-scale-isolated-driver-start-including-networkidle",
+      "ms": 812.2005000000063
+    },
+    {
+      "journey": "real-scale-isolated-navigation-to-home",
+      "ms": 131.5,
+      "details": {
+        "homeMs": 131.5,
+        "longTasks": [],
+        "jsBytes": 782227
+      }
+    },
+    {
+      "journey": "real-scale-navigation-to-catalogue-received-upper-bound",
+      "ms": 10764.600000023842
+    },
+    {
+      "journey": "real-scale-isolated-session-create-driver",
+      "ms": 2721.8725829999894
+    },
+    {
+      "journey": "real-scale-composer-empty-automation-wall",
+      "ms": 2363.27120800002
+    },
+    {
+      "journey": "real-scale-composer-empty-input-to-raf",
+      "ms": 4.200000047683716,
+      "details": {
+        "n": 80,
+        "median": 4.200000047683716,
+        "p95": 13.5,
+        "max": 15.5,
+        "eventTimingsOver16Ms": [
+          {
+            "name": "keydown",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.20000004768371582,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.09999996423721313,
+            "durationMs": 16
+          },
+          {
+            "name": "keydown",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          },
+          {
+            "name": "keypress",
+            "delayMs": 0.19999998807907104,
+            "durationMs": 16
+          },
+          {
+            "name": "beforeinput",
+            "delayMs": 0,
+            "durationMs": 16
+          },
+          {
+            "name": "input",
+            "delayMs": 0.10000002384185791,
+            "durationMs": 16
+          }
+        ],
+        "domNodes": 34689
+      }
+    },
+    {
+      "journey": "real-scale-isolated-quick-switcher-open-driver",
+      "ms": 263.8597080000036
+    },
+    {
+      "journey": "real-scale-isolated-archive-to-home-driver",
+      "ms": 11184.968083999993
+    },
+    {
+      "journey": "real-scale-isolated-worktree-command-to-sidebar-driver",
+      "ms": 2812.42279099999
+    },
+    {
+      "journey": "real-scale-isolated-worktree-switcher-visible-driver",
+      "ms": 360.2799590000068
+    }
+  ],
+  "wireRuns": [
+    {
+      "realScale": false,
+      "run": 0,
+      "wire": [
+        {
+          "method": "server.initialize",
+          "event": "response",
+          "atMs": 183.0966250000056,
+          "ms": 14.984500000005937,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 183.4622079999972,
+          "projects": 1
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 781.9436659999919,
+          "ms": 35.31541599999764,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 797.0957909999997,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 802.9712909999944,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 1882.5368330000056,
+          "ms": 6.008042000001296,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 1918.9876249999943,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 1919.1853330000013,
+          "ms": 42.656500000011874
+        },
+        {
+          "method": "session.archive",
+          "event": "response",
+          "atMs": 2593.048874999993,
+          "ms": 18.129209000006085,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2605.2683749999997,
+          "projects": 2
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 2644.7474999999977,
+          "ms": 27.396584000001894,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2656.8194159999985,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2661.821874999994,
+          "projects": 2
+        },
+        {
+          "method": "command.complete",
+          "event": "response",
+          "atMs": 2673.0183749999997,
+          "ms": 0.1845409999950789,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 2712.977125000005,
+          "ms": 0.009624999991501682,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2748.0474160000012,
+          "projects": 3
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2782.5589159999945,
+          "projects": 3
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 3409.7663329999923,
+          "ms": 33.60745899999165,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3433.850040999998,
+          "projects": 3
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3444.5509579999925,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 3482.2169580000045,
+          "ms": 10.318500000008498,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3568.8502080000035,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 3569.6432499999937,
+          "ms": 97.74525000000722
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 3600.2668330000015,
+          "ms": 6.904917000007117,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3659.7242079999996,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 3659.7350829999923,
+          "ms": 66.3729170000006
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 3683.160999999993,
+          "ms": 9.50420799999847,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3722.893916000001,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 3722.9171249999927,
+          "ms": 49.26004199999443
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 3751.4945829999924,
+          "ms": 16.399291000008816,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3789.9265000000014,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 3789.9552910000057,
+          "ms": 54.86008300000685
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 3816.3827909999964,
+          "ms": 12.564041999998153,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3862.291333000001,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 3862.4998329999944,
+          "ms": 58.6807919999992
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 3904.6947079999954,
+          "ms": 14.3009999999922,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3947.1792080000014,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 3947.191875000004,
+          "ms": 56.79808399999456
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 3964.2472500000003,
+          "ms": 1.0788749999919673,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4005.866249999992,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4005.8927910000057,
+          "ms": 42.72433299999102
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4032.900582999995,
+          "ms": 15.098416000008001,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4074.915500000003,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4074.952000000005,
+          "ms": 57.15000000000873
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4104.072916000005,
+          "ms": 16.56524999999965,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4145.784415999995,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4145.803958000004,
+          "ms": 58.295999999987544
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4190.906000000003,
+          "ms": 0.0247500000114087,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4253.1269579999935,
+          "ms": 0.014583000011043623,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4331.660541000005,
+          "ms": 5.890666999999667,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4397.155541,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4399.307958000005,
+          "ms": 208.42645800000173
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4399.332915999999,
+          "ms": 146.2204580000107
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4399.338625000004,
+          "ms": 73.56862499999988
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4415.018083000003,
+          "ms": 4.01729200000409,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4460.701040999993,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4461.729999999996,
+          "ms": 50.7297499999986
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4500.249500000005,
+          "ms": 8.795917000010377,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4544.0090000000055,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4545.278582999992,
+          "ms": 53.82504200001131
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4582.217583000005,
+          "ms": 29.26754100000835,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4622.558332999994,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4622.582874999993,
+          "ms": 69.63279100001091
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4648.910583000004,
+          "ms": 9.521040999999968,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4710.287832999995,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4710.301040999999,
+          "ms": 70.91137499999604
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4767.980249999993,
+          "ms": 32.53079200000502,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4807.845958000005,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4807.873082999999,
+          "ms": 72.42379200000141
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4831.4389999999985,
+          "ms": 2.37441599999147,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 4907.903166000004,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 4907.932832999999,
+          "ms": 78.86837499999092
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 4947.371125000005,
+          "ms": 4.246708000006038,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 5021.057874999999,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 5021.157500000001,
+          "ms": 78.033500000005
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 5050.636916000003,
+          "ms": 9.716333000003942,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 5119.125165999998,
+          "projects": 3
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 5119.145875000002,
+          "ms": 78.22504099999787
+        }
+      ],
+      "longTasks": []
+    },
+    {
+      "realScale": false,
+      "run": 1,
+      "wire": [
+        {
+          "method": "server.initialize",
+          "event": "response",
+          "atMs": 188.69749999999476,
+          "ms": 5.561791000000085,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 193.13729099999182,
+          "projects": 1
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 794.2078749999928,
+          "ms": 19.033167000001413,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 808.1700410000049,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 818.8249999999971,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 1992.3268749999988,
+          "ms": 13.305332999996608,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2055.048416000005,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 2055.0622909999947,
+          "ms": 76.04058299999451
+        },
+        {
+          "method": "session.archive",
+          "event": "response",
+          "atMs": 2435.9137499999924,
+          "ms": 19.083459000001312,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2447.3020410000026,
+          "projects": 2
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 2498.2573330000014,
+          "ms": 39.41937499999767,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2510.910374999992,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2532.326749999993,
+          "projects": 2
+        },
+        {
+          "method": "command.complete",
+          "event": "response",
+          "atMs": 2532.3418329999986,
+          "ms": 6.064125000004424,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 2587.70925,
+          "ms": 0.03325000000768341,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2661.1098749999946,
+          "projects": 3
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2724.9814579999947,
+          "projects": 3
+        }
+      ],
+      "longTasks": []
+    },
+    {
+      "realScale": false,
+      "run": 2,
+      "wire": [
+        {
+          "method": "server.initialize",
+          "event": "response",
+          "atMs": 172.73191699999734,
+          "ms": 9.33954200000153,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 177.2415420000034,
+          "projects": 1
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 775.7485420000012,
+          "ms": 28.992958000002545,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 790.1986670000042,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 828.5241669999959,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 1956.2904580000031,
+          "ms": 7.947749999992084,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 1990.044750000001,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 1990.388500000001,
+          "ms": 42.04545799999323
+        },
+        {
+          "method": "session.archive",
+          "event": "response",
+          "atMs": 2630.199667000008,
+          "ms": 11.218708000000333,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2641.4316249999974,
+          "projects": 2
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 2683.5237500000076,
+          "ms": 24.838249999986147,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2695.5800000000017,
+          "projects": 2
+        },
+        {
+          "method": "command.complete",
+          "event": "response",
+          "atMs": 2710.0597080000007,
+          "ms": 0.929959000000963,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 2753.264374999999,
+          "ms": 0.009875000003376044,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2776.040166999999,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2802.9943750000093,
+          "projects": 3
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2836.5650000000023,
+          "projects": 3
+        }
+      ],
+      "longTasks": []
+    },
+    {
+      "realScale": false,
+      "run": 3,
+      "wire": [
+        {
+          "method": "server.initialize",
+          "event": "response",
+          "atMs": 146.84233299999323,
+          "ms": 13.296999999991385,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 151.45445799999288,
+          "projects": 1
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 739.9933329999913,
+          "ms": 35.18929099998786,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 751.2819579999923,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 759.2292079999897,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 1804.8115419999958,
+          "ms": 4.075041999996756,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 1838.399332999994,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 1838.6560419999878,
+          "ms": 37.91958400000294
+        },
+        {
+          "method": "session.archive",
+          "event": "response",
+          "atMs": 2985.6776669999963,
+          "ms": 22.408041000002413,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3000.095624999987,
+          "projects": 2
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 3044.74549999999,
+          "ms": 37.03079199999047,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3058.303583000001,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3067.966916999998,
+          "projects": 2
+        },
+        {
+          "method": "command.complete",
+          "event": "response",
+          "atMs": 3082.9646249999932,
+          "ms": 0.3699159999960102,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 3117.800041999988,
+          "ms": 0.010250000006635673,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3152.3807919999963,
+          "projects": 3
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 3160.8431249999994,
+          "projects": 3
+        }
+      ],
+      "longTasks": []
+    },
+    {
+      "realScale": false,
+      "run": 4,
+      "wire": [
+        {
+          "method": "server.initialize",
+          "event": "response",
+          "atMs": 154.5802079999994,
+          "ms": 13.244624999992084,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 159.30650000000605,
+          "projects": 1
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 770.2190830000036,
+          "ms": 38.49491599999601,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 785.3926669999928,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 797.268167000002,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 1881.2331249999988,
+          "ms": 1.6213750000024447,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 1920.6952500000043,
+          "projects": 2
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 1920.9438749999972,
+          "ms": 41.33208400000876
+        },
+        {
+          "method": "session.archive",
+          "event": "response",
+          "atMs": 2565.295041999998,
+          "ms": 24.013832999989972,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2583.036208000005,
+          "projects": 2
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 2596.197291999997,
+          "ms": 41.46495799999684,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2609.5000830000063,
+          "projects": 2
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2615.1329169999954,
+          "projects": 2
+        },
+        {
+          "method": "command.complete",
+          "event": "response",
+          "atMs": 2626.3103330000013,
+          "ms": 0.12945799999579322,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 2661.9598750000005,
+          "ms": 0.00937500000873115,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2696.048125000001,
+          "projects": 3
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 2733.7687920000026,
+          "projects": 3
+        }
+      ],
+      "longTasks": []
+    },
+    {
+      "realScale": true,
+      "run": 0,
+      "localSessionCount": 1607,
+      "wire": [
+        {
+          "method": "server.initialize",
+          "event": "response",
+          "atMs": 135.24837499999558,
+          "ms": 20.079750000004424,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 10837.740124999997,
+          "projects": 421
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 12811.228917,
+          "ms": 702.9079999999958,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 13896.199292000005,
+          "projects": 422
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 16032.761375000002,
+          "ms": 20.57408299999952,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 24267.091749999992,
+          "projects": 422
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 24267.226041999995,
+          "ms": 8255.038916999998
+        },
+        {
+          "method": "session.archive",
+          "event": "response",
+          "atMs": 25414.746541999993,
+          "ms": 35.8966250000085,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 29069.670916999996,
+          "projects": 422
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 30417.334999999992,
+          "ms": 708.3761249999952,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 31511.167292,
+          "projects": 422
+        },
+        {
+          "method": "command.complete",
+          "event": "response",
+          "atMs": 31868.473333,
+          "ms": 5.077707999997074,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 31940.900207999992,
+          "ms": 0.014292000007117167,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 34674.360417,
+          "projects": 423
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 9760,
+          "ms": 1002
+        },
+        {
+          "start": 10762.5,
+          "ms": 263
+        },
+        {
+          "start": 11741.5,
+          "ms": 328
+        },
+        {
+          "start": 12076.899999976158,
+          "ms": 700
+        },
+        {
+          "start": 12798,
+          "ms": 135
+        },
+        {
+          "start": 12935.599999964237,
+          "ms": 405
+        },
+        {
+          "start": 13368.699999988079,
+          "ms": 431
+        },
+        {
+          "start": 16379.099999964237,
+          "ms": 135
+        },
+        {
+          "start": 16520.30000001192,
+          "ms": 416
+        },
+        {
+          "start": 16945.899999976158,
+          "ms": 130
+        },
+        {
+          "start": 17077.80000001192,
+          "ms": 397
+        },
+        {
+          "start": 17480.899999976158,
+          "ms": 293
+        },
+        {
+          "start": 17778.5,
+          "ms": 399
+        },
+        {
+          "start": 18619.899999976158,
+          "ms": 134
+        },
+        {
+          "start": 18754,
+          "ms": 107
+        },
+        {
+          "start": 18899,
+          "ms": 152
+        },
+        {
+          "start": 19254.5,
+          "ms": 71
+        },
+        {
+          "start": 23758.099999964237,
+          "ms": 426
+        },
+        {
+          "start": 24397.899999976158,
+          "ms": 949
+        },
+        {
+          "start": 25383.69999998808,
+          "ms": 547
+        },
+        {
+          "start": 25931.099999964237,
+          "ms": 102
+        },
+        {
+          "start": 26034.099999964237,
+          "ms": 882
+        },
+        {
+          "start": 26928.69999998808,
+          "ms": 828
+        },
+        {
+          "start": 28105.80000001192,
+          "ms": 887
+        },
+        {
+          "start": 29366.899999976158,
+          "ms": 306
+        },
+        {
+          "start": 29678.5,
+          "ms": 703
+        },
+        {
+          "start": 30409.599999964237,
+          "ms": 130
+        },
+        {
+          "start": 30545.899999976158,
+          "ms": 401
+        },
+        {
+          "start": 30973.5,
+          "ms": 423
+        },
+        {
+          "start": 31925.099999964237,
+          "ms": 509
+        },
+        {
+          "start": 32689.399999976158,
+          "ms": 399
+        },
+        {
+          "start": 33095.19999998808,
+          "ms": 401
+        },
+        {
+          "start": 34175.59999996424,
+          "ms": 422
+        },
+        {
+          "start": 35152.80000001192,
+          "ms": 136
+        },
+        {
+          "start": 35289.69999998808,
+          "ms": 100
+        },
+        {
+          "start": 35510.19999998808,
+          "ms": 140
+        },
+        {
+          "start": 35853.39999997616,
+          "ms": 69
+        }
+      ]
+    },
+    {
+      "realScale": true,
+      "run": 1,
+      "localSessionCount": 1607,
+      "wire": [
+        {
+          "method": "server.initialize",
+          "event": "response",
+          "atMs": 213.0179160000116,
+          "ms": 18.3464999999851,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 30277.31475000002,
+          "projects": 421
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 32131.15950000001,
+          "ms": 775.9025409999886,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 33336.73675000001,
+          "projects": 422
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 39300.466000000015,
+          "ms": 0.016667000018060207,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 56153.329666000005,
+          "projects": 422
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 56250.43170800002,
+          "ms": 16949.98216700001
+        },
+        {
+          "method": "session.archive",
+          "event": "response",
+          "atMs": 57286.41529100001,
+          "ms": 27.609334000007948,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 60870.51991600002,
+          "projects": 422
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 62235.601666,
+          "ms": 738.7014999999956,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 63356.50008300002,
+          "projects": 422
+        },
+        {
+          "method": "command.complete",
+          "event": "response",
+          "atMs": 63666.38375000001,
+          "ms": 3.9572920000064187,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 63733.52312500001,
+          "ms": 0.010375000012572855,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 66403.117375,
+          "projects": 423
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 29122.30000001192,
+          "ms": 1052
+        },
+        {
+          "start": 30174.5,
+          "ms": 288
+        },
+        {
+          "start": 30943.19999998808,
+          "ms": 347
+        },
+        {
+          "start": 31292.899999976158,
+          "ms": 778
+        },
+        {
+          "start": 32097.69999998808,
+          "ms": 151
+        },
+        {
+          "start": 32250,
+          "ms": 456
+        },
+        {
+          "start": 32711.19999998808,
+          "ms": 476
+        },
+        {
+          "start": 39235.89999997616,
+          "ms": 135
+        },
+        {
+          "start": 39372.5,
+          "ms": 433
+        },
+        {
+          "start": 39818.69999998808,
+          "ms": 136
+        },
+        {
+          "start": 39956.30000001192,
+          "ms": 417
+        },
+        {
+          "start": 40379.5,
+          "ms": 265
+        },
+        {
+          "start": 40645.19999998808,
+          "ms": 409
+        },
+        {
+          "start": 41606.30000001192,
+          "ms": 144
+        },
+        {
+          "start": 41751.10000002384,
+          "ms": 114
+        },
+        {
+          "start": 41929.5,
+          "ms": 161
+        },
+        {
+          "start": 42293.39999997616,
+          "ms": 73
+        },
+        {
+          "start": 55629.39999997616,
+          "ms": 425
+        },
+        {
+          "start": 56224.5,
+          "ms": 975
+        },
+        {
+          "start": 57233.60000002384,
+          "ms": 552
+        },
+        {
+          "start": 57786.19999998808,
+          "ms": 95
+        },
+        {
+          "start": 57887.19999998808,
+          "ms": 842
+        },
+        {
+          "start": 58740.19999998808,
+          "ms": 860
+        },
+        {
+          "start": 59896,
+          "ms": 877
+        },
+        {
+          "start": 61138.39999997616,
+          "ms": 301
+        },
+        {
+          "start": 61446.39999997616,
+          "ms": 707
+        },
+        {
+          "start": 62175.89999997616,
+          "ms": 141
+        },
+        {
+          "start": 62321.89999997616,
+          "ms": 448
+        },
+        {
+          "start": 62824.89999997616,
+          "ms": 411
+        },
+        {
+          "start": 63694.39999997616,
+          "ms": 465
+        },
+        {
+          "start": 64422.5,
+          "ms": 398
+        },
+        {
+          "start": 64826,
+          "ms": 414
+        },
+        {
+          "start": 65887.5,
+          "ms": 417
+        },
+        {
+          "start": 66862.10000002384,
+          "ms": 127
+        },
+        {
+          "start": 66989.89999997616,
+          "ms": 99
+        },
+        {
+          "start": 67221.19999998808,
+          "ms": 137
+        },
+        {
+          "start": 67561.69999998808,
+          "ms": 70
+        }
+      ]
+    },
+    {
+      "realScale": true,
+      "run": 2,
+      "localSessionCount": 1607,
+      "wire": [
+        {
+          "method": "server.initialize",
+          "event": "response",
+          "atMs": 186.48420800000895,
+          "ms": 13.514416999998502,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 10590.674250000011,
+          "projects": 421
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 12045.677832999994,
+          "ms": 688.2058329999854,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 13111.654166000022,
+          "projects": 422
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 16268.229083000013,
+          "ms": 0.01195799998822622,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 25568.29104100002,
+          "projects": 422
+        },
+        {
+          "method": "message.send",
+          "event": "operation.finished",
+          "atMs": 25568.331166000018,
+          "ms": 9300.114124999993
+        },
+        {
+          "method": "session.archive",
+          "event": "response",
+          "atMs": 26725.831082999997,
+          "ms": 34.7561670000141,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 30316.905708000006,
+          "projects": 422
+        },
+        {
+          "method": "session.create",
+          "event": "response",
+          "atMs": 31654.415500000003,
+          "ms": 742.299291000003,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 32815.82700000002,
+          "projects": 422
+        },
+        {
+          "method": "command.complete",
+          "event": "response",
+          "atMs": 33237.03575000001,
+          "ms": 3.14124999998603,
+          "ok": true
+        },
+        {
+          "method": "message.send",
+          "event": "response",
+          "atMs": 33302.132916,
+          "ms": 0.011708000005455688,
+          "ok": true
+        },
+        {
+          "event": "project.list.changed",
+          "atMs": 35535.754916000005,
+          "projects": 423
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 9497.899999976158,
+          "ms": 993
+        },
+        {
+          "start": 10491.699999988079,
+          "ms": 272
+        },
+        {
+          "start": 10984.800000011921,
+          "ms": 314
+        },
+        {
+          "start": 11300.5,
+          "ms": 682
+        },
+        {
+          "start": 12007.699999988079,
+          "ms": 131
+        },
+        {
+          "start": 12139.5,
+          "ms": 406
+        },
+        {
+          "start": 12551,
+          "ms": 418
+        },
+        {
+          "start": 16211.100000023842,
+          "ms": 130
+        },
+        {
+          "start": 16342.5,
+          "ms": 396
+        },
+        {
+          "start": 16747.69999998808,
+          "ms": 131
+        },
+        {
+          "start": 16880,
+          "ms": 400
+        },
+        {
+          "start": 17288.80000001192,
+          "ms": 274
+        },
+        {
+          "start": 17563.899999976158,
+          "ms": 391
+        },
+        {
+          "start": 18381,
+          "ms": 130
+        },
+        {
+          "start": 18511.69999998808,
+          "ms": 105
+        },
+        {
+          "start": 18644.600000023842,
+          "ms": 147
+        },
+        {
+          "start": 25056.69999998808,
+          "ms": 415
+        },
+        {
+          "start": 25696.30000001192,
+          "ms": 942
+        },
+        {
+          "start": 26673.69999998808,
+          "ms": 537
+        },
+        {
+          "start": 27211.19999998808,
+          "ms": 101
+        },
+        {
+          "start": 27313.80000001192,
+          "ms": 870
+        },
+        {
+          "start": 28193.899999976158,
+          "ms": 823
+        },
+        {
+          "start": 29345.899999976158,
+          "ms": 874
+        },
+        {
+          "start": 30540.80000001192,
+          "ms": 312
+        },
+        {
+          "start": 30860.600000023842,
+          "ms": 729
+        },
+        {
+          "start": 31613.19999998808,
+          "ms": 139
+        },
+        {
+          "start": 31757.399999976158,
+          "ms": 442
+        },
+        {
+          "start": 32231.69999998808,
+          "ms": 452
+        },
+        {
+          "start": 33263.69999998808,
+          "ms": 475
+        },
+        {
+          "start": 33979.39999997616,
+          "ms": 396
+        },
+        {
+          "start": 34381.5,
+          "ms": 386
+        },
+        {
+          "start": 35004.60000002384,
+          "ms": 433
+        },
+        {
+          "start": 35959,
+          "ms": 133
+        },
+        {
+          "start": 36092.30000001192,
+          "ms": 94
+        },
+        {
+          "start": 36310.19999998808,
+          "ms": 139
+        },
+        {
+          "start": 36651.80000001192,
+          "ms": 67
+        }
+      ]
+    }
+  ]
+}
