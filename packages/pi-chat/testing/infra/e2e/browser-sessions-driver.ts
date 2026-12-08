@@ -84,7 +84,11 @@ export class BrowserSessionsDriver {
     this.world.pauseCatalogueScans();
     this.world.sessionTitle.setTitle(title);
     await expect.poll(() => this.world.catalogueScanBlocked).toBe(true);
-    await expect(this.page.getByRole("banner").getByText(title, { exact: true })).toBeVisible();
+    // The header context belongs to the Worktrees plugin; the live title is
+    // proven through the session navigation row while the catalogue is stale.
+    await this.openNavigation();
+    await expect(this.panel().getByRole("button", { name: `Open ${title}`, exact: true })).toBeVisible();
+    await this.closePhoneNavigation();
   }
   async shouldBeSelected(handle: BrowserSessionHandle): Promise<void> {
     await this.openNavigation();

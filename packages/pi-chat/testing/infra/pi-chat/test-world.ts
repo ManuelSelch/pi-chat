@@ -71,13 +71,14 @@ export class TestWorld {
     newSession: async path => {
       assert(!this.disposed, "Test world is disposed");
       const canonicalPath = realpathSync(path);
-      assert(canonicalPath === this.projectPath || canonicalPath.startsWith(`${this.projectPath}/`) || (this.allowHomeSession && canonicalPath === realpathSync(homedir())), "Only the isolated test project may be opened");
+      assert(canonicalPath === this.projectPath || canonicalPath.startsWith(`${this.projectPath}/`) || canonicalPath.startsWith(`${this.ownedRoot}/`) || (this.allowHomeSession && canonicalPath === realpathSync(homedir())), "Only the isolated test project may be opened");
       const reservation = this.reservation;
       assert(reservation, "No response script reserved for session creation");
       assert(!reservation.started, "Session creation is already in progress");
       reservation.started = true;
       // Keep the reservation held until the browser has seen success/failure.
-      return this.create(reservation.responses, undefined, reservation.resources);
+      // A requested worktree path creates the session in that checkout.
+      return this.create(reservation.responses, undefined, reservation.resources, canonicalPath);
     },
     continueProject: async () => { throw new Error("Continuing a persisted project is not supported by this driver yet"); },
     openSession: async path => {
@@ -119,18 +120,23 @@ export class TestWorld {
     return () => { if (this.reservation === reservation) this.reservation = undefined; };
   }
 
-  create(responses: readonly AssistantResponse[], sessionPath?: string, resources: TestSessionResources = {}): Promise<RuntimeAdapter> {
+  create(responses: readonly AssistantResponse[], sessionPath?: string, resources: TestSessionResources = {}, projectPath?: string): Promise<RuntimeAdapter> {
     assert(!this.disposed, "Test world is disposed");
-    const task = this.build(responses.map(response => ({ ...response })), sessionPath, resources);
+    const task = this.build(responses.map(response => ({ ...response })), sessionPath, resources, projectPath);
     this.creating.add(task);
     // Use both callbacks to avoid an unhandled rejected cleanup promise.
     void task.then(() => this.creating.delete(task), () => this.creating.delete(task));
     return task;
   }
 
-  private async build(responses: readonly AssistantResponse[], sessionPath: string | undefined, resources: TestSessionResources): Promise<RuntimeAdapter> {
+  private async build(responses: readonly AssistantResponse[], sessionPath: string | undefined, resources: TestSessionResources, requestedPath?: string): Promise<RuntimeAdapter> {
     assert(!resources.projectName || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(resources.projectName), "Fixture project name must be a safe directory name");
-    const sessionRoot = resources.skills || resources.projectName || resources.theme || resources.modelPicker ? mkdtempSync(join(this.projectPath, "skills-session-")) : this.projectPath;
+    // Home (Quick Chat) paths stay a catalogue concern; the runtime still runs
+    // in the isolated project. Only checkouts inside the owned root are adopted.
+    const adoptedRoot = requestedPath && (requestedPath === this.projectPath || requestedPath.startsWith(`${this.ownedRoot}/`)) ? requestedPath : undefined;
+    const sessionRoot = resources.skills || resources.projectName || resources.theme || resources.modelPicker
+      ? mkdtempSync(join(this.projectPath, "skills-session-"))
+      : adoptedRoot ?? this.projectPath;
     const cwd = resources.projectName ? join(sessionRoot, resources.projectName) : sessionRoot;
     mkdirSync(cwd, { recursive: true });
     for (const skill of resources.skills ?? []) {
@@ -182,7 +188,7 @@ export class TestWorld {
         resourceLoader: session.resourceLoader,
         diagnostics: [],
       }, async ({ cwd: targetCwd, sessionManager: manager }) => {
-        assert(targetCwd.startsWith(`${this.projectPath}/`), "Only isolated child checkouts may replace a test runtime");
+        assert(targetCwd.startsWith(`${this.projectPath}/`) || targetCwd.startsWith(`${this.ownedRoot}/`), "Only isolated child checkouts may replace a test runtime");
         const next = await createTestSession({ cwd: targetCwd, extensionFactories: [...this.extensions] });
         replacementHarnesses.push(next);
         next.prepare(...responses.map(({ prompt, reply }) => when(prompt, [says(reply)])));
