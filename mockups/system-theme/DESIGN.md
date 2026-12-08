@@ -1,0 +1,11 @@
+# System theme
+- Revision: 1. Status: approved.
+- Goal: preserve the dark palette and add a neutral light palette following OS appearance live.
+- Scope: colors only; no production layout changes or manual theme selector.
+- Preview: default follows OS; `?mode=light` and `?mode=dark` force review states only.
+- Representative fake session, message, code, composer, selected navigation and status colors.
+- Existing app journeys remain unchanged; mockup actions are nonfunctional.
+- Compact viewport hides illustrative navigation; not a proposed production layout change.
+- Review light contrast, dark preservation and system switching.
+- Browser rendering and interactions require user review.
+- Approval: user replied "approved" for revision 1. Scenario approval remains separate.
