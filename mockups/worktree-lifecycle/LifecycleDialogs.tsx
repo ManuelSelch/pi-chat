@@ -33,7 +33,6 @@ function MergeRoute({ tree }: { tree: Worktree }) {
 }
 export function MergeDialog({ opened, tree, risk, onClose, onMerge }: { opened: boolean; tree: Worktree; risk: Risk; onClose(): void; onMerge(remove: boolean): void }) {
   const [remove, setRemove] = useState(false);
-  const [consent, setConsent] = useState(false);
   const [conflicted, setConflicted] = useState(false);
   const blocked = risk === 'dirty' || risk === 'running';
   return <Modal opened={opened} onClose={onClose} title="Merge worktree" centered size="md">
@@ -42,22 +41,20 @@ export function MergeDialog({ opened, tree, risk, onClose, onMerge }: { opened: 
       {risk === 'dirty' && <div className="warning"><strong>Uncommitted changes</strong><p>Commit or discard changes before merging. Both checkouts must be clean.</p></div>}
       {risk === 'running' && <div className="warning"><strong>A session is still working</strong><p>Stop it or wait for it to finish before merging.</p></div>}
       {conflicted && <div className="warning"><strong>Merge conflict in src/quick-open.tsx</strong><p>Merge aborted. Target unchanged; worktree kept. Resolve in the worktree, then try again.</p></div>}
-      <Checkbox label="Remove worktree after merging" checked={remove} onChange={event => { setRemove(event.currentTarget.checked); setConsent(false); }} size="xs" disabled={blocked}/>
-      {remove && <div className="cleanup-consent"><p>Removal closes {tree.sessions} idle {tree.sessions === 1 ? 'session' : 'sessions'} in this worktree and returns you to the main checkout. Saved conversations and branch are kept.</p><Checkbox label="Close these sessions and remove the worktree" size="xs" checked={consent} onChange={event => setConsent(event.currentTarget.checked)}/></div>}
-      <div className="dialog-footer"><Button variant="subtle" color="gray" onClick={onClose}>Cancel</Button><Button color="gray" leftSection={<IconGitMerge size={15}/>} disabled={blocked || conflicted || remove && !consent} onClick={() => risk === 'conflict' ? setConflicted(true) : onMerge(remove)}>{remove ? 'Merge & remove' : 'Merge'}</Button></div>
+      <Checkbox label="Remove worktree after merging" checked={remove} onChange={event => setRemove(event.currentTarget.checked)} size="xs" disabled={blocked}/>
+      {remove && <p className="muted">Closes {tree.sessions} idle {tree.sessions === 1 ? 'session' : 'sessions'} and returns to main. Branch and conversations kept.</p>}
+      <div className="dialog-footer"><Button variant="subtle" color="gray" onClick={onClose}>Cancel</Button><Button color="gray" leftSection={<IconGitMerge size={15}/>} disabled={blocked || conflicted} onClick={() => risk === 'conflict' ? setConflicted(true) : onMerge(remove)}>{remove ? 'Merge & remove' : 'Merge'}</Button></div>
     </div>
   </Modal>;
 }
 export function RemoveDialog({ opened, tree, risk, onClose, onRemove }: { opened: boolean; tree: Worktree; risk: Risk; onClose(): void; onRemove(): void }) {
-  const [consent, setConsent] = useState(false);
   const [discard, setDiscard] = useState(false);
-  return <Modal opened={opened} onClose={onClose} title="Remove worktree" centered size="md"><div className="dialog-form">
+  return <Modal opened={opened} onClose={onClose} title="Remove worktree" centered size="sm"><div className="dialog-form">
     <div className="remove-heading"><IconTrash size={20}/><code>{tree.branch}</code></div>
-    {!tree.merged && <div className="warning"><strong>Not merged into {tree.base}</strong><p>Committed work remains on this branch. Removing the directory does not merge it.</p></div>}
-    {risk === 'dirty' && <div className="warning"><strong>2 files have uncommitted changes</strong><p>These changes will be permanently discarded.</p><Checkbox color="red" size="xs" label="Discard uncommitted changes" checked={discard} onChange={event => setDiscard(event.currentTarget.checked)}/></div>}
-    {risk === 'running' && <div className="warning"><strong>A session is still working</strong><p>Removal is blocked until it stops.</p></div>}
-    <div className="removal-facts"><div><span>Directory</span><span>Removed</span></div><div><span>Local branch</span><span>Kept</span></div><div><span>Saved conversations</span><span>Kept</span></div></div>
-    <Checkbox size="xs" label={`Close ${tree.sessions} idle ${tree.sessions === 1 ? 'session' : 'sessions'} and return to the main checkout`} checked={consent} disabled={risk === 'running'} onChange={event => setConsent(event.currentTarget.checked)}/>
-    <div className="dialog-footer"><Button color="gray" variant="subtle" onClick={onClose}>Cancel</Button><Button color="red" variant="light" disabled={!consent || risk === 'running' || risk === 'dirty' && !discard} onClick={onRemove}>Remove worktree</Button></div>
+    {!tree.merged && <div className="warning">Not merged into {tree.base}.</div>}
+    {risk === 'dirty' && <div className="warning"><strong>2 files have uncommitted changes.</strong><Checkbox color="red" size="xs" label="Permanently discard these changes" checked={discard} onChange={event => setDiscard(event.currentTarget.checked)}/></div>}
+    {risk === 'running' && <div className="warning">All sessions must be idle before removal.</div>}
+    <p className="muted">Closes {tree.sessions} idle {tree.sessions === 1 ? 'session' : 'sessions'} and returns to main. Branch and conversations kept.</p>
+    <div className="dialog-footer"><Button color="gray" variant="subtle" onClick={onClose}>Cancel</Button><Button color="red" variant="light" disabled={risk === 'running' || risk === 'dirty' && !discard} onClick={onRemove}>Remove worktree</Button></div>
   </div></Modal>;
 }
