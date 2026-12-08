@@ -1,6 +1,7 @@
 # Feature workspaces
 
-- Revision: 1. Review status: in review. Approval: not yet requested or received.
+- Revision: 1. Review status: superseded; user clarified that lifecycle actions, not session organization, are the goal. No approval received.
+- Replacement: [worktree lifecycle mockups](../worktree-lifecycle/DESIGN.md).
 - Goal: make one worktree per feature explicit, with multiple conversations sharing its branch and files.
 - Scope: isolated dark-theme React mockups; no production changes.
 
