@@ -9,7 +9,8 @@ import { ProjectSessionService, formatProjectDisplayPath, formatProjectName, rea
 const noWorktrees = { forDirectory: async () => undefined };
 // Empty home disables the always-present Quick Chats project for focused tests.
 const noQuickChats = "";
-const isolatedMetadata = () => new ProjectMetadataStore(join(tmpdir(), `pi-chat-meta-${crypto.randomUUID()}.json`));
+// test/setup.ts removes this isolated agent directory, including derived caches.
+const isolatedMetadata = () => new ProjectMetadataStore(join(process.env.PI_CODING_AGENT_DIR!, `pi-chat-meta-${crypto.randomUUID()}.json`));
 
 function info(overrides: Partial<any>) {
   return {

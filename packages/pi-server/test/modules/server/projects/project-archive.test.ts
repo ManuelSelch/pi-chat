@@ -19,6 +19,21 @@ async function setup() {
 }
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 describe("project archives", () => {
+  it("keeps custom project metadata separate from the disposable title index", async () => {
+    const { root, path, cwd, lister, discovery, sessionsRoot } = await setup();
+    const metadata = new ProjectMetadataStore(join(root, "session-names.json"));
+    await metadata.archive({ path, id: "one", cwd }, true);
+    await metadata.removeProject(join(root, "removed"));
+    const before = await readFile(metadata.path, "utf8");
+    const service = new ProjectSessionService(lister, sessionsRoot, discovery, metadata, "");
+
+    const catalogue = await service.catalogue();
+
+    expect(catalogue.projects[0]!.sessionCount).toBe(0);
+    expect(catalogue.projects[0]!.sessions[0]!.archivedAt).toEqual(expect.any(Number));
+    expect(await readFile(metadata.path, "utf8")).toBe(before);
+    expect((await metadata.read()).removedProjects).toEqual([join(root, "removed")]);
+  });
 
 
 

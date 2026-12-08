@@ -1,25 +1,36 @@
-import { existsSync, createReadStream } from "node:fs";
-import { open, realpath } from "node:fs/promises";
-import { createInterface } from "node:readline";
-import { resolve, sep } from "node:path";
-import { SessionManager, getAgentDir, type SessionInfo } from "@earendil-works/pi-coding-agent";
-import type { PersistedSessionRecord, SessionNameInfo } from "./catalogue-types.js";
+import { existsSync } from "node:fs";
+import { open, readdir, realpath } from "node:fs/promises";
+import { join, resolve, sep } from "node:path";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { PersistedSessionRecord, ProjectSessionLister } from "./catalogue-types.js";
+import { SessionIndex } from "./session-index.js";
 
 /** Persistence-specific access to Pi session files. */
-export class PiSessionStore {
-  constructor(private readonly sessionsRoot = resolve(getAgentDir(), "sessions")) {}
+export class PiSessionStore implements ProjectSessionLister {
+  private readonly index: SessionIndex;
+  constructor(private readonly sessionsRoot = resolve(getAgentDir(), "sessions"), index?: SessionIndex) {
+    this.index = index ?? new SessionIndex(resolve(getAgentDir(), "pi-chat", "projects.json.session-index.json"));
+  }
+
+  /** Discover session files the same way Pi stores them: one directory per
+   *  project below the sessions root, each holding `.jsonl` transcripts. */
+  async discover(): Promise<string[]> {
+    let directories: string[];
+    try {
+      directories = (await readdir(this.sessionsRoot, { withFileTypes: true }))
+        .filter(entry => entry.isDirectory() || entry.isSymbolicLink())
+        .map(entry => join(this.sessionsRoot, entry.name));
+    } catch { return []; }
+    const files = await Promise.all(directories.map(async directory => {
+      try { return (await readdir(directory)).filter(file => file.endsWith(".jsonl")).map(file => join(directory, file)); }
+      catch { return []; }
+    }));
+    return files.flat();
+  }
 
   async listAll(): Promise<PersistedSessionRecord[]> {
-    const sessions = await SessionManager.listAll();
-    return sessions.map((session: SessionInfo) => ({
-      path: session.path,
-      id: session.id,
-      ...(session.cwd !== undefined ? { cwd: session.cwd } : {}),
-      ...(session.firstMessage !== undefined ? { firstMessage: session.firstMessage } : {}),
-      modified: session.modified,
-      created: session.created,
-      messageCount: session.messageCount,
-    }));
+    const { records } = await this.index.readAll(await this.discover());
+    return [...records.values()].sort((a, b) => b.modified.getTime() - a.modified.getTime());
   }
 
   async validatePath(sessionPath: string): Promise<string> {
@@ -52,26 +63,4 @@ export class PiSessionStore {
   }
 }
 
-/** Reads the latest durable session name without exposing SDK JSONL details. */
-export async function readLatestSessionNameInfo(path: string): Promise<SessionNameInfo> {
-  let latest: SessionNameInfo = { source: "none" };
-  try {
-    const lines = createInterface({ input: createReadStream(path, { encoding: "utf8" }), crlfDelay: Infinity });
-    for await (const line of lines) {
-      let entry: unknown;
-      try {
-        entry = JSON.parse(line);
-      } catch {
-        continue;
-      }
-      if (!entry || typeof entry !== "object") continue;
-      const value = entry as Record<string, unknown>;
-      if (value.type !== "session_info") continue;
-      const name = typeof value.name === "string" ? value.name.trim() : "";
-      latest = name ? { name, source: value.autoTitle === true ? "auto" : "manual" } : { source: "none" };
-    }
-  } catch {
-    return { source: "none" };
-  }
-  return latest;
-}
+export { readLatestSessionNameInfo, scanSessionNameInfo } from "./session-transcript.js";
