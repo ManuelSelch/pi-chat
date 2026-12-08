@@ -54,14 +54,13 @@ test("legacy duration is unavailable rather than displayed as zero and counts re
   await reports.shouldShowActivityTotals({ toolCalls: 7, failed: 1 });
 });
 
-test("partial timing labels known totals and manual refresh recovers without changing the report", async () => {
+test("partial timing shows known totals and manual refresh recovers without changing the report", async () => {
   reports.givenDurationActivity("mixed");
   await reports.openActivity();
   await reports.chooseScope("Current session");
   reports.chooseReport("Duration");
 
   await reports.shouldShowDurationTotals("1s", "200ms");
-  await reports.shouldShowPartialTiming();
 
   reports.failNextActivityRefresh();
   reports.refreshActivity();
@@ -70,5 +69,39 @@ test("partial timing labels known totals and manual refresh recovers without cha
   reports.refreshActivity();
   reports.shouldSelectRange("Duration");
   await reports.shouldShowDurationTotals("1s", "200ms");
-  await reports.shouldShowPartialTiming();
+});
+
+test("long durations use hours in totals and inspected breakdowns", async () => {
+  reports.givenLongDurationActivity();
+  await reports.openActivity();
+  await reports.chooseScope("Current session");
+  await reports.chooseRange("Today");
+
+  reports.chooseReport("Duration");
+
+  await reports.shouldShowDurationTotals("2h 30m", "1h 15m");
+  await reports.shouldShowActivityRow("Agent (model)", "2h 30m");
+  await reports.shouldShowActivityRow("Tool execution", "1h 15m");
+
+  reports.hoverBucket(10);
+  await reports.shouldShowActivityRow("Agent (model)", "1h 30m");
+  await reports.shouldShowActivityRow("Tool execution", "1h 0m");
+});
+
+test("duration totals use two centered columns without changing other reports", async () => {
+  reports.givenDurationActivity("complete");
+  await reports.openActivity();
+
+  reports.chooseReport("Duration");
+
+  await reports.shouldShowDurationTotals("18s", "1.8s");
+  reports.shouldBalanceDurationTotals();
+
+  reports.chooseReport("Tools");
+  await reports.shouldShowActivityTotals({ toolCalls: 7, failed: 1 });
+  reports.shouldKeepStandardTotalsLayout();
+
+  reports.chooseReport("Messages");
+  await reports.shouldShowActivityTotals({ human: 5, assistant: 6, toolCalls: 7 });
+  reports.shouldKeepStandardTotalsLayout();
 });

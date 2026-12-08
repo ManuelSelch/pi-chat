@@ -1,6 +1,6 @@
 import type { ActivityRange, ActivityScope, ActivitySnapshot } from "../../../../activity/contract.js";
 
-export type DurationFixture = "complete" | "mixed" | "unknown";
+export type DurationFixture = "complete" | "mixed" | "unknown" | "long";
 
 /**
  * Controlled transport values, independent of production aggregation.
@@ -51,6 +51,7 @@ export function activityPanelFixture(scope: ActivityScope, range: ActivityRange,
     });
   }
   const complete: Record<DurationFixture, { current: [number[], number[]][]; single: [number[], number[]] }> = {
+    long: { current: [[[5_400_000, 3_600_000], [0, 0]], [[3_600_000, 900_000], [0, 0]]], single: [[4000, 400], [0, 0]] },
     complete: { current: [[[3000, 600], [0, 0]], [[3000, 0], [0, 0]]], single: [[4000, 400], [0, 0]] },
     // Current session only: two assistants and two tool calls carried no duration.
     mixed: { current: [[[1000, 200], [1, 1]], [[0, 0], [1, 1]]], single: [[0, 0], [1, 1]] },

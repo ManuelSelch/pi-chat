@@ -1,0 +1,39 @@
+:root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #18191e; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.dev-preview, .dev-preview-frame { display: block; width: 100%; height: 100dvh; border: 0; }
+.dev-dock { position: fixed; right: 20px; bottom: 20px; z-index: 99999; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; color: #eee; font-size: 13px; }
+.dev-pill { display: flex; align-items: center; height: 44px; border-radius: 999px; background: #1a1a1a; box-shadow: 0 8px 24px #0005; }
+.dev-tools { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 360ms cubic-bezier(.19,1,.22,1); }
+.dev-tools > div { min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 240ms ease; white-space: nowrap; }
+.dev-pill[data-open='true'] .dev-tools { grid-template-columns: 1fr; }
+.dev-pill[data-open='true'] .dev-tools > div { padding-left: 6px; opacity: 1; }
+.dev-divider { height: 18px; width: 1px; background: #ffffff26; }
+.dev-toggle { flex-shrink: 0; }
+.dev-menu, .dev-options, .dev-select-menu { color: #fff; background: #1a1a1a; border: 0; border-radius: 16px; padding: 8px; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px #0004; }
+.dev-menu .mantine-Menu-label { padding: 4px 8px 8px; font-size: 12px; font-weight: 600; color: #ffffff8c; }
+.dev-menu .mantine-Menu-item { padding: 6px 8px; border-radius: 8px; font-size: 13px; color: #fff; }
+.dev-menu .mantine-Menu-item[data-hovered], .dev-select-menu .mantine-Select-option[data-combobox-selected], .dev-select-menu .mantine-Select-option[data-combobox-active] { background: #ffffff1f; }
+.dev-menu .mantine-Menu-itemSection { color: #3c82f7; }
+.dev-menu-entry { display: flex; flex-direction: column; gap: 2px; }
+.dev-menu-entry small { color: #ffffff8c; font-size: 10px; }
+.dev-variant-label { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.dev-variant-label > span { font-size: 12px; }
+.dev-variant-label .mantine-Badge-root { height: 15px; padding: 0 4px; font-size: 8px; }
+.dev-options { display: flex; flex-direction: column; gap: 0; }
+.dev-option-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px 6px; font-size: 12px; }
+.dev-option-row > span { flex-shrink: 0; color: #ffffff8c; }
+.dev-option-row .mantine-Select-root { min-width: 0; flex: 1; }
+.dev-option-row .mantine-Select-input { background: transparent; border: 0; padding-left: 6px; color: #fff; font-size: 12px; }
+.dev-select-menu .mantine-Select-option { border-radius: 8px; padding: 6px 8px; font-size: 12px; }
+.dev-options .mantine-Checkbox-root { padding: 6px 8px; border-radius: 8px; }
+.dev-options .mantine-Checkbox-root:hover { background: #ffffff1f; }
+.dev-options .mantine-Checkbox-label { padding-left: 8px; font-size: 12px; color: #fff; }
+.dev-options .mantine-Checkbox-input { background: #ffffff0f; border-color: #ffffff40; }
+.dev-options .mantine-Checkbox-input:checked { background: #3c82f7; border-color: #3c82f7; }
+.dev-tools .mantine-ActionIcon-root { color: #ffffff8c; }
+.dev-tools .mantine-ActionIcon-root:hover { background: #ffffff1f; color: #fff; }
+.dev-tools .mantine-ActionIcon-root[data-variant='light'] { background: #3c82f726; color: #3c82f7; }
+.dev-dock button:focus-visible { outline: 2px solid #8393ac; outline-offset: 2px; }
+@media (max-width: 480px) { .dev-dock { right: 12px; bottom: 20px; } .dev-tools > div { gap: 3px; } }
+@media (prefers-reduced-motion: reduce) { .dev-tools, .dev-tools > div { transition: none; } }

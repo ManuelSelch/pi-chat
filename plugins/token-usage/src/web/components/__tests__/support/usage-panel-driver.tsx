@@ -143,8 +143,27 @@ export class UsagePanelDriver {
   async shouldShowTimingUnavailable(): Promise<void> {
     await waitFor(() => expect(screen.getByText("Timing not recorded")).toBeTruthy());
   }
-  async shouldShowPartialTiming(): Promise<void> {
-    await waitFor(() => expect(screen.getByText("Some records have no recorded timing")).toBeTruthy());
+  givenLongDurationActivity(): void { this.givenDurationActivity("long"); }
+  // jsdom checks layout configuration, not rendered geometry.
+  shouldBalanceDurationTotals(): void {
+    const region = screen.getByRole("region", { name: "Activity totals" });
+    expect(region.classList.contains("grid-cols-2")).toBe(true);
+    expect(region.classList.contains("@min-[560px]:grid-cols-4")).toBe(false);
+    const metrics = within(region).getAllByRole("group");
+    expect(metrics).toHaveLength(2);
+    for (const metric of metrics) {
+      expect(metric.classList.contains("items-center")).toBe(true);
+      expect(metric.classList.contains("text-center")).toBe(true);
+    }
+  }
+  shouldKeepStandardTotalsLayout(): void {
+    const region = screen.getByRole("region", { name: "Activity totals" });
+    expect(region.classList.contains("grid-cols-2")).toBe(true);
+    expect(region.classList.contains("@min-[560px]:grid-cols-4")).toBe(true);
+    for (const metric of within(region).getAllByRole("group")) {
+      expect(metric.classList.contains("items-center")).toBe(false);
+      expect(metric.classList.contains("text-center")).toBe(false);
+    }
   }
   shouldOfferDuration(): void { expect(screen.getByRole("radio", { name: "Duration" })).toBeTruthy(); }
 

@@ -19,8 +19,8 @@ export function ActivityContent(props: ActivityContentProps) {
   const formatValue = report === "duration" ? activityDuration : activityCount;
   return <>
     <ActivityTotals totals={snapshot.totals} report={report} tools={snapshot.tools.length} timing={timing} />
-    {report === "duration" && (timing.unavailable || timing.partial) && <div role="status" className="flex items-center gap-2 rounded-md border border-(--mantine-color-default-border) px-3 py-2 text-xs text-(--mantine-color-dimmed)">
-      <IconHistory size={14} /><span>{timing.unavailable ? "Timing not recorded" : "Some records have no recorded timing"}</span>
+    {report === "duration" && timing.unavailable && <div role="status" className="flex items-center gap-2 rounded-md border border-(--mantine-color-default-border) px-3 py-2 text-xs text-(--mantine-color-dimmed)">
+      <IconHistory size={14} /><span>Timing not recorded</span>
     </div>}
     {report === "duration" && timing.unavailable ? null : <>
     <section className="flex flex-col gap-2">

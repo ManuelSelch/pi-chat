@@ -40,6 +40,18 @@ describe("activity view preparation", () => {
     expect([0, 200, 1400, 6000, 90_000].map(activityDuration)).toEqual(["0ms", "200ms", "1.4s", "6s", "1m 30s"]);
   });
 
+  it.each([
+    [200, "200ms"],
+    [1400, "1.4s"],
+    [90_000, "1m 30s"],
+    [3_599_000, "59m 59s"],
+    [3_600_000, "1h 0m"],
+    [4_500_000, "1h 15m"],
+    [9_000_000, "2h 30m"],
+  ])("formats recorded duration %i ms as %s", (milliseconds, formatted) => {
+    expect(activityDuration(milliseconds)).toBe(formatted);
+  });
+
   it("folds a large tail without losing counts or changing chart/breakdown membership", () => {
     const snapshot = activityPanelFixture({ kind: "all" }, "7d");
     snapshot.tools = Array.from({ length: 10 }, (_, i) => ({

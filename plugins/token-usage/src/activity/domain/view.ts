@@ -7,11 +7,15 @@ export interface ActivitySeries { key: string; label: string; color: string; val
 export const activityCount = (value: number): string => value.toLocaleString("en-US");
 export const seriesTotal = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0);
 
-/** Recorded work durations are short and human-scale: milliseconds, then seconds, then minutes. */
+/** Recorded work durations use milliseconds, seconds, minutes, then hours. */
 export function activityDuration(value: number): string {
   if (value < 1000) return `${Math.round(value)}ms`;
   const seconds = value / 1000;
   if (seconds < 60) return `${Number(seconds.toFixed(1))}s`;
+  if (seconds >= 3600) {
+    const minutes = Math.floor(seconds / 60);
+    return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  }
   const minutes = Math.floor(seconds / 60);
   return `${minutes}m ${Math.round(seconds - minutes * 60)}s`;
 }
