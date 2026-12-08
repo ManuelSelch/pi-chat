@@ -8,11 +8,11 @@ const concepts = [{ value: 'menu', label: '01 Header menu' }, { value: 'bar', la
 const initialTree: Worktree = { branch: 'feat/quick-open', base: 'main', title: 'Improve quick open', sessions: 2, merged: false, removed: false, prompt: 'Add keyboard navigation to quick open and keep focus in the composer.' };
 
 function BranchMenu({ tree, onMerge, onRemove, onHere, onMain }: { tree: Worktree; onMerge(): void; onRemove(): void; onHere(): void; onMain(): void }) {
-  return <Menu position="bottom-start" width={240}><Menu.Target><UnstyledButton className="branch-menu"><IconGitBranch size={14}/><span>{tree.removed ? 'main' : tree.branch}</span><IconChevronDown size={12}/></UnstyledButton></Menu.Target><Menu.Dropdown>
-    <Menu.Item leftSection={<IconMessagePlus size={14}/>} onClick={onHere}>New session here</Menu.Item>
-    <Menu.Item onClick={onMain}>New session in main checkout</Menu.Item><Menu.Divider/>
-    <Menu.Item leftSection={<IconGitMerge size={14}/>} disabled={tree.removed || tree.merged} onClick={onMerge}>Merge into {tree.base}</Menu.Item>
-    <Menu.Item leftSection={<IconTrash size={14}/>} color="red" disabled={tree.removed} onClick={onRemove}>Remove worktree</Menu.Item>
+  return <Menu position="bottom-start" width={190}><Menu.Target><UnstyledButton className="branch-menu"><IconGitBranch size={14}/><span>{tree.removed ? 'main' : tree.branch}</span><IconChevronDown size={12}/></UnstyledButton></Menu.Target><Menu.Dropdown>
+    <Menu.Item leftSection={<IconMessagePlus size={14}/>} onClick={onHere}>New session</Menu.Item>
+    <Menu.Item onClick={onMain}>New in main</Menu.Item><Menu.Divider/>
+    <Menu.Item leftSection={<IconGitMerge size={14}/>} disabled={tree.removed || tree.merged} onClick={onMerge}>Merge</Menu.Item>
+    <Menu.Item leftSection={<IconTrash size={14}/>} color="red" disabled={tree.removed} onClick={onRemove}>Remove</Menu.Item>
   </Menu.Dropdown></Menu>;
 }
 function ActionBar({ tree, onCreate, onMerge, onRemove }: { tree: Worktree; onCreate(): void; onMerge(): void; onRemove(): void }) {
