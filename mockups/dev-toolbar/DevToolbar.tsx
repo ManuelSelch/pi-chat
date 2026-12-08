@@ -1,9 +1,9 @@
 import { ActionIcon, Badge, Checkbox, Select } from '@mantine/core';
-import { IconLayersIntersect, IconReload, IconTool, IconX } from '@tabler/icons-react';
+import { IconLayersIntersect, IconTool, IconX } from '@tabler/icons-react';
 import { mockupPages, type Selection } from './registry';
 
-export function DevToolbar({ selection, opened, onToggle, onPage, onChange, onReset }: {
-  selection: Selection; opened: boolean; onToggle(): void; onPage(id: string): void; onChange(next: Selection): void; onReset(): void;
+export function DevToolbar({ selection, opened, onToggle, onPage, onChange }: {
+  selection: Selection; opened: boolean; onToggle(): void; onPage(id: string): void; onChange(next: Selection): void;
 }) {
   const page = mockupPages.find(item => item.id === selection.page)!;
   const status = page.status === 'superseded' ? 'Superseded' : page.approvedVariant === selection.variant ? 'Approved' : 'Alternative';
@@ -19,7 +19,7 @@ export function DevToolbar({ selection, opened, onToggle, onPage, onChange, onRe
     <div className="dev-pill" data-open={opened}>
       <div className="dev-tools" inert={!opened} aria-hidden={!opened}><div>
         <IconLayersIntersect size={16}/><span className="dev-page-name">{page.label}</span>
-        <ActionIcon size={34} radius="xl" variant="subtle" color="gray" aria-label="Reset current mockup" onClick={onReset}><IconReload size={17}/></ActionIcon><span className="dev-divider"/>
+        <span className="dev-divider"/>
       </div></div>
       <ActionIcon className="dev-toggle" size={44} radius="xl" variant="transparent" color="gray" aria-label={opened ? 'Close dev toolbar' : 'Open dev toolbar'} aria-expanded={opened} onClick={onToggle}>{opened ? <IconX size={18}/> : <IconTool size={20}/>}</ActionIcon>
     </div>

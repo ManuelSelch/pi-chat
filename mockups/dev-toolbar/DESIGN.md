@@ -1,6 +1,6 @@
 # Shared mockup dev toolbar
 
-- Revision: 1. Status: in review. Toolbar approval: none.
+- Revision: 2. Status: in review. Toolbar approval: none.
 - Scope: adapt this session's two mockup pages to one preview window. Skill extraction is deferred as requested.
 - Reference: inspected CSMM's `frontend/src/dev-tools/toolbar.tsx`, `dev-tools.tsx`, and `toolbar-button.tsx`: floating dark pill, expanding tools, panel above, accessible icon controls, reduced-motion support.
 
@@ -9,7 +9,7 @@
 - Open `/` once. The bottom-right tool button expands/collapses the shared controls.
 - Page selects Worktree lifecycle or Session organization (superseded).
 - Variant, State, page-specific options, and toggles update the current preview without opening a new tab.
-- Reset reloads the selected mockup without changing review settings.
+- No reload/reset button; browser reload remains available.
 - Selection is in the host URL for reload, sharing, and browser back/forward. Per-page selections are remembered in React state while switching pages; no browser storage.
 - Toolbar opens initially for discoverability. Its open state and selections survive ordinary React Fast Refresh, not a full reload.
 - Agentation remains inside the displayed page for native element/source annotations; embedded mode places it bottom-left, opposite the dev toolbar. Existing page-specific mockup controls are hidden in embedded mode.
