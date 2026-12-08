@@ -1,6 +1,6 @@
 # Worktree lifecycle
 
-- Revision: 5. Status: in review. Approval: none.
+- Revision: 6. Status: in review. Approval: none.
 - Preferred direction: header menu, per user feedback; not implementation approval.
 - Goal: quickly create a worktree session, merge it back, and remove it safely. Session organization is not the goal.
 - Scope: isolated mockups; no production changes or real Git operations.
@@ -10,7 +10,7 @@
 
 - Header plus directly opens an anchored creation popover: branch input, inline From selector, Create. Header close dismisses it.
 - No first message, path, Cancel button, extra workspace mode, or automatic naming. Creation opens an empty session immediately.
-- Compact branch menu: New session, New in main, Merge, Remove. Merge target stays explicit in its confirmation; shorter labels do not change actions.
+- Compact branch menu: New session, New in main, Merge, Remove. Both session actions use the same chat-plus icon. Merge target stays explicit in its confirmation; shorter labels do not change actions.
 - Merge confirmation: plain source → target row, small commit/file summary, optional removal, conditional warnings, one action. No redundant Cancel or checkout path.
 - Removal confirmation: branch, conditional warnings, one consequence summary, one action. No session-closing toggle.
 - Removal always closes referencing idle sessions and returns to main checkout; branch and saved conversations are kept.
