@@ -1,7 +1,8 @@
 # Shared mockup dev toolbar
 
-- Revision: 4. Status: in review. Toolbar approval: none.
-- Scope: adapt this session's two mockup pages to one preview window. Skill extraction is deferred as requested.
+- Revision: 4. Status: approved.
+- Approval evidence: user said “clean approved. now update the mockup skill and include a template for this dev toolbar”. Approved source: Git commit `c39abd0`.
+- Scope: adapt this session's two mockup pages to one preview window. Approved toolbar is being extracted into the mockup-first skill's reusable template.
 - Reference: inspected CSMM's `frontend/src/dev-tools/toolbar.tsx`, `dev-tools.tsx`, and `toolbar-button.tsx`: floating dark pill, expanding tools, panel above, accessible icon controls, reduced-motion support.
 
 ## Use
