@@ -51,6 +51,8 @@ export class WebSocketTransport {
       archiveAndClose: async (ids, action) => {
         const result = await scope.archiveAndClose(ids.map(id => this.publisher.rawId(id)), action);
         this.publisher.inventoryChanged();
+        // Archiving hides saved history and a removal deletes a checkout, so the catalogue must rescan instead of reusing a cached scan.
+        void this.publisher.refreshProjects().catch(() => undefined);
         return result;
       },
     }));
