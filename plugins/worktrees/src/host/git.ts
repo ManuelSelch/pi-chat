@@ -39,6 +39,28 @@ export interface WorktreesGit {
 
 async function head(path: string): Promise<string> { return (await run(path, ["rev-parse", "HEAD"])).trim(); }
 
+/** Pi writes these into a checkout when its agent directory lives there; they are not user edits. */
+const PI_INFRASTRUCTURE = /(^|\/)(\.pi-chat|\.pi-sessions|\.pi)\/|(^|\/)(auth\.json|models-store\.json)$/;
+
+function isInfrastructure(line: string): boolean {
+  return line.startsWith("??") && PI_INFRASTRUCTURE.test(line.slice(3));
+}
+
+async function status(path: string): Promise<string[]> {
+  const output = await run(path, ["status", "--porcelain=v1", "--untracked-files=all"]);
+  return output.split("\n").filter(line => line.trim());
+}
+
+/** Pi's own metadata is not a user change and must not block or be discarded by a worktree operation. */
+async function userChanges(path: string): Promise<string[]> {
+  return (await status(path)).filter(line => !isInfrastructure(line));
+}
+
+async function infrastructureOnly(path: string): Promise<boolean> {
+  const lines = await status(path);
+  return lines.length > 0 && lines.every(isInfrastructure);
+}
+
 async function branch(path: string): Promise<string> {
   const name = (await run(path, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => "")).trim();
   if (!name) throw new GitFailure("Lifecycle actions require an attached branch in both checkouts.", "workspace-unavailable");
@@ -46,7 +68,7 @@ async function branch(path: string): Promise<string> {
 }
 
 async function dirty(path: string): Promise<boolean> {
-  if ((await run(path, ["status", "--porcelain=v1", "-z", "--untracked-files=all"])).length) return true;
+  if ((await userChanges(path)).length) return true;
   for (const marker of ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"]) {
     const location = (await run(path, ["rev-parse", "--path-format=absolute", "--git-path", marker])).trim();
     if (await access(location).then(() => true, () => false)) return true;
@@ -116,7 +138,14 @@ export function createWorktreesGit(): WorktreesGit {
       try {
         // One force flag permits explicit dirty discard, never locked-worktree removal.
         await run(expected.targetPath, ["worktree", "remove", ...(discard ? ["--force"] : []), expected.sourcePath]);
-      } catch (error) { throw classify(error); }
+      } catch (error) {
+        // Git refuses a worktree that only carries Pi's own untracked metadata; that is not user work.
+        if (!discard && await infrastructureOnly(expected.sourcePath).catch(() => false)) {
+          try { await run(expected.targetPath, ["worktree", "remove", "--force", expected.sourcePath]); return; }
+          catch (forced) { throw classify(forced); }
+        }
+        throw classify(error);
+      }
     },
     async add(projectPath, branch, base) {
       try {

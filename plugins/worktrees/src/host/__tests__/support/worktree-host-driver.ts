@@ -139,7 +139,7 @@ export class WorktreeHostDriver {
   }
 
   private captureBaseline(): void {
-    this.baseline = { head: git(this.repo, ["rev-parse", "HEAD"]), branch: git(this.repo, ["rev-parse", "--abbrev-ref", "HEAD"]), status: git(this.repo, ["status", "--porcelain"]) };
+    this.baseline = { head: git(this.repo, ["rev-parse", "HEAD"]), branch: git(this.repo, ["rev-parse", "--abbrev-ref", "HEAD"]), status: this.meaningfulStatus(this.repo) };
   }
 
   async prepareBaseBranch(branch: string): Promise<void> {
@@ -216,7 +216,7 @@ export class WorktreeHostDriver {
     const baseline = this.baseline!;
     assert.equal(git(this.repo, ["rev-parse", "HEAD"]), baseline.head);
     assert.equal(git(this.repo, ["rev-parse", "--abbrev-ref", "HEAD"]), baseline.branch);
-    assert.equal(git(this.repo, ["status", "--porcelain"]), baseline.status);
+    assert.equal(this.meaningfulStatus(this.repo), baseline.status);
     if (baseline.notePath) {
       assert.equal(existsSync(join(this.repo, baseline.notePath)), true);
       assert.equal(readFileSync(join(this.repo, baseline.notePath), "utf8"), baseline.noteContent);
@@ -304,10 +304,10 @@ export class WorktreeHostDriver {
   private lifecycleState(): string {
     return JSON.stringify({
       primaryHead: git(this.repo, ["rev-parse", "HEAD"]),
-      primaryStatus: git(this.repo, ["status", "--porcelain"]),
+      primaryStatus: this.meaningfulStatus(this.repo),
       inventory: git(this.repo, ["worktree", "list", "--porcelain"]),
       sourceHead: this.lifecyclePath ? git(this.lifecyclePath, ["rev-parse", "HEAD"]) : "",
-      sourceStatus: this.lifecyclePath ? git(this.lifecyclePath, ["status", "--porcelain"]) : "",
+      sourceStatus: this.lifecyclePath ? this.meaningfulStatus(this.lifecyclePath) : "",
       sessions: [...this.lifecycleSessions], archives: this.archivedPaths, closed: this.closedSessions,
       history: [...this.historyContents.keys()].map(path => readFileSync(path, "utf8")),
     });
@@ -330,11 +330,28 @@ export class WorktreeHostDriver {
     const expected = await this.inspection();
     await this.capture(() => this.client().remove({ sessionId: "source", discard: options.discard, expected }));
   }
+  /** Pi's own runtime metadata is untracked inside a checkout and is not a user change. */
+  private meaningfulStatus(dir: string): string {
+    return git(dir, ["status", "--porcelain"]).split("\n")
+      .filter(line => line.trim() && !/^(\?\?) (\.pi-chat|\.pi-sessions|\.pi)\//.test(line) && !/^(\?\?) (auth|models-store)\.json$/.test(line))
+      .join("\n");
+  }
+
+  async prepareInfrastructureFiles(): Promise<void> {
+    for (const dir of [this.repo, this.lifecyclePath]) {
+      mkdirSync(join(dir, ".pi-chat"), { recursive: true });
+      writeFileSync(join(dir, ".pi-chat", "projects.json"), "{}\n");
+      writeFileSync(join(dir, "auth.json"), "{}\n");
+    }
+    this.captureBaseline();
+    this.captureLifecycleBaseline();
+  }
+
   async shouldHaveMergedInto(branch: string): Promise<void> {
     assert.equal(git(this.repo, ["branch", "--show-current"]), branch);
     assert.equal(git(this.repo, ["merge-base", "--is-ancestor", this.sourceHead, "HEAD"]), "");
     assert.equal(readFileSync(join(this.repo, "feature.txt"), "utf8"), "feature change\n");
-    assert.equal(git(this.repo, ["status", "--porcelain"]), "");
+    assert.equal(this.meaningfulStatus(this.repo), "");
   }
   async shouldHaveClosedAndArchivedSessions(scope: "current" | "all"): Promise<void> {
     assert.equal(this.outcome, undefined, this.lastFailureMessage);

@@ -33,6 +33,17 @@ describe("merge", () => {
     await worktrees.shouldNotCreateReplacementSession();
   });
 
+  test("merges when both checkouts only carry Pi's own untracked metadata", async () => {
+    await worktrees.givenLifecycleCheckout({ committedChange: true });
+    await worktrees.prepareInfrastructureFiles();
+
+    await worktrees.requestMerge({ remove: false });
+
+    await worktrees.shouldHaveMergedInto("main");
+    await worktrees.shouldHaveClosedAndArchivedSessions("current");
+    await worktrees.shouldHaveLinkedWorktreeCount(1);
+  });
+
   for (const dirty of ["source", "primary"] as const) {
     test(`refuses merging with a dirty ${dirty} checkout without closing sessions`, async () => {
       await worktrees.givenLifecycleCheckout({ committedChange: true, dirty });
@@ -112,6 +123,17 @@ describe("remove", () => {
     await worktrees.shouldNotArchiveOriginalHistory();
     await worktrees.shouldHaveLinkedWorktreeCount(0);
     await worktrees.shouldNotCreateReplacementSession();
+  });
+
+  test("removes a worktree that only carries Pi's own untracked metadata", async () => {
+    await worktrees.givenLifecycleCheckout({ committedChange: true });
+    await worktrees.prepareInfrastructureFiles();
+
+    await worktrees.requestRemove({ discard: false });
+
+    await worktrees.shouldHaveClosedAndArchivedSessions("all");
+    await worktrees.shouldHaveLinkedWorktreeCount(0);
+    await worktrees.shouldKeepPrimaryCheckout();
   });
 
   test("dirty removal needs explicit discard consent and preserves the primary checkout", async () => {
