@@ -12,7 +12,7 @@ test("the branch control opens the worktree action menu", async () => {
 
   await ui.shouldShowMenu(["New session", "New in main", "Move", "Merge", "Remove"]);
   await ui.shouldHaveNoOpenForm();
-  await ui.shouldHaveUnavailableMenuActions(["Merge", "Remove"]);
+  await ui.shouldHaveAvailableMenuActions(["Merge", "Remove"]);
   await ui.shouldHaveNoRequests();
   await ui.shouldNotNavigate();
 });

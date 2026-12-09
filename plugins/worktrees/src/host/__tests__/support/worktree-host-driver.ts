@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { rm } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { createPluginManager, type PluginManager } from "@manuelselch/pi-server/plugins";
-import { createWorktreesPlugin, type WorktreesServices } from "../../index.js";
+import { createWorktreesPlugin, type WorktreesServices, type WorktreeSessionRecord } from "../../index.js";
 import { worktreesContract, type WorktreeErrorCode } from "../../../contract.js";
 
 export interface ConversationMessage { readonly role: "user" | "assistant"; readonly text: string }
@@ -35,6 +35,15 @@ export class WorktreeHostDriver {
   private baseCommits = new Map<string, string>();
   private baseline?: Baseline;
   private outcome?: Outcome;
+  private lifecyclePath = "";
+  private featureBranch = "feat/lifecycle";
+  private lifecycleSessions = new Map<string, WorktreeSessionRecord>();
+  private closedSessions: string[] = [];
+  private archivedPaths: string[] = [];
+  private historyContents = new Map<string, string>();
+  private sourceHead = "";
+  private lifecycleBaseline = "";
+  private lastFailureMessage = "";
   private freshSource?: { conversation: Conversation; expected: Conversation; events: number; history?: string };
 
   async givenRepository(): Promise<void> {
@@ -55,12 +64,33 @@ export class WorktreeHostDriver {
 
   private createServices(): WorktreesServices {
     return {
-      getSession: async () => ({
+      getSession: async sessionId => this.lifecycleSessions.get(sessionId) ?? ({
         projectPath: this.conversation.projectPath,
         ...(this.conversation.sessionPath ? { sessionPath: this.conversation.sessionPath } : {}),
         saved: this.conversation.sessionPath !== undefined,
         status: this.working ? "running" as const : "idle" as const,
       }),
+      getSessions: async paths => [...this.lifecycleSessions.values()].filter(session => paths.includes(session.projectPath)),
+      withSessionScope: async (paths, operation) => {
+        const sessions = [...this.lifecycleSessions.values()].filter(session => paths.includes(session.projectPath));
+        if (sessions.some(session => session.status !== "idle")) throw Object.assign(new Error("Session is working."), { code: "sessionBusy" });
+        return operation({
+          sessions,
+          archiveAndClose: async (ids, action) => {
+            const selected = ids.map(id => { const session = this.lifecycleSessions.get(id); assert(session && sessions.includes(session)); return session; });
+            const result = await action();
+            for (const session of selected) {
+              if (session.saved && session.sessionPath) {
+                this.archivedPaths.push(session.sessionPath);
+                this.events.push(`archive:${session.sessionPath}`);
+              }
+              this.closedSessions.push(session.sessionId);
+              this.lifecycleSessions.delete(session.sessionId);
+            }
+            return result;
+          },
+        });
+      },
       createSession: async projectPath => {
         if (this.nextInitFailure) { this.nextInitFailure = false; throw new Error("Target session initialization failed."); }
         this.activeCount += 1;
@@ -91,6 +121,7 @@ export class WorktreeHostDriver {
     try {
       const result = await run();
       this.outcome = result.ok ? undefined : result.error?.code;
+      this.lastFailureMessage = result.ok ? "" : String((result as { error?: { message?: string } }).error?.message ?? "");
       return result;
     } catch (error) {
       this.outcome = "plugin-unavailable";
@@ -231,6 +262,127 @@ export class WorktreeHostDriver {
   async renamePrimaryBranch(branch: string): Promise<void> {
     git(this.repo, ["branch", "-m", branch]);
     this.captureBaseline();
+  }
+
+  async givenLifecycleCheckout(options: { saved?: boolean; committedChange?: boolean; merged?: boolean; siblingSessions?: number; busySibling?: boolean; dirty?: "source" | "primary"; conflict?: boolean; locked?: boolean }): Promise<void> {
+    this.lifecyclePath = join(this.root, "feature");
+    git(this.repo, ["worktree", "add", "-b", this.featureBranch, this.lifecyclePath]);
+    this.lifecyclePath = realpathSync(this.lifecyclePath);
+    if (options.committedChange || options.conflict) {
+      writeFileSync(join(this.lifecyclePath, options.conflict ? "README.md" : "feature.txt"), "feature change\n");
+      git(this.lifecyclePath, ["add", "."]);
+      git(this.lifecyclePath, ["commit", "-m", "feature change"]);
+    }
+    this.sourceHead = git(this.lifecyclePath, ["rev-parse", "HEAD"]);
+    if (options.conflict) {
+      writeFileSync(join(this.repo, "README.md"), "primary change\n");
+      git(this.repo, ["add", "."]);
+      git(this.repo, ["commit", "-m", "primary change"]);
+    }
+    if (options.merged) git(this.repo, ["merge", "--no-edit", this.featureBranch]);
+    if (options.dirty) writeFileSync(join(options.dirty === "source" ? this.lifecyclePath : this.repo, "uncommitted.txt"), "keep unless discarded\n");
+    if (options.locked) git(this.repo, ["worktree", "lock", this.lifecyclePath]);
+    const messages = [{ role: "user", text: "Implement feature" }, { role: "assistant", text: "Feature ready" }] as const;
+    await this.givenConversation({ saved: options.saved !== false, title: "Feature conversation", messages });
+    this.conversation.projectPath = this.lifecyclePath;
+    for (let index = 0; index <= (options.siblingSessions ?? 0); index++) {
+      const sessionId = index === 0 ? "source" : `sibling-${index}`;
+      const sessionPath = options.saved === false ? undefined : join(this.root, "sessions", `${sessionId}.jsonl`);
+      if (sessionPath) {
+        const content = JSON.stringify({ title: "Feature conversation", messages });
+        writeFileSync(sessionPath, content);
+        this.historyContents.set(sessionPath, content);
+      }
+      this.lifecycleSessions.set(sessionId, {
+        sessionId, projectPath: this.lifecyclePath, ...(sessionPath ? { sessionPath } : {}),
+        saved: !!sessionPath, status: index > 0 && options.busySibling ? "running" : "idle",
+      });
+    }
+    this.captureLifecycleBaseline();
+  }
+
+  private lifecycleState(): string {
+    return JSON.stringify({
+      primaryHead: git(this.repo, ["rev-parse", "HEAD"]),
+      primaryStatus: git(this.repo, ["status", "--porcelain"]),
+      inventory: git(this.repo, ["worktree", "list", "--porcelain"]),
+      sourceHead: this.lifecyclePath ? git(this.lifecyclePath, ["rev-parse", "HEAD"]) : "",
+      sourceStatus: this.lifecyclePath ? git(this.lifecyclePath, ["status", "--porcelain"]) : "",
+      sessions: [...this.lifecycleSessions], archives: this.archivedPaths, closed: this.closedSessions,
+      history: [...this.historyContents.keys()].map(path => readFileSync(path, "utf8")),
+    });
+  }
+  private captureLifecycleBaseline(): void { this.lifecycleBaseline = this.lifecycleState(); }
+
+  private async inspection() {
+    const result = await this.client().inspect({ sessionId: "source" });
+    assert(result.ok, "Inspection must succeed before submitting an action");
+    return result.value.expected;
+  }
+
+  async requestMerge(options: { remove: boolean }): Promise<void> {
+    if (!this.lifecycleBaseline) this.captureLifecycleBaseline();
+    const expected = await this.inspection();
+    await this.capture(() => this.client().merge({ sessionId: "source", remove: options.remove, expected }));
+  }
+  async requestRemove(options: { discard: boolean }): Promise<void> {
+    if (!this.lifecycleBaseline) this.captureLifecycleBaseline();
+    const expected = await this.inspection();
+    await this.capture(() => this.client().remove({ sessionId: "source", discard: options.discard, expected }));
+  }
+  async shouldHaveMergedInto(branch: string): Promise<void> {
+    assert.equal(git(this.repo, ["branch", "--show-current"]), branch);
+    assert.equal(git(this.repo, ["merge-base", "--is-ancestor", this.sourceHead, "HEAD"]), "");
+    assert.equal(readFileSync(join(this.repo, "feature.txt"), "utf8"), "feature change\n");
+    assert.equal(git(this.repo, ["status", "--porcelain"]), "");
+  }
+  async shouldHaveClosedAndArchivedSessions(scope: "current" | "all"): Promise<void> {
+    assert.equal(this.outcome, undefined, this.lastFailureMessage);
+    const expectedIds = scope === "all" ? ["source", ...[...this.historyContents.keys()].filter(path => !path.endsWith("source.jsonl")).map(path => path.split("/").pop()!.replace(".jsonl", ""))] : ["source"];
+    assert.deepEqual([...this.closedSessions].sort(), expectedIds.sort());
+    const paths = [...this.historyContents.keys()].filter(path => expectedIds.some(id => path.endsWith(`/${id}.jsonl`)));
+    assert.deepEqual([...this.archivedPaths].sort(), paths.sort());
+    for (const id of expectedIds) assert.equal(this.lifecycleSessions.has(id), false);
+  }
+  async shouldKeepSiblingSessionsUsable(): Promise<void> {
+    const siblings = [...this.lifecycleSessions.values()];
+    assert(siblings.length > 0);
+    for (const session of siblings) {
+      assert(session.sessionId.startsWith("sibling-"));
+      assert.equal(session.status, "idle");
+      assert.equal(existsSync(session.projectPath), true);
+      assert.equal(this.archivedPaths.includes(session.sessionPath!), false);
+    }
+  }
+  async shouldRetainFeatureBranchAndHistory(): Promise<void> {
+    assert.equal(git(this.repo, ["rev-parse", this.featureBranch]), this.sourceHead);
+    for (const [path, content] of this.historyContents) assert.equal(readFileSync(path, "utf8"), content);
+  }
+  async shouldNotCreateReplacementSession(): Promise<void> { assert.equal(this.events.includes("create-session"), false); }
+  async shouldHaveClosedUnwrittenSession(): Promise<void> {
+    assert.equal(this.outcome, undefined);
+    assert.deepEqual(this.closedSessions, ["source"]);
+    assert.equal(this.lifecycleSessions.size, 0);
+    assert.deepEqual(this.archivedPaths, []);
+  }
+  async shouldRejectLifecycleWithoutChanges(code: string): Promise<void> {
+    assert.equal(this.outcome, code);
+    assert.equal(this.lifecycleState(), this.lifecycleBaseline);
+  }
+  async shouldReportCleanupFailureAndKeepSessions(): Promise<void> {
+    assert.equal(this.outcome, "cleanup-failed");
+    assert.match(this.lastFailureMessage, /merged.*remov/i);
+    assert(this.lifecycleSessions.has("source"));
+    assert.deepEqual(this.closedSessions, []);
+    assert.deepEqual(this.archivedPaths, []);
+  }
+  async unlockLifecycleCheckout(): Promise<void> { git(this.repo, ["worktree", "unlock", this.lifecyclePath]); }
+  async finishSiblingTurn(): Promise<void> {
+    for (const session of this.lifecycleSessions.values()) session.status = "idle";
+  }
+  async shouldHaveNoMergeInProgress(): Promise<void> {
+    assert.equal(existsSync(join(this.repo, ".git", "MERGE_HEAD")), false);
+    assert.equal(git(this.repo, ["ls-files", "-u"]), "");
   }
 
   async dispose(): Promise<void> {

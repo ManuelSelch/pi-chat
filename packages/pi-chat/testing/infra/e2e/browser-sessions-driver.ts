@@ -31,8 +31,17 @@ export class BrowserSessionsDriver {
     await menu.click();
     const actions = this.page.getByRole("menuitem");
     await expect(actions).toHaveText(["New session", "New in main", "Move", "Merge", "Remove"]);
-    await expect(this.page.getByRole("menuitem", { name: "Merge", exact: true })).toBeDisabled();
-    await expect(this.page.getByRole("menuitem", { name: "Remove", exact: true })).toBeDisabled();
+    await this.page.keyboard.press("Escape");
+  }
+
+  /** Merge/Remove are available only inside a linked worktree, never the primary checkout. */
+  async shouldHaveWorktreeLifecycleEnabled(enabled: boolean): Promise<void> {
+    await this.page.getByRole("button", { name: "Worktree menu", exact: true }).click();
+    for (const name of ["Merge", "Remove"]) {
+      const item = this.page.getByRole("menuitem", { name, exact: true });
+      if (enabled) await expect(item).toBeEnabled();
+      else await expect(item).toBeDisabled();
+    }
     await this.page.keyboard.press("Escape");
   }
 

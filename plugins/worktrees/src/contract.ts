@@ -9,12 +9,41 @@ export const worktreeErrorCodeSchema = z.enum([
   "git-failed",
   "session-busy",
   "session-initialization",
+  "dirty-checkout",
+  "discard-required",
+  "merge-conflict",
+  "primary-checkout",
+  "context-changed",
+  "cleanup-failed",
 ]);
 
 export const worktreeContextSchema = z.object({
   branches: z.array(z.string()),
   currentBranch: z.string(),
   defaultBase: z.string(),
+  primary: z.boolean(),
+}).strict();
+
+export const worktreeIdentitySchema = z.object({
+  sourcePath: z.string(),
+  sourceHead: z.string(),
+  targetPath: z.string(),
+  targetBranch: z.string(),
+  targetHead: z.string(),
+}).strict();
+
+export const worktreeInspectionSchema = z.object({
+  primary: z.boolean(),
+  sourceBranch: z.string(),
+  targetBranch: z.string(),
+  commits: z.number().int().nonnegative(),
+  files: z.number().int().nonnegative(),
+  dirtySource: z.boolean(),
+  dirtyTarget: z.boolean(),
+  merged: z.boolean(),
+  sessions: z.number().int().nonnegative(),
+  busy: z.boolean(),
+  expected: worktreeIdentitySchema,
 }).strict();
 
 export const worktreeSessionSchema = z.object({
@@ -39,6 +68,18 @@ export const worktreesContract = defineRemoteContract({
       input: z.object({ sessionId: z.string().min(1) }).strict(),
       output: result(worktreeContextSchema),
     },
+    inspect: {
+      input: z.object({ sessionId: z.string().min(1) }).strict(),
+      output: result(worktreeInspectionSchema),
+    },
+    merge: {
+      input: z.object({ sessionId: z.string().min(1), remove: z.boolean(), expected: worktreeIdentitySchema }).strict(),
+      output: result(z.object({ merged: z.boolean(), removed: z.boolean() }).strict()),
+    },
+    remove: {
+      input: z.object({ sessionId: z.string().min(1), discard: z.boolean(), expected: worktreeIdentitySchema }).strict(),
+      output: result(z.object({ merged: z.boolean(), removed: z.boolean() }).strict()),
+    },
     "fresh-session": {
       input: z.object({ sessionId: z.string().min(1), checkout: z.enum(["current", "primary"]) }).strict(),
       output: result(worktreeSessionSchema),
@@ -58,6 +99,8 @@ export const worktreesContract = defineRemoteContract({
   },
 });
 
+export type WorktreeIdentity = z.infer<typeof worktreeIdentitySchema>;
+export type WorktreeInspection = z.infer<typeof worktreeInspectionSchema>;
 export type WorktreeContext = z.infer<typeof worktreeContextSchema>;
 export type WorktreeErrorCode = z.infer<typeof worktreeErrorCodeSchema>;
 export type WorktreeResult<T> = { ok: true; value: T } | { ok: false; error: { code: WorktreeErrorCode; message: string } };

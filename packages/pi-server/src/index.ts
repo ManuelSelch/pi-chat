@@ -34,7 +34,12 @@ export interface CatalogueOptions {
   /** null suppresses the permanent home-folder catalogue entry in isolated hosts. */
   homeDirectory?: string | null;
 }
+export type { ScopedSession, SessionScope } from "./application/session-scope.js";
+import type { ScopedSession, SessionScope } from "./application/session-scope.js";
+
 export interface ServerPluginServices {
+  getSessions(projectPaths: readonly string[]): Promise<ScopedSession[]>;
+  withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>): Promise<T>;
   /** Available to handlers after server readiness, not during plugin setup. */
   getSession(sessionId: string): Promise<{ projectPath: string; sessionPath?: string; saved: boolean; status: "idle" | "running" | "blocked" }>;
   sessionKey(sessionId: string): Promise<string>;
@@ -78,6 +83,14 @@ interface ServerResources {
 
 function createPluginServices(resources: ServerResources): ServerPluginServices {
   return {
+    getSessions: async projectPaths => {
+      if (!resources.transport) throw new Error("Server application is not ready.");
+      return resources.transport.getSessions(projectPaths);
+    },
+    withSessionScope: async (projectPaths, operation) => {
+      if (!resources.transport) throw new Error("Server application is not ready.");
+      return resources.transport.withSessionScope(projectPaths, operation);
+    },
     sessionKey: async sessionId => {
       if (!resources.transport) throw new Error("Server application is not ready.");
       return resources.transport.sessionKey(sessionId);

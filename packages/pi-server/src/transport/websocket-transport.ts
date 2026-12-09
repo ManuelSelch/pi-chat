@@ -2,6 +2,7 @@ import type { Server, IncomingMessage } from "node:http";
 import { randomUUID } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
 import { snapshotSchema, operationSchemas, type Capability, type ServerMessage, type Event } from "@manuelselch/pi-sdk/protocol";
+import type { ScopedSession, SessionScope } from "../application/session-scope.js";
 import { ChatApplicationService } from "../application/chat-application-service.js";
 import { ServerPublisher } from "./server-publisher.js";
 import { executeOperation } from "./command-handler.js";
@@ -40,6 +41,19 @@ export class WebSocketTransport {
   /** Plugin input carries public incarnation IDs, never raw adapter IDs. */
   getSession(sessionId: string): { projectPath: string; sessionPath?: string; saved: boolean; status: "idle" | "running" | "blocked" } {
     return this.chat.getSession(this.publisher.rawId(sessionId));
+  }
+  getSessions(projectPaths: readonly string[]): ScopedSession[] {
+    return this.chat.getSessions(projectPaths).map(session => ({ ...session, sessionId: this.publisher.wireId(session.sessionId) }));
+  }
+  withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>): Promise<T> {
+    return this.chat.withSessionScope(projectPaths, scope => operation({
+      sessions: scope.sessions.map(session => ({ ...session, sessionId: this.publisher.wireId(session.sessionId) })),
+      archiveAndClose: async (ids, action) => {
+        const result = await scope.archiveAndClose(ids.map(id => this.publisher.rawId(id)), action);
+        this.publisher.inventoryChanged();
+        return result;
+      },
+    }));
   }
   sessionKey(sessionId: string): string {
     return this.chat.captureSnapshot(this.publisher.rawId(sessionId)).sessionId;

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 interface HeaderContextProps {
   branch: string;
   disabled: boolean;
+  primary: boolean;
   submitting: boolean;
   menuOpened: boolean;
   moveOpened: boolean;
@@ -13,10 +14,11 @@ interface HeaderContextProps {
   onClose(): void;
   onMove(): void;
   onFreshSession(checkout: "current" | "primary"): void;
+  onLifecycle(action: "merge" | "remove"): void;
   children: ReactNode;
 }
 
-/** Branch actions and anchored Move form. Merge/removal are not yet available. */
+/** Branch actions and anchored Move form. */
 export function HeaderContext(props: HeaderContextProps) {
   const errorOpened = Boolean(props.failure) && !props.menuOpened;
   const trigger = <Button size="compact-xs" variant="subtle" color="gray" aria-label="Worktree menu" leftSection={<IconGitBranch size={14} />} rightSection={<IconChevronDown size={12} />} disabled={props.disabled} onClick={props.moveOpened || errorOpened ? () => { if (props.moveOpened) props.onClose(); else props.onMenuChange(true); } : undefined}>{props.branch || "Worktree"}</Button>;
@@ -35,8 +37,8 @@ export function HeaderContext(props: HeaderContextProps) {
       <Menu.Item leftSection={<IconMessagePlus size={14} />} disabled={props.submitting} onClick={() => props.onFreshSession("primary")}>New in main</Menu.Item>
       <Menu.Item leftSection={<IconArrowFork size={14} />} disabled={props.submitting} onClick={props.onMove}>Move</Menu.Item>
       <Menu.Divider />
-      <Menu.Item leftSection={<IconGitMerge size={14} />} disabled>Merge</Menu.Item>
-      <Menu.Item leftSection={<IconTrash size={14} />} color="red" disabled>Remove</Menu.Item>
+      <Menu.Item leftSection={<IconGitMerge size={14} />} disabled={props.disabled || props.primary || props.submitting} onClick={() => props.onLifecycle("merge")}>Merge</Menu.Item>
+      <Menu.Item leftSection={<IconTrash size={14} />} color="red" disabled={props.disabled || props.primary || props.submitting} onClick={() => props.onLifecycle("remove")}>Remove</Menu.Item>
     </Menu.Dropdown>
   </Menu>;
 }
