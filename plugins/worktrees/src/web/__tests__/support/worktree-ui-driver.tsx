@@ -1,4 +1,5 @@
-import { MantineProvider } from "@mantine/core";
+import { vi } from "vitest";
+import { MantineProvider, Menu, Popover } from "@mantine/core";
 import { act, cleanup, fireEvent, render, screen, waitFor, type RenderResult } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import type { PiClient } from "@manuelselch/pi-sdk";
@@ -9,7 +10,7 @@ import { worktreesUI } from "../../index.js";
 type Mode = "create" | "move";
 type Status = "idle" | "running" | "blocked";
 interface Target { branch: string; base?: string }
-interface Call { method: "context" | "create" | "move" | "retry"; input: Record<string, unknown> }
+interface Call { method: "context" | "create" | "move" | "retry" | "freshSession"; input: Record<string, unknown> }
 
 /** Real plugin/Mantine components with controlled host replies; no Chat imports. */
 export class WorktreeUiDriver {
@@ -18,6 +19,10 @@ export class WorktreeUiDriver {
   private currentBranch = "main";
   private branches = ["main", "release/test", "feat/a-long-current-feature"];
   private failure?: "branch-in-use" | "session-initialization";
+  private contextUnavailable = false;
+  private pendingFresh?: Promise<void>;
+  private releaseFresh?: () => void;
+  private composerFocusAttempts = 0;
   private readonly calls: Call[] = [];
   private readonly focused: string[] = [];
   private created: string[] = [];
@@ -33,7 +38,8 @@ export class WorktreeUiDriver {
     };
     return {
       plugin: () => ({
-        context: async (input: Record<string, unknown>) => { this.calls.push({ method: "context", input }); return reply({ branches: this.branches, currentBranch: this.currentBranch, defaultBase: this.currentBranch }); },
+        context: async (input: Record<string, unknown>) => { this.calls.push({ method: "context", input }); if (this.contextUnavailable) return { ok: false, error: { code: "workspace-unavailable", message: "Not a Git checkout." } }; return reply({ branches: this.branches, currentBranch: this.currentBranch, defaultBase: this.currentBranch }); },
+        "fresh-session": async (input: Record<string, unknown>) => { this.calls.push({ method: "freshSession", input }); await this.pendingFresh; return this.failure ? error() : reply({ sessionId: "fresh-session", projectPath: input["checkout"] === "primary" ? "/primary" : "/project" }); },
         create: async (input: Record<string, unknown>) => { this.calls.push({ method: "create", input }); return this.failure ? error() : reply({ sessionId: "created", projectPath: "/worktree" }); },
         move: async (input: Record<string, unknown>) => { this.calls.push({ method: "move", input }); return this.failure ? error() : reply({ sessionId: "moved", projectPath: "/worktree" }); },
         retry: async (input: Record<string, unknown>) => { this.calls.push({ method: "retry", input }); return this.failure ? error() : reply({ sessionId: "moved", projectPath: "/worktree" }); },
@@ -50,7 +56,7 @@ export class WorktreeUiDriver {
       request: async invoke => invoke(this.client()),
       createSession: async path => { this.created.push(path); return "created"; },
       focusSession: id => this.focused.push(id),
-      focusComposer: () => {},
+      focusComposer: () => { this.composerFocusAttempts++; screen.queryByRole("textbox", { name: "Test composer" })?.focus(); },
       useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd: () => {} }),
     };
   }
@@ -58,10 +64,12 @@ export class WorktreeUiDriver {
   private tree(): ReactNode {
     const context = worktreesUI.contributions!.find(entry => entry.placement === "session.header-context")!;
     const action = worktreesUI.contributions!.find(entry => entry.placement === "session.header-actions")!;
-    return <MantineProvider>
+    // JSDOM cannot assess clipping/anchor visibility; real geometry belongs to browser E2E.
+    return <MantineProvider theme={{ components: { Menu: Menu.extend({ defaultProps: { hideDetached: false } }), Popover: Popover.extend({ defaultProps: { hideDetached: false } }) } }}>
       <worktreesUI.Provider host={this.hostValue!}>
         {createElement(context.Component)}
         {createElement(action.Component)}
+        <textarea aria-label="Test composer" />
       </worktreesUI.Provider>
     </MantineProvider>;
   }
@@ -86,7 +94,8 @@ export class WorktreeUiDriver {
     if (mode === "create") {
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "New worktree session" })); });
     } else {
-      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Worktree menu" })); });
+      await this.openMenu();
+      await this.chooseMenuAction("Move");
     }
     await screen.findByRole("form", { name: mode === "move" ? "Move session to worktree" : "New worktree" });
   }
@@ -196,7 +205,75 @@ export class WorktreeUiDriver {
   }
 
   async shouldBeClosed(): Promise<void> {
-    await waitFor(() => assert.equal(screen.queryByLabelText("Branch name", { selector: "input" }), null));
+    await waitFor(() => assert.equal(screen.queryByLabelText("Branch name", { selector: "input" }) === null, true));
+  }
+
+  async openMenu(): Promise<void> {
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Worktree menu" })); });
+    await waitFor(() => {
+      assert.equal(screen.getByRole("menu").style.opacity, "1");
+      assert(screen.getByRole("menuitem", { name: "New session" }));
+    });
+  }
+
+  async chooseMenuAction(action: "New session" | "New in main" | "Move"): Promise<void> {
+    await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: action })); });
+    if (action === "Move") await screen.findByRole("form", { name: "Move session to worktree" });
+  }
+
+  async shouldShowMenu(actions: readonly string[]): Promise<void> {
+    assert.deepEqual(screen.getAllByRole("menuitem").map(item => item.textContent), actions);
+  }
+
+  async shouldHaveUnavailableMenuActions(actions: readonly string[]): Promise<void> {
+    for (const action of actions) assert.equal(screen.getByRole("menuitem", { name: action }).getAttribute("data-disabled"), "true");
+  }
+
+  async shouldHaveNoOpenForm(): Promise<void> { assert.equal(screen.queryByRole("form") === null, true); }
+  async shouldHaveNoOpenMenu(): Promise<void> { await waitFor(() => assert.equal(screen.queryByRole("menu") === null, true)); }
+  async dismissMenu(): Promise<void> {
+    await act(async () => { fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" }); });
+  }
+
+  async shouldRequestFreshSession(checkout: "current" | "primary"): Promise<void> {
+    assert.deepEqual(this.lifecycle(), [{ method: "freshSession", input: { sessionId: "source", checkout } }]);
+    assert.equal(this.created.length, 0, "creation goes through the captured-session plugin operation");
+  }
+
+  async shouldFocusFreshSession(): Promise<void> { await waitFor(() => assert.deepEqual(this.focused, ["fresh-session"])); }
+  async failNextFreshSession(): Promise<void> { this.failure = "session-initialization"; }
+  async shouldShowFreshSessionFailure(): Promise<void> { assert.match((await screen.findByRole("alert")).textContent ?? "", /Setup failed/); }
+
+  async givenUnavailableCheckoutContext(): Promise<void> {
+    this.contextUnavailable = true;
+    await this.givenSession({ id: "non-git", status: "idle", branch: "" });
+  }
+
+  async shouldHaveNoOpenDialog(): Promise<void> { assert.equal(screen.queryByRole("dialog") === null, true); }
+  async shouldHaveNoFreshSessionFailure(): Promise<void> { assert.equal(screen.queryByRole("alert") === null, true); }
+
+  async deferFreshSession(): Promise<void> {
+    this.pendingFresh = new Promise(resolve => { this.releaseFresh = resolve; });
+  }
+
+  async completeFreshSession(fails = false): Promise<void> {
+    if (fails) this.failure = "session-initialization";
+    await act(async () => { this.releaseFresh!(); await this.pendingFresh; });
+  }
+
+  async switchCreationToMenu(): Promise<void> {
+    vi.useFakeTimers();
+    try {
+      const button = screen.getByRole("button", { name: "Worktree menu" });
+      await act(async () => { fireEvent.mouseDown(button); fireEvent.mouseUp(button); fireEvent.click(button); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+    } finally { vi.useRealTimers(); }
+  }
+
+  async shouldKeepMenuFocus(): Promise<void> {
+    const menu = await screen.findByRole("menu");
+    assert.equal(menu.contains(document.activeElement), true, "Keyboard focus stays inside the menu");
+    assert.equal(this.composerFocusAttempts, 0, "Opening the menu cancels pending composer restoration");
   }
 
   async dispose(): Promise<void> {

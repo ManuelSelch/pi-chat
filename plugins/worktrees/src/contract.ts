@@ -39,6 +39,10 @@ export const worktreesContract = defineRemoteContract({
       input: z.object({ sessionId: z.string().min(1) }).strict(),
       output: result(worktreeContextSchema),
     },
+    "fresh-session": {
+      input: z.object({ sessionId: z.string().min(1), checkout: z.enum(["current", "primary"]) }).strict(),
+      output: result(worktreeSessionSchema),
+    },
     create: {
       input: z.object({ sessionId: z.string().min(1), branch: z.string().min(1), base: z.string().min(1) }).strict(),
       output: result(worktreeSessionSchema),

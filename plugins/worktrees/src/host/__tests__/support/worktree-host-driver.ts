@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rm } from "node:fs/promises";
@@ -35,6 +35,7 @@ export class WorktreeHostDriver {
   private baseCommits = new Map<string, string>();
   private baseline?: Baseline;
   private outcome?: Outcome;
+  private freshSource?: { conversation: Conversation; expected: Conversation; events: number; history?: string };
 
   async givenRepository(): Promise<void> {
     this.root = mkdtempSync(join(tmpdir(), "pi-worktrees-"));
@@ -127,7 +128,7 @@ export class WorktreeHostDriver {
 
   async givenWorkingSession(): Promise<void> { this.working = true; }
   async finishCurrentTurn(): Promise<void> { this.working = false; }
-  async failNextTargetInitialization(): Promise<void> { this.nextInitFailure = true; }
+  async givenNextTargetInitializationFails(): Promise<void> { this.nextInitFailure = true; }
 
   async requestCreate(target: WorktreeTarget): Promise<void> {
     await this.capture(() => this.client().create({ sessionId: "source", branch: target.branch, base: target.base ?? this.currentBranch() }));
@@ -201,6 +202,35 @@ export class WorktreeHostDriver {
   async shouldKeepActiveRuntimeUsable(): Promise<void> {
     const session = await this.services.getSession("source");
     assert.equal(session.status, "idle");
+  }
+
+  async requestFreshSession(checkout: "current" | "primary"): Promise<void> {
+    this.freshSource ??= {
+      conversation: this.conversation,
+      expected: structuredClone(this.conversation),
+      events: this.events.filter(event => event.startsWith("archive:") || event === "relocate-session").length,
+      ...(this.conversation.sessionPath ? { history: readFileSync(this.conversation.sessionPath, "utf8") } : {}),
+    };
+    await this.capture(() => this.client()["fresh-session"]({ sessionId: "source", checkout }));
+  }
+
+  async shouldUseCheckout(branch: string): Promise<void> {
+    const expectedPath = branch === git(this.repo, ["rev-parse", "--abbrev-ref", "HEAD"]) ? this.repo : this.resolveWorktreePath(branch);
+    assert(expectedPath, "Expected checkout must exist");
+    assert.equal(realpathSync(this.conversation.projectPath), realpathSync(expectedPath));
+    assert.equal(this.currentBranch(), branch);
+  }
+
+  async shouldRetainSourceConversation(): Promise<void> {
+    assert(this.freshSource, "A fresh-session action must capture its source");
+    assert.deepEqual(this.freshSource.conversation, this.freshSource.expected);
+    assert.equal(this.events.filter(event => event.startsWith("archive:") || event === "relocate-session").length, this.freshSource.events);
+    if (this.freshSource.conversation.sessionPath) assert.equal(readFileSync(this.freshSource.conversation.sessionPath, "utf8"), this.freshSource.history);
+  }
+
+  async renamePrimaryBranch(branch: string): Promise<void> {
+    git(this.repo, ["branch", "-m", branch]);
+    this.captureBaseline();
   }
 
   async dispose(): Promise<void> {

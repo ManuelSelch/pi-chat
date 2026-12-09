@@ -54,6 +54,21 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
 
   return {
     context,
+    async freshSession(sessionId: string, checkout: "current" | "primary") {
+      let projectPath: string;
+      try {
+        const session = await services.getSession(sessionId);
+        projectPath = checkout === "primary" ? await git.primaryCheckout(session.projectPath) : session.projectPath;
+      } catch (error) {
+        return failure(classify(error, "workspace-unavailable"), message(error, "The requested checkout is unavailable."));
+      }
+      try {
+        const next = await services.createSession(projectPath);
+        return { ok: true as const, value: { sessionId: next, projectPath } };
+      } catch (error) {
+        return failure(classify(error, "session-initialization"), message(error, "Opening a new session failed. Try again."));
+      }
+    },
     async create(sessionId: string, branch: string, base: string) {
       try {
         const session = await services.getSession(sessionId);
@@ -94,6 +109,7 @@ export function createWorktreesPlugin(services: WorktreesServices, git?: Worktre
         setup(ctx: HostPluginContext) {
           ctx.provide(worktreesContract, {
             context: (input) => host.context(input.sessionId),
+            "fresh-session": (input) => host.freshSession(input.sessionId, input.checkout),
             create: (input) => host.create(input.sessionId, input.branch, input.base),
             move: (input) => host.move(input.sessionId, input.branch, input.base),
             retry: (input) => host.retry(input.sessionId),

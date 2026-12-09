@@ -29,6 +29,7 @@ function classify(error: unknown): GitFailure {
 export interface WorktreesGit {
   context(projectPath: string): Promise<{ branches: string[]; currentBranch: string }>;
   add(projectPath: string, branch: string, base: string): Promise<{ path: string }>;
+  primaryCheckout(projectPath: string): Promise<string>;
 }
 
 export function createWorktreesGit(): WorktreesGit {
@@ -44,6 +45,18 @@ export function createWorktreesGit(): WorktreesGit {
           currentBranch: currentBranch.trim(),
         };
       } catch (error) { throw classify(error); }
+    },
+    async primaryCheckout(projectPath) {
+      try {
+        // Git lists the primary checkout first. NUL fields preserve spaces/newlines in paths.
+        const fields = (await run(projectPath, ["worktree", "list", "--porcelain", "-z"])).split("\0");
+        const first = fields[0];
+        if (!first?.startsWith("worktree ") || fields.slice(1, fields.indexOf("")).includes("bare")) throw new GitFailure("The primary checkout is unavailable.", "workspace-unavailable");
+        return first.slice("worktree ".length);
+      } catch (error) {
+        if (error instanceof GitFailure) throw error;
+        throw classify(error);
+      }
     },
     async add(projectPath, branch, base) {
       try {

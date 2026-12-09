@@ -1,8 +1,9 @@
 # Worktrees plugin
 
-- Optional plugin (ID `worktrees`, Settings name **Worktrees**) that owns header-plus worktree creation and Move; merge/removal are a later slice.
+- Optional plugin (ID `worktrees`, Settings name **Worktrees**) that owns the header branch menu and plus action.
+- Branch menu: **New session** opens an empty conversation in the current checkout; **New in main** opens one in the primary checkout, regardless of its branch name. Neither changes the source conversation or creates a checkout. **Move** opens the branch/base form; the header plus creates a new worktree session.
+- **Merge** and **Remove** are visible but disabled; their operations are not implemented. Fresh-session failures keep selection unchanged and can be retried from the menu.
 - Owns its typed worktree RPC contract, real Git integration, host orchestration and Mantine forms. Generic header outlets and session context/create/relocate/archive transitions remain in SDK/Server/Chat.
-- [Host scenarios](src/host/__tests__/lifecycle.scenarios.test.ts) cover real Git/history policy and failure recovery against the managed plugin runtime; [UI scenarios](src/web/__tests__/worktree-ui.scenarios.dom.test.ts) cover form and provider behavior against real Mantine with controlled host replies. Both suites are green.
-- Run the package suites: `npm test -w @manuelselch/pi-plugin-worktrees` (13 scenarios: 7 host, 6 UI).
-- The thin Pi Chat browser E2E journeys for header composition and real-tool isolation are implemented and green in the full Playwright suite.
+- [Lifecycle host scenarios](src/host/__tests__/lifecycle.scenarios.test.ts) and [menu host scenarios](src/host/__tests__/header-menu.scenarios.test.ts) cover real Git and host orchestration with controlled session-service ports; [form UI scenarios](src/web/__tests__/worktree-ui.scenarios.dom.test.ts) and [menu UI scenarios](src/web/__tests__/header-menu.scenarios.dom.test.ts) exercise real Mantine with controlled RPC replies.
+- Run the package suites: `npm test -w @manuelselch/pi-plugin-worktrees` (26 scenarios: 10 host, 16 UI). [Regression tests](src/web/__tests__/header-menu-regressions.dom.test.ts) preserve navigation during delayed replies, menu focus during form handover, and non-Git session usability. JSDOM tests exclude anchor geometry; Chat browser E2E covers actual header composition, responsive Move/cancellation focus and real-tool isolation.
 - Scope and coverage mapping: [slice](../../plans/worktree-ui/SLICE.md), [approval handover and boundary map](../../plans/worktree-ui/SCENARIOS.md).
