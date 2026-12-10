@@ -26,10 +26,11 @@ const agentDir = await mkdtemp(join(tmpdir(), "pi-chat-showcase-agent-"));
 process.env.PI_CODING_AGENT_DIR = agentDir;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 let app: { dispose(): Promise<void> } | undefined;
+let preview: { url: string; dispose(): Promise<void> } | undefined;
 
 try {
   const { PiChatBrowserDriver } = await import("../testing/infra/e2e/pi-chat-browser-driver.js");
-  const { showcaseExtension, reviewPrompt, reviewReply, skill } = await import("./readme-showcase/fixtures.js");
+  const { showcaseExtension, reviewPrompt, reviewReply, skill, startShowcasePreview } = await import("./readme-showcase/fixtures.js");
   browser = await chromium.launch({ headless: true });
   const viewport = { width: 1440, height: 1000 };
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: "dark", reducedMotion: "reduce", locale: "en-US", timezoneId: "UTC" });
@@ -100,6 +101,18 @@ try {
   await screenshot("changes");
   await driver.changes.close();
 
+  preview = await startShowcasePreview();
+  await driver.preview.open();
+  await driver.preview.editAddress(preview.url);
+  await page.getByRole("textbox", { name: "Preview URL", exact: true }).press("Enter");
+  const frame = page.frameLocator('iframe[title="Session preview"]');
+  await expect(frame.getByRole("heading", { name: "Ready for the next request", exact: true })).toBeVisible();
+  await frame.getByRole("button", { name: "Run health check", exact: true }).click();
+  await expect(frame.getByRole("status")).toHaveText("All checks passed. Session identity preserved.");
+  await frame.locator("html").evaluate(async () => { await document.fonts.ready; });
+  await screenshot("browser");
+  await driver.preview.close();
+
   await driver.chat.sendPrompt("/showcase-question ");
   await expect(page.getByRole("dialog", { name: "Review the retry strategy", exact: true })).toBeVisible();
   await driver.prompts.choose("Review the retry strategy", "Reuse the session client");
@@ -153,6 +166,9 @@ try {
   try { await app?.dispose(); }
   finally {
     try { await browser?.close(); }
-    finally { await rm(agentDir, { recursive: true, force: true }); }
+    finally {
+      try { await preview?.dispose(); }
+      finally { await rm(agentDir, { recursive: true, force: true }); }
+    }
   }
 }

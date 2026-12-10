@@ -2,8 +2,6 @@
 
 A local browser workspace for [Pi](https://github.com/earendil-works/pi), using your existing credentials, extensions, tools, and persistent sessions.
 
-[![Pi Chat workspace, project and session navigation, Quick Switcher, and light mode](docs/images/showcase/pi-chat-showcase.png)](docs/images/showcase/pi-chat-showcase.png)
-
 ## Features
 
 - Streaming chat with Markdown, LaTeX, and automatic system light/dark appearance.
@@ -13,22 +11,6 @@ A local browser workspace for [Pi](https://github.com/earendil-works/pi), using 
 - Native steering to guide Pi during a run.
 - Pi commands, skills, argument completion, and bash execution.
 - Extension dialogs, ANSI-styled plain-text widgets, status labels, and experimental web UI hooks.
-
-## Screenshots
-
-### Files and inline review
-
-![Source files and inline review beside the conversation](docs/images/showcase/files.png)
-
-### Git changes
-
-![Git diff and contextual review comments beside chat](docs/images/showcase/changes.png)
-
-### Native prompts
-
-![Rich native question with Markdown and selectable answers](docs/images/showcase/native-prompt.png)
-
-- Regenerate all images with `npm run capture:readme` from the repository root; see the [capture guide](docs/readme-showcase/CAPTURE.md).
 
 ## Get started
 
