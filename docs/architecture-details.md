@@ -69,7 +69,10 @@ session-action providers, global keyboard routing and responsive workspace.
 
 The server delegates ordinary prompts, slash commands, skills, steering and
 user bash to Pi; the browser does not expand resources or schedule model turns.
-Queued steering is separate from consumed transcript messages. Snapshots reflect
+Queued steering is separate from consumed transcript messages. The composer caps
+its message list at the smaller of 160px and 25% of viewport height. The heading
+stays outside that list; queue wheel/touch gestures do not change transcript
+follow intent. Snapshots reflect
 Pi's current context, so compaction can shorten history. Live/final/snapshot
 message identity prevents duplicated history; a reconnect does not promise to
 recover an unobserved partial streaming prefix.

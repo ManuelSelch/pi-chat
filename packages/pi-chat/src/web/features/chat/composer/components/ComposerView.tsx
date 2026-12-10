@@ -94,7 +94,13 @@ export function ComposerView({ model, actions, footerRef, composerRef }: Compose
         {steeringMessages.length > 0 ? (
           <Paper component="section" role="region" aria-label="Queued steering" aria-live="polite" withBorder radius="md" p="sm" mb="xs">
             <Text size="xs" c="dimmed">Queued steering</Text>
-            <Box component="ul" mt={6} mb={0} pl="md" style={{ overflowWrap: "anywhere" }}>
+            <Box
+              component="ul" mt={6} mb={0} pl="md"
+              onWheel={event => event.stopPropagation()}
+              onTouchStart={event => event.stopPropagation()}
+              onTouchMove={event => event.stopPropagation()}
+              style={{ overflowWrap: "anywhere", maxHeight: "min(160px, 25dvh)", overflowY: "auto", overscrollBehaviorY: "contain" }}
+            >
               {steeringMessages.map((message, index) => (
                 <Text component="li" key={index} size="sm" style={{ whiteSpace: "pre-wrap" }}>{message}</Text>
               ))}

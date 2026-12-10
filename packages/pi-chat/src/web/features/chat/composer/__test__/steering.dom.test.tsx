@@ -114,7 +114,7 @@ describe("steering composer", () => {
     expect(input.value).toBe("");
     expect(screen.queryByText(/Enter to steer/)).toBeNull();
   });
-  it("renders native pending messages without an internal scroll area and removes consumed messages", () => {
+  it("renders native pending messages in a bounded scroll area and removes consumed messages", () => {
     chat.state = { ...chat.state, steeringMessages: ["Keep keyboard shortcuts", "Do not add buttons"] };
     const view = mount();
     const panel = screen.getByRole("region", { name: "Queued steering" });
@@ -122,10 +122,31 @@ describe("steering composer", () => {
     expect(panel.textContent).toContain("Do not add buttons");
     expect(panel.style.overflow).toBe("");
     expect(panel.style.maxHeight).toBe("");
+    const list = panel.querySelector("ul")!;
+    expect(list.style.overflowY).toBe("auto");
+    expect(list.style.maxHeight).toBe("min(160px, 25dvh)");
+    expect(list.style.overscrollBehaviorY).toBe("contain");
     chat.state = { ...chat.state, steeringMessages: [] };
     view.rerender(<MantineProvider><ComposerContainer widgetsDocked={false} onHeightChange={() => {}} /></MantineProvider>);
     expect(screen.queryByRole("region", { name: "Queued steering" })).toBeNull();
   });
+  it.each(["wheel", "touchstart", "touchmove"] as const)("keeps queue %s gestures out of transcript follow handling", eventType => {
+    chat.state = { ...chat.state, steeringMessages: ["Queued instruction"] };
+    mount();
+    const listener = vi.fn();
+    window.addEventListener(eventType, listener);
+    try {
+      const list = screen.getByRole("region", { name: "Queued steering" }).querySelector("ul")!;
+      fireEvent(list, new Event(eventType, { bubbles: true }));
+      expect(listener).not.toHaveBeenCalled();
+
+      fireEvent(screen.getByRole("textbox"), new Event(eventType, { bubbles: true }));
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(eventType, listener);
+    }
+  });
+
   it.each(["/reload", "/compact", "/new", "/skill:review"])("submits %s while running", text => {
     mount();
     expect(enter(text).value).toBe("");

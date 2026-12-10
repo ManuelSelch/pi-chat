@@ -16,6 +16,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'steering-long-prompts', label: 'Steering long prompts', path: '/steering-long-prompts/', revision: '2', status: 'approved', approvedVariant: 'bounded',
+    variants: [{ value: 'bounded', label: 'Bounded queue' }],
+    states: [{ value: 'long', label: 'Long queue' }, { value: 'short', label: 'Short queue' }, { value: 'empty', label: 'Empty queue' }],
+    toggles: [],
+  },
+  {
     id: 'lifecycle', label: 'Worktree lifecycle', path: '/worktree-lifecycle/', revision: '8', status: 'approved', approvedVariant: 'menu',
     variants: [{ value: 'menu', label: '01 Header menu' }, { value: 'bar', label: '02 Action bar' }, { value: 'panel', label: '03 Side panel' }],
     states: [{ value: 'normal', label: 'Normal' }, { value: 'main', label: 'Discuss on main' }, { value: 'move', label: 'Move' }, { value: 'move-error', label: 'Move setup error' }, { value: 'create', label: 'Create' }, { value: 'merge', label: 'Merge' }, { value: 'remove', label: 'Remove' }, { value: 'setup-error', label: 'Setup error' }],
