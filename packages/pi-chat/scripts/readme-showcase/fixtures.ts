@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join, sep } from "node:path";
 import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import { selectWithPresentation } from "@manuelselch/pi-sdk/extension-ui";
@@ -27,6 +29,34 @@ export const skill = {
   name: "retry-review",
   instructions: "# Retry review\n\nCheck session continuity, bounded retries, and error reporting.\n\nKeep the session-bound client outside the retry loop.",
 };
+
+/** A local sample app embedded through the real Browser plugin, never a remote site. */
+export async function startShowcasePreview() {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Session dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#202936;font:15px system-ui,sans-serif}header{padding:24px 28px;background:#fff;border-bottom:1px solid #dfe4ec;display:flex;justify-content:space-between;align-items:center}header strong{font-size:16px}.badge{color:#287357;background:#e6f4ec;padding:6px 10px;border-radius:20px;font-size:12px}main{padding:32px 28px}h1{font-size:26px;margin:0 0 8px}p{color:#647083;line-height:1.6}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:28px 0}.card,section{padding:20px;background:#fff;border:1px solid #dfe4ec;border-radius:12px}.card span{display:block;color:#647083;font-size:12px}.card strong{display:block;font-size:26px;margin-top:8px}h2{font-size:17px;margin:0 0 16px}.row{display:flex;justify-content:space-between;padding:15px 0;border-top:1px solid #edf0f5}.row span:last-child{color:#287357;font-size:13px}button{border:0;border-radius:8px;padding:12px 16px;background:#355d84;color:white;font:inherit;cursor:pointer;margin-top:22px}output{display:block;margin-top:16px;color:#287357}
+</style></head><body><header><strong>Session dashboard</strong><span class="badge">Development</span></header><main>
+<h1>Ready for the next request</h1><p>A small app preview, right beside your conversation.</p>
+<div class="stats"><div class="card"><span>Requests</span><strong>24</strong></div><div class="card"><span>Success rate</span><strong>100%</strong></div><div class="card"><span>Retry limit</span><strong>3</strong></div></div>
+<section><h2>Recent activity</h2><div class="row"><span>Session client reused</span><span>Passed</span></div><div class="row"><span>Transient failure recovered</span><span>Passed</span></div><div class="row"><span>Retry limit respected</span><span>Passed</span></div><button onclick="document.querySelector('output').textContent='All checks passed. Session identity preserved.'">Run health check</button><output aria-live="polite"></output></section>
+</main></body></html>`);
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+  } catch (error) {
+    server.close();
+    throw error;
+  }
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+    dispose: () => new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())),
+  };
+}
 
 /** Sample content lives only in the browser driver's owned temporary projects. */
 export const showcaseExtension: ExtensionFactory = pi => {
