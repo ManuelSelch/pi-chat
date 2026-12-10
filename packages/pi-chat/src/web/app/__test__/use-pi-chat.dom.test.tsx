@@ -11,10 +11,12 @@ import { SessionActionsProvider } from "../../features/sessions/actions/stores/S
 import { ComposerContainer } from "../../features/chat/composer/components/ComposerContainer.js";
 import { FakeBrowserWebSocket as Socket } from "../../../../testing/infra/fake-browser-websocket.js";
 import { snapshotData, coreEvent, summary } from "../../../../testing/infra/v2-fixtures.js";
+import { FakeDiagnosticsEndpoint, FakeMainThread } from "../../../../testing/infra/fake-diagnostics.js";
 vi.mock("../../components/confirm/ConfirmDialogProvider.js", () => ({ useConfirmDialog: () => ({ confirm: vi.fn() }) }));
 vi.mock("../overlays/OverlayController.js", () => ({ useOverlays: () => ({ anyOpen: false }) }));
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); Socket.instances = []; vi.stubGlobal("WebSocket", Socket); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.history.replaceState(null, "", "/"); });
+async function timeOut(request: Promise<unknown>) { const rejected = expect(request).rejects.toMatchObject({ code: "timeout" }); await act(async () => vi.advanceTimersByTime(10_000)); await rejected; }
 function connect(snapshots = [snapshotData({ sessionId: "s" })]) { act(() => void vi.advanceTimersByTime(0)); const socket = Socket.current; act(() => { socket.acceptConnection(); socket.initialize(snapshots); }); return socket; }
 it("uses one PiClient, atomic ready state and disposal on unmount", () => {
   const start = vi.spyOn(PiClient.prototype, "start"); const dispose = vi.spyOn(PiClient.prototype, "dispose"); const { result, unmount } = renderHook(() => usePiChat());
@@ -24,6 +26,22 @@ it("uses one PiClient, atomic ready state and disposal on unmount", () => {
 });
 it("uses SDK deadlines instead of keeping folder waits indefinitely", async () => {
   const { result } = renderHook(() => useAppController(), { wrapper: AppControllerProvider }); connect([]); const pending = createFolderClient(result.current.request).browseDirectories({ path: "/p" }); const rejected = expect(pending).rejects.toMatchObject({ code: "timeout", outcome: "unknown" }); await act(async () => vi.advanceTimersByTime(10_000)); await rejected;
+});
+it("reports request timeouts and long main-thread stalls to the server log endpoint", async () => {
+  const endpoint = FakeDiagnosticsEndpoint.install(); const mainThread = FakeMainThread.install();
+  const { result } = renderHook(() => useAppController(), { wrapper: AppControllerProvider }); connect([]);
+
+  await timeOut(createFolderClient(result.current.request).browseDirectories({ path: "/private/path" }));
+  act(() => { mainThread.stall(400); mainThread.stall(1_200); });
+  await act(async () => vi.advanceTimersByTime(5_000));
+
+  expect(endpoint.urls()).toEqual([expect.stringMatching(/^http:\/\/[^/]+\/diagnostics$/)]);
+  expect(endpoint.options()).toEqual([expect.objectContaining({ method: "POST", mode: "no-cors", keepalive: true })]);
+  expect(endpoint.reports()).toEqual([[
+    { kind: "requestTimeout", requestId: expect.any(String), method: "plugin.call", contractId: expect.any(String), pluginMethod: "browse", timeoutMs: 10_000, visibility: "visible" },
+    { kind: "mainThreadStall", durationMs: 1_200, visibility: "visible" },
+  ]]);
+  expect(endpoint.rawBodies()).not.toContain("/private/path");
 });
 it("routes typed controls and rejects creation without leaking a navigation placeholder", async () => {
   const { result } = renderHook(() => usePiChat()); const socket = connect(); act(() => { result.current.prompt("hello", "background"); result.current.newSession("/new"); });

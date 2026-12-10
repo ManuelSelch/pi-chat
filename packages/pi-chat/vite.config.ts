@@ -25,6 +25,7 @@ export default defineConfig({
         target: `ws://127.0.0.1:${serverPort}`,
         ws: true,
       },
+      "/diagnostics": `http://127.0.0.1:${serverPort}`,
     },
   },
   build: {

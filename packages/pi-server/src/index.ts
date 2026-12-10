@@ -16,6 +16,7 @@ import type { WorktreeRepository } from "./projects/worktree-discovery.js";
 import { WebSocketTransport } from "./transport/websocket-transport.js";
 import type { AttachmentResolver, RuntimeAdapter, RuntimeAdapterFactory } from "./runtime/contracts.js";
 import type { FileLogger } from "./logging/file-logger.js";
+import { clientDiagnosticsRoute, monitorEventLoop } from "./logging/diagnostics.js";
 import type { RestartService } from "./bootstrap/restart-service.js";
 
 export type { AttachmentResolver, RuntimeAdapter, RuntimeAdapterFactory, RuntimeSnapshot, RuntimeEvent } from "./runtime/contracts.js";
@@ -63,6 +64,8 @@ export interface PiServerOptions {
   restart?: RestartService;
   logger?: FileLogger;
   catalogue?: CatalogueOptions;
+  /** Thresholds for slow-request and event-loop-stall log entries. */
+  diagnostics?: { slowRequestMs?: number; eventLoopStallMs?: number };
 }
 export interface PiServer {
   httpServer: Server;
@@ -105,9 +108,10 @@ function createPluginServices(resources: ServerResources): ServerPluginServices 
   };
 }
 
-function createHttpServer(staticDirectory?: string): Server {
+function createHttpServer(staticDirectory: string | undefined, logger: FileLogger | undefined): Server {
   const app = express();
   app.get("/health", (_request, response) => response.json({ ok: true }));
+  app.post("/diagnostics", ...clientDiagnosticsRoute(logger));
   if (staticDirectory) {
     const directory = resolve(staticDirectory);
     app.use(express.static(directory));
@@ -147,14 +151,15 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
       openSession: (path: string) => PiRuntimeAdapter.openSession(path),
       newSession: (path: string) => PiRuntimeAdapter.newSession(path),
     };
-    const httpServer = createHttpServer(options.staticDirectory);
+    const httpServer = createHttpServer(options.staticDirectory, options.logger);
     teardown.unshift(async () => {
       if (httpServer.listening) await new Promise<void>((done, reject) => httpServer.close(error => error ? reject(error) : done()));
     });
     const chat = new ChatApplicationService(options.runtime, factory, projects, options.restart);
     resources.application = chat;
     teardown.push(() => { resources.application = undefined; return chat.dispose(); });
-    const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc, catalog?.resolveAttachments ?? options.resolveAttachments, catalog?.management);
+    const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc, catalog?.resolveAttachments ?? options.resolveAttachments, catalog?.management, options.diagnostics?.slowRequestMs);
+    if (options.logger) teardown.push(monitorEventLoop(options.logger, options.diagnostics?.eventLoopStallMs));
     resources.transport = connection;
     teardown.unshift(() => { resources.transport = undefined; return connection.close(); });
     let closing: Promise<void> | undefined;

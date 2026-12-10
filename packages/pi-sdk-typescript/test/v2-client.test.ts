@@ -58,6 +58,31 @@ it("keeps local cancellation/timeouts uncertain and preserves structured server 
   const denied = t.client.completeCommandArguments("s", "example", "x"); const result = expect(denied).rejects.toMatchObject({ code: "notFound", outcome: "rejected", details: { reason: "missing" } });
   t.socket.message({ version: 2, type: "response", requestId: t.requests().at(-1).requestId, ok: false, error: { code: "notFound", message: "Missing", details: { reason: "missing" } } }); await result; t.client.dispose(); expect(vi.getTimerCount()).toBe(0);
 });
+it("reports a timed-out request with its method to error listeners", async () => {
+  const t = setup({ requestTimeoutMs: 20 }); t.ready();
+  const reported: unknown[] = []; t.client.onError(error => reported.push(error));
+
+  const removal = t.client.removeProject("/private/project");
+  const requestId = t.requests().at(-1).requestId;
+  vi.advanceTimersByTime(20);
+  await expect(removal).rejects.toMatchObject({ code: "timeout" });
+
+  expect(reported).toEqual([expect.objectContaining({ code: "timeout", requestId, details: { method: "project.remove", timeoutMs: 20 } })]);
+  expect(JSON.stringify(reported)).not.toContain("/private/project");
+  t.client.dispose();
+});
+it("does not report a request the caller cancelled", async () => {
+  const t = setup(); t.ready();
+  const reported: unknown[] = []; t.client.onError(error => reported.push(error));
+
+  const abort = new AbortController();
+  const listing = t.client.request("project.list", {}, undefined, { signal: abort.signal });
+  abort.abort();
+  await expect(listing).rejects.toMatchObject({ code: "cancelled" });
+
+  expect(reported).toEqual([]);
+  t.client.dispose();
+});
 it("rejects invalid initialization inventories instead of becoming partially ready", () => {
   const t = setup(); const state = initialized(); state.inventory.sessions = []; t.reply(state); expect(t.client.getState().connection.phase).toBe("failed"); t.client.dispose();
 });

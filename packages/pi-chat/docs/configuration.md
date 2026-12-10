@@ -149,6 +149,17 @@ tail -f ~/.pi/agent/logs/pi-chat.log
 Browser WebSocket close codes, reasons, and clean/unclean status are also printed
 in the browser Developer Console with the `[pi-chat] websocket.close` prefix.
 
+## Troubleshooting slowness
+
+Performance entries in the same log show whether the server or the page was slow:
+
+- `request.slow`: a request took at least 2 s to answer; includes method, plugin contract/method and duration.
+- `eventloop.stall`: the server was blocked for at least 500 ms.
+- `client.request_timeout`: the browser stopped waiting ("Stopped waiting for the server").
+- `client.main_thread_stall`: the page was busy for at least 1 s; includes tab visibility.
+
+Compare a `client.request_timeout` with `request.slow` entries for the same `requestId`. No server entry means the server answered quickly and the page was the bottleneck.
+
 Logs include connection lifecycle metadata and redacted runtime error messages,
 not chat frames, prompts, model output, or tool content. Use the logging
 environment variables above to change the log location, size, and retention.

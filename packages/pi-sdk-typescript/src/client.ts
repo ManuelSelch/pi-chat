@@ -62,6 +62,7 @@ export class PiClient {
   private readonly maxMessageCharacters: number;
   private readonly maxSessions: number;
   private readonly maxBufferedMessages: number;
+  private readonly requestTimeoutMs: number;
   private readonly pending: PendingRequests<unknown>;
   private readonly capabilities: Capability[];
   private readonly inbox: { text: string; generation: number }[] = [];
@@ -87,7 +88,7 @@ export class PiClient {
     this.maxMessageCharacters = options.maxMessageCharacters ?? 16_777_216;
     this.maxSessions = options.maxSessions ?? 256;
     this.maxBufferedMessages = options.maxBufferedMessages ?? 64;
-    const requestTimeoutMs = options.requestTimeoutMs ?? 10_000; const maxPendingRequests = options.maxPendingRequests ?? 64;
+    const requestTimeoutMs = this.requestTimeoutMs = options.requestTimeoutMs ?? 10_000; const maxPendingRequests = options.maxPendingRequests ?? 64;
     for (const value of [this.connectTimeoutMs, this.maxMessageCharacters, this.maxSessions, this.maxBufferedMessages, requestTimeoutMs, maxPendingRequests]) if (!Number.isSafeInteger(value) || value <= 0) throw new SDKError("invalidRequest", "Client limits must be positive safe integers.");
     this.capabilities = [...new Set(options.capabilities ?? capabilitySchema.options)];
     this.pending = new PendingRequests({ scheduler: this.scheduler, timeoutMs: requestTimeoutMs, maxPending: maxPendingRequests }, { cancelled: "Stopped waiting; the server outcome may be unknown. No retry was sent.", disconnected: "Connection lost; the server outcome is unknown. No retry was sent." });
@@ -117,7 +118,9 @@ export class PiClient {
       if (this.connectionRequests >= 4095) { this.lost(new SDKError("limitExceeded", "Request identifier budget exhausted; reconnecting before further requests.")); throw new SDKError("notConnected", "Reconnect before sending more requests."); }
       const requestId = this.nextId(); const parsed = requestSchema.safeParse({ version: 2, type: "request", requestId, method, params, ...(sessionId === undefined ? {} : { sessionId }) });
       if (!parsed.success) throw new SDKError("invalidRequest", "Invalid v2 request.", "notSent", requestId);
-      return this.pending.request(requestId, { kind: method, sessionId }, () => { ++this.connectionRequests; this.sendFrame(parsed.data); }, options.signal) as Promise<Result<M>>;
+      const result = this.pending.request(requestId, { kind: method, sessionId }, () => { ++this.connectionRequests; this.sendFrame(parsed.data); }, options.signal) as Promise<Result<M>>;
+      result.catch((error: unknown) => { if (error instanceof SDKError && error.code === "timeout") this.reportTimeout(error, method, params); });
+      return result;
     } catch (error) { return Promise.reject(error); }
   }
   /** Typed server-scoped RPC over this connection; never activates or retries a plugin. */
@@ -325,6 +328,13 @@ export class PiClient {
   }
   private publish(next: ClientState): void { this.state = freeze(next); this.notify(this.stateListeners, this.state); }
   private notify<T>(listeners: Set<(value: T) => void>, value: T): void { for (const listener of [...listeners]) { if (!listeners.has(listener)) continue; try { listener(value); } catch { this.report(new SDKError("listenerError", "A client subscriber threw an exception.")); } } }
+  /** Diagnostics name the operation, never its parameters. */
+  private reportTimeout(error: SDKError, method: Method, params: unknown): void {
+    const plugin = method === "plugin.call" ? params as Params<"plugin.call"> : undefined;
+    this.report(new SDKError(error.code, error.message, error.outcome, error.requestId, {
+      method, ...(plugin ? { contractId: plugin.contractId, pluginMethod: plugin.method } : {}), timeoutMs: this.requestTimeoutMs,
+    }));
+  }
   private report(error: SDKError): void { for (const listener of [...this.errorListeners]) { try { listener(error); } catch { /* Diagnostics cannot break cleanup. */ } } }
   private release(transport: Transport): void { try { transport.dispose(); } catch {} try { transport.close(); } catch {} }
   private detach(reason = new SDKError("disconnected", "Connection lost.")): void {

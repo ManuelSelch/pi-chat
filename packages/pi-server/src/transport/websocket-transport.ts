@@ -1,17 +1,19 @@
 import type { Server, IncomingMessage } from "node:http";
 import { randomUUID } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
-import { snapshotSchema, operationSchemas, type Capability, type ServerMessage, type Event } from "@manuelselch/pi-sdk/protocol";
+import { snapshotSchema, operationSchemas, type Capability, type ServerMessage, type Event, type Request } from "@manuelselch/pi-sdk/protocol";
 import { ChatApplicationService } from "../application/chat-application-service.js";
 import { ServerPublisher } from "./server-publisher.js";
 import { executeOperation } from "./command-handler.js";
-import { V2Connection } from "./v2-connection.js";
+import { V2Connection, type V2Execution } from "./v2-connection.js";
 import type { FileLogger } from "../logging/file-logger.js";
+import { DEFAULT_SLOW_REQUEST_MS } from "../logging/diagnostics.js";
 import type { AttachmentResolver } from "../runtime/contracts.js";
 import type { PluginRpc } from "./plugin-rpc.js";
 import { publicPluginSnapshot, type PluginManagement } from "./plugin-management.js";
 export type { PluginManagement } from "./plugin-management.js";
 
+type ExecutableRequest = Exclude<Request, Request<"server.initialize">>;
 const MAX_FRAME_BYTES = 16_777_216;
 const MAX_SEND_BYTES = 16_777_216;
 /** Only same-origin browsers may use this private, proxy-authenticated endpoint. */
@@ -29,7 +31,7 @@ export class WebSocketTransport {
   private readonly publisher: ServerPublisher;
   private readonly unsubscribe: () => void;
   private readonly unsubscribePlugins?: () => void;
-  constructor(httpServer: Server, private readonly chat: ChatApplicationService, private readonly logger?: FileLogger, private readonly pluginRpc?: PluginRpc, private readonly resolveAttachments?: AttachmentResolver, private readonly pluginManagement?: PluginManagement) {
+  constructor(httpServer: Server, private readonly chat: ChatApplicationService, private readonly logger?: FileLogger, private readonly pluginRpc?: PluginRpc, private readonly resolveAttachments?: AttachmentResolver, private readonly pluginManagement?: PluginManagement, private readonly slowRequestMs = DEFAULT_SLOW_REQUEST_MS) {
     this.server = new WebSocketServer({ server: httpServer, path: "/ws", maxPayload: MAX_FRAME_BYTES,
       verifyClient: ({ req }, done) => done(validOrigin(req), 403, "Browser origin is not allowed") });
     this.publisher = new ServerPublisher(chat, event => this.publish(event), logger);
@@ -101,15 +103,9 @@ export class WebSocketTransport {
       send: message => this.send(socket, message), close: (code, reason) => socket.close(code, reason),
       prepareInitialize: async (_params, selectedCapabilities) => { selected = selectedCapabilities; return this.publisher.prepareInitial(connectionId, selected, () => publicPluginSnapshot(this.pluginManagement?.snapshot() ?? { revision: 0, plugins: [] })); },
       execute: async request => {
-        const execution = await executeOperation(request, this.chat, this.publisher, this.pluginRpc, this.resolveAttachments, this.pluginManagement);
-        if (execution.kind === "completed" && !selected.includes("presentation") && (request.method === "session.snapshot" || request.method === "session.open" || request.method === "session.create")) {
-          if (request.method === "session.snapshot") {
-            const { presentation: _, ...core } = snapshotSchema.parse(execution.result); return { ...execution, result: core };
-          }
-          const result = operationSchemas["session.open"].result.parse(execution.result);
-          const { presentation: _, ...snapshot } = result.snapshot; return { ...execution, result: { ...result, snapshot } };
-        }
-        return execution;
+        const started = performance.now(); let ok = false;
+        try { const execution = await this.executeFor(request, selected); ok = true; return execution; }
+        finally { this.logSlowRequest(connectionId, request, performance.now() - started, ok); }
       },
       outcome: (request, operationId, outcome, error) => { if (request.sessionId) this.publisher.operation(request.sessionId, operationId, request.requestId, outcome, error); },
     });
@@ -120,5 +116,22 @@ export class WebSocketTransport {
       this.logger?.info("websocket.close", { connectionId, code, reason: reason.toString("utf8").slice(0, 256), initialized, runtimeActive: this.chat.openSessionSnapshots().some(snapshot => snapshot.isStreaming) });
       connection.dispose();
     });
+  }
+  /** Names the operation and plugin method only; parameters may hold private content. */
+  private logSlowRequest(connectionId: string, request: ExecutableRequest, durationMs: number, ok: boolean): void {
+    if (durationMs < this.slowRequestMs) return;
+    const plugin = request.method === "plugin.call" ? { contractId: request.params.contractId, pluginMethod: request.params.method } : {};
+    this.logger?.warn("request.slow", { connectionId, requestId: request.requestId, method: request.method, ...plugin, ok, durationMs: Math.round(durationMs) });
+  }
+  private async executeFor(request: ExecutableRequest, selected: readonly Capability[]): Promise<V2Execution> {
+    const execution = await executeOperation(request, this.chat, this.publisher, this.pluginRpc, this.resolveAttachments, this.pluginManagement);
+    if (execution.kind === "completed" && !selected.includes("presentation") && (request.method === "session.snapshot" || request.method === "session.open" || request.method === "session.create")) {
+      if (request.method === "session.snapshot") {
+        const { presentation: _, ...core } = snapshotSchema.parse(execution.result); return { ...execution, result: core };
+      }
+      const result = operationSchemas["session.open"].result.parse(execution.result);
+      const { presentation: _, ...snapshot } = result.snapshot; return { ...execution, result: { ...result, snapshot } };
+    }
+    return execution;
   }
 }

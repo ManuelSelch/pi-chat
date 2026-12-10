@@ -57,7 +57,9 @@ Node types in declarations.
 - Socket closures use ordinary reconnect/backoff. There is no exclusive-controller state or takeover API; multiple clients can stay connected.
 - `getState()`/`getSession(id)` return deeply frozen projections. `subscribe`,
   `onMessage` and `onError` listeners are synchronous and isolated. Listener
-  failures report `listenerError` without breaking transport cleanup.
+  failures report `listenerError` without breaking transport cleanup. Request
+  timeouts are also reported as `timeout` with `details` naming the method,
+  plugin contract/method and `timeoutMs`, never the parameters.
 - Core session events use contiguous per-runtime sequences; snapshots include a
   `throughSequence` watermark. Stale events/snapshots are ignored. Bounded gaps
   trigger one `session.snapshot` request with bounded event buffering; failure

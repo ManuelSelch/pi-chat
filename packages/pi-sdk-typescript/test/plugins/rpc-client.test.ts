@@ -127,3 +127,16 @@ test("rejects calls through a retained plugin client after disposal", async () =
 
   await expect(counter.increment(null)).rejects.toMatchObject({ code: "disposed", outcome: "notSent" });
 });
+
+test("reports a timed-out plugin call with its contract and method, but not its input", async () => {
+  const reported: unknown[] = []; client.onError(error => reported.push(error));
+  const result = client.plugin(counterContract).increment(null);
+  const requestId = JSON.parse(socket.sent.at(-1)!).requestId;
+  const timedOut = expect(result).rejects.toMatchObject({ code: "timeout", outcome: "unknown" });
+
+  vi.advanceTimersByTime(10_000);
+  await timedOut;
+
+  expect(reported).toEqual([expect.objectContaining({ code: "timeout", requestId,
+    details: { method: "plugin.call", contractId: "test-counter", pluginMethod: "increment", timeoutMs: 10_000 } })]);
+});
