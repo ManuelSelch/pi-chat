@@ -11,7 +11,7 @@ export class GitFailure extends Error {
 
 function run(cwd: string, args: readonly string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile("git", ["-C", cwd, ...args], { encoding: "utf8" }, (error, stdout, stderr) => {
+    execFile("/usr/bin/git", ["-C", cwd, ...args], { encoding: "utf8" }, (error, stdout, stderr) => {
       if (error) reject(Object.assign(error, { stderr: String(stderr) }));
       else resolve(String(stdout));
     });

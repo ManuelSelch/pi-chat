@@ -7,7 +7,7 @@ export class GitError extends Error {
 /** No shell, external diff, textconv, optional writes, prompts or lazy fetching. */
 export function runGit(cwd: string, args: string[], allowDifference = false): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = execFile("git", ["--no-pager", "--literal-pathspecs", "-c", "color.ui=false", "-c", "color.diff=false", "-c", "core.quotePath=false", "-c", "diff.relative=false", "-c", "log.showSignature=false", ...args], {
+    const child = execFile("/usr/bin/git", ["--no-pager", "--literal-pathspecs", "-c", "color.ui=false", "-c", "color.diff=false", "-c", "core.quotePath=false", "-c", "diff.relative=false", "-c", "log.showSignature=false", ...args], {
       cwd, encoding: "utf8", timeout: 10000, maxBuffer: 4 * 1024 * 1024,
       env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", GIT_NO_LAZY_FETCH: "1", LC_ALL: "C" },
     }, (error, stdout) => {

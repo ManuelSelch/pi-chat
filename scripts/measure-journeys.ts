@@ -257,8 +257,8 @@ const report = {
   implementationSha256: Object.fromEntries(await Promise.all([
     "project-session-service.js", "pi-session-store.js", "session-index.js", "session-transcript.js",
   ].map(async file => [file, createHash("sha256").update(await readFile(new URL(`../packages/pi-server/dist/projects/${file}`, import.meta.url))).digest("hex")]))),
-  revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
-  dirty: execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim(),
+  revision: execFileSync("/usr/bin/git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  dirty: execFileSync("/usr/bin/git", ["status", "--porcelain"], { encoding: "utf8" }).trim(),
   environment: { node: process.version, platform: platform(), arch: arch(), cpu: cpus()[0]?.model, logicalCpus: cpus().length },
   notes: ["Production assets; no browser coverage or CPU throttling.", "Browser fixtures use real Pi sessions and scripted model replies; not the user's installed extensions.", "Fresh browser context per run; OS filesystem cache is not flushed.", "Driver timings include Playwright actions/assertion polling, and are not pure backend latency.", "Three/five samples are exploratory; p95 is effectively the maximum, not a stable tail estimate.", "Local catalogue reads real history and a temporary copy of metadata; derived session-index writes are temporary. Local paths and contents are omitted.", "Direct catalogue runs share a temporary session index across recreated services: first cold, then restart-warm. Browser contexts/fixture metadata directories remain fresh per run."],
   summary: Object.fromEntries([...new Set(samples.map(sample => sample.journey))].map(journey => [journey, distribution(samples.filter(sample => sample.journey === journey).map(sample => sample.ms))])),

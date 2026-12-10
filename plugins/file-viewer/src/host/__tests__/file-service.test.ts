@@ -15,7 +15,7 @@ beforeEach(async()=>{
   await writeFile(join(project,"README.md"),"# Project\n");
   await writeFile(join(root,"secret.txt"),"outside");
 });
-afterEach(async()=>{await rm(root,{recursive:true,force:true});});
+afterEach(async()=>{vi.unstubAllEnvs();await rm(root,{recursive:true,force:true});});
 
 it("browses one level, directories first, including unchanged files without Git",async()=>{
   expect(await service.list(project,"")).toEqual([
@@ -44,6 +44,16 @@ it("uses Git ignore rules, nested overrides and negations without hiding ordinar
 
   expect((await service.list(project,"")).map(entry=>entry.name)).toEqual(["src","keep.log","notes.txt","README.md"]);
   expect((await service.list(project,"src")).map(entry=>entry.name)).toEqual(["keep.generated.ts","main.ts"]);
+});
+
+it("uses system Git when PATH points at an untrusted executable",async()=>{
+  execFileSync("/usr/bin/git",["init","--quiet",project]);
+  await writeFile(join(project,".gitignore"),"build.log\n");
+  await writeFile(join(project,"build.log"),"ignored");
+  await writeFile(join(root,"git"),"#!/bin/sh\nexit 0\n",{mode:0o700});
+  vi.stubEnv("PATH",root);
+
+  expect((await service.list(project,"")).map(entry=>entry.name)).toEqual(["src","README.md"]);
 });
 
 it("rechecks ignore rules on refresh and handles literal unusual filenames",async()=>{

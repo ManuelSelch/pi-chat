@@ -29,7 +29,7 @@ export function FileExplorer({files,organization,label,selected,onSelect,renderS
       {expanded(key) && <div className="pl-2.5">{node.children.map(child=>row(child,scope,kind))}</div>}
     </div>;
   }
-  return <nav tabIndex={0} aria-label={label} className="min-h-0 flex-1 overflow-auto px-1.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+  return <nav tabIndex={-1} aria-label={label} className="min-h-0 flex-1 overflow-auto px-1.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     {organization==="folders" ? folders.map(node=>row(node,"folders")) : groups.map(group=>{
       const key="category:"+group.kind;
       const initial=group.kind!=="Tests" && group.kind!=="Docs";

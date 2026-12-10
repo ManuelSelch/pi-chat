@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, openSync, closeSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -247,9 +248,16 @@ export async function requestOperation(directory, action, config, npmCli) {
       detached: true, stdio: ["ignore", "ignore", "ignore", "ipc"], env: process.env,
     });
     await new Promise((done, reject) => { child.once("spawn", done); child.once("error", reject); });
+    // Readiness ensures the ESM worker has installed its message listener.
+    const [ready] = await once(child, "message", { signal: AbortSignal.timeout(5000) });
+    if (ready !== "ready") throw new Error("Lifecycle helper did not become ready.");
     publish(lock, "owner.json", { pid: child.pid });
-    // Deliver only after ownership is durable, and flush IPC before the caller exits.
-    await new Promise((done, reject) => child.send(job, error => error ? reject(error) : done(undefined)));
+    // Do not disconnect or let the caller exit until the worker has received the job.
+    const [[accepted]] = await Promise.all([
+      once(child, "message", { signal: AbortSignal.timeout(5000) }),
+      new Promise((done, reject) => child.send(job, error => error ? reject(error) : done(undefined))),
+    ]);
+    if (accepted !== "accepted") throw new Error("Lifecycle helper did not accept the job.");
     child.disconnect();
     child.unref();
     return id;

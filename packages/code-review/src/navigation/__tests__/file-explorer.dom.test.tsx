@@ -10,6 +10,11 @@ const files=["src/main.ts","src/__tests__/main.test.ts","docs/guide.md","package
 it("collapses Tests and Docs by default without losing their counts or selected path",()=>{
   render(<MantineProvider><FileExplorer files={files} organization="categories" label="Project files" selected="src/__tests__/main.test.ts" onSelect={vi.fn()}/></MantineProvider>);
 
+  const navigation=screen.getByRole("navigation",{name:"Project files"});
+  expect(navigation.tabIndex).toBe(-1);
+  navigation.focus();
+  expect(document.activeElement).toBe(navigation);
+  expect(screen.getByRole("button",{name:"Tests"}).tabIndex).toBe(0);
   expect(screen.getByRole("button",{name:"Tests"}).getAttribute("aria-expanded")).toBe("false");
   expect(screen.getByRole("button",{name:"Docs"}).getAttribute("aria-expanded")).toBe("false");
   expect(screen.getByRole("button",{name:"Source"}).getAttribute("aria-expanded")).toBe("true");

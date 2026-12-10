@@ -13,7 +13,8 @@ import { performance } from "node:perf_hooks";
 
 const option = (name, fallback) => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split("=").slice(1).join("=") ?? fallback;
 const assets = resolve(option("assets", "packages/pi-chat/dist/web"));
-const output = option("output", "/tmp/pi-streaming.json");
+const output = option("output", "") || join(await mkdtemp(join(tmpdir(), "pi-streaming-results-")), "streaming.json");
+console.log(`Writing streaming evidence to ${output}`);
 const repetitions = Number(option("repetitions", "3"));
 if (!Number.isSafeInteger(repetitions) || repetitions < 1) throw new Error("Positive integer repetitions required");
 const rich = "### Streaming example\n\nSome **important reasoning** with `inline code`, a [reference](https://example.com), and a list.\n\n- First observation\n- Second observation\n\n```typescript\nconst result = items.map(item => item.value * 2);\nconsole.log(result);\n```\n\n";
@@ -30,8 +31,8 @@ const index = await readFile(join(assets, "index.html"), "utf8");
 const entry = index.match(/src="([^"]+\.js)"/)?.[1];
 if (!entry) throw new Error("Missing production script entry");
 const evidence = {
-  sourceRevision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
-  dirty: !!execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim(),
+  sourceRevision: execFileSync("/usr/bin/git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  dirty: !!execFileSync("/usr/bin/git", ["status", "--porcelain"], { encoding: "utf8" }).trim(),
   entrySha256: createHash("sha256").update(await readFile(join(assets, entry.replace(/^\//, "")))).digest("hex"),
   scriptSha256: createHash("sha256").update(await readFile(new URL(import.meta.url))).digest("hex"),
   environment: { cpu: cpus()[0].model, node: process.version },

@@ -5,7 +5,7 @@ import { runOperation } from "./service.mjs";
 
 // Jobs come only from the spawning parent, never from command-line JSON.
 if (!process.connected) process.exit(1);
-const job = await new Promise(resolve => {
+const received = new Promise(resolve => {
   const disconnected = () => process.exit(1);
   process.once("disconnect", disconnected);
   process.once("message", job => {
@@ -13,6 +13,9 @@ const job = await new Promise(resolve => {
     resolve(job);
   });
 });
+process.send("ready");
+const job = await received;
+process.send("accepted");
 // Parent hands the lock to us before any mutation. If it dies before handoff,
 // leave recovery to the next requester rather than racing a second helper.
 for (let attempt = 0; attempt < 100; attempt++) {

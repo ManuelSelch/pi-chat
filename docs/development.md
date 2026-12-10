@@ -2,7 +2,7 @@
 
 ## Workspace workflow
 
-- Requires Node >=22.19; CI uses Node 24.
+- Requires Node >=22.19; CI uses Node 24. Git-backed plugins and diagnostics use system Git at `/usr/bin/git`, not an executable from `PATH`.
 - Install once at the root with `npm ci --ignore-scripts`.
 - `npm run dev` builds dependencies and watches SDK/plugin/Server compilation, the Chat backend and Vite.
 - `npm run build` builds SDK → folder plugin → Server → Chat and compiles the source-only test harness explicitly. `npm start` runs Chat from its package directory.
@@ -31,7 +31,7 @@
 
 ## Runtime and extension development
 
-- The Chat backend owns `PI_CHAT_*` settings, assets, logs, identity/version routes and graceful shutdown. Its detached lifecycle helper owns launch intent, child records and replacement. Server owns execution, sessions, persistence and host plugins; SDK owns protocol and client projections.
+- The Chat backend owns `PI_CHAT_*` settings, assets, logs, identity/version routes and graceful shutdown. Its detached lifecycle helper receives jobs over parent IPC after lock handoff, never CLI JSON, and owns launch intent, child records and replacement. Server owns execution, sessions, persistence and host plugins; SDK owns protocol and client projections.
 - Register the Pi extension from `packages/pi-chat` rather than the private workspace root. `PI_CHAT_HOME`, when set, points to that package directory.
 - Chat's managed restart installs dependencies and builds in the registered checkout before stopping/relaunching the child. The helper survives host shutdown and recovers stopped/crashed servers; failed builds retain the current server, but dependency changes have no rollback guarantee.
 - Consumers use compiled public package exports, never private source aliases. Chat's Vitest externalization preserves this boundary for workspace symlinks.

@@ -8,6 +8,11 @@ afterEach(()=>{cleanup();vi.useRealTimers();});
 it("renders named folder/file controls and selected state without a path input",()=>{
   const onSelect=vi.fn(),onToggle=vi.fn();
   render(<MantineProvider><FileTree directories={{"":[{name:"src",path:"src",kind:"directory"}],src:[{name:"one.ts",path:"src/one.ts",kind:"file"}]}} expanded={["src"]} selected="src/one.ts" loading={{}} errors={{}} onSelect={onSelect} onToggle={onToggle} onRetry={vi.fn()}/></MantineProvider>);
+  const navigation=screen.getByRole("navigation",{name:"Project files"});
+  expect(navigation.tabIndex).toBe(-1);
+  navigation.focus();
+  expect(document.activeElement).toBe(navigation);
+  expect(screen.getByRole("button",{name:"src"}).tabIndex).toBe(0);
   expect(screen.getByRole("button",{name:"src"}).getAttribute("aria-expanded")).toBe("true");
   const file=screen.getByRole("button",{name:"src/one.ts"});
   expect(file.getAttribute("aria-current")).toBe("page");

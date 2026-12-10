@@ -26,5 +26,5 @@ export function FileTree(props:Props) {
       </li>;
     });
   };
-  return <nav tabIndex={0} aria-label="Project files" className="min-h-0 flex-1 overflow-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><ul className="m-0 list-none p-0">{entries("",0)}</ul></nav>;
+  return <nav tabIndex={-1} aria-label="Project files" className="min-h-0 flex-1 overflow-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><ul className="m-0 list-none p-0">{entries("",0)}</ul></nav>;
 }

@@ -29,7 +29,7 @@ export function FileBrowserLayout({navigation,children,variant="files"}:Props) {
   const toggle=<ActionIcon ref={toggleRef} variant={open ? "light" : "subtle"} color="gray"
     aria-label="Toggle file tree" aria-expanded={open} onClick={()=>open ? close() : setOpen(true)}
     className={"hidden shrink-0 "+toggleClass}><IconListTree size={17}/></ActionIcon>;
-  return <div className="@container/file-browser relative flex min-h-0 min-w-0 flex-1"
+  return <div role="group" aria-label="File browser" className="@container/file-browser relative flex min-h-0 min-w-0 flex-1"
     onKeyDown={event=>{if(event.key!=="Escape" || !open) return;event.stopPropagation();close();}}>
     {open && <UnstyledButton aria-label="Close file tree" onClick={close}
       className={"absolute inset-0 z-20 hidden bg-black/35! "+backdropClass}/>}

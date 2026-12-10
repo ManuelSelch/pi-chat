@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 export function ignoredEntries(cwd:string,names:string[]):Promise<Set<string>> {
   if(!names.length) return Promise.resolve(new Set());
   return new Promise((resolve,reject)=>{
-    const child=execFile("git",["check-ignore","-z","--stdin"],{
+    const child=execFile("/usr/bin/git",["check-ignore","-z","--stdin"],{
       cwd,encoding:"utf8",timeout:10000,maxBuffer:1024*1024,
       env:{...process.env,GIT_OPTIONAL_LOCKS:"0",GIT_TERMINAL_PROMPT:"0",LC_ALL:"C"},
     },(error,stdout,stderr)=>{

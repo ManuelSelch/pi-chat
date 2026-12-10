@@ -65,7 +65,7 @@ export const showcaseExtension: ExtensionFactory = pi => {
     assert(cwd.startsWith(join(realpathSync(tmpdir()), "pi-chat-driver-")), "Showcase must use an isolated driver project");
     assert(cwd.includes(`${sep}pi-chat-demo`), "Showcase needs a named demo project");
     if (existsSync(join(cwd, ".git"))) return;
-    const git = (...args: string[]) => execFileSync("git", ["-C", cwd, "-c", "user.name=Pi Chat Demo", "-c", "user.email=demo@example.invalid", ...args], { stdio: "pipe" });
+    const git = (...args: string[]) => execFileSync("/usr/bin/git", ["-C", cwd, "-c", "user.name=Pi Chat Demo", "-c", "user.email=demo@example.invalid", ...args], { stdio: "pipe" });
     mkdirSync(join(cwd, "src"), { recursive: true });
     writeFileSync(join(cwd, ".gitignore"), "*\n!.gitignore\n!README.md\n!src/\n!src/**\n");
     writeFileSync(join(cwd, "README.md"), "# Retry review\n\nKeep the session client stable and retry transient failures at most three times.\n");
