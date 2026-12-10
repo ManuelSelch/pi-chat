@@ -160,7 +160,10 @@ discovery. The inbox header uses the catalogue's `quickChats` marker to label
 home-folder sessions “Quick Chat”; other header project names retain their runtime
 labels. This presentation does not modify runtime inventory. Row actions continue using original identities. The panel has no search field; empty project groups, Inbox status groups and an empty Later shelf are omitted entirely.
 
-### Transcript scrolling
+### Transcript streaming and scrolling
+
+- [Draft presentation](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-streaming-draft.ts) limits intermediate text/reasoning rendering to one update per 50 ms; the first chunk, session/run changes and finalization remain immediate. This is a local visual projection, not another transcript store: SDK events and authoritative drafts are consumed without delay.
+- Pending presentation deadlines are cancelled on replacement, disconnect and unmount. Scrolling follows the presented draft, not each incoming chunk. [DOM scenarios](../packages/pi-chat/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover timing and stale-partial prevention; they do not prove browser frame rates.
 
 - Opening or switching a session pins the transcript to its latest message.
 - Message updates and delayed Markdown/image layout growth keep following until the reader scrolls up; returning to the bottom resumes following.
