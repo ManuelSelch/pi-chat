@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, test } from "vitest";
 import { WorktreeHostDriver } from "./support/worktree-host-driver.js";
 
-// Draft contracts only: driver mechanics explicitly throw until scenario approval.
+// Real Git/history policy through the managed plugin host contract.
 let worktrees: WorktreeHostDriver;
 beforeEach(async () => { worktrees = new WorktreeHostDriver(); await worktrees.givenRepository(); });
 afterEach(async () => { await worktrees.dispose(); });
@@ -77,7 +77,7 @@ test("rejects an occupied branch without switching or archiving the source", asy
 test("keeps the original on initialization failure and reuses the created checkout on retry", async () => {
   const messages = [{ role: "user", text: "Plan feature" }, { role: "assistant", text: "Agreed implementation plan" }] as const;
   await worktrees.givenConversation({ saved: true, title: "Plan feature", messages });
-  await worktrees.failNextTargetInitialization();
+  await worktrees.givenNextTargetInitializationFails();
 
   await worktrees.requestMove({ branch: "feat/retry-entry" });
 

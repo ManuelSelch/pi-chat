@@ -42,6 +42,24 @@ export class ProjectMetadataStore {
     });
   }
 
+  /** Prepare all archives in one atomic write; rollback only these paths. */
+  async prepareArchives(sessions: readonly ArchiveDescriptor[]): Promise<() => Promise<void>> {
+    if (!sessions.length) return async () => {};
+    const paths = new Set(sessions.map(session => session.path));
+    let previous: ProjectMetadata["archives"] = [];
+    await this.update(data => {
+      previous = data.archives.filter(record => paths.has(record.path));
+      data.archives = data.archives.filter(record => !paths.has(record.path));
+      for (const session of sessions) {
+        const existing = previous.find(record => record.path === session.path && record.id === session.id);
+        data.archives.push(existing ?? { ...session, archivedAt: Date.now() });
+      }
+    });
+    return () => this.update(data => {
+      data.archives = [...data.archives.filter(record => !paths.has(record.path)), ...previous];
+    });
+  }
+
   private async load(): Promise<ProjectMetadata> {
     let content: string;
     try { content = await readFile(this.path, "utf8"); }

@@ -29,7 +29,19 @@ export class BrowserSessionsDriver {
     await expect(menu).toHaveCount(visible ? 1 : 0);
     if (!visible) return;
     await menu.click();
-    await expect(this.worktreeForm("Move session to worktree")).toBeVisible();
+    const actions = this.page.getByRole("menuitem");
+    await expect(actions).toHaveText(["New session", "New in main", "Move", "Merge", "Remove"]);
+    await this.page.keyboard.press("Escape");
+  }
+
+  /** Merge/Remove are available only inside a linked worktree, never the primary checkout. */
+  async shouldHaveWorktreeLifecycleEnabled(enabled: boolean): Promise<void> {
+    await this.page.getByRole("button", { name: "Worktree menu", exact: true }).click();
+    for (const name of ["Merge", "Remove"]) {
+      const item = this.page.getByRole("menuitem", { name, exact: true });
+      if (enabled) await expect(item).toBeEnabled();
+      else await expect(item).toBeDisabled();
+    }
     await this.page.keyboard.press("Escape");
   }
 
@@ -46,6 +58,7 @@ export class BrowserSessionsDriver {
     this.pendingMoveTitle = await this.titleOf(await selected.getAttribute("data-session-id") ?? "");
     await this.closePhoneNavigation();
     await this.page.getByRole("button", { name: "Worktree menu", exact: true }).click();
+    await this.page.getByRole("menuitem", { name: "Move", exact: true }).click();
     await expect(this.worktreeForm("Move session to worktree")).toBeVisible();
   }
 

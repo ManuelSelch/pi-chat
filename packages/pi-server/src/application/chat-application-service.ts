@@ -7,6 +7,7 @@ import type { RuntimeAdapter, RuntimeAdapterFactory, RuntimeEvent, RuntimeSnapsh
 import { ProjectSessionService } from "../projects/project-session-service.js";
 import type { ProjectCatalogue } from "../projects/catalogue-types.js";
 import type { RestartService } from "../bootstrap/restart-service.js";
+import type { ScopedSession, SessionScope } from "./session-scope.js";
 import { SessionRegistry } from "./session-registry.js";
 import { runFeatureAction, type FeatureCommand } from "./feature-actions.js";
 
@@ -32,6 +33,72 @@ export class ChatApplicationService {
   private readonly sessionMutations = new Set<string>();
   private readonly pendingWork = new Map<string, number>();
   private readonly openingPaths = new Map<string, Promise<string>>();
+  private readonly reservedPaths = new Set<string>();
+  private readonly enteringPaths = new Map<string, number>();
+  private readonly scopeGenerations = new Map<string, number>();
+  private scopeGeneration = 0;
+
+  private canonicalPath(path: string): string {
+    try { return realpathSync(path); } catch { return resolve(path); }
+  }
+
+  private assertPathMutable(path: string): void {
+    if (this.reservedPaths.has(this.canonicalPath(path))) throw new SessionBusyError("That project has a session operation in progress.");
+  }
+
+  getSessions(projectPaths: readonly string[]): ScopedSession[] {
+    const paths = new Set(projectPaths.map(path => this.canonicalPath(path)));
+    return this.sessions.list().map(({ sessionId }) => ({ sessionId, ...this.getSession(sessionId) }))
+      .filter(session => paths.has(this.canonicalPath(session.projectPath)))
+      .map(session => ({ ...session, projectPath: this.canonicalPath(session.projectPath) }));
+  }
+
+  async withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>): Promise<T> {
+    const paths = new Set(projectPaths.map(path => this.canonicalPath(path)));
+    for (const path of paths) {
+      this.assertPathMutable(path);
+      if (this.enteringPaths.has(path)) throw new SessionBusyError("A session is entering that project.");
+    }
+    const sessions = this.getSessions([...paths]);
+    for (const session of sessions) {
+      this.assertMutable(session.sessionId);
+      if (session.status !== "idle" || this.pendingWork.has(session.sessionId)) throw new SessionBusyError("Stop the current run before changing these sessions.");
+    }
+    for (const path of paths) {
+      this.reservedPaths.add(path);
+      this.scopeGenerations.set(path, ++this.scopeGeneration);
+    }
+    let active = true;
+    let archiving = false;
+    let pending: Promise<unknown> | undefined;
+    const members = new Set(sessions.map(session => session.sessionId));
+    try {
+      return await operation({ sessions, archiveAndClose: <R>(ids: readonly string[], action: () => Promise<R>) => {
+        if (!active || archiving) return Promise.reject(new SessionBusyError("The session scope is inactive or changing."));
+        if (ids.some(id => !members.has(id))) return Promise.reject(new Error("Session does not belong to this scope."));
+        archiving = true;
+        const task = (async () => {
+          const selected = [...new Set(ids)].map(id => ({ sessionId: id, ...this.getSession(id) }));
+          const rollback = await this.projectSessions.prepareArchives(selected.filter(session => session.saved).map(session => session.sessionPath!));
+          let result: R;
+          try { result = await action(); }
+          catch (error) {
+            try { await rollback(); }
+            catch (rollbackError) { throw new AggregateError([error, rollbackError], "Session action and archive rollback failed."); }
+            throw error;
+          }
+          for (const session of selected) await this.sessions.close(session.sessionId);
+          return result;
+        })().finally(() => { archiving = false; });
+        pending = task;
+        return task;
+      } });
+    } finally {
+      active = false;
+      try { await pending; }
+      finally { for (const path of paths) this.reservedPaths.delete(path); }
+    }
+  }
 
   constructor(
     initialRuntime: RuntimeAdapter | undefined,
@@ -116,10 +183,12 @@ export class ChatApplicationService {
 
   /** Admission check only: Pi still owns execution and steering, not this host. */
   assertMutable(sessionId: string): void {
+    if (this.sessions.has(sessionId)) this.assertPathMutable(this.sessions.get(sessionId).snapshot().projectPath);
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("Wait for the current session change to finish.");
   }
 
   async prompt(sessionId: string, message: string, images: ImageContent[] = []): Promise<string> {
+    this.assertMutable(sessionId);
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("That session is being archived. Try again when it finishes.");
     if (images.length && /^[!\/]/.test(message.trimStart())) throw new Error("Send attachments separately from shell or slash commands.");
     // Catch the fallback command here to serialize reload with session changes.
@@ -155,6 +224,7 @@ export class ChatApplicationService {
 
   /** Reload resources in place, preserving the session and every other tab. */
   async reloadSession(sessionId: string): Promise<void> {
+    this.assertMutable(sessionId);
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("Wait for the current session change to finish before reloading.");
     this.sessionMutations.add(sessionId);
     try {
@@ -188,15 +258,22 @@ export class ChatApplicationService {
    * running or blocked session is refused without touching the active turn.
    */
   async relocateSession(sessionId: string, projectPath: string): Promise<string> {
+    this.assertMutable(sessionId);
+    this.assertPathMutable(projectPath);
+    const target = this.canonicalPath(projectPath);
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("Wait for the current session change to finish.");
     const adapter = this.sessions.get(sessionId);
     if (this.pendingWork.has(sessionId) || adapter.snapshot().isStreaming || adapter.snapshot().prompts.length > 0)
       throw new SessionBusyError("Stop the current run before moving this session.");
     this.sessionMutations.add(sessionId);
     try {
+      this.enteringPaths.set(target, (this.enteringPaths.get(target) ?? 0) + 1);
       await adapter.moveToProject(projectPath);
       return adapter.snapshot().sessionId;
-    } finally { this.sessionMutations.delete(sessionId); }
+    } finally {
+      this.leavePath(target);
+      this.sessionMutations.delete(sessionId);
+    }
   }
 
   readMessageImage(sessionId: string, messageId: string, index: number): ImageContent {
@@ -208,6 +285,7 @@ export class ChatApplicationService {
   }
 
   respondToPrompt(sessionId: string, promptId: string, result: UiPromptResult): void {
+    this.assertMutable(sessionId);
     this.sessions.get(sessionId).respondToPrompt(promptId, result);
   }
 
@@ -215,7 +293,7 @@ export class ChatApplicationService {
   async openSession(path: string): Promise<string> {
     const open = this.sessions.findByPath(path);
     if (open) {
-      if (this.sessionMutations.has(open.sessionId)) throw new SessionBusyError("That session is being archived.");
+      this.assertMutable(open.sessionId);
       return open.sessionId;
     }
     const key = (() => { try { return realpathSync(path); } catch { return resolve(path); } })();
@@ -227,9 +305,15 @@ export class ChatApplicationService {
   }
 
   async newSession(path?: string): Promise<string> {
-    const target = await validateProjectPath(path ?? homedir());
-    await this.projectSessions.rememberProject(target);
-    return this.openTab(() => this.factory.newSession(target));
+    const requested = this.canonicalPath(path ?? homedir());
+    this.assertPathMutable(requested);
+    this.enteringPaths.set(requested, (this.enteringPaths.get(requested) ?? 0) + 1);
+    try {
+      const target = await validateProjectPath(requested);
+      this.assertPathMutable(target);
+      await this.projectSessions.rememberProject(target);
+      return await this.openTab(() => this.factory.newSession(target));
+    } finally { this.leavePath(requested); }
   }
 
   /** Catalogue and history are independent of local focus/navigation. */
@@ -245,6 +329,7 @@ export class ChatApplicationService {
   async archiveSession(path: string, archived: boolean): Promise<void> {
     const open = this.sessions.findByPath(path);
     const sessionId = open?.sessionId;
+    if (sessionId) this.assertMutable(sessionId);
     if (sessionId && (this.sessionMutations.has(sessionId) || this.pendingWork.has(sessionId) || this.sessions.get(sessionId).snapshot().isStreaming)) {
       throw new SessionBusyError("That session is still running or changing. Stop it before archiving it.");
     }
@@ -258,12 +343,14 @@ export class ChatApplicationService {
 
   /** Closing the last tab is allowed: the browser falls back to the home screen. */
   async closeTab(sessionId: string): Promise<void> {
+    this.assertMutable(sessionId);
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("That session is being archived.");
     await this.sessions.close(sessionId);
   }
 
   async runFeature(message: FeatureCommand): Promise<void> {
     const sessionId = message.sessionId;
+    this.assertMutable(sessionId);
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("That session is being archived.");
     const path = this.sessions.has(sessionId) ? this.sessions.get(sessionId).snapshot().sessionPath : undefined;
     this.pendingWork.set(sessionId, (this.pendingWork.get(sessionId) ?? 0) + 1);
@@ -293,8 +380,23 @@ export class ChatApplicationService {
     await this.sessions.dispose();
   }
 
+  private leavePath(path: string): void {
+    const count = (this.enteringPaths.get(path) ?? 1) - 1;
+    if (count) this.enteringPaths.set(path, count);
+    else this.enteringPaths.delete(path);
+  }
+
   private async openTab(create: () => Promise<RuntimeAdapter>): Promise<string> {
+    const generation = this.scopeGeneration;
     const adapter = await create();
+    try {
+      const path = this.canonicalPath(adapter.snapshot().projectPath);
+      this.assertPathMutable(path);
+      if ((this.scopeGenerations.get(path) ?? 0) > generation) throw new SessionBusyError("That project changed while the session was opening. Retry opening it.");
+    } catch (error) {
+      await adapter.dispose();
+      throw error;
+    }
     const { sessionId } = this.sessions.add(adapter);
     return sessionId;
   }

@@ -64,6 +64,11 @@ export class ProjectSessionService {
     }, archived);
   }
 
+  async prepareArchives(sessionPaths: readonly string[]): Promise<() => Promise<void>> {
+    const sessions = await Promise.all(sessionPaths.map(path => this.store.describe(path)));
+    return this.metadata.prepareArchives(sessions);
+  }
+
   async restoreIfArchived(sessionPath: string): Promise<void> {
     const data = await this.metadata.read();
     const canonical = await canonicalPath(sessionPath);

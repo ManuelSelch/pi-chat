@@ -23,6 +23,7 @@ test("disabling Worktrees removes only its controls and re-enabling restores one
   await app.chat.shouldShowAssistantReply("Agreed implementation plan");
   await app.focus.typeWithoutRefocusing("Continue without worktree controls");
   await app.sessions.shouldHaveWorktreeControls(true);
+  await app.sessions.shouldHaveWorktreeLifecycleEnabled(false);
 
   await app.settings.open();
   await app.settings.setPluginEnabled("Worktrees", false);
@@ -56,6 +57,7 @@ test("disabling Worktrees keeps an existing worktree conversation, draft and bra
   await app.sessions.moveToWorktree(source, { branch: "feat/optional-ui" });
   await app.focus.shouldBeOnComposer();
   await app.focus.typeWithoutRefocusing("Keep working in this feature");
+  await app.sessions.shouldHaveWorktreeLifecycleEnabled(true);
 
   await app.settings.open();
   await app.settings.setPluginEnabled("Worktrees", false);

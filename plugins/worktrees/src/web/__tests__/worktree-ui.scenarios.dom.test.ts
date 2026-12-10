@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, test } from "vitest";
 import { WorktreeUiDriver } from "./support/worktree-ui-driver.js";
 
-// Draft: real plugin/Mantine rendering with controlled host replies after approval.
+// Real plugin/Mantine rendering with controlled host replies.
 // No Chat App, Playwright, filesystem, or Git implementation belongs in this suite.
 let ui: WorktreeUiDriver;
 beforeEach(async () => { ui = new WorktreeUiDriver(); await ui.givenSession({ id: "source", status: "idle", branch: "main" }); });
