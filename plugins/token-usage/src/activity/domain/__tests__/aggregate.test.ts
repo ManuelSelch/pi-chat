@@ -17,6 +17,25 @@ function index(sessions: ReturnType<typeof session>[]) {
 const report = (sessions: ReturnType<typeof session>[]) => aggregateActivity(index(sessions), new Map(), { kind: "all" }, "today", now);
 
 describe("recorded activity edges", () => {
+  test.each([
+    ["/repo/name/\\\\/", "name"],
+    ["C:\\\\repo\\\\name\\\\", "name"],
+    ["/repo/ name \t/", " name \t"],
+    ["/repo/manuelselch///", "Quick Chats"],
+    ["/\\\\/", "/\\\\/"],
+    ["", "unknown"],
+    ["/repo/name" + "/".repeat(100_000), "name"],
+    ["/".repeat(100_000) + "name", "name"],
+  ])("preserves the project label for case %#", (cwd, label) => {
+    const value = report([session("s", [], cwd)]);
+    expect(value.availableProjects).toEqual([{ key: cwd, label }]);
+  });
+
+  test("keeps available projects in UTF-16 code-unit order, not locale order", () => {
+    const keys = ["/repo/ä", "/repo/a", "/repo/Z", "/repo/10", "/repo/2"];
+    const value = report(keys.map((key, i) => session(String(i), [], key)));
+    expect(value.availableProjects.map(project => project.key)).toEqual(["/repo/10", "/repo/2", "/repo/Z", "/repo/a", "/repo/ä"]);
+  });
   test("pending requests and usage-free messages count; duplicate and orphan results count once", () => {
     const value = report([session("s", [
       message("u", "user", "private prompt"),

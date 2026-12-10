@@ -16,7 +16,7 @@ export function orderPlugins(plugins) {
     if (visiting.has(name)) throw new Error(`Plugin dependency cycle: ${name}`);
     if (visited.has(name)) return;
     visiting.add(name);
-    for (const dependency of Object.keys({ ...dependencies, ...devDependencies, ...peerDependencies, ...optionalDependencies }).sort()) {
+    for (const dependency of Object.keys({ ...dependencies, ...devDependencies, ...peerDependencies, ...optionalDependencies }).sort((a, b) => a < b ? -1 : a > b ? 1 : 0)) {
       if (byName.has(dependency)) visit(byName.get(dependency));
     }
     visiting.delete(name);

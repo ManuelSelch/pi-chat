@@ -20,6 +20,19 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("aggregateUsage", () => {
   it.each([
+    ["/repo/name/\\\\/", "name"],
+    ["C:\\\\repo\\\\name\\\\", "name"],
+    ["/repo/ name \t/", " name \t"],
+    ["/repo/manuelselch///", "Quick Chats"],
+    ["/\\\\/", "unknown"],
+    ["", "unknown"],
+    ["/repo/name" + "/".repeat(100_000), "name"],
+    ["/".repeat(100_000) + "name", "name"],
+  ])("preserves the project label for case %#", (cwd, label) => {
+    const snapshot = aggregateUsage([point({ cwd })], META, NOW);
+    expect(snapshot.ranges.today.series.project[0]?.label).toBe(label);
+  });
+  it.each([
     ["2026-06-01T12:00:00+02:00", "2026-12-07T12:00:00+01:00"],
     ["2026-01-01T12:00:00+01:00", "2026-08-01T12:00:00+02:00"],
     ["2026-10-24T00:00:00+02:00", "2026-10-26T12:00:00+01:00"],

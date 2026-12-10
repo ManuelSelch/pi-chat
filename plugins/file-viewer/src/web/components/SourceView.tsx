@@ -14,7 +14,14 @@ function Comment({comment,props}:{comment:FileComment;props:SourceProps}) {
   return <ReviewComment comment={comment} editor={props.editor} disabled={props.disabled || (!!props.editor && props.editor.id!==comment.id)} onDraft={props.onDraft} onSave={props.onSave} onCancel={props.onCancel} onEdit={()=>props.onEdit(comment.id)} onDelete={()=>props.onDelete(comment.id)}/>;
 }
 function sourceLines(content:string) {
-  return content.match(/[^\n]*\n|[^\n]+$/g) ?? [""];
+  const lines:string[]=[];
+  let start=0;
+  for (let end=content.indexOf("\n");end!==-1;end=content.indexOf("\n",start)) {
+    lines.push(content.slice(start,end+1));
+    start=end+1;
+  }
+  if (start<content.length) lines.push(content.slice(start));
+  return lines.length ? lines : [""];
 }
 function targetError(props:SourceProps) {
   const target=props.target;

@@ -30,6 +30,20 @@ beforeEach(()=>{
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 function view(){return <MantineProvider><SourceView {...props}/></MantineProvider>;}
 function fallback(){renderer.fail=true;vi.spyOn(console,"error").mockImplementation(()=>{});}
+it.each([
+  ["", [""]],
+  ["\n", ["\n"]],
+  ["\n\n", ["\n","\n"]],
+  [" \t\r\n\r\nlast \t\r", [" \t\r\n","\r\n","last \t\r"]],
+  ["a\u2028b\u2029c\r", ["a\u2028b\u2029c\r"]],
+  ["x".repeat(128_000), ["x".repeat(128_000)]],
+])("preserves exact fallback line contents for case %#",(content,lines)=>{
+  fallback();
+  props={...props,file:{...props.file,content}};
+  const {container}=render(view());
+  expect(Array.from(container.querySelectorAll("[data-line-number]"),line=>line.textContent)).toEqual(lines);
+  expect(container.querySelector("pre")?.textContent).toBe(content);
+});
 it("scrolls to a target and selects its inclusive range through the public handle",()=>{
   props.target={line:2,endLine:3,revision:1};
   render(view());

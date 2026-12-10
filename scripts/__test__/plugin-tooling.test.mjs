@@ -32,6 +32,14 @@ test('discovers new plugins without a hardcoded list and orders dependencies bef
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
+test('visits dependencies in UTF-16 code-unit order rather than locale order', () => {
+  const names = ['ä', 'a', 'Z', '2', '10'];
+  const consumer = plugin('consumer', Object.fromEntries(names.map(name => [name, '*'])));
+  consumer.directory = 'plugins/0-consumer';
+  assert.deepEqual(orderPlugins([consumer, ...names.map(name => plugin(name))]).map(entry => entry.manifest.name),
+    ['10', '2', 'Z', 'a', 'ä', 'consumer']);
+});
+
 test('rejects duplicate plugin identities and dependency cycles before execution', () => {
   assert.throws(() => orderPlugins([plugin('same'), plugin('same')]), /Duplicate plugin name/);
   assert.throws(() => orderPlugins([plugin('a', { b: '*' }), plugin('b', { a: '*' })]), /Plugin dependency cycle/);

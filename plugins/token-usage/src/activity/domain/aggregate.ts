@@ -9,7 +9,7 @@ function color(key: string): string {
   return palette[hash % palette.length]!;
 }
 function label(key: string): string {
-  const name = key.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || key || "unknown";
+  const name = key.split(/[\\/]/).findLast(part => part.length > 0) || key || "unknown";
   return name === "manuelselch" ? "Quick Chats" : name;
 }
 
@@ -44,7 +44,7 @@ export function aggregateActivity(index: StatsIndex, keys: ReadonlyMap<string, s
     buckets: buckets.map(bucket => bucket.label), totals: { human: 0, assistant: 0, toolCalls: 0, failed: 0 },
     messages: { human: zeros(), assistant: zeros(), toolCalls: zeros() },
     durations: { agent: zeros(), tool: zeros(), missingAgent: 0, missingTool: 0 }, tools: [], projects: [],
-    availableProjects: [...new Set(index.sessions.map(session => project(session.cwd)))].sort().map(key => ({ key, label: label(key) })),
+    availableProjects: [...new Set(index.sessions.map(session => project(session.cwd)))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).map(key => ({ key, label: label(key) })),
     sessionCount: sessions.length, generatedAt: now,
   };
   const slot = (timestamp: number) => timestamp < buckets[0]!.start || timestamp > now ? -1 : range === "today" ? new Date(timestamp).getHours() : bucketIndex(timestamp, buckets);

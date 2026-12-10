@@ -11,7 +11,7 @@ export function coreEvent<N extends Event["event"]>(name: N, data: unknown, sess
 export function presentationEvent(data: Partial<NonNullable<SessionSnapshot["presentation"]>>, sessionId: string, revision: number): Extract<Event, { event: "presentation.changed" }> {
   return { version: 2, type: "event", event: "presentation.changed", serverInstanceId: "process", sessionId, data: { revision, widgets: [], footer: [], ...data } };
 }
-export function initializeResult(snapshots: SessionSnapshot[], catalogue: Result<"project.list">["catalogue"] = { projects: [] }): Result<"server.initialize"> {
-  return { protocolVersion: 2, serverVersion: "test", serverInstanceId: "process", connectionId: "connection", capabilities: ["presentation", "command.complete", "session.archive", "project.remove"], inventory: { revision: 0, sessions: snapshots.map(summary) }, projects: { revision: 0, catalogue }, plugins: { revision: 0, plugins: [] }, snapshots };
+export function initializeResult(snapshots: SessionSnapshot[], catalogue?: Result<"project.list">["catalogue"]): Result<"server.initialize"> {
+  return { protocolVersion: 2, serverVersion: "test", serverInstanceId: "process", connectionId: "connection", capabilities: ["presentation", "command.complete", "session.archive", "project.remove"], inventory: { revision: 0, sessions: snapshots.map(summary) }, projects: { revision: 0, catalogue: catalogue === undefined ? { projects: [] } : catalogue }, plugins: { revision: 0, plugins: [] }, snapshots };
 }
 export function summary(snapshot: SessionSnapshot): OpenSessionSummary { return { sessionId: snapshot.sessionId, title: snapshot.sessionName ?? snapshot.sessionId, sessionPath: snapshot.sessionPath, projectPath: snapshot.projectPath, projectName: snapshot.projectPath.split("/").at(-1) ?? "", status: snapshot.runtime.status === "running" || snapshot.runtime.status === "aborting" ? "running" : snapshot.runtime.status }; }

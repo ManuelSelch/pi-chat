@@ -188,9 +188,7 @@ function totalTokens(totals: UsageTotals): number {
 }
 
 function basename(path: string): string {
-  const trimmed = path.replace(/[\\/]+$/, "");
-  const parts = trimmed.split(/[\\/]/);
-  return parts[parts.length - 1] || trimmed || "unknown";
+  return path.split(/[\\/]/).findLast(part => part.length > 0) || "unknown";
 }
 
 function seriesIdentity(dimension: Dimension, point: UsagePoint): { key: string; label: string; sublabel?: string } {

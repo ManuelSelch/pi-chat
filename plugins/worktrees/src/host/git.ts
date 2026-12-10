@@ -40,7 +40,7 @@ export interface WorktreesGit {
 async function head(path: string): Promise<string> { return (await run(path, ["rev-parse", "HEAD"])).trim(); }
 
 /** Pi writes these into a checkout when its agent directory lives there; they are not user edits. */
-const PI_INFRASTRUCTURE = /(^|\/)(\.pi-chat|\.pi-sessions|\.pi)\/|(^|\/)(auth\.json|models-store\.json)$/;
+const PI_INFRASTRUCTURE = /(?:(^|\/)(\.pi-chat|\.pi-sessions|\.pi)\/)|(?:(^|\/)(auth\.json|models-store\.json)$)/;
 
 function isInfrastructure(line: string): boolean {
   return line.startsWith("??") && PI_INFRASTRUCTURE.test(line.slice(3));
