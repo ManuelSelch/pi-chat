@@ -4,12 +4,13 @@ import { useAppController } from "../AppControllerContext.js";
 import { useOverlays } from "../overlays/OverlayController.js";
 import { useSidePanel } from "../plugins/SidePanelProvider.js";
 import { escapeIntent } from "./shortcuts.js";
+import { focusComposer } from "../../hooks/composer-focus.js";
 
 export function GlobalKeyboardController() {
   const chat = useAppController(selectKeyboard);
   const overlays = useOverlays();
   const panel = useSidePanel();
-  const state = useRef({ overlayOpen: false, menuOpen: false, promptPending: false, busy: false, abort: chat.abort, sidebarOpen: false, closeProjects: () => {}, panelExpanded: false, restorePanel: panel.restore });
+  const state = useRef({ overlayOpen: false, menuOpen: false, promptPending: false, busy: false, abort: chat.abort, sidebarOpen: false, desktop: false, toggleProjects: () => {}, closeProjects: () => {}, panelExpanded: false, restorePanel: panel.restore });
   state.current = {
     overlayOpen: overlays.anyOpen || (chat.state.prompts.length > 0 && !chat.minimized),
     promptPending: chat.state.prompts.length > 0,
@@ -17,6 +18,8 @@ export function GlobalKeyboardController() {
     busy: chat.state.status === "running" || chat.state.status === "aborting",
     abort: chat.abort,
     sidebarOpen: overlays.state.projects && overlays.projectsPresentation === "sidebar",
+    desktop: overlays.projectsPresentation === "sidebar",
+    toggleProjects: () => { overlays.toggle("projects"); focusComposer(); },
     closeProjects: () => overlays.close("projects"),
     panelExpanded: panel.expanded,
     restorePanel: panel.restore,
@@ -52,9 +55,19 @@ export function GlobalKeyboardController() {
       event.preventDefault();
       current.restorePanel();
     }
+    function toggleSidebar(event: globalThis.KeyboardEvent): void {
+      if (event.key.toLowerCase() !== "b" || !(event.metaKey || event.ctrlKey) || (event.metaKey && event.ctrlKey) || event.altKey || event.shiftKey) return;
+      if (event.defaultPrevented || event.isComposing || event.repeat) return;
+      const current = state.current;
+      if (!current.desktop || current.overlayOpen || current.promptPending || document.querySelector("[role='dialog']")) return;
+      event.preventDefault();
+      current.toggleProjects();
+    }
+    window.addEventListener("keydown", toggleSidebar);
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keydown", restorePanel);
     return () => {
+      window.removeEventListener("keydown", toggleSidebar);
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keydown", restorePanel);
     };

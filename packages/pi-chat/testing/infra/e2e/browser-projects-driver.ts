@@ -47,10 +47,24 @@ export class BrowserProjectsDriver {
     await expect(this.panel).not.toBeVisible();
   }
 
+  async toggleWithShortcut(): Promise<void> {
+    await this.page.keyboard.press("ControlOrMeta+b");
+  }
+
+  async shouldBeClosed(): Promise<void> {
+    await expect(this.panel).toHaveCount(0);
+  }
+
   async shouldBeSidebar(): Promise<void> {
     await expect(this.page.getByRole("navigation", { name: "Sessions", exact: true })).toBeVisible();
     await expect(this.page.getByRole("dialog", { name: "Sessions", exact: true })).toHaveCount(0);
     await expect(this.page.locator("body")).not.toHaveAttribute("data-scroll-locked");
+  }
+
+  async shouldBeOpenBehindDialog(): Promise<void> {
+    await expect(this.page.getByRole("navigation", { name: "Sessions", exact: true })).toBeVisible();
+    await expect(this.page.getByRole("dialog", { name: "Sessions", exact: true })).toHaveCount(0);
+    await expect(this.page.locator("body")).toHaveAttribute("data-scroll-locked");
   }
 
   async shouldBeDrawer(): Promise<void> {

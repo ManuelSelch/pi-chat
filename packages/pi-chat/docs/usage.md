@@ -7,6 +7,7 @@
 | `⌘⇧O` / `Ctrl+Shift+O` | Quick Switcher: type a session or project name |
 | `⌘O` / `Ctrl+O` | Same, in browsers that hand the key over (not Safari) |
 | `⌘K` / `Ctrl+K` | Session actions (new, close, later, archive) plus every Pi slash command |
+| `⌘B` / `Ctrl+B` | Toggle the desktop Sessions sidebar, including while composing; inactive during dialogs or pending prompts |
 | `Esc` | Stop the current run; an open dialog or menu closes first |
 | `Ctrl+C` | Clear the composer, unless text is selected so Copy still works |
 
