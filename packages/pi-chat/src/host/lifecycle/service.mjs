@@ -237,19 +237,24 @@ export async function requestOperation(directory, action, config, npmCli) {
     } finally { rmSync(recovery, { recursive: true, force: true }); }
   }
   const id = randomUUID();
+  let child;
   try {
     publish(lock, "owner.json", { pid: process.pid });
     writeFileSync(join(directory, "operation.log"), "", { mode: 0o600 });
     publish(directory, "operation.json", { id, phase: "queued", message: `${action === "restart" ? "Restarting" : action === "stop" ? "Stopping" : "Starting"} Pi Chat…` });
     const job = { directory, id, action, config, npmCli };
-    const child = spawn(process.execPath, [fileURLToPath(new URL("./worker.mjs", import.meta.url)), JSON.stringify(job)], {
-      detached: true, stdio: "ignore", env: process.env,
+    child = spawn(process.execPath, [fileURLToPath(new URL("./worker.mjs", import.meta.url))], {
+      detached: true, stdio: ["ignore", "ignore", "ignore", "ipc"], env: process.env,
     });
     await new Promise((done, reject) => { child.once("spawn", done); child.once("error", reject); });
     publish(lock, "owner.json", { pid: child.pid });
+    // Deliver only after ownership is durable, and flush IPC before the caller exits.
+    await new Promise((done, reject) => child.send(job, error => error ? reject(error) : done(undefined)));
+    child.disconnect();
     child.unref();
     return id;
   } catch (error) {
+    child?.kill();
     publish(directory, "operation.json", { id, phase: "failed", message: String(error) });
     rmSync(lock, { recursive: true, force: true });
     throw error;

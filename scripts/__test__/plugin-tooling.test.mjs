@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -36,6 +36,33 @@ test('rejects duplicate plugin identities and dependency cycles before execution
   assert.throws(() => orderPlugins([plugin('same'), plugin('same')]), /Duplicate plugin name/);
   assert.throws(() => orderPlugins([plugin('a', { b: '*' }), plugin('b', { a: '*' })]), /Plugin dependency cycle/);
   assert.throws(() => pluginArguments(undefined, []), /script name is required/);
+});
+
+test('only runs the fixed supported plugin scripts', () => {
+  for (const script of ['build', 'lint', 'typecheck', 'test', 'test:coverage', 'verify:package'])
+    assert.deepEqual(pluginArguments(script, [plugin('one')]), ['run', script, '--workspace', 'plugins/one']);
+});
+
+test('rejects unknown scripts and option injection rather than forwarding CLI input', () => {
+  for (const script of ['--help', '--prefix=/tmp/other', '-v', 'build --if-present', 'build; echo injected', 'install', 'toString', '__proto__', 'constructor', ' build'])
+    assert.throws(() => pluginArguments(script, [plugin('one')]), /Unsupported plugin script/);
+});
+
+test('rejects CLI option injection before launching npm', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'pi plugin cli '));
+  try {
+    const npm = join(directory, 'npm.mjs');
+    const marker = join(directory, 'executed');
+    await writeFile(npm, `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(marker)}, 'executed');`);
+
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('scripts/run-plugins.mjs', root)), '--prefix=/tmp/other'], {
+      env: { ...process.env, npm_execpath: npm }, encoding: 'utf8',
+    });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Unsupported plugin script/);
+    await assert.rejects(readFile(marker), { code: 'ENOENT' });
+  } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
 test('watches every discovered plugin with fail-fast concurrent cleanup', () => {
