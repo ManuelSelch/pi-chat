@@ -27,7 +27,7 @@
 - `npm test -- --coverage` collects Chat unit coverage. `npm run test:e2e:coverage` collects browser/Chat-worker coverage. Raw E2E data stays package-local and is not uploaded.
 - E2E conversion requires exact Playwright transform-cache/Node source maps and matching browser bundles; missing maps or sources fail. Browser execution is mandatory. Report scope remains Chat-owned source, not Server dependency execution.
 - CI's Playwright container must match the lockfile. Only E2E runs inside it.
-- Sonar waits for Chat unit/E2E and package verification, imports normalized LCOV and waits for its quality gate. Configure `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` and `SONAR_TOKEN`; inaccessible fork secrets skip scanning. Local tests do not prove a remote quality gate passed.
+- Sonar waits for Chat unit/E2E and package verification, imports normalized LCOV and waits for its quality gate. SonarQube Cloud uses organization `manuelselch` from `sonar-project.properties`. Configure the Actions variable `SONAR_PROJECT_KEY=ManuelSelch_pi-chat` and secrets `SONAR_HOST_URL=https://sonarcloud.io` and `SONAR_TOKEN` (a Cloud token with analysis permission). Scanning runs only on pushes to `main`. Local tests do not prove a remote quality gate passed.
 
 ## Runtime and extension development
 
