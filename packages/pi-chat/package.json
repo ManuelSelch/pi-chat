@@ -84,9 +84,9 @@
     "@manuelselch/pi-plugin-worktrees": "0.1.0"
   },
   "devDependencies": {
-    "@earendil-works/pi-agent-core": "1.4.0",
-    "@earendil-works/pi-ai": "1.4.0",
-    "@earendil-works/pi-coding-agent": "1.4.0",
+    "@earendil-works/pi-agent-core": "1.9.0",
+    "@earendil-works/pi-ai": "1.9.0",
+    "@earendil-works/pi-coding-agent": "1.9.0",
     "@marcfargas/pi-test-harness": "git+https://github.com/ManuelSelch/pi-test-harness.git#7ade82c6c7de2ae85f69df1c442a515b63c6dadc",
     "@playwright/test": "^1.63.0",
     "@vitest/coverage-v8": "5.0.0",

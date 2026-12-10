@@ -27,7 +27,7 @@ async function writeSkill(cwd: string, name: string, body = "Follow the fixture 
 
 // Real SDK preflight, expansion, events and persistence; only the model stream is stubbed.
 async function stubModel(session: AgentSession) {
-  const model = session.modelRuntime.getModel("anthropic", "claude-sonnet-4-5")!;
+  const model = session.modelRuntime.getModel("anthropic", "claude-sonnet-4-6")!;
   await session.modelRuntime.setRuntimeApiKey("anthropic", "test-no-network");
   session.agent.state.model = model;
   session.agent.streamFunction = async () => {
@@ -184,6 +184,7 @@ it("uses replacement-session workspace resources without caching the previous ca
   await writeSkill(nextCwd, "second");
   const nextManager = SessionManager.create(nextCwd, join(root, "sessions"));
   // Pi defers empty-session persistence; materialize a valid header for opening.
+  await mkdir(dirname(nextManager.getSessionFile()!), { recursive: true });
   await writeFile(nextManager.getSessionFile()!, `${JSON.stringify(nextManager.getHeader())}\n`);
   const events: RuntimeEvent[] = [];
   adapter.subscribe(event => events.push(event));

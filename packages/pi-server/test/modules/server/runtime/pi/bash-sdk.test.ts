@@ -51,7 +51,7 @@ it("passes only included bash output to a subsequent ordinary SDK prompt", async
   const { adapter: runtime, session } = await setup();
   await runtime.prompt("!printf 'public-marker'");
   await runtime.prompt("!!printf 'secret-marker'");
-  const model = session.modelRuntime.getModel("anthropic", "claude-sonnet-4-5")!;
+  const model = session.modelRuntime.getModel("anthropic", "claude-sonnet-4-6")!;
   expect(model).toBeTruthy();
   await session.modelRuntime.setRuntimeApiKey("anthropic", "test-no-network");
   session.agent.state.model = model;

@@ -42,7 +42,7 @@ it("uses a single SDK snapshot refresh for real extension custom messages", asyn
 
 it("captures actual SDK finalized messages before their branch append", async () => {
   const { session, adapter } = await setup();
-  const model = session.modelRuntime.getModel("anthropic", "claude-sonnet-4-5")!;
+  const model = session.modelRuntime.getModel("anthropic", "claude-sonnet-4-6")!;
   await session.modelRuntime.setRuntimeApiKey("anthropic", "test-no-network");
   session.agent.state.model = model;
   session.agent.streamFunction = async () => {
