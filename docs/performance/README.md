@@ -1,6 +1,6 @@
 # Journey performance baseline
 
-- Pre-optimization baseline; see the [title-cache follow-up](title-cache.md) and the [incremental session-listing follow-up](session-index.md) for implemented slices and new measurements.
+- Pre-optimization baseline; see the [title-cache follow-up](title-cache.md), [incremental session-listing follow-up](session-index.md) and [streaming draft measurements](streaming.md) for implemented slices and new measurements.
 - Diagnostic at source revision `002751320923ce816e98303252e003dfb7220511`; no production changes.
 - Evidence: [raw samples and protocol timelines](baseline.json), including measurement-script SHA-256 and environment.
 - Environment: Apple M2 Max, macOS arm64, Node 26.14.0, headless Chromium, uninstrumented production assets. Other local applications were not stopped; filesystem caches were not flushed.
