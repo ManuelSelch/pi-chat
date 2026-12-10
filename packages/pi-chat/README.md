@@ -14,6 +14,22 @@ A local browser workspace for [Pi](https://github.com/earendil-works/pi), using 
 - Pi commands, skills, argument completion, and bash execution.
 - Extension dialogs, ANSI-styled plain-text widgets, status labels, and experimental web UI hooks.
 
+## Screenshots
+
+### Files and inline review
+
+![Source files and inline review beside the conversation](docs/images/showcase/files.png)
+
+### Git changes
+
+![Git diff and contextual review comments beside chat](docs/images/showcase/changes.png)
+
+### Native prompts
+
+![Rich native question with Markdown and selectable answers](docs/images/showcase/native-prompt.png)
+
+- Regenerate all images with `npm run capture:readme` from the repository root; see the [capture guide](docs/readme-showcase/CAPTURE.md).
+
 ## Get started
 
 From the monorepo root, install dependencies and register this local Pi package:
@@ -33,7 +49,7 @@ or `/pi-chat` to check its status.
 
 - Chat, [Server](../pi-server/README.md) and [TypeScript SDK](../pi-sdk-typescript/README.md) share one npm workspace.
 - Run `npm ci --ignore-scripts`, then `npm run dev` or `npm run build` from the root.
-- See [monorepo development and verification](../../docs/monorepo.md). Workspace migration does not publish the current SDK/Server candidate versions; external package installation requires matching published versions or explicit tarballs.
+- See [monorepo development and verification](../../docs/monorepo.md).
 
 ## Documentation
 
@@ -43,4 +59,4 @@ or `/pi-chat` to check its status.
 - [Architecture](../../docs/architecture.md): components and data flow.
 - [Protocol integration](../../docs/protocol.md): SDK ownership, operation outcomes, and recovery.
 - [Extension API](docs/extension-api.md): native Pi prompts, widgets and footer status.
-- [All system guides](../../docs/README.md): drivers, workspace ownership, themes, and capture limitations.
+- [All system guides](../../docs/README.md): drivers, workspace ownership, themes, and screenshot capture.

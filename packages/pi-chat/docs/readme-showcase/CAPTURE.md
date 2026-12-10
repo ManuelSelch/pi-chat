@@ -1,75 +1,35 @@
-# README showcase assets
+# README showcase capture
 
-[Capture script](../../scripts/capture-readme.ts) builds Pi Chat, serves the real
-frontend through an isolated browser driver with scripted Pi model responses,
-and assembles the Product first image. The script does not use the user's live
-Chat server, personal sessions, provider credentials or live model responses.
-Existing committed PNGs are presentation assets, not proof of current UI state.
+- Run `npm run capture:readme` from the repository root to build and capture the real frontend with scripted model replies. Requires installed dependencies and Playwright Chromium (`npx playwright install chromium`).
+- Use `npm run capture:readme -- --skip-build` to reuse the current build, or `--output /tmp/pi-chat-showcase` for a separate output directory. Relative output paths resolve from `packages/pi-chat`, independently of the invoking shell.
+- The build compiles the source-only test harness automatically. Run serially with other workflows that rebuild the same frontend.
+- This command launches a headless browser and creates screenshots; run agent-owned captures only when requested.
 
-## Current limitation
+## Ownership and isolation
 
-Source inspection shows stale UI assumptions: the script expects Projects as a
-`dialog` at its desktop viewport and still references the retired Projects UI, while
-current navigation is always the Sessions sidebar/drawer. Its light capture
-also assumes a browser color-scheme change controls appearance, which is not a
-runtime-theme guarantee. The complete capture has **not** been revalidated for
-this UI. Do not treat the command or retained screenshots as a current successful
-visual acceptance run. Correcting the capture workflow is a separately reviewed
-behavioral change, not part of documentation maintenance.
-
-## Invocation and isolation
-
-First follow [development setup](../../../../docs/development.md#workspace-workflow), including
-explicit compilation of the source-only harness. Chromium is required:
-
-```sh
-npx playwright install chromium
-npm run capture:readme
-# Reuse an already-built frontend:
-npm run capture:readme -- --skip-build
-# Write to a separate directory:
-npm run capture:readme -- --output /tmp/pi-chat-showcase
-```
-
-These are the script's supported arguments, not a claim that its stale selectors
-currently succeed. The script builds unless `--skip-build` is supplied; the
-driver serves `dist/web`. Run it serially with other workflows that rebuild the
-same output. Capture starts a headless browser and creates screenshots; obtain
-permission before agent-owned visual-review automation.
-
-The script creates a private agent directory before SDK/driver imports, fixture
-projects and an ephemeral loopback backend. Cleanup attempts driver, browser and
-agent-directory disposal even after failure. Only model replies/sample skill are
-fictional; tool execution, transport and rendering use real application code.
-Folder paths are always hidden by the application; old capture preference code is obsolete.
+- [Entry point](../../scripts/capture-readme.ts) owns arguments, build, browser lifecycle, capture assertions and output inventory.
+- [Demo fixtures](../../scripts/readme-showcase/fixtures.ts) own sample replies, skill, native question and temporary Git project. Existing application drivers own session navigation and panel actions.
+- The command sets a private agent directory before SDK imports and uses an ephemeral loopback server and temporary projects. It does not connect to personal sessions, the user's running server, provider credentials or live models.
+- Model replies are scripted; transport, rendering, skill reads, Git comparisons and native prompts use real application code. Fixture Git writes are guarded to the driver's temporary demo directories.
+- Driver/server, browser and agent-directory cleanup are attempted even after failure. The browser exits after capture; no application preview server remains running.
 
 ## Outputs
 
-The default output directory is `docs/images/showcase/`:
+- Default directory: `packages/pi-chat/docs/images/showcase/`.
+- `workspace.png`: dark workspace with highlighted Markdown, table, expanded tool group and Sessions sidebar.
+- `projects.png`: current Sessions navigation, retaining the existing asset filename.
+- `quick-switcher.png`: session results with every option in the viewport.
+- `light.png`: the same workspace following system light appearance.
+- `files.png`: linked source, line selection and an inline review draft beside chat.
+- `changes.png`: real Git diff against `main` and a saved review comment.
+- `native-prompt.png`: Markdown question with a selected answer; capture also checks minimize/reopen preservation and Stop recovery.
+- `pi-chat-showcase.png`: existing 2400-pixel-wide Product first composition of workspace, navigation, switcher and light mode.
+- `preview.html`: self-contained composition for local inspection, ignored by Git.
+- `manifest.json`: capture settings and complete inventory, written last after checks succeed. The previous manifest is removed before new images are written; failed runs can leave partial images without a success manifest.
 
-| File | Intended content |
-|---|---|
-| `workspace.png` | Populated chat, completed skill-read card, code and a Markdown table |
-| `projects.png` | Project navigation with isolated demo projects and sessions |
-| `quick-switcher.png` | Session-scope results with keyboard controls |
-| `light.png` | Light appearance of the populated workspace |
-| `pi-chat-showcase.png` | Combined Product first composition |
-| `manifest.json` | Capture settings and output inventory |
-| `preview.html` | Self-contained composition for local inspection; ignored by Git |
+## Verification boundaries
 
-The combined image is 2400 pixels wide (1200 CSS pixels at 2× scale). The root
-README uses the [combined asset](../images/showcase/pi-chat-showcase.png).
-Re-running overwrites the named outputs, not legacy standalone PNGs, and does not
-automatically edit README. Browser/font/platform differences can change pixels;
-there is no byte-identical cross-platform image guarantee.
-
-## Checks and boundaries
-
-The script asserts intended tool/content/navigation states, absence of page
-JavaScript errors and non-clipped results before composing images. Those checks
-must actually complete before a capture can be called verified.
-[Composition tests](../../testing/infra-tests/readme-showcase.test.ts) cover image
-ordering, labels, offline assembly and input validation;
-[fixture tests](../../testing/infra-tests/showcase-fixtures.test.ts) cover cleanup.
-Neither substitutes for a successful current browser capture or user visual
-acceptance.
+- Each capture checks browser errors, horizontal overflow and intended UI content; cropped navigation/switcher targets must fit fully in the viewport. Font loading and composition image decoding finish before capture.
+- [Assembly tests](../../testing/infra-tests/readme-showcase.test.ts) cover offline image ordering, labels, fitting and input validation; [fixture tests](../../testing/infra-tests/showcase-fixtures.test.ts) cover existing temporary-project cleanup.
+- A successful command verifies image generation and its embedded UI checks, not human visual acceptance. Committed PNGs do not prove later UI revisions; regenerate after changes. Browser/font/platform differences can change pixels.
+- Re-running overwrites the named files, not unrelated legacy assets, and does not edit README automatically. The root and Chat READMEs link the generated images.

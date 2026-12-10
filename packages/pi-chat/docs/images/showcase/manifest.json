@@ -3,13 +3,16 @@
   "mockModel": true,
   "realUI": true,
   "viewport": {
-    "width": 1120,
-    "height": 780
+    "width": 1440,
+    "height": 1000
   },
   "deviceScaleFactor": 2,
   "files": [
     "workspace.png",
     "projects.png",
+    "files.png",
+    "changes.png",
+    "native-prompt.png",
     "quick-switcher.png",
     "light.png",
     "pi-chat-showcase.png",

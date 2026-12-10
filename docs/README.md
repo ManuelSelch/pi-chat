@@ -22,4 +22,4 @@ below do not imply that tests or visual acceptance have just run.
 - [Monorepo packages](monorepo.md): workspace dependencies, imported history and verification.
 - [Classic themes](../packages/pi-chat/themes/README.md): shipped palette files and installation.
 - [Showcase assets](../packages/pi-chat/docs/readme-showcase/CAPTURE.md): capture arguments, isolation and
-  current limitations; retained images are not current visual verification.
+  output inventory; regenerate images after UI changes.

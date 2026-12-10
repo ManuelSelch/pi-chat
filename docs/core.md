@@ -57,7 +57,6 @@
 | Candidate | Evidence today | Before removing |
 | --- | --- | --- |
 | Project remove and continue-recent API paths | Still public Server/SDK contracts; Chat has no project-removal control and does not call continue-recent in its normal open/create flow | Audit native/external consumers and persisted metadata; a missing Chat button is not proof of an unused API |
-| Stale README capture assumptions | [Capture guide](../packages/pi-chat/docs/readme-showcase/CAPTURE.md) records retired UI selectors and unverified appearance assumptions | Decide whether to repair the workflow or retire it; keep approved mockups/assets unless separately authorized |
 
 ## Decision rule for the next cleanup
 
