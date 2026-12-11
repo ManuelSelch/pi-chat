@@ -1,6 +1,6 @@
 # Worktree quickswitcher
 
-- Revision: 3. Status: in review; not approved. Replaces revision 1's long popup.
+- Revision: 3. Status: approved (quickswitcher variant). Replaces revision 1's long popup.
 - Goal: keyboard-first worktree actions in the existing quickswitcher visual language.
 - No separate plus or branch dropdown. Clicking the branch opens quickswitcher filtered to `/ worktree`; Push is searchable there too.
 - Cmd/Ctrl+O (also Shift+O) opens All. Type `push` or `new worktree`, use arrows/Enter; Tab cycles existing scopes. Escape closes. Keyboard shortcuts act within the feature iframe; click the feature first when focus is on the outer review toolbar.
@@ -16,4 +16,4 @@
 - Assumptions: remotes origin/upstream and three committed changes to push. Real action contribution wiring, context capture and safety rules need scenario approval.
 - Toolbar changes reload the feature and reset local interactions. Agentation development-only.
 - Verification: HTTP/module serving only; browser interactions and visual review pending.
-- Approval: none. Prior approved lifecycle mockup preserved unchanged.
+- Approval: user explicitly said “approved” after reviewing revision 3's separate repository/branch context and Push badge. This approves visual/interaction intent, not production scenario outcomes. Prior approved lifecycle mockup preserved unchanged.

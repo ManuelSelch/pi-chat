@@ -133,4 +133,12 @@ export class BrowserProjectsDriver {
     await expect(this.panel).toBeVisible();
   }
 
+  // Worktree quickswitcher/Push scenario scaffolds; never behavioral evidence.
+  async givenLocalPushRemote(): Promise<void> {
+    throw new Error("Scenario draft: givenLocalPushRemote awaits approval and test mechanics.");
+  }
+
+  async shouldHavePushedBranch(_branch: string): Promise<void> {
+    throw new Error("Scenario draft: shouldHavePushedBranch awaits approval and test mechanics.");
+  }
 }

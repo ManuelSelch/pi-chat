@@ -406,4 +406,45 @@ export class WorktreeHostDriver {
     await this.manager?.dispose().catch(() => undefined);
     if (this.root) await rm(this.root, { recursive: true, force: true });
   }
+
+  // Worktree quickswitcher/Push scenario scaffolds; never behavioral evidence.
+  async givenPushRemote(_options: { name: string; upstreamBranch?: string; diverged?: boolean; unavailable?: boolean }): Promise<void> {
+    throw new Error("Scenario draft: givenPushRemote awaits approval and test mechanics.");
+  }
+
+  async capturePushContext(): Promise<void> {
+    throw new Error("Scenario draft: capturePushContext awaits approval and test mechanics.");
+  }
+
+  async requestPush(_options?: { remote: string; setUpstream: boolean }): Promise<void> {
+    throw new Error("Scenario draft: requestPush awaits approval and test mechanics.");
+  }
+
+  async shouldPublishCurrentHead(_target: { remote: string; branch: string }): Promise<void> {
+    throw new Error("Scenario draft: shouldPublishCurrentHead awaits approval and test mechanics.");
+  }
+
+  async shouldHavePushUpstream(_upstream: string): Promise<void> {
+    throw new Error("Scenario draft: shouldHavePushUpstream awaits approval and test mechanics.");
+  }
+
+  async shouldKeepOtherPushRemotesUnchanged(_selectedRemote: string): Promise<void> {
+    throw new Error("Scenario draft: shouldKeepOtherPushRemotesUnchanged awaits approval and test mechanics.");
+  }
+
+  async shouldKeepPushSourceUnchanged(): Promise<void> {
+    throw new Error("Scenario draft: shouldKeepPushSourceUnchanged awaits approval and test mechanics.");
+  }
+
+  async givenPushBlocked(_reason: "no-remote" | "detached-head" | "upstream-required" | "invalid-remote" | "context-changed"): Promise<void> {
+    throw new Error("Scenario draft: givenPushBlocked awaits approval and test mechanics.");
+  }
+
+  async shouldRejectPushWithoutChanges(_reason: string): Promise<void> {
+    throw new Error("Scenario draft: shouldRejectPushWithoutChanges awaits approval and test mechanics.");
+  }
+
+  async reconcilePushDivergence(): Promise<void> {
+    throw new Error("Scenario draft: reconcilePushDivergence awaits approval and test mechanics.");
+  }
 }

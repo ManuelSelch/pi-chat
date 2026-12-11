@@ -435,4 +435,69 @@ export class WorktreeUiDriver {
     cleanup();
     this.view = undefined;
   }
+
+  // Worktree quickswitcher/Push scenario scaffolds; never behavioral evidence.
+  async givenPushContext(_context: { upstream?: string; ahead?: number; remotes?: readonly string[] }): Promise<void> {
+    throw new Error("Scenario draft: givenPushContext awaits approval and test mechanics.");
+  }
+
+  async deferPushReply(): Promise<void> {
+    throw new Error("Scenario draft: deferPushReply awaits approval and test mechanics.");
+  }
+
+  async runWorktreeCommand(_action: "push"): Promise<void> {
+    throw new Error("Scenario draft: runWorktreeCommand awaits approval and test mechanics.");
+  }
+
+  async shouldShowPushProgress(_upstream: string): Promise<void> {
+    throw new Error("Scenario draft: shouldShowPushProgress awaits approval and test mechanics.");
+  }
+
+  async shouldHavePushRequestCount(_count: number): Promise<void> {
+    throw new Error("Scenario draft: shouldHavePushRequestCount awaits approval and test mechanics.");
+  }
+
+  async shouldBlockDuplicatePush(): Promise<void> {
+    throw new Error("Scenario draft: shouldBlockDuplicatePush awaits approval and test mechanics.");
+  }
+
+  async completePushReply(_outcome: "success" | "push-rejected"): Promise<void> {
+    throw new Error("Scenario draft: completePushReply awaits approval and test mechanics.");
+  }
+
+  async shouldShowPushSuccess(_upstream: string): Promise<void> {
+    throw new Error("Scenario draft: shouldShowPushSuccess awaits approval and test mechanics.");
+  }
+
+  async choosePushRemote(_remote: string): Promise<void> {
+    throw new Error("Scenario draft: choosePushRemote awaits approval and test mechanics.");
+  }
+
+  async shouldExplainPushUpstream(_upstream: string): Promise<void> {
+    throw new Error("Scenario draft: shouldExplainPushUpstream awaits approval and test mechanics.");
+  }
+
+  async confirmPush(): Promise<void> {
+    throw new Error("Scenario draft: confirmPush awaits approval and test mechanics.");
+  }
+
+  async shouldRequestPush(_input: { sessionId: string; remote: string; setUpstream: boolean }): Promise<void> {
+    throw new Error("Scenario draft: shouldRequestPush awaits approval and test mechanics.");
+  }
+
+  async shouldShowPushRejection(): Promise<void> {
+    throw new Error("Scenario draft: shouldShowPushRejection awaits approval and test mechanics.");
+  }
+
+  async givenPushUnavailable(_reason: "no-remote" | "detached-head" | "up-to-date" | "session-busy" | "disconnected"): Promise<void> {
+    throw new Error("Scenario draft: givenPushUnavailable awaits approval and test mechanics.");
+  }
+
+  async shouldHaveDisabledPushCommand(_reason: string): Promise<void> {
+    throw new Error("Scenario draft: shouldHaveDisabledPushCommand awaits approval and test mechanics.");
+  }
+
+  async shouldHaveNoStalePushResult(): Promise<void> {
+    throw new Error("Scenario draft: shouldHaveNoStalePushResult awaits approval and test mechanics.");
+  }
 }

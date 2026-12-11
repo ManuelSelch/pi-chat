@@ -72,4 +72,37 @@ export class QuickOpenFolderPathDriver {
     await expect(result).not.toContainText("palette-checkout");
     await expect(result).not.toHaveAttribute("aria-label", /palette-checkout/);
   }
+
+  // Worktree quickswitcher/Push scenario scaffolds; never behavioral evidence.
+  async search(_query: string): Promise<void> {
+    throw new Error("Scenario draft: search awaits approval and test mechanics.");
+  }
+
+  async activateSelected(): Promise<void> {
+    throw new Error("Scenario draft: activateSelected awaits approval and test mechanics.");
+  }
+
+  async backFromAction(): Promise<void> {
+    throw new Error("Scenario draft: backFromAction awaits approval and test mechanics.");
+  }
+
+  async shouldHaveSearch(_query: string): Promise<void> {
+    throw new Error("Scenario draft: shouldHaveSearch awaits approval and test mechanics.");
+  }
+
+  async shouldHaveSelectedAction(_name: string): Promise<void> {
+    throw new Error("Scenario draft: shouldHaveSelectedAction awaits approval and test mechanics.");
+  }
+
+  async shouldHaveSingleWorkspaceDialog(): Promise<void> {
+    throw new Error("Scenario draft: shouldHaveSingleWorkspaceDialog awaits approval and test mechanics.");
+  }
+
+  async shouldShowWorktreeActionContext(_context: { repository: string; branch: string }): Promise<void> {
+    throw new Error("Scenario draft: shouldShowWorktreeActionContext awaits approval and test mechanics.");
+  }
+
+  async shouldHaveNoWorktreeActions(): Promise<void> {
+    throw new Error("Scenario draft: shouldHaveNoWorktreeActions awaits approval and test mechanics.");
+  }
 }

@@ -219,4 +219,29 @@ export class BrowserSessionsDriver {
     await this.page.getByRole("button", { name: "Close current session view", exact: true }).click();
     await expect(this.page.getByRole("textbox", { name: "Search sessions and projects" })).toBeVisible();
   }
+
+  // Worktree quickswitcher/Push scenario scaffolds; never behavioral evidence.
+  async shouldShowWorktreeForm(_mode: "create" | "move"): Promise<void> {
+    throw new Error("Scenario draft: shouldShowWorktreeForm awaits approval and test mechanics.");
+  }
+
+  async openWorktreeActions(): Promise<void> {
+    throw new Error("Scenario draft: openWorktreeActions awaits approval and test mechanics.");
+  }
+
+  async shouldHaveUnifiedWorktreeControl(): Promise<void> {
+    throw new Error("Scenario draft: shouldHaveUnifiedWorktreeControl awaits approval and test mechanics.");
+  }
+
+  async shouldOfferPushUpstream(_upstream: string): Promise<void> {
+    throw new Error("Scenario draft: shouldOfferPushUpstream awaits approval and test mechanics.");
+  }
+
+  async confirmBranchPush(): Promise<void> {
+    throw new Error("Scenario draft: confirmBranchPush awaits approval and test mechanics.");
+  }
+
+  async shouldShowBranchPushSuccess(_upstream: string): Promise<void> {
+    throw new Error("Scenario draft: shouldShowBranchPushSuccess awaits approval and test mechanics.");
+  }
 }
