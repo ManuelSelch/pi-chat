@@ -7,6 +7,7 @@ import { MAX_INPUT_BYTES, type TerminalState } from "../../contract.js";
 import { guardTerminalKey, splitInput, TerminalProvider, useTerminal } from "../stores/TerminalProvider.js";
 
 vi.mock("@xterm/xterm", () => ({ Terminal: class {
+  options = { disableStdin: false };
   parser = { registerOscHandler: vi.fn() };
   loadAddon = vi.fn();
   dispose = vi.fn();
@@ -21,7 +22,7 @@ const running: TerminalState = { generation: "first", status: "running", cols: 8
 function setup(write = vi.fn(async () => ({ ok: true, value: running }))) {
   const remote = { write: write as ReturnType<typeof vi.fn<(target: { sessionId: string; generation: string; data: string }) => Promise<unknown>>>, restart: vi.fn(async () => ({ ok: true, value: { ...running, generation: "second" } })) };
   let host: PluginUIHost = {
-    activeSessionId: "one", sessions: [], connected: true,
+    activeSessionId: "one", sessions: [{ sessionId: "one", status: "idle" }, { sessionId: "two", status: "idle" }], connected: true,
     request: invoke => invoke({ plugin: () => remote } as never),
     createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(),
     useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd() {} }),
@@ -30,7 +31,11 @@ function setup(write = vi.fn(async () => ({ ok: true, value: running }))) {
   const entry = view.result.current.get("one");
   Object.assign(entry, { state: running, ready: true, attached: true });
   const input = (data: string) => (entry.terminal as unknown as { data(data: string): void }).data(data);
-  return { view, entry, input, remote, navigate(sessionId: string | null) { host = { ...host, activeSessionId: sessionId }; view.rerender(); } };
+  return { view, entry, input, remote,
+    navigate(sessionId: string | null) { host = { ...host, activeSessionId: sessionId }; view.rerender(); },
+    closeSession() { host = { ...host, activeSessionId: null, sessions: host.sessions.filter(session => session.sessionId !== "one") }; view.rerender(); },
+    disconnect() { host = { ...host, connected: false, sessions: [] }; view.rerender(); },
+  };
 }
 
 test("retains one emulator per session across navigation and disposes on provider teardown", () => {
@@ -42,6 +47,32 @@ test("retains one emulator per session across navigation and disposes on provide
   expect(view.result.current.get("one")).toBe(entry);
   view.unmount();
   expect(entry.terminal.dispose).toHaveBeenCalledOnce();
+});
+
+test("releases an emulator only when its live session actually ends", () => {
+  const { entry, closeSession } = setup();
+  closeSession();
+  expect(entry.terminal.dispose).toHaveBeenCalledOnce();
+});
+
+test("does not discard terminal state or transmit input during disconnection", async () => {
+  const { entry, input, remote, disconnect } = setup();
+  disconnect();
+  input("must-not-send");
+  await act(async () => { await entry.queue; });
+  expect(remote.write).not.toHaveBeenCalled();
+  expect(entry.terminal.dispose).not.toHaveBeenCalled();
+});
+
+test("stopped or busy terminals do not accept keystrokes", async () => {
+  const { entry, input, remote } = setup();
+  entry.state = { ...running, status: "stopped" };
+  input("stopped");
+  entry.state = running;
+  entry.busy = true;
+  input("busy");
+  await act(async () => { await entry.queue; });
+  expect(remote.write).not.toHaveBeenCalled();
 });
 
 test("rejects output-driven clipboard and hyperlink escape sequences", () => {

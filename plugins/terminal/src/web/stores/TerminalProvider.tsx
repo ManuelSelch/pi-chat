@@ -56,7 +56,7 @@ function useStore(host: PluginUIHost) {
   const get = (sessionId: string) => {
     let entry = entries.current.get(sessionId);
     if (entry) return entry;
-    const terminal = new Terminal({ fontSize: 13, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", cursorBlink: true, scrollback: 10000, allowProposedApi: false });
+    const terminal = new Terminal({ fontSize: 13, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", cursorBlink: true, scrollback: 10000, allowProposedApi: false, disableStdin: true });
     const fit = new FitAddon();
     terminal.loadAddon(fit);
     // Refuse output-driven clipboard access and OSC hyperlinks. No link addons.
@@ -88,6 +88,7 @@ function useStore(host: PluginUIHost) {
         entry.error = (error as Error).message;
         // Never retry uncertain input or allow already queued keystrokes to replay.
         entry.ready = false;
+        entry.terminal.options.disableStdin = true;
         entry.epoch++;
       }
       notify();
@@ -99,6 +100,7 @@ function useStore(host: PluginUIHost) {
     if (!entry || !generation || entry.busy || !hostRef.current.connected || (expectedGeneration && expectedGeneration !== generation)) return;
     entry.busy = true;
     entry.ready = false;
+    entry.terminal.options.disableStdin = true;
     const epoch = ++entry.epoch;
     notify();
     await entry.queue;
@@ -122,6 +124,18 @@ function useStore(host: PluginUIHost) {
       notify();
     }
   };
+  useEffect(() => {
+    if (!host.connected) return;
+    const live = new Set(host.sessions.map(session => session.sessionId));
+    for (const [id, entry] of entries.current) {
+      if (live.has(id) || id === host.activeSessionId) continue;
+      entry.epoch++;
+      entry.ready = false;
+      entry.attached = false;
+      entry.terminal.dispose();
+      entries.current.delete(id);
+    }
+  }, [host.connected, host.sessions, host.activeSessionId]);
   useEffect(() => {
     const retained = entries.current;
     return () => { for (const entry of retained.values()) { entry.epoch++; entry.attached = false; entry.terminal.dispose(); } retained.clear(); };

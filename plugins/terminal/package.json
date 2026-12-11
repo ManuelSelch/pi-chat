@@ -5,7 +5,9 @@
   "description": "Interactive session terminals for the Pi Chat side panel",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "native/session.c",
+    "scripts/prepare-pty.mjs"
   ],
   "exports": {
     ".": {
@@ -30,7 +32,8 @@
     }
   },
   "scripts": {
-    "build": "node ../../scripts/clean-dist.mjs && tsc -p tsconfig.json",
+    "build": "node ../../scripts/clean-dist.mjs && node scripts/prepare-pty.mjs && tsc -p tsconfig.json",
+    "prepare:native": "node scripts/prepare-pty.mjs",
     "typecheck": "tsc -p tsconfig.test.json",
     "verify:package": "node scripts/verify-package.mjs",
     "test": "vitest run",

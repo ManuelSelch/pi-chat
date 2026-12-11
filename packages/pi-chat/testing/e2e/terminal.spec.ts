@@ -1,7 +1,6 @@
 import { test } from "../infra/e2e/coverage/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
-// Draft revision 1: terminal operations explicitly throw until scenario approval.
 let app: PiChatBrowserDriver;
 test.beforeEach(async ({ page }) => {
   app = await PiChatBrowserDriver.start(page);
@@ -78,6 +77,7 @@ test("Nano edits and saves a real file while the terminal follows panel resizing
   await app.panel.restore();
   await app.terminal.shouldFitPanel();
   await app.browser.setViewport(390, 844);
+  await app.sessions.closeNavigation();
   await app.terminal.shouldFitPanel();
 
   await app.terminal.saveAndExitNano();

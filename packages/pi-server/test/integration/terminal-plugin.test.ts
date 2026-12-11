@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, test } from "vitest";
 import { TerminalPluginDriver } from "../infra/terminal-plugin-driver.js";
 
-// Draft revision 1: host/PTY mechanics explicitly throw until scenario approval.
 let app: TerminalPluginDriver;
 beforeEach(() => { app = new TerminalPluginDriver(); });
 afterEach(async () => { await app.dispose(); });
@@ -67,6 +66,18 @@ for (const action of ["session-close", "session-replace", "plugin-disable", "plu
     await app.shouldRespectUnaffectedSessions(action);
   });
 }
+
+test("Exiting the shell releases a HUP-ignoring child even after its parent exits immediately", async () => {
+  await app.start();
+  await app.createTwoSessionsInDifferentProjects();
+  await app.openTerminal("first");
+  await app.openTerminal("second");
+
+  await app.exitShellWithOrphanedChild();
+
+  await app.shouldReleaseOrphanAndRemainStopped();
+  await app.shouldKeepOtherSessionUsable();
+});
 
 test("Terminal activation is explicit and a failed shell start can be retried safely", async () => {
   await app.start({ enabled: false });

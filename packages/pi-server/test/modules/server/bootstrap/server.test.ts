@@ -12,7 +12,7 @@ vi.mock("../../../../src/application/chat-application-service.js", () => ({
   },
 }));
 vi.mock("../../../../src/transport/websocket-transport.js", () => ({
-  WebSocketTransport: class { async close() {} },
+  WebSocketTransport: class { onSessionEnded() { return () => {}; } async close() {} },
 }));
 vi.mock("../../../../src/runtime/pi/pi-runtime-adapter.js", () => ({
   PiRuntimeAdapter: { create: vi.fn(), openSession: vi.fn(), newSession: vi.fn() },

@@ -20,7 +20,7 @@ export const terminalErrorSchema = z.object({
 }).strict();
 const result = <T extends z.ZodType>(value: T) => z.union([z.object({ ok: z.literal(true), value }).strict(), terminalErrorSchema]);
 export const terminalReadSchema = z.object({
-  state: terminalStateSchema, data: z.string(), cursor: z.number().int().nonnegative(), historyGap: z.boolean(),
+  state: terminalStateSchema, data: z.string(), cursor: z.number().int().nonnegative(), endCursor: z.number().int().nonnegative(), historyGap: z.boolean(),
 }).strict();
 export const terminalContract = defineRemoteContract({
   id: "terminal", version: 1,
@@ -31,7 +31,7 @@ export const terminalContract = defineRemoteContract({
     restart: { input: target, output: result(terminalStateSchema) },
     write: { input: target.extend({ data: z.string().min(1).max(MAX_INPUT_BYTES) }).strict(), output: result(terminalStateSchema) },
     resize: { input: target.extend({ cols: terminalStateSchema.shape.cols, rows: terminalStateSchema.shape.rows }).strict(), output: result(terminalStateSchema) },
-    read: { input: target.extend({ cursor: z.number().int().nonnegative() }).strict(), output: result(terminalReadSchema) },
+    read: { input: target.extend({ cursor: z.number().int().nonnegative(), wait: z.boolean() }).strict(), output: result(terminalReadSchema) },
   },
 });
 export type TerminalState = z.infer<typeof terminalStateSchema>;

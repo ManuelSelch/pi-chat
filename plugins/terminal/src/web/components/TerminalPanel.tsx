@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
-import { ActionIcon, Alert, Button, Group, Modal, Text } from "@mantine/core";
-import { IconPlayerStop, IconReload } from "@tabler/icons-react";
+import { TerminalView } from "./TerminalView.js";
+import { TerminalToolbar } from "./TerminalToolbar.js";
+import { TerminalConfirmation } from "./TerminalConfirmation.js";
 import { guardTerminalKey, unwrap, useTerminal } from "../stores/TerminalProvider.js";
 import { terminalContract, type TerminalRead } from "../../contract.js";
+import { attachSize } from "../stores/attach-size.js";
 
 export function TerminalPanel() {
   const store = useTerminal();
@@ -50,13 +52,17 @@ export function TerminalPanel() {
         } else entry.terminal.input("\u0003", true);
       }
     };
+    const ownKeys = (event: KeyboardEvent) => event.stopPropagation();
     container.addEventListener("keydown", captureKey, true);
+    container.addEventListener("keydown", ownKeys);
     return () => {
       observer.disconnect();
       themeObserver.disconnect();
       container.removeEventListener("keydown", captureKey, true);
+      container.removeEventListener("keydown", ownKeys);
       entry.attached = false;
       entry.ready = false;
+      entry.terminal.options.disableStdin = true;
       entry.epoch++;
       entry.element.remove();
     };
@@ -80,51 +86,63 @@ export function TerminalPanel() {
         }
         entry.state = state;
         entry.error = null;
-        entry.terminal.options.disableStdin = state.status !== "running";
+        entry.terminal.options.disableStdin = true;
         store.notify();
         if (state.status === "running") {
-          const { cols, rows } = entry.terminal;
-          unwrap(await host.request(client => client.plugin(terminalContract).resize({ sessionId, generation: state.generation, cols, rows })));
+          await attachSize(entry.terminal, async size => unwrap(await host.request(client => client.plugin(terminalContract).resize({ sessionId, generation: state.generation, ...size }))), current);
           if (!current()) return;
         }
-        entry.ready = true;
+        // Snapshot the initial backlog, including multiple bounded reads. Keep
+        // parser-generated replies and user input disabled until it is rendered.
+        let restoreUntil: number | undefined;
+        let restored = false;
         // Drain retained history even when the shell has already exited.
         while (current()) {
           const generation: string = entry.state?.generation ?? state.generation;
-          const result: TerminalRead = unwrap(await host.request(client => client.plugin(terminalContract).read({ sessionId, generation, cursor: entry.cursor })));
+          const result: TerminalRead = unwrap(await host.request(client => client.plugin(terminalContract).read({ sessionId, generation, cursor: entry.cursor, wait: restored })));
           if (!current()) return;
           if (result.state.generation !== generation) return;
+          restoreUntil ??= result.endCursor;
           entry.state = result.state;
           entry.cursor = result.cursor;
           entry.gap ||= result.historyGap;
-          if (result.data) {
-            entry.output = new Promise<void>(resolve => entry.terminal.write(result.data, resolve));
+          const bytes = new TextEncoder().encode(result.data);
+          const replayBytes = restored ? 0 : Math.max(0, Math.min(bytes.length, restoreUntil - (entry.cursor - bytes.length)));
+          if (replayBytes) {
+            entry.output = new Promise<void>(resolve => entry.terminal.write(bytes.subarray(0, replayBytes), resolve));
             await entry.output;
           }
           if (!current()) return;
-          entry.terminal.options.disableStdin = result.state.status !== "running";
+          if (!restored && entry.cursor >= restoreUntil) {
+            restored = true;
+            entry.ready = true;
+          }
+          entry.terminal.options.disableStdin = !entry.ready || result.state.status !== "running";
+          // New output can share the last replay chunk. Answer only its queries.
+          if (bytes.length > replayBytes) {
+            entry.output = new Promise<void>(resolve => entry.terminal.write(bytes.subarray(replayBytes), resolve));
+            await entry.output;
+          }
+          if (!current()) return;
           store.notify();
           if (result.state.status === "stopped" && !result.data) break;
         }
       } catch (error) {
         if (!current()) return;
         entry.ready = false;
+        entry.terminal.options.disableStdin = true;
         entry.error = (error as Error).message;
         store.notify();
       }
     };
     void run();
-    return () => { cancelled = true; entry.ready = false; entry.epoch++; };
+    return () => { cancelled = true; entry.ready = false; entry.terminal.options.disableStdin = true; entry.epoch++; };
     // Store callbacks intentionally read the retained per-session attachment.
   }, [sessionId, entry, host.connected, revision]);
   if (!sessionId || !entry) return null;
-  return <section aria-label="Terminal" className="flex h-full min-h-0 flex-col">
-    {!host.connected && <div role="status" className="px-3 py-1 text-sm text-(--mantine-color-dimmed)">Disconnected. Reconnecting will reattach this terminal.</div>}
-    {entry.error && <Alert color="red" title="Terminal unavailable"><Text size="sm">{entry.error}</Text><Button size="compact-xs" variant="subtle" disabled={!host.connected || entry.busy} onClick={() => { entry.revision++; store.notify(); }}>Retry connection</Button></Alert>}
-    {entry.gap && <div role="status" className="px-3 py-1 text-sm text-(--mantine-color-dimmed)">Earlier terminal output was truncated.</div>}
-    <div ref={mount} data-testid="terminal-emulator" data-terminal-keyboard className="min-h-0 flex-1 bg-(--mantine-color-body) p-2 text-(--mantine-color-text)" />
-    {entry.state?.status === "stopped" && <div className="flex items-center gap-3 p-3"><Text size="sm" c="dimmed">Terminal stopped</Text><Button size="xs" variant="light" color="gray" disabled={!host.connected || entry.busy} onClick={() => void store.action(sessionId, "start")}>Start terminal</Button></div>}
-  </section>;
+  return <TerminalView sessionId={sessionId} connected={host.connected} busy={entry.busy} ready={entry.ready}
+    error={entry.error} gap={entry.gap} stopped={entry.state?.status === "stopped"} mount={mount}
+    onRetry={() => { entry.revision++; store.notify(); }} onStart={() => void store.action(sessionId, "start")}/>;
 }
 
 export function TerminalHeader() {
@@ -135,30 +153,21 @@ export function TerminalHeader() {
   const confirm = (action: "stop" | "restart") => {
     if (sessionId && entry?.state) store.setConfirmation({ sessionId, generation: entry.state.generation, action });
   };
-  return <Group gap={2}>
-    <ActionIcon size={28} variant="subtle" color="gray" aria-label="Restart terminal" disabled={disabled || entry?.state?.status !== "running"} onClick={() => confirm("restart")}><IconReload size={15} /></ActionIcon>
-    <ActionIcon size={28} variant="subtle" color="gray" aria-label="Stop terminal" disabled={disabled || entry?.state?.status !== "running"} onClick={() => confirm("stop")}><IconPlayerStop size={15} /></ActionIcon>
-  </Group>;
+  return <TerminalToolbar disabled={disabled || entry?.state?.status !== "running"} onRestart={() => confirm("restart")} onStop={() => confirm("stop")}/>;
 }
 
 export function TerminalOverlay() {
   const store = useTerminal();
   const confirmation = store.confirmation;
   const focus = store.host.useOverlayFocus(confirmation !== null);
-  const stop = confirmation?.action === "stop";
   const close = () => store.setConfirmation(null);
   useEffect(() => {
     if (confirmation && confirmation.sessionId !== store.host.activeSessionId) store.setConfirmation(null);
   }, [confirmation, store.host.activeSessionId, store.setConfirmation]);
-  return <Modal {...focus} opened={confirmation !== null} onClose={close} title={stop ? "Stop terminal?" : "Restart terminal?"} withCloseButton={false} centered size="xs">
-    {stop && <Text size="sm" c="dimmed" mb="md">This ends the shell and all processes started in it. Unsaved editor changes will be lost.</Text>}
-    <Group justify="flex-end" gap="xs">
-      <Button variant="subtle" color="gray" onClick={close}>Cancel</Button>
-      <Button color="red" disabled={!store.host.connected} onClick={() => {
-        if (!confirmation) return;
-        close();
-        void store.action(confirmation.sessionId, confirmation.action, confirmation.generation);
-      }}>{stop ? "Stop terminal" : "Restart terminal"}</Button>
-    </Group>
-  </Modal>;
+  return <TerminalConfirmation opened={confirmation !== null} action={confirmation?.action ?? "restart"} connected={store.host.connected}
+    onClose={close} onExited={focus.onExitTransitionEnd} onConfirm={() => {
+      if (!confirmation) return;
+      close();
+      void store.action(confirmation.sessionId, confirmation.action, confirmation.generation);
+    }}/>;
 }

@@ -22,7 +22,10 @@ export class SessionRegistry {
   private readonly entries: Entry[] = [];
   private readonly closing = new Map<string, Promise<void>>();
 
-  constructor(private readonly onEvent: (sessionId: string, event: RuntimeEvent) => void) {}
+  constructor(
+    private readonly onEvent: (sessionId: string, event: RuntimeEvent) => void,
+    private readonly onEnded: (sessionId: string) => void,
+  ) {}
 
   /** Returns an existing runtime instead of registering it twice. */
   add(adapter: RuntimeAdapter): OpenSession {
@@ -66,6 +69,7 @@ export class SessionRegistry {
     this.entries[index] = entry;
     previous.unsubscribe();
     await previous.adapter.dispose();
+    this.onEnded(sessionId);
     return entry;
   }
 
@@ -75,6 +79,7 @@ export class SessionRegistry {
     const duplicate = this.entries.find((item) => item !== entry && item.sessionId === nextSessionId);
     if (duplicate) throw new Error(`Session is already open: ${nextSessionId}`);
     entry.sessionId = nextSessionId;
+    this.onEnded(previousSessionId);
   }
 
   get(sessionId: string): RuntimeAdapter {
@@ -118,6 +123,7 @@ export class SessionRegistry {
     entry.unsubscribe();
     const currentIndex = this.entries.indexOf(entry);
     if (currentIndex !== -1) this.entries.splice(currentIndex, 1);
+    this.onEnded(sessionId);
   }
 
   async dispose(): Promise<void> {

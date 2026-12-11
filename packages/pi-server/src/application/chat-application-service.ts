@@ -30,6 +30,12 @@ export class SessionBusyError extends Error { readonly code = "sessionBusy"; }
 export class ChatApplicationService {
   private readonly listeners = new Set<(sessionId: string, event: RuntimeEvent) => void>();
   private readonly sessions: SessionRegistry;
+  private readonly endedListeners = new Set<(sessionId: string) => void>();
+
+  onSessionEnded(listener: (sessionId: string) => void): () => void {
+    this.endedListeners.add(listener);
+    return () => { this.endedListeners.delete(listener); };
+  }
   private readonly sessionMutations = new Set<string>();
   private readonly pendingWork = new Map<string, number>();
   private readonly openingPaths = new Map<string, Promise<string>>();
@@ -106,7 +112,9 @@ export class ChatApplicationService {
     private readonly projectSessions = new ProjectSessionService(),
     private readonly restartService?: RestartService,
   ) {
-    this.sessions = new SessionRegistry((sessionId, event) => this.emit(sessionId, event));
+    this.sessions = new SessionRegistry((sessionId, event) => this.emit(sessionId, event), sessionId => {
+      for (const listener of this.endedListeners) listener(sessionId);
+    });
     if (initialRuntime) this.sessions.add(initialRuntime);
   }
 
