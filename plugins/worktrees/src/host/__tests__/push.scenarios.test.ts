@@ -56,7 +56,8 @@ for (const reason of ["no-remote", "detached-head", "upstream-required", "invali
   });
 }
 
-test("remote divergence is not force-pushed and an explicit retry can succeed after reconciliation", async () => {
+// This recovery case creates an extra clone and performs both rejected and successful RPC pushes.
+test("remote divergence is not force-pushed and an explicit retry can succeed after reconciliation", { timeout: 15_000 }, async () => {
   await worktrees.givenLifecycleCheckout({ committedChange: true });
   await worktrees.givenPushRemote({ name: "origin", upstreamBranch: "feat/lifecycle", diverged: true });
   await worktrees.capturePushContext();
