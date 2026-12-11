@@ -1,8 +1,7 @@
 import { test } from "../infra/e2e/coverage/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
-// Draft for approval: thin application composition only. Feature behavior lives in plugins/worktrees.
-// New driver methods explicitly throw; these are not behavioral red/green tests yet.
+// Thin application composition through Worktrees commands; feature behavior lives in plugins/worktrees.
 let app: PiChatBrowserDriver;
 
 test.beforeEach(async ({ page }) => {
@@ -13,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async () => { await app?.dispose(); });
 
-test("header creation opens an empty conversation and preserves the source draft", async () => {
+test("the branch New worktree command opens an empty conversation and preserves the source draft", async () => {
   const source = await app.sessions.create({ responses: [] });
   await app.focus.typeWithoutRefocusing("Keep this source draft");
 
@@ -30,7 +29,7 @@ test("header creation opens an empty conversation and preserves the source draft
 });
 
 for (const width of [1024, 390]) {
-  test(`header Move keeps the conversation, draft, focus and real tool context at ${width}px`, async () => {
+  test(`the branch Move session to worktree command keeps the conversation, draft, focus and real tool context at ${width}px`, async () => {
     await app.browser.setViewport(width);
     const source = await app.sessions.create({ responses: [{ prompt: "Plan feature", reply: "Agreed implementation plan" }] });
     await app.chat.sendPrompt("Plan feature");

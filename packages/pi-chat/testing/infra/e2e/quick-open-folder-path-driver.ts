@@ -1,6 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 import type { TestWorld } from "../pi-chat/test-world.js";
 
+export const worktreeActionNames = ["New worktree", "Move session to worktree", "Push branch", "Merge worktree", "Remove worktree", "New session", "New in main"] as const;
+
 export class QuickOpenFolderPathDriver {
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
 
@@ -15,7 +17,7 @@ export class QuickOpenFolderPathDriver {
   }
 
   async open(): Promise<void> {
-    await this.page.keyboard.press("Meta+o");
+    await this.page.keyboard.press("ControlOrMeta+o");
     await expect(this.input()).toBeFocused();
   }
 
@@ -73,36 +75,62 @@ export class QuickOpenFolderPathDriver {
     await expect(result).not.toHaveAttribute("aria-label", /palette-checkout/);
   }
 
-  // Worktree quickswitcher/Push scenario scaffolds; never behavioral evidence.
-  async search(_query: string): Promise<void> {
-    throw new Error("Scenario draft: search awaits approval and test mechanics.");
+  action(name: string) {
+    return this.page.getByRole("option").filter({ has: this.page.getByText(name, { exact: true }) });
+  }
+
+  async search(query: string): Promise<void> {
+    await this.input().fill(query);
+    await expect(this.input()).toHaveValue(query);
   }
 
   async activateSelected(): Promise<void> {
-    throw new Error("Scenario draft: activateSelected awaits approval and test mechanics.");
+    await expect(this.page.getByRole("option", { selected: true })).toHaveCount(1);
+    await this.input().press("Enter");
+  }
+
+  async selectAction(name: string): Promise<void> {
+    const target = this.action(name);
+    await expect(target).toHaveCount(1);
+    await expect(target).toBeEnabled();
+    const count = await this.page.getByRole("option").count();
+    for (let index = 0; index < count; index++) {
+      if (await target.getAttribute("aria-selected") === "true") break;
+      await this.input().press("ArrowDown");
+    }
+    await this.shouldHaveSelectedAction(name);
+    await this.activateSelected();
   }
 
   async backFromAction(): Promise<void> {
-    throw new Error("Scenario draft: backFromAction awaits approval and test mechanics.");
+    await this.page.getByRole("button", { name: "Back to quick switcher", exact: true }).click();
+    await expect(this.input()).toBeFocused();
   }
 
-  async shouldHaveSearch(_query: string): Promise<void> {
-    throw new Error("Scenario draft: shouldHaveSearch awaits approval and test mechanics.");
+  async shouldHaveSearch(query: string): Promise<void> {
+    await expect(this.input()).toHaveValue(query);
   }
 
-  async shouldHaveSelectedAction(_name: string): Promise<void> {
-    throw new Error("Scenario draft: shouldHaveSelectedAction awaits approval and test mechanics.");
+  async shouldHaveSelectedAction(name: string): Promise<void> {
+    await expect(this.action(name)).toHaveAttribute("aria-selected", "true");
   }
 
   async shouldHaveSingleWorkspaceDialog(): Promise<void> {
-    throw new Error("Scenario draft: shouldHaveSingleWorkspaceDialog awaits approval and test mechanics.");
+    await expect(this.page.getByRole("dialog")).toHaveCount(1);
+    await expect(this.page.getByRole("dialog")).toBeVisible();
   }
 
-  async shouldShowWorktreeActionContext(_context: { repository: string; branch: string }): Promise<void> {
-    throw new Error("Scenario draft: shouldShowWorktreeActionContext awaits approval and test mechanics.");
+  async shouldShowWorktreeActionContext(context: { repository: string; branch: string }): Promise<void> {
+    for (const name of worktreeActionNames) {
+      const action = this.action(name);
+      await expect(action).toHaveCount(1);
+      await expect(action).toBeVisible();
+      await expect(action.getByText(context.repository, { exact: true })).toBeVisible();
+      await expect(action.getByText(context.branch, { exact: true })).toBeVisible();
+    }
   }
 
   async shouldHaveNoWorktreeActions(): Promise<void> {
-    throw new Error("Scenario draft: shouldHaveNoWorktreeActions awaits approval and test mechanics.");
+    for (const name of worktreeActionNames) await expect(this.action(name)).toHaveCount(0);
   }
 }
