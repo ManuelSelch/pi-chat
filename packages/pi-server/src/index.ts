@@ -39,6 +39,8 @@ export type { ScopedSession, SessionScope } from "./application/session-scope.js
 import type { ScopedSession, SessionScope } from "./application/session-scope.js";
 
 export interface ServerPluginServices {
+  /** Runtime closure/replacement, not browser navigation or disconnect. */
+  onSessionEnded(listener: (sessionId: string) => void): () => void;
   getSessions(projectPaths: readonly string[]): Promise<ScopedSession[]>;
   withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>): Promise<T>;
   /** Available to handlers after server readiness, not during plugin setup. */
@@ -82,10 +84,15 @@ export function createPiRuntimeAdapter(runtime: AgentSessionRuntime): RuntimeAda
 interface ServerResources {
   transport?: WebSocketTransport;
   application?: ChatApplicationService;
+  endedListeners: Set<(sessionId: string) => void>;
 }
 
 function createPluginServices(resources: ServerResources): ServerPluginServices {
   return {
+    onSessionEnded: listener => {
+      resources.endedListeners.add(listener);
+      return () => { resources.endedListeners.delete(listener); };
+    },
     getSessions: async projectPaths => {
       if (!resources.transport) throw new Error("Server application is not ready.");
       return resources.transport.getSessions(projectPaths);
@@ -143,7 +150,7 @@ async function cleanupResources(teardown: (() => void | Promise<void>)[]): Promi
 }
 
 export async function createPiServer(options: PiServerOptions = {}): Promise<PiServer> {
-  const resources: ServerResources = {};
+  const resources: ServerResources = { endedListeners: new Set() };
   const services = createPluginServices(resources);
   if (options.pluginCatalog && options.plugins) throw new Error("Choose pluginCatalog or explicit plugins, not both.");
   const catalog = options.pluginCatalog ? await createCatalogRuntime(options.pluginCatalog, services, options.pluginPreferencesFile) : undefined;
@@ -174,6 +181,9 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc, catalog?.resolveAttachments ?? options.resolveAttachments, catalog?.management, options.diagnostics?.slowRequestMs);
     if (options.logger) teardown.push(monitorEventLoop(options.logger, options.diagnostics?.eventLoopStallMs));
     resources.transport = connection;
+    teardown.push(connection.onSessionEnded(sessionId => {
+      for (const listener of resources.endedListeners) listener(sessionId);
+    }));
     teardown.unshift(() => { resources.transport = undefined; return connection.close(); });
     let closing: Promise<void> | undefined;
     return { httpServer, close() {

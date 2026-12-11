@@ -161,6 +161,8 @@ export class BrowserSessionsDriver {
     }
   }
 
+  async closeNavigation(): Promise<void> { await this.closePhoneNavigation(); }
+
   async create(options: CreateBrowserSessionOptions): Promise<BrowserSessionHandle> {
     await this.closePhoneNavigation();
     const release = this.world.reserveSession(options.responses, options);

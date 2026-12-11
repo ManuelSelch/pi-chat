@@ -40,6 +40,10 @@ export class WebSocketTransport {
     this.unsubscribePlugins = pluginManagement?.subscribe(snapshot => this.publish({ version: 2, type: "event", serverInstanceId: this.publisher.serverInstanceId, event: "server.plugins", data: publicPluginSnapshot(snapshot) }));
     this.server.on("connection", socket => this.connect(socket));
   }
+  /** Host plugins observe the same public incarnation IDs used by their calls. */
+  onSessionEnded(listener: (sessionId: string) => void): () => void {
+    return this.chat.onSessionEnded(raw => listener(this.publisher.wireId(raw)));
+  }
   /** Plugin input carries public incarnation IDs, never raw adapter IDs. */
   getSession(sessionId: string): { projectPath: string; sessionPath?: string; saved: boolean; status: "idle" | "running" | "blocked" } {
     return this.chat.getSession(this.publisher.rawId(sessionId));

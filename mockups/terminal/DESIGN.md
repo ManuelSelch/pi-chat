@@ -1,0 +1,11 @@
+# Session terminal
+
+- **Goal:** daily CLI tasks inside Pi Chat without leaving the workspace.
+- **Revision:** 4; page `terminal`, variant `sidebar`; approved, including the requested refinements.
+- **Layout:** preserve existing dark workspace, chat/composer and shared panel controls; add Terminal beside Changes, Files and Browser. Compact 42px panel header; terminal output begins immediately below it, with no shell-name or project-path metadata row. The prompt is just `$`, with no automatic directory banner; `pwd` still prints the directory on request.
+- **Interactions:** one fake shell per session; hide/reopen, change panel/session, expand/restore without losing local shell state. Stop/restart requires confirmation; stopped terminal offers Start. Compact confirmation dialogs have no close X and dismiss on outside click, Escape or Cancel. Restart shows only its question and actions; Stop retains the process-termination warning.
+- **States:** running service, simulated nano editor, stopped; narrow layouts show panel in place of chat, with icon tabs.
+- **Simulation:** no PTY, filesystem, services, network or application persistence. Sample commands: `pwd`, `ls`, `cat README.md`, `nano README.md`, `git status`, `npm run dev`, `clear`, `exit`. The ^C button interrupts the fake service; nano editing is local state only and Ctrl+X exits. No real nano key emulation or saving. Browser tab is fake service status, other panel content is placeholder.
+- **Review:** check terminal density, expanding for editing, session isolation and stop/restart confirmation. Toolbar state changes reset local interactions.
+- **Production boundaries:** real host PTY and browser terminal emulator require separate approved executable scenarios; existing Files, Changes and Browser capabilities remain unchanged. Exact session-close/disconnect cleanup must be agreed in scenarios, not inferred from this mockup.
+- **Approval:** user approved revision 1: “cool works. approved”, then requested removal of the top-right path and “zsh”. Revision 2 removes metadata; revision 3 shortens restart confirmation per user feedback (no X or explanatory paragraph). Revision 4 removes the automatic directory line from terminal startup/restart, keeping only the `$` prompt. User approved revision 4: “looks good. approved”. Executable scenario approval remains pending.

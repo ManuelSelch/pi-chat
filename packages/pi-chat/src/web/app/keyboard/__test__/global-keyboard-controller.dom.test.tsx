@@ -72,6 +72,16 @@ it("ignores retained hidden popup elements",()=>{
 
   expect(context.restore).toHaveBeenCalledOnce();
 });
+it.each([true, false])("leaves plugin-owned keyboard input alone (expanded=%s)", expanded => {
+  context.expanded = expanded;
+  render(<><GlobalKeyboardController/><div data-keyboard-owner><textarea aria-label="Interactive tool"/></div></>);
+
+  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+
+  expect(context.abort).not.toHaveBeenCalled();
+  expect(context.restore).not.toHaveBeenCalled();
+});
+
 it("respects shell overlay ownership even without a dialog element",()=>{
   context.overlayOpen=true;
   render(<GlobalKeyboardController/>);

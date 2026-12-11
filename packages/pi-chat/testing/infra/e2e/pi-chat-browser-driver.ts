@@ -29,6 +29,7 @@ import { BrowserAttachmentsDriver } from "./browser-attachments-driver.js";
 import { BrowserDiffDriver } from "./browser-diff-driver.js";
 import { BrowserPanelDriver } from "./browser-panel-driver.js";
 import { BrowserPreviewDriver } from "./browser-preview-driver.js";
+import { BrowserTerminalDriver } from "./browser-terminal-driver.js";
 
 /** Visible-browser application driver. Playwright types and selectors stay behind this API. */
 export class PiChatBrowserDriver {
@@ -38,6 +39,7 @@ export class PiChatBrowserDriver {
   readonly files: BrowserFilesDriver;
   readonly panel: BrowserPanelDriver;
   readonly preview: BrowserPreviewDriver;
+  readonly terminal: BrowserTerminalDriver;
   readonly theme: BrowserThemeDriver;
   readonly chat: BrowserChatDriver;
   readonly home: BrowserHomeDriver;
@@ -68,6 +70,7 @@ export class PiChatBrowserDriver {
     this.files = new BrowserFilesDriver(page,world.projectPath);
     this.panel = new BrowserPanelDriver(page);
     this.preview = new BrowserPreviewDriver(page);
+    this.terminal = new BrowserTerminalDriver(page, world);
     this.theme = new BrowserThemeDriver(page);
     this.chat = new BrowserChatDriver(page, this.composer);
     this.home = new BrowserHomeDriver(page);

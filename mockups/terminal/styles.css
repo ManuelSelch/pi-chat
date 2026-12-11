@@ -1,0 +1,28 @@
+.session-choice { display: flex; flex-direction: column; width: 100%; gap: 6px; padding: 12px; margin-bottom: 6px; border-radius: 6px; font-size: 12px; }
+.session-choice span, .session-choice small { color: #999aa9; }
+.session-choice strong { font-weight: 500; }
+.terminal-panel { width: 46%; min-width: 470px; background: #141519; }
+.terminal-panel .panel-header { padding: 0 8px; gap: 2px; }
+.terminal-panel .tab { gap: 6px; padding: 0 8px; font-size: 12px; }
+.terminal-screen { flex: 1; min-height: 0; overflow: auto; padding: 12px 18px 48px; font: 13px/1.7 'SFMono-Regular', Consolas, monospace; position: relative; }
+.terminal-screen pre { margin: 0 0 4px; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; color: #c9cbd4; }
+.prompt { display: flex; gap: 10px; align-items: baseline; }
+.prompt span { color: #7bbda4; }
+.prompt input { min-width: 0; flex: 1; font: inherit; border: 0; outline: 0; background: transparent; color: #e5e5ed; caret-color: #e5e5ed; padding: 0; }
+.prompt:focus-within { box-shadow: -2px 0 #7bbda4; padding-left: 6px; margin-left: -6px; }
+.service-cursor { color: #aaa; }
+.interrupt { margin-top: 16px; }
+.nano { display: flex; flex-direction: column; flex: 1; min-height: 0; font: 13px/1.6 monospace; }
+.nano-heading { display: flex; justify-content: space-between; padding: 2px 14px; background: #c5c6cf; color: #141519; }
+.nano .mantine-Textarea-root, .nano .mantine-Textarea-wrapper { flex: 1; display: flex; min-height: 0; }
+.nano textarea { flex: 1; border: 0; border-radius: 0; background: transparent; font: inherit; padding: 16px; resize: none; }
+.nano-footer { display: flex; align-items: center; gap: 32px; padding: 8px 14px 52px; }
+.nano-footer button { font: inherit; }
+.confirm-copy { color: #aaa; font-size: 13px; }
+.confirm-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
+.fake-preview { flex: 1; padding: 24px; background: #18191e; }
+.fake-address { color: #999aa9; font-size: 12px; margin-bottom: 48px; }
+.fake-preview p { color: #999aa9; font-size: 14px; }
+@media (max-width: 1100px) { .session-list { width: 190px; } .terminal-panel .tab span { display: none; } .terminal-panel .tab { padding: 0 10px; } .terminal-panel { min-width: 330px; } }
+@media (max-width: 900px) { .terminal-panel { width: auto; flex: 1; min-width: 0; } }
+@media (max-width: 520px) { .terminal-panel .tab { padding: 0 8px; } .terminal-screen { padding: 10px 12px 48px; font-size: 12px; } }

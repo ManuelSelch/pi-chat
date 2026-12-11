@@ -7,7 +7,7 @@ export default defineConfig({
   use: {
     browserName: "chromium",
     headless: true,
-    trace: "retain-on-failure",
-    screenshot: "only-on-failure",
+    trace: { mode: "retain-on-failure", screenshots: process.env.PI_CHAT_TEST_SCREENSHOTS === "1" },
+    screenshot: process.env.PI_CHAT_TEST_SCREENSHOTS === "1" ? "only-on-failure" : "off",
   },
 });

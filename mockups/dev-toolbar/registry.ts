@@ -22,6 +22,12 @@ export const mockupPages: MockupPage[] = [
     toggles: [],
   },
   {
+    id: 'terminal', label: 'Terminal', path: '/terminal/', revision: '4', status: 'approved', approvedVariant: 'sidebar',
+    variants: [{ value: 'sidebar', label: 'Session terminal' }],
+    states: [{ value: 'running', label: 'Service running' }, { value: 'editor', label: 'Nano editor' }, { value: 'stopped', label: 'Stopped' }],
+    toggles: [],
+  },
+  {
     id: 'steering-long-prompts', label: 'Steering long prompts', path: '/steering-long-prompts/', revision: '2', status: 'approved', approvedVariant: 'bounded',
     variants: [{ value: 'bounded', label: 'Bounded queue' }],
     states: [{ value: 'long', label: 'Long queue' }, { value: 'short', label: 'Short queue' }, { value: 'empty', label: 'Empty queue' }],

@@ -29,6 +29,7 @@ export function GlobalKeyboardController() {
     const ownedEscape = new WeakSet<globalThis.KeyboardEvent>();
     function onKeyDown(event: globalThis.KeyboardEvent): void {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (event.target instanceof Element && event.target.closest("[data-keyboard-owner]")) return;
       const current = state.current;
       const overlayOpen = current.overlayOpen || document.querySelector("[role='dialog']") !== null;
       if (!overlayOpen && current.sidebarOpen && event.target instanceof Element && event.target.closest("[data-projects-sidebar]")) {
@@ -51,7 +52,7 @@ export function GlobalKeyboardController() {
     function restorePanel(event: globalThis.KeyboardEvent): void {
       const current = state.current;
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || !current.panelExpanded || ownedEscape.has(event)) return;
-      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [data-projects-sidebar]")) return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [data-projects-sidebar], [data-keyboard-owner]")) return;
       event.preventDefault();
       current.restorePanel();
     }
