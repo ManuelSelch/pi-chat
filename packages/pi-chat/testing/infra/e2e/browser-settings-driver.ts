@@ -104,6 +104,34 @@ export class BrowserSettingsDriver {
     )])).toHaveLength(1);
   }
 
+  async shouldSpacePreferencesEvenly(): Promise<void> {
+    const preferences = this.panel.getByRole("group", { name: "Preferences", exact: true });
+    const [first, second, third] = await preferences.locator(".mantine-Switch-root").evaluateAll(elements =>
+      elements.map(element => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return { top, bottom };
+      }),
+    );
+    if (!first || !second || !third) throw new Error("Expected three preference switches");
+    expect(second.top - first.bottom).toBeCloseTo(third.top - second.bottom);
+  }
+
+  async shouldKeepToggleSizeWhenActivated(): Promise<void> {
+    const toggle = this.panel.getByRole("switch", { name: "Compact transcript", exact: true });
+    const track = toggle.locator("+ .mantine-Switch-track");
+    const dimensions = () => track.evaluate(element => {
+      const { width, height } = getComputedStyle(element);
+      return { width, height };
+    });
+    const checked = await toggle.isChecked();
+    const before = await dimensions();
+
+    await track.click();
+
+    await expect(toggle).toBeChecked({ checked: !checked });
+    expect(await dimensions()).toEqual(before);
+  }
+
   async shouldScrollToLowerControls(): Promise<void> {
     await this.editEndpoint("other-host");
     await expect(this.panel.getByText(/same host and port/)).toBeVisible();

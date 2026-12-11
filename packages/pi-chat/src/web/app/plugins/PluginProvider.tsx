@@ -1,5 +1,4 @@
 import { Component, createContext, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Stack } from "@mantine/core";
 import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUI, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps, PluginWidgetLinkAction, PluginWidgetLinkContext, PluginFileLink, PluginFileLinkContext } from "@manuelselch/pi-sdk/plugins";
 import type { LoadedPluginUI } from "./load-plugin-ui.js";
 import { Bridge, BridgeOutlet, BridgePortals, Channel, useChannel } from "./plugin-bridge.js";
@@ -241,7 +240,7 @@ export function PluginOverlayOutlet() {
 }
 export function PluginUIOutlet({ placement }: { placement: PluginUIPlacement }) {
   const contributions = usePlugins().available.flatMap(slot => slot.activation.contributions).filter(item => item.placement === placement);
-  return contributions.length ? <Stack gap="sm" mt="sm">{contributions.map(item => <item.Component key={item.id} />)}</Stack> : null;
+  return <>{contributions.map(item => <item.Component key={item.id} />)}</>;
 }
 export function PluginMessageImages(props: PluginMessageImagesProps) {
   const slot = usePlugins().available.find(slot => slot.activation.plugin.ui.MessageImages);

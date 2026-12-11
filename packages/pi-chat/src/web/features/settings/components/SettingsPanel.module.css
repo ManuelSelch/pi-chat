@@ -8,4 +8,7 @@
 .preferences :global(.mantine-Switch-labelWrapper) { flex: 1; padding-left: 0; }
 .preferences :global(.mantine-Switch-label) { font-size: var(--mantine-font-size-sm); }
 .preferences :global(.mantine-Switch-track) { cursor: pointer; }
+.content :global(.mantine-Switch-track) {
+  box-shadow: inset 0 0 0 1px var(--mantine-color-default-border);
+}
 @media (max-width: 640px) { .content { padding: 0 16px; } }
