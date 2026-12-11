@@ -96,6 +96,7 @@ test("grouped tasks expose searchable details and comments without changing Kane
   await app.kaneo.open();
   await app.kaneo.saveProject("Pi Chat");
 
+  await app.kaneo.shouldHaveCompactRows();
   await app.kaneo.shouldHaveGroup("Todo", 2, true);
   await app.kaneo.shouldHaveGroup("In progress", 1, true);
   await app.kaneo.shouldHaveGroup("In review", 1, true);

@@ -79,6 +79,25 @@ export class BrowserKaneoDriver {
   async shouldShowOnlyTasks(ids: readonly string[]): Promise<void> {
     await expect.poll(async () => (await this.rows().allTextContents()).map(text => text.match(/(?:PIC|STU)-\d+/)?.[0] ?? text).sort()).toEqual([...ids].sort());
   }
+  async shouldHaveCompactRows(): Promise<void> {
+    const heading = this.tasks().getByRole("button", { name: "Todo (2)", exact: true });
+    await expect(heading).toHaveCSS("padding-top", "8px");
+    await expect(heading).toHaveCSS("padding-left", "12px");
+    await expect(heading).toHaveCSS("font-size", "12px");
+    const row = this.rows().first();
+    await expect(row).toHaveCSS("padding-top", "8px");
+    await expect(row).toHaveCSS("padding-left", "32px");
+    await row.hover();
+    await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const tabs = this.panel().getByRole("tablist", { name: "Panel views", exact: true });
+    const controls = this.panel().getByRole("group", { name: "Task controls", exact: true });
+    const tabsBounds = await tabs.boundingBox();
+    const controlsBounds = await controls.boundingBox();
+    expect(tabsBounds).not.toBeNull();
+    expect(controlsBounds).not.toBeNull();
+    expect(tabsBounds!.x + tabsBounds!.width).toBeLessThanOrEqual(controlsBounds!.x);
+    await expect(tabs).toHaveCSS("overflow-x", "auto");
+  }
   async shouldHaveGroup(group: KaneoGroup, count: number, expanded: boolean): Promise<void> {
     const button = this.tasks().getByRole("button", { name: `${group} (${count})`, exact: true });
     await expect(button).toBeVisible();

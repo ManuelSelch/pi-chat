@@ -18,6 +18,7 @@ export interface TaskListProps {
   onSelect(id: string): void;
 }
 export function TaskList({ tasks, query, collapsed, onSearch, onToggle, onSelect }: TaskListProps) {
+  // Mantine's unlayered button reset otherwise wins over utility padding, type and hover.
   const filtered = tasks.filter(task => `${task.ticketId} ${task.title}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <div className="p-3"><TextInput aria-label="Search tasks" placeholder="Search tasks…" size="xs" leftSection={<IconSearch size={14}/>} value={query} onChange={event => onSearch(event.currentTarget.value)}/></div>
@@ -26,10 +27,10 @@ export function TaskList({ tasks, query, collapsed, onSearch, onToggle, onSelect
         const members = filtered.filter(task => task.status === group);
         const expanded = !collapsed.includes(group);
         return <section key={group} aria-label={group} className="mb-1">
-          <UnstyledButton onClick={() => onToggle(group)} aria-expanded={expanded} aria-label={`${group} (${members.length})`} className="flex w-full items-center gap-2 px-3 py-2 text-xs hover:bg-[var(--mantine-color-default-hover)]">
+          <UnstyledButton onClick={() => onToggle(group)} aria-expanded={expanded} aria-label={`${group} (${members.length})`} className="flex w-full items-center gap-2 px-3! py-2! text-xs! hover:bg-[var(--mantine-color-default-hover)]!">
             {expanded ? <IconChevronDown size={12}/> : <IconChevronRight size={12}/>}<StatusIcon status={group}/><span className="font-medium">{group}</span><Text component="span" size="xs" c="dimmed">{members.length}</Text>
           </UnstyledButton>
-          {expanded && members.map(task => <UnstyledButton key={task.id} aria-label={`${task.ticketId} ${task.title}`} onClick={() => onSelect(task.id)} className="block w-full px-8 py-2 text-left hover:bg-[var(--mantine-color-default-hover)]">
+          {expanded && members.map(task => <UnstyledButton key={task.id} aria-label={`${task.ticketId} ${task.title}`} onClick={() => onSelect(task.id)} className="block w-full px-8! py-2! text-left hover:bg-[var(--mantine-color-default-hover)]!">
             <Text size="10px" c="dimmed" mb={2}>{task.ticketId}</Text><Text size="xs" className="break-words">{task.title}</Text>
           </UnstyledButton>)}
           {expanded && !members.length && <Text size="xs" c="dimmed" className="px-8 py-2">No tasks</Text>}
