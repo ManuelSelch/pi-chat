@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import "./setup.js";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MantineProvider } from "@mantine/core";
+import type { ReactNode } from "react";
+import { afterEach, expect, test, vi } from "vitest";
+import type { KaneoTask } from "../../contract.js";
+import { TaskList } from "../components/TaskList.js";
+import { TaskDetails } from "../components/TaskDetails.js";
+import { MappingDialog } from "../components/MappingDialog.js";
+import { ReadError } from "../components/ReadError.js";
+
+const tasks: KaneoTask[] = [
+  { id: "1", ticketId: "PIC-42", title: "Browse project tasks", status: "In progress", assignee: "Manuel" },
+  { id: "2", ticketId: "PIC-48", title: "Retain source links", status: "Backlog", assignee: null },
+];
+afterEach(cleanup);
+const wrapper = ({ children }: { children: ReactNode }) => <MantineProvider>{children}</MantineProvider>;
+
+test("groups, counts, collapsed backlog and title/ticket search have readable identifiers", () => {
+  const onSelect = vi.fn();
+  const props = { tasks, query: "", collapsed: ["Backlog"], onSearch: vi.fn(), onToggle: vi.fn(), onSelect };
+  const view = render(<TaskList {...props}/>, { wrapper });
+  expect(screen.getByRole("button", { name: "Backlog (1)" }).getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("button", { name: "PIC-48 Retain source links" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "PIC-42 Browse project tasks" }));
+  expect(onSelect).toHaveBeenCalledWith("1");
+  fireEvent.change(screen.getByRole("textbox", { name: "Search tasks" }), { target: { value: "PIC-42" } });
+  expect(props.onSearch).toHaveBeenCalledWith("PIC-42");
+  view.rerender(<TaskList {...props} query="source LINKS" collapsed={[]}/>);
+  expect(screen.getByRole("button", { name: "PIC-48 Retain source links" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "PIC-42 Browse project tasks" })).toBeNull();
+  view.rerender(<TaskList {...props} query="missing"/>);
+  expect(screen.getByRole("status").textContent).toBe("No matching tasks");
+});
+
+test("details and comments use safe Markdown without raw HTML or remote image beacons", async () => {
+  const task = { ...tasks[0]!, description: "Browse tasks.\n\n## Acceptance criteria\n- One mapping\n\n![beacon](https://tracker.invalid/image.png)\n\n<script>alert(1)</script>\n\n[unsafe](javascript:alert(1))", comments: [{ id: "comment", author: "Manuel", content: "Keep **compact**. ![comment beacon](https://tracker.invalid/comment.png)" }] };
+  const props = { task, tab: "details", onTab: vi.fn(), onBack: vi.fn() };
+  const view = render(<TaskDetails {...props}/>, { wrapper });
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Acceptance criteria" })).toBeTruthy());
+  expect(screen.getByText("One mapping")).toBeTruthy();
+  expect(view.container.querySelector("img, script")).toBeNull();
+  expect(view.container.querySelector('a[href^="javascript:"]')).toBeNull();
+  expect(screen.getByRole("tab", { name: /^Comments/ })).toBeTruthy();
+  view.rerender(<TaskDetails {...props} tab="comments"/>);
+  await waitFor(() => expect(screen.getByText("compact").tagName).toBe("STRONG"));
+  expect(screen.getByText("Manuel")).toBeTruthy();
+  expect(view.container.querySelector("img")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back to task list" }));
+  expect(props.onBack).toHaveBeenCalledOnce();
+});
+
+test("mapping dialog remains editable after failed save and has no credential inputs", () => {
+  const props = { opened: true, repository: "repo", workspaces: [{ id: "w", name: "Personal" }], projects: [{ id: "p", name: "Pi Chat" }], workspaceId: "w", projectId: "p", loading: false, projectsLoading: false, saving: false, error: { code: "unavailable", message: "Save failed. Retry." }, onWorkspace: vi.fn(), onProject: vi.fn(), onClose: vi.fn(), onSave: vi.fn(), onRetry: vi.fn() };
+  render(<MappingDialog {...props}/>, { wrapper });
+  expect(screen.getByRole("dialog", { name: "Repository project" })).toBeTruthy();
+  expect((screen.getByLabelText("Workspace") as HTMLInputElement).value).toBe("Personal");
+  expect((screen.getByLabelText("Kaneo project") as HTMLInputElement).value).toBe("Pi Chat");
+  expect(screen.queryByLabelText(/credential|API key/i)).toBeNull();
+  expect(screen.getByRole("alert").textContent).toContain("Save failed. Retry.");
+  fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
+  expect(props.onSave).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(props.onClose).toHaveBeenCalledOnce();
+});
+
+test("authentication and unavailable failures provide distinct retry guidance", () => {
+  const onRetry = vi.fn();
+  const view = render(<ReadError error={{ code: "unauthorized", message: "Invalid server credentials" }} onRetry={onRetry}/>, { wrapper });
+  expect(screen.getByRole("alert").textContent).toContain("Kaneo authentication failed (401)");
+  expect(screen.getByRole("alert").textContent).toContain("KANEO_API_KEY");
+  view.rerender(<ReadError error={{ code: "unavailable", message: "Try later" }} onRetry={onRetry}/>);
+  expect(screen.getByRole("alert").textContent).toContain("Kaneo is unavailable");
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(onRetry).toHaveBeenCalledOnce();
+});
