@@ -1,12 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rm } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { createPluginManager, type PluginManager } from "@manuelselch/pi-server/plugins";
 import { createWorktreesPlugin, type WorktreesServices, type WorktreeSessionRecord } from "../../index.js";
-import { worktreesContract, type WorktreeErrorCode } from "../../../contract.js";
+import { worktreesContract, type WorktreeErrorCode, type WorktreePushIdentity } from "../../../contract.js";
 
 export interface ConversationMessage { readonly role: "user" | "assistant"; readonly text: string }
 export interface ConversationFixture { saved: boolean; title?: string; messages: readonly ConversationMessage[] }
@@ -45,6 +45,11 @@ export class WorktreeHostDriver {
   private lifecycleBaseline = "";
   private lastFailureMessage = "";
   private freshSource?: { conversation: Conversation; expected: Conversation; events: number; history?: string };
+  private pushExpected?: WorktreePushIdentity;
+  private pushBaseline?: ReturnType<WorktreeHostDriver["pushState"]>;
+  private readonly pushRemotes = new Map<string, string>();
+  private pushSelection?: { remote: string; setUpstream: boolean };
+  private requestedPushSelection?: { remote: string; setUpstream: boolean };
 
   async givenRepository(): Promise<void> {
     this.root = mkdtempSync(join(tmpdir(), "pi-worktrees-"));
@@ -407,44 +412,159 @@ export class WorktreeHostDriver {
     if (this.root) await rm(this.root, { recursive: true, force: true });
   }
 
-  // Worktree quickswitcher/Push scenario scaffolds; never behavioral evidence.
-  async givenPushRemote(_options: { name: string; upstreamBranch?: string; diverged?: boolean; unavailable?: boolean }): Promise<void> {
-    throw new Error("Scenario draft: givenPushRemote awaits approval and test mechanics.");
+  private pushPath(): string { return this.conversation.projectPath; }
+
+  /** Snapshot every user file, including ignored files, without Git's mutable metadata. */
+  private pushFiles(dir: string): unknown[] {
+    return readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+      .filter(entry => entry.name !== ".git")
+      .map(entry => {
+        const path = join(dir, entry.name);
+        return [entry.name, entry.isSymbolicLink() ? { link: readlinkSync(path) } : entry.isDirectory() ? this.pushFiles(path) : readFileSync(path).toString("base64")];
+      });
+  }
+
+  private pushRemoteState(): Record<string, { refs: string; config: string }> {
+    return Object.fromEntries([...this.pushRemotes].map(([name, path]) => [name, {
+      refs: git(path, ["for-each-ref", "--format=%(refname) %(objectname)"]),
+      config: readFileSync(join(path, "config"), "utf8"),
+    }]));
+  }
+
+  private pushState() {
+    const inventory = git(this.repo, ["worktree", "list", "--porcelain"]);
+    const paths = inventory.split("\n").filter(line => line.startsWith("worktree ")).map(line => line.slice(9));
+    return {
+      local: JSON.stringify({
+        inventory,
+        heads: git(this.repo, ["for-each-ref", "refs/heads", "--format=%(refname) %(objectname)"]),
+        checkouts: paths.map(path => ({ path, head: git(path, ["rev-parse", "HEAD"]), branch: git(path, ["branch", "--show-current"]), status: git(path, ["status", "--porcelain=v1", "--untracked-files=all"]), index: git(path, ["diff", "--cached", "--binary"]), files: this.pushFiles(path) })),
+        conversation: this.conversation, sessions: [...this.lifecycleSessions],
+        histories: this.pushFiles(join(this.root, "sessions")),
+        events: this.events, activeCount: this.activeCount, working: this.working,
+        archived: this.archived, archives: this.archivedPaths, closed: this.closedSessions,
+      }),
+      refs: git(this.repo, ["for-each-ref", "--format=%(refname) %(objectname)"]),
+      config: readFileSync(join(this.repo, ".git", "config"), "utf8"),
+      remotes: this.pushRemoteState(),
+    };
+  }
+
+  async givenPushRemote(options: { name: string; upstreamBranch?: string; diverged?: boolean; unavailable?: boolean }): Promise<void> {
+    const remote = join(this.root, `remote-${this.pushRemotes.size}.git`);
+    mkdirSync(remote);
+    git(remote, ["init", "--bare", "--initial-branch", "main"]);
+    this.pushRemotes.set(options.name, remote);
+    git(this.pushPath(), ["remote", "add", options.name, options.unavailable ? join(this.root, "unavailable.git") : remote]);
+    const base = git(this.repo, ["rev-parse", "main"]);
+    const branch = options.upstreamBranch ?? "fixture/base";
+    git(this.pushPath(), ["push", remote, `${base}:refs/heads/${branch}`]);
+    if (options.diverged) {
+      const clone = join(this.root, `divergence-${this.pushRemotes.size}`);
+      git(this.repo, ["clone", "--branch", branch, remote, clone]);
+      git(clone, ["config", "user.email", "worktrees@example.com"]);
+      git(clone, ["config", "user.name", "Worktrees Test"]);
+      writeFileSync(join(clone, "remote-only.txt"), "remote divergence\n");
+      git(clone, ["add", "."]);
+      git(clone, ["commit", "-m", "remote-only change"]);
+      git(clone, ["push", "origin", `HEAD:refs/heads/${branch}`]);
+    }
+    if (options.upstreamBranch) {
+      git(this.pushPath(), ["fetch", options.name]);
+      const current = git(this.pushPath(), ["branch", "--show-current"]);
+      git(this.pushPath(), ["config", `branch.${current}.remote`, options.name]);
+      git(this.pushPath(), ["config", `branch.${current}.merge`, `refs/heads/${options.upstreamBranch}`]);
+    }
   }
 
   async capturePushContext(): Promise<void> {
-    throw new Error("Scenario draft: capturePushContext awaits approval and test mechanics.");
+    const result = await this.client()["inspect-push"]({ sessionId: "source" });
+    assert(result.ok, `Push inspection failed: ${JSON.stringify(result)}`);
+    this.pushExpected = result.value.expected;
+    assert.equal(this.pushExpected.sourceHead, git(this.pushPath(), ["rev-parse", "HEAD"]));
+    this.pushBaseline = this.pushState();
   }
 
-  async requestPush(_options?: { remote: string; setUpstream: boolean }): Promise<void> {
-    throw new Error("Scenario draft: requestPush awaits approval and test mechanics.");
+  async requestPush(options?: { remote: string; setUpstream: boolean }): Promise<void> {
+    if (!this.pushExpected) await this.capturePushContext();
+    const selection = options ?? this.pushSelection;
+    this.requestedPushSelection = selection;
+    await this.capture(() => this.client().push({ sessionId: "source", expected: this.pushExpected!, setUpstream: selection?.setUpstream ?? false, ...(selection ? { remote: selection.remote } : {}) }));
   }
 
-  async shouldPublishCurrentHead(_target: { remote: string; branch: string }): Promise<void> {
-    throw new Error("Scenario draft: shouldPublishCurrentHead awaits approval and test mechanics.");
+  async shouldPublishCurrentHead(target: { remote: string; branch: string }): Promise<void> {
+    assert.equal(this.outcome, undefined, this.lastFailureMessage);
+    assert(this.pushExpected && this.pushBaseline);
+    const remote = this.pushRemotes.get(target.remote);
+    assert(remote, `Unknown fixture remote ${target.remote}`);
+    assert.equal(git(remote, ["rev-parse", `refs/heads/${target.branch}`]), this.pushExpected.sourceHead);
+    const withoutDestination = (refs: string) => refs.split("\n").filter(line => line && !line.startsWith(`refs/heads/${target.branch} `)).join("\n");
+    assert.equal(withoutDestination(this.pushRemoteState()[target.remote]!.refs), withoutDestination(this.pushBaseline.remotes[target.remote]!.refs));
+    assert.equal(this.pushRemoteState()[target.remote]!.config, this.pushBaseline.remotes[target.remote]!.config);
+    await this.shouldKeepOtherPushRemotesUnchanged(target.remote);
   }
 
-  async shouldHavePushUpstream(_upstream: string): Promise<void> {
-    throw new Error("Scenario draft: shouldHavePushUpstream awaits approval and test mechanics.");
+  async shouldHavePushUpstream(upstream: string): Promise<void> {
+    assert.equal(git(this.pushPath(), ["rev-parse", "--abbrev-ref", "@{upstream}"]), upstream);
   }
 
-  async shouldKeepOtherPushRemotesUnchanged(_selectedRemote: string): Promise<void> {
-    throw new Error("Scenario draft: shouldKeepOtherPushRemotesUnchanged awaits approval and test mechanics.");
+  async shouldKeepOtherPushRemotesUnchanged(selectedRemote: string): Promise<void> {
+    assert(this.pushBaseline);
+    const current = this.pushRemoteState();
+    for (const [name, state] of Object.entries(this.pushBaseline.remotes))
+      if (name !== selectedRemote) assert.deepEqual(current[name], state, `Remote ${name} changed`);
   }
 
   async shouldKeepPushSourceUnchanged(): Promise<void> {
-    throw new Error("Scenario draft: shouldKeepPushSourceUnchanged awaits approval and test mechanics.");
+    assert(this.pushBaseline && this.pushExpected);
+    assert.equal(this.pushState().local, this.pushBaseline.local);
+    // Only the current branch's upstream configuration may be added by a successful push.
+    const normalize = (config: string) => {
+      let section = "";
+      return config.split("\n").flatMap(line => {
+        if (line.startsWith("[")) { section = line; return []; }
+        if (!line.trim()) return [];
+        if (section === `[branch "${this.pushExpected!.sourceBranch}"]` && /^\s*(remote|merge) =/.test(line)) return [];
+        return [`${section}:${line}`];
+      });
+    };
+    assert.equal(normalize(this.pushState().config), normalize(this.pushBaseline.config));
+    const unchangedRefs = (refs: string) => refs.split("\n").filter(line => !line.startsWith("refs/remotes/")).join("\n");
+    assert.equal(unchangedRefs(this.pushState().refs), unchangedRefs(this.pushBaseline.refs));
+    if (this.pushExpected.upstream) {
+      const branch = this.pushExpected.sourceBranch!;
+      assert.equal(git(this.pushPath(), ["config", `branch.${branch}.remote`]), this.pushExpected.upstream.remote);
+      assert.equal(git(this.pushPath(), ["config", `branch.${branch}.merge`]), `refs/heads/${this.pushExpected.upstream.branch}`);
+    } else if (this.requestedPushSelection?.setUpstream) {
+      const branch = this.pushExpected.sourceBranch!;
+      assert.equal(git(this.pushPath(), ["config", `branch.${branch}.remote`]), this.requestedPushSelection.remote);
+      assert.equal(git(this.pushPath(), ["config", `branch.${branch}.merge`]), `refs/heads/${branch}`);
+    } else {
+      assert.equal(this.pushState().config, this.pushBaseline.config);
+    }
   }
 
-  async givenPushBlocked(_reason: "no-remote" | "detached-head" | "upstream-required" | "invalid-remote" | "context-changed"): Promise<void> {
-    throw new Error("Scenario draft: givenPushBlocked awaits approval and test mechanics.");
+  async givenPushBlocked(reason: "no-remote" | "detached-head" | "upstream-required" | "invalid-remote" | "context-changed"): Promise<void> {
+    if (reason !== "no-remote") await this.givenPushRemote({ name: "origin", ...(reason === "context-changed" ? { upstreamBranch: this.featureBranch } : {}) });
+    if (reason === "detached-head") git(this.pushPath(), ["checkout", "--detach"]);
+    if (reason === "invalid-remote") this.pushSelection = { remote: "not-configured", setUpstream: true };
+    await this.capturePushContext();
+    if (reason === "context-changed") {
+      git(this.pushPath(), ["commit", "--allow-empty", "-m", "context changed after inspection"]);
+      this.pushBaseline = this.pushState();
+    }
   }
 
-  async shouldRejectPushWithoutChanges(_reason: string): Promise<void> {
-    throw new Error("Scenario draft: shouldRejectPushWithoutChanges awaits approval and test mechanics.");
+  async shouldRejectPushWithoutChanges(reason: string): Promise<void> {
+    assert.equal(this.outcome, reason, this.lastFailureMessage);
+    assert(this.pushBaseline);
+    assert.deepEqual(this.pushState(), this.pushBaseline);
   }
 
   async reconcilePushDivergence(): Promise<void> {
-    throw new Error("Scenario draft: reconcilePushDivergence awaits approval and test mechanics.");
+    assert(this.pushExpected?.upstream);
+    const { remote, branch } = this.pushExpected.upstream;
+    git(this.pushPath(), ["fetch", remote]);
+    git(this.pushPath(), ["merge", "--no-edit", `refs/remotes/${remote}/${branch}`]);
   }
 }
