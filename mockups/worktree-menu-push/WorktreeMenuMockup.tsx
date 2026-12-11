@@ -1,20 +1,19 @@
-import { useState, type ReactNode } from 'react';
-import { ActionIcon, Button, Loader, Popover, Select, TextInput, UnstyledButton } from '@mantine/core';
-import { IconArchive, IconArrowFork, IconArrowLeft, IconArrowUp, IconCheck, IconChevronDown, IconChevronRight, IconClockPause, IconGitBranch, IconGitMerge, IconLayoutSidebar, IconMessagePlus, IconPlus, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
+import { useState } from 'react';
+import { useHotkeys } from '@mantine/hooks';
+import { WorktreeSwitcher } from './WorktreeSwitcher';
+import { ActionIcon, Button, Loader, Select, TextInput, UnstyledButton } from '@mantine/core';
+import { IconArchive, IconArrowUp, IconCheck, IconChevronDown, IconChevronRight, IconClockPause, IconGitBranch, IconLayoutSidebar, IconX } from '@tabler/icons-react';
 import { MergeDialog, RemoveDialog, type Worktree } from '../worktree-lifecycle/LifecycleDialogs';
 
 type View = 'menu' | 'create' | 'move' | 'push';
 type PushState = 'ready' | 'pushing' | 'error' | 'done';
 const initialTree: Worktree = { branch: 'feat/quick-open', base: 'main', title: 'Improve quick open', prompt: '', sessions: 2, merged: false, removed: false };
 
-function MenuAction({ icon, children, onClick, disabled, danger = false, detail }: { icon: ReactNode; children: ReactNode; onClick(): void; disabled?: boolean; danger?: boolean; detail?: string }) {
-  return <UnstyledButton className={`menu-action${danger ? ' destructive' : ''}`} onClick={onClick} disabled={disabled}>{icon}<span>{children}</span>{detail && <small>{detail}</small>}</UnstyledButton>;
-}
-
 export function WorktreeMenuMockup() {
   const state = new URLSearchParams(location.search).get('state') ?? 'normal';
   const [tree, setTree] = useState<Worktree>({ ...initialTree, removed: state === 'main', branch: state === 'main' ? 'main' : initialTree.branch });
-  const [opened, setOpened] = useState(true);
+  const [opened, setOpened] = useState(state !== 'header');
+  const [query, setQuery] = useState(state === 'search-push' ? 'push' : state === 'all' ? '' : '/ worktree');
   const [view, setView] = useState<View>(state === 'create' ? 'create' : state === 'push-error' || state === 'first-push' ? 'push' : 'menu');
   const [pushState, setPushState] = useState<PushState>(state === 'push-error' ? 'error' : state === 'up-to-date' ? 'done' : 'ready');
   const [hasUpstream, setHasUpstream] = useState(state !== 'first-push' && state !== 'no-remote');
@@ -29,6 +28,7 @@ export function WorktreeMenuMockup() {
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState('');
   const close = () => { if (!busy && pushState !== 'pushing') setOpened(false); };
+  useHotkeys([['mod+O', event => { event.preventDefault(); setQuery(''); setView('menu'); setDialog(null); setOpened(true); }], ['mod+shift+O', event => { event.preventDefault(); setQuery(''); setView('menu'); setDialog(null); setOpened(true); }]], ['INPUT', 'TEXTAREA']);
   const openForm = (mode: 'create' | 'move') => { setBranch('feat/keyboard-navigation'); setBase(tree.branch); setView(mode); };
   const fresh = (primary: boolean) => { if (primary) setTree({ ...tree, branch: 'main', removed: true }); setEmpty(true); setOpened(false); setNotice(`New session opened in ${primary ? 'main' : tree.branch}.`); };
   const create = async () => {
@@ -50,36 +50,25 @@ export function WorktreeMenuMockup() {
     <header className="app-header">
       <ActionIcon aria-label="Sessions" variant="subtle" color="gray" onClick={() => setSidebar(!sidebar)}><IconLayoutSidebar size={18}/></ActionIcon>
       <span className="repository">pi-chat</span><IconChevronRight size={12} className="muted"/>
-      <Popover opened={opened} onChange={value => { if (value) setOpened(true); else close(); }} position="bottom-start" width={300} shadow="md" returnFocus closeOnClickOutside={!busy && pushState !== 'pushing'} closeOnEscape={!busy && pushState !== 'pushing'}>
-        <Popover.Target><UnstyledButton className="branch-menu" aria-label="Worktree menu" aria-expanded={opened} onClick={() => { if (opened) close(); else { setView('menu'); setOpened(true); } }}><IconGitBranch size={14}/><span>{tree.branch}</span><IconChevronDown size={12}/></UnstyledButton></Popover.Target>
-        <Popover.Dropdown className="unified-popup" data-element="Unified worktree popup">
-          {view === 'menu' ? <>
-            <div className="menu-section">Sessions</div>
-            <MenuAction icon={<IconMessagePlus size={15}/>} onClick={() => fresh(false)}>New session</MenuAction>
-            <MenuAction icon={<IconMessagePlus size={15}/>} onClick={() => fresh(true)}>New in main</MenuAction>
-            <div className="menu-divider"/><div className="menu-section">Worktrees</div>
-            <MenuAction icon={<IconPlus size={15}/>} onClick={() => openForm('create')}>New worktree…</MenuAction>
-            <MenuAction icon={<IconArrowFork size={15}/>} onClick={() => openForm('move')}>Move session…</MenuAction>
-            <div className="menu-divider"/><div className="menu-section">Git</div>
-            <MenuAction icon={pushState === 'done' ? <IconCheck size={15}/> : <IconUpload size={15}/>} disabled={pushState === 'done' || state === 'no-remote'} detail={state === 'no-remote' ? 'No remote' : pushState === 'done' ? 'Up to date' : hasUpstream ? '3 commits' : 'Set upstream'} onClick={pushClick}>Push branch</MenuAction>
-            <MenuAction icon={<IconGitMerge size={15}/>} disabled={tree.removed || tree.merged} onClick={() => { setOpened(false); setDialog('merge'); }}>Merge…</MenuAction>
-            <MenuAction icon={<IconTrash size={15}/>} danger disabled={tree.removed} onClick={() => { setOpened(false); setDialog('remove'); }}>Remove…</MenuAction>
-          </> : <>
-            <div className="popup-heading"><ActionIcon aria-label="Back to worktree menu" size="xs" color="gray" variant="subtle" disabled={busy || pushState === 'pushing'} onClick={() => setView('menu')}><IconArrowLeft size={14}/></ActionIcon><span>{view === 'create' ? 'New worktree' : view === 'move' ? 'Move session' : 'Push branch'}</span><ActionIcon aria-label="Close worktree popup" size="xs" color="gray" variant="subtle" disabled={busy || pushState === 'pushing'} onClick={close}><IconX size={14}/></ActionIcon></div>
-            {view === 'push' ? <div className="popup-body">
-              <code className="push-branch">{tree.branch}</code>
-              {pushState === 'pushing' ? <div className="inline-progress" role="status"><Loader size={14} color="gray"/>Pushing to {remote}…</div> : pushState === 'done' ? <div className="push-success" role="status"><IconCheck size={15}/>Up to date with {remote}/{tree.branch}</div> : <>
-                {!hasUpstream && <><Select label="Remote" size="xs" value={remote} onChange={setRemote} data={['origin', 'upstream']} allowDeselect={false} comboboxProps={{ withinPortal: false }}/><p className="consequence">First push sets {remote}/{tree.branch} as upstream.</p></>}
-                {pushState === 'error' && <div className="warning" role="alert">Push rejected: remote has newer commits. Fetch and reconcile them, then retry. No force push was attempted.</div>}
-                <div className="dialog-footer"><Button size="compact-xs" color="gray" onClick={() => void push()}>{pushState === 'error' ? 'Retry push' : hasUpstream ? 'Push' : 'Push & set upstream'}</Button></div>
-              </>}
-            </div> : <div className="popup-body">{busy ? <div className="inline-progress" role="status"><Loader size={14} color="gray"/>{view === 'create' ? 'Preparing session…' : 'Moving session…'}</div> : <form className="quick-create-form" onSubmit={event => { event.preventDefault(); void create(); }}>
-              <TextInput autoFocus aria-label="Branch name" placeholder="Branch name" size="xs" required value={branch} onChange={event => setBranch(event.currentTarget.value)}/>
-              <div className="create-bottom"><IconGitBranch size={13}/><span>From</span><Select aria-label="Base branch" className="base-picker" size="xs" value={base} onChange={setBase} data={[...new Set([tree.branch, 'main', 'develop'])]} allowDeselect={false} comboboxProps={{ withinPortal: false }}/><Button size="compact-xs" color="gray" type="submit" disabled={!branch.trim() || !base}>{view === 'create' ? 'Create' : 'Move'}</Button></div>
-            </form>}</div>}
+      <UnstyledButton className="branch-menu" aria-label="Worktree actions" onClick={() => { setQuery('/ worktree'); setView('menu'); setOpened(true); }}><IconGitBranch size={14}/><span>{tree.branch}</span><IconChevronDown size={12}/></UnstyledButton>
+      <WorktreeSwitcher opened={opened} query={query} onQuery={setQuery} onClose={close} branch={tree.branch} primary={tree.removed} merged={tree.merged} disabledPush={pushState === 'done' || state === 'no-remote'} pushDetail={state === 'no-remote' ? 'No remote' : pushState === 'done' ? 'Up to date' : hasUpstream ? '3 commits to push' : 'Set upstream'} page={view === 'menu' ? null : view === 'create' ? 'New worktree' : view === 'move' ? 'Move session to worktree' : 'Push branch'} onBack={() => { if (!busy && pushState !== 'pushing') setView('menu'); }} onChoose={id => {
+        if (id === 'create' || id === 'move') openForm(id);
+        else if (id === 'push') pushClick();
+        else if (id === 'merge' || id === 'remove') { setOpened(false); setDialog(id); }
+        else if (id === 'here' || id === 'main') fresh(id === 'main');
+        else { setOpened(false); setNotice(id === 'session' ? 'Session selected (simulated).' : 'Checkout opened (simulated).'); }
+      }}>
+        {view === 'push' ? <div className="popup-body">
+          {pushState === 'pushing' ? <div className="inline-progress" role="status"><Loader size={14} color="gray"/>Pushing to {remote}…</div> : pushState === 'done' ? <div className="push-success" role="status"><IconCheck size={15}/>Up to date with {remote}/{tree.branch}</div> : <>
+            {!hasUpstream && <><Select label="Remote" size="xs" value={remote} onChange={setRemote} data={['origin', 'upstream']} allowDeselect={false} comboboxProps={{ withinPortal: false }}/><p className="consequence">First push sets {remote}/{tree.branch} as upstream.</p></>}
+            {pushState === 'error' && <div className="warning" role="alert">Push rejected: remote has newer commits. Fetch and reconcile them, then retry. No force push was attempted.</div>}
+            <div className="dialog-footer"><Button size="compact-xs" color="gray" onClick={() => void push()}>{pushState === 'error' ? 'Retry push' : hasUpstream ? 'Push' : 'Push & set upstream'}</Button></div>
           </>}
-        </Popover.Dropdown>
-      </Popover>
+        </div> : <div className="popup-body">{busy ? <div className="inline-progress" role="status"><Loader size={14} color="gray"/>{view === 'create' ? 'Preparing session…' : 'Moving session…'}</div> : <form className="quick-create-form" onSubmit={event => { event.preventDefault(); void create(); }}>
+          <TextInput key={view} data-autofocus autoFocus aria-label="Branch name" placeholder="Branch name" size="xs" required value={branch} onChange={event => setBranch(event.currentTarget.value)}/>
+          <div className="create-bottom"><IconGitBranch size={13}/><span>From</span><Select aria-label="Base branch" className="base-picker" size="xs" value={base} onChange={setBase} data={[...new Set([tree.branch, 'main', 'develop'])]} allowDeselect={false} comboboxProps={{ withinPortal: false }}/><Button size="compact-xs" color="gray" type="submit" disabled={!branch.trim() || !base}>{view === 'create' ? 'Create' : 'Move'}</Button></div>
+        </form>}</div>}
+      </WorktreeSwitcher>
       <span className="spacer"/><span className="ready-label">Ready</span>
       <ActionIcon aria-label="Move current session to Later" variant="subtle" color="gray" onClick={() => setNotice('Session moved to Later (simulated).')}><IconClockPause size={18}/></ActionIcon>
       <ActionIcon aria-label="Archive current session" variant="subtle" color="gray" onClick={() => { setEmpty(true); setNotice('Session archived (simulated).'); }}><IconArchive size={18}/></ActionIcon>

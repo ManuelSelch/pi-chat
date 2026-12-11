@@ -16,9 +16,9 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
-    id: 'worktree-menu-push', label: 'Worktree menu & push', path: '/worktree-menu-push/', revision: '1', status: 'in-review',
-    variants: [{ value: 'unified', label: 'Unified branch popup' }],
-    states: [{ value: 'normal', label: 'Ready to push' }, { value: 'first-push', label: 'First push' }, { value: 'push-error', label: 'Push rejected' }, { value: 'up-to-date', label: 'Up to date' }, { value: 'no-remote', label: 'No remote' }, { value: 'main', label: 'Primary checkout' }, { value: 'create', label: 'New worktree' }],
+    id: 'worktree-menu-push', label: 'Worktree quickswitcher', path: '/worktree-menu-push/', revision: '2', status: 'in-review',
+    variants: [{ value: 'quickswitcher', label: 'Keyboard-first actions' }],
+    states: [{ value: 'normal', label: 'Worktree actions' }, { value: 'header', label: 'Header only' }, { value: 'all', label: 'All results' }, { value: 'search-push', label: 'Search push' }, { value: 'first-push', label: 'First push' }, { value: 'push-error', label: 'Push rejected' }, { value: 'up-to-date', label: 'Up to date' }, { value: 'no-remote', label: 'No remote' }, { value: 'main', label: 'Primary checkout' }, { value: 'create', label: 'New worktree' }],
     toggles: [],
   },
   {
