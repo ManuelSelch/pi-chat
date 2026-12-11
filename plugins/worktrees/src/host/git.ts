@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { inspectPush, push } from "./git-push.js";
+import type { WorktreePushIdentity, WorktreePushInspection, WorktreePushValue } from "../contract.js";
 import { access, mkdir, realpath } from "node:fs/promises";
 import type { WorktreeIdentity, WorktreeInspection, WorktreeErrorCode } from "../contract.js";
 import { basename, dirname, join } from "node:path";
@@ -33,6 +35,8 @@ export interface WorktreesGit {
   add(projectPath: string, branch: string, base: string): Promise<{ path: string }>;
   primaryCheckout(projectPath: string): Promise<string>;
   inspect(projectPath: string): Promise<Omit<WorktreeInspection, "sessions" | "busy">>;
+  inspectPush(projectPath: string): Promise<Omit<WorktreePushInspection, "busy">>;
+  push(expected: WorktreePushIdentity, remote: string | undefined, setUpstream: boolean): Promise<WorktreePushValue>;
   merge(expected: WorktreeIdentity): Promise<void>;
   remove(expected: WorktreeIdentity, discard: boolean): Promise<void>;
 }
@@ -87,6 +91,8 @@ async function primaryCheckout(projectPath: string): Promise<string> {
 
 export function createWorktreesGit(): WorktreesGit {
   return {
+    inspectPush,
+    push,
     async context(projectPath) {
       try {
         const [branches, currentBranch] = await Promise.all([
