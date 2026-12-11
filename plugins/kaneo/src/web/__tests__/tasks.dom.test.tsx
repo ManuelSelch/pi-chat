@@ -14,7 +14,10 @@ const tasks: KaneoTask[] = [
   { id: "1", ticketId: "PIC-42", title: "Browse project tasks", status: "In progress", assignee: "Manuel" },
   { id: "2", ticketId: "PIC-48", title: "Retain source links", status: "Backlog", assignee: null },
 ];
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 const wrapper = ({ children }: { children: ReactNode }) => <MantineProvider>{children}</MantineProvider>;
 
 test("groups, counts, collapsed backlog and title/ticket search have readable identifiers", () => {
@@ -49,6 +52,30 @@ test("details and comments use safe Markdown without raw HTML or remote image be
   expect(view.container.querySelector("img")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Back to task list" }));
   expect(props.onBack).toHaveBeenCalledOnce();
+});
+
+test("copies the selected task’s suggested worktree name and confirms success", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  const task = { ...tasks[0]!, title: "Browse project tasks: search & filter!", description: "", comments: [] };
+  render(<TaskDetails task={task} tab="comments" onTab={vi.fn()} onBack={vi.fn()}/>, { wrapper });
+
+  fireEvent.click(screen.getByRole("button", { name: "Copy suggested worktree name" }));
+
+  expect(writeText).toHaveBeenCalledExactlyOnceWith("pic-42-browse-project-tasks-search-filter");
+  await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Worktree name copied"));
+});
+
+test("reports a clipboard failure without claiming the worktree name was copied", async () => {
+  const writeText = vi.fn().mockRejectedValue(new Error("Permission denied"));
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  const task = { ...tasks[1]!, description: "", comments: [] };
+  render(<TaskDetails task={task} tab="comments" onTab={vi.fn()} onBack={vi.fn()}/>, { wrapper });
+
+  fireEvent.click(screen.getByRole("button", { name: "Copy suggested worktree name" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe("Couldn’t copy");
+  expect(screen.getByRole("status").textContent).toBe("");
 });
 
 test("mapping dialog remains editable after failed save and has no credential inputs", () => {

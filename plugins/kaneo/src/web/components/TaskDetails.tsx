@@ -3,6 +3,7 @@ import { ActionIcon, Group, Tabs, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import type { KaneoTaskDetail } from "../../contract.js";
 import { StatusIcon } from "./TaskList.js";
+import { CopyWorktreeName } from "./CopyWorktreeName.js";
 
 // The shared document renderer skips raw HTML, rejects unsafe URLs and replaces
 // images with alt text, so task descriptions/comments cannot send image beacons.
@@ -15,7 +16,10 @@ export function BackButton({ onBack }: { onBack(): void }) {
 }
 export function TaskDetails({ task, tab, onTab, onBack }: { task: KaneoTaskDetail; tab: string | null; onTab(value: string | null): void; onBack(): void }) {
   return <section aria-label={`Task ${task.ticketId}`} className="min-h-0 flex-1 overflow-y-auto p-3">
-    <Group gap="xs" mb="sm"><BackButton onBack={onBack}/><Text size="xs" c="dimmed">{task.ticketId}</Text></Group>
+    <Group gap="xs" mb="sm">
+      <BackButton onBack={onBack}/><Text size="xs" c="dimmed">{task.ticketId}</Text>
+      <CopyWorktreeName key={task.id} ticketId={task.ticketId} title={task.title}/>
+    </Group>
     <Title order={3} size="md" className="break-words" mb="md">{task.title}</Title>
     <Group gap="md" mb="md"><Group gap={6}><StatusIcon status={task.status}/><Text size="xs">{task.status}</Text></Group><Text size="xs" c="dimmed">Assignee: {task.assignee || "Unassigned"}</Text></Group>
     <Tabs value={tab} onChange={onTab} keepMounted={false}>

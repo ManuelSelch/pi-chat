@@ -22,6 +22,12 @@ export const mockupPages: MockupPage[] = [
     toggles: [],
   },
   {
+    id: 'kaneo-copy-worktree-name', label: 'Kaneo: Copy worktree name', path: '/kaneo/', revision: '2', status: 'approved', approvedVariant: 'copy-name',
+    variants: [{ value: 'copy-name', label: 'Copy beside task ID' }],
+    states: [{ value: 'populated', label: 'Project tasks' }],
+    toggles: [],
+  },
+  {
     id: 'worktree-menu-push', label: 'Worktree quickswitcher', path: '/worktree-menu-push/', revision: '3', status: 'approved', approvedVariant: 'quickswitcher',
     variants: [{ value: 'quickswitcher', label: 'Keyboard-first actions' }],
     states: [{ value: 'normal', label: 'Worktree actions' }, { value: 'header', label: 'Header only' }, { value: 'all', label: 'All results' }, { value: 'search-push', label: 'Search push' }, { value: 'first-push', label: 'First push' }, { value: 'push-error', label: 'Push rejected' }, { value: 'up-to-date', label: 'Up to date' }, { value: 'no-remote', label: 'No remote' }, { value: 'main', label: 'Primary checkout' }, { value: 'create', label: 'New worktree' }],

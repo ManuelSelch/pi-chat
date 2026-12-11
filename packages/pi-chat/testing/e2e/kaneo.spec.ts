@@ -115,6 +115,8 @@ test("grouped tasks expose searchable details and comments without changing Kane
     description: "Browse project tasks beside the conversation.",
     criteria: ["One project mapping per repository, including all worktrees.", "Show Todo, In progress, In review and Backlog."],
   });
+  await app.kaneo.copyWorktreeName();
+  await app.kaneo.shouldHaveCopiedWorktreeName("pic-42-bring-kaneo-into-the-workspace");
   await app.kaneo.openComments();
   await app.kaneo.shouldShowComment("Manuel", "Keep it compact. Backlog can stay collapsed until I need it.");
   await app.kaneo.backToList();

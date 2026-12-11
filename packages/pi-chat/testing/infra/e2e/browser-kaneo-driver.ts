@@ -111,6 +111,13 @@ export class BrowserKaneoDriver {
     await expect(this.tasks().getByRole("heading", { name: details.title, exact: true })).toBeVisible();
     for (const text of [details.status, `Assignee: ${details.assignee}`, details.description, ...details.criteria]) await expect(this.tasks().getByText(text, { exact: true }).filter({ visible: true })).toBeVisible();
   }
+  async copyWorktreeName(): Promise<void> {
+    await this.page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await this.tasks().getByRole("button", { name: "Copy suggested worktree name", exact: true }).click();
+  }
+  async shouldHaveCopiedWorktreeName(name: string): Promise<void> {
+    await expect.poll(() => this.page.evaluate(() => navigator.clipboard.readText())).toBe(name);
+  }
   async openComments(): Promise<void> { await this.tasks().getByRole("tab", { name: /^Comments/ }).click(); }
   async shouldShowComment(author: string, text: string): Promise<void> {
     const comment = this.tasks().getByRole("article").filter({ hasText: text });
