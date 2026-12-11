@@ -35,7 +35,6 @@
   "scripts": {
     "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.json && node scripts/copy-contract-artifacts.mjs",
     "typecheck": "tsc -p tsconfig.test.json",
-    "pretest": "npm run build",
     "test": "vitest run --config vitest.config.ts",
     "protocol:generate": "tsx scripts/export-v2-contract.ts",
     "probe:swift:generate": "tsx scripts/generate-swift-probe.ts",

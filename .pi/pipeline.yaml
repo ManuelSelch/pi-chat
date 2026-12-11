@@ -3,6 +3,11 @@ prepare:
   cwd: .
   timeoutSeconds: 300
 suites:
+  build:
+    command: [npm, run, build]
+    cwd: .
+    timeoutSeconds: 300
+    auto: after-agent
   lint:
     command: [npm, run, lint]
     cwd: .
@@ -13,13 +18,8 @@ suites:
     cwd: .
     timeoutSeconds: 300
     auto: after-agent
-  build:
-    command: [npm, run, build]
-    cwd: .
-    timeoutSeconds: 300
-    auto: after-agent
   unit:
-    command: [npm, run, test:coverage]
+    command: [npm, test]
     cwd: .
     timeoutSeconds: 300
     auto: after-agent
@@ -28,20 +28,16 @@ suites:
     timeoutSeconds: 600
     auto: after-agent
     jobs:
-      build:
-        command: [npm, run, build:packages]
       typecheck:
         command: [npm, run, typecheck:packages]
       tests:
         command: [npm, run, test:packages]
-      coverage:
-        command: [npm, run, test:packages:coverage]
       artifacts:
         command: [npm, run, verify:packages]
       protocol:
         command: [npm, run, verify:protocol]
   e2e:
-    command: [npm, run, test:e2e:coverage]
+    command: [npm, run, test:e2e]
     cwd: .
     timeoutSeconds: 600
     auto: manual

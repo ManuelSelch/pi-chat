@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const temporary = await mkdtemp(join(tmpdir(), "pi-sdk-consumer-"));
 try {
-  execFileSync(process.execPath, [resolveNpmCli(), "pack", "--pack-destination", temporary], { cwd: root, stdio: "pipe" });
+  execFileSync(process.execPath, [resolveNpmCli(), "pack", "--ignore-scripts", "--pack-destination", temporary], { cwd: root, stdio: "pipe" });
   const tarball = (await readdir(temporary)).find(name => name.endsWith(".tgz")); assert(tarball);
   await writeFile(join(temporary, "package.json"), JSON.stringify({ private: true, type: "module" }));
   execFileSync(process.execPath, [resolveNpmCli(), "install", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false", join(temporary, tarball)], { cwd: temporary, stdio: "pipe" });

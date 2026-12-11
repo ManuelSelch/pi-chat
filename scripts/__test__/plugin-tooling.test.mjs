@@ -28,7 +28,7 @@ test('discovers new plugins without a hardcoded list and orders dependencies bef
     assert.deepEqual(pluginArguments('build', discovered), [
       'run', 'build', '--workspace', 'plugins/z-provider', '--workspace', 'plugins/a-consumer', '--workspace', 'plugins/m-extra',
     ]);
-    assert.deepEqual(pluginArguments('test:coverage', discovered).slice(0, 2), ['run', 'test:coverage']);
+    assert.throws(() => pluginArguments('test:coverage', discovered), /Unsupported plugin script/);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
@@ -47,7 +47,7 @@ test('rejects duplicate plugin identities and dependency cycles before execution
 });
 
 test('only runs the fixed supported plugin scripts', () => {
-  for (const script of ['build', 'lint', 'typecheck', 'test', 'test:coverage', 'verify:package'])
+  for (const script of ['build', 'lint', 'typecheck', 'test', 'verify:package'])
     assert.deepEqual(pluginArguments(script, [plugin('one')]), ['run', script, '--workspace', 'plugins/one']);
 });
 

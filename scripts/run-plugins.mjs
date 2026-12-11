@@ -8,7 +8,6 @@ const scriptArguments = new Map([
   ['lint', ['run', 'lint']],
   ['typecheck', ['run', 'typecheck']],
   ['test', ['run', 'test']],
-  ['test:coverage', ['run', 'test:coverage']],
   ['verify:package', ['run', 'verify:package']],
 ]);
 

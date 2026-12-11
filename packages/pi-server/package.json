@@ -59,10 +59,10 @@
     "test": "npm run test:unit && npm run test:package",
     "test:arch": "npx --yes @manuelselch/pi-verify@0.2.7 architecture",
     "test:unit": "vitest run",
-    "test:package": "npm run build && node --test test/*.test.mjs",
+    "test:package": "node --test --test-concurrency=2 test/*.test.mjs",
     "measure:server-memory": "npm run build && node scripts/compare-server-memory.mjs",
     "profile:session-open": "tsx scripts/profile-session-open.ts",
-    "verify:package": "npm run build && node scripts/verify-package.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
     "prepack": "npm run build"
   },
   "dependencies": {

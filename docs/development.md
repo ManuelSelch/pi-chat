@@ -5,15 +5,15 @@
 - Requires Node >=22.19; CI uses Node 24. Git-backed plugins and diagnostics use system Git at `/usr/bin/git`, not an executable from `PATH`.
 - Install once at the root with `npm ci --ignore-scripts`.
 - `npm run dev` builds dependencies and watches SDK/plugin/Server compilation, the Chat backend and Vite.
-- `npm run build` builds SDK → folder plugin → Server → Chat and compiles the source-only test harness explicitly. `npm start` runs Chat from its package directory.
-- Chat's package-local build/test hooks use root composition for dependency builds. No sibling checkout, candidate archive or Swift toolchain is required.
+- `npm run build` builds SDK → shared library/plugins → Server → test harness → Chat once. `npm start` runs Chat from its package directory.
+- Chat's package-local `build` delegates to this root composition; `build:app` only compiles Chat. Tests and package verification consume existing artifacts without build hooks. No sibling checkout, candidate archive or Swift toolchain is required.
 - The root manifest is private and contains orchestration only. Runtime dependencies, the Pi extension declaration, configs, assets, examples, mockups, retained plans and application tests belong to `packages/pi-chat`.
 - [Workspace layout and history](monorepo.md), [Chat development](../packages/pi-chat/docs/development.md), [Server](../packages/pi-server/README.md), [SDK](../packages/pi-sdk-typescript/README.md).
 
 ## Verification
 
 - Run the root Pi pipeline for lint, tooling, build, Chat tests, SDK/plugin/Server typing/tests, isolated tarball consumers, protocol drift, browser tests and production restart smoke.
-- Focused commands: `npm test -- <filter>`, `npm run test:packages`, `npm run verify:packages`, `npm run verify:protocol`, `npm run test:e2e`, `npm run test:production-smoke`.
+- Build once with `npm run build` before running individual verification suites; repeat only when inputs change. Focused commands: `npm test -- <filter>`, `npm run test:packages`, `npm run verify:packages`, `npm run verify:protocol`, `npm run test:e2e`, `npm run test:production-smoke`.
 - Browser tests require Chromium: `npm exec -w pi-chat -- playwright install chromium`.
 - Chat keeps colocated module tests plus package-local cross-feature scenarios and drivers. See the [testing guide](../packages/pi-chat/testing/README.md).
 - Swift unit/probe and real-server compatibility tests remain in the separate [Swift SDK repository](https://github.com/ManuelSelch/pi-sdk-swift/tree/main/integration).
@@ -22,10 +22,11 @@
 
 ## CI and static analysis
 
-- The root [workflow](../.github/workflows/tests.yml) verifies all workspace packages. Chat build artifacts live in `packages/pi-chat/dist`; E2E downloads them there.
+- The root [workflow](../.github/workflows/tests.yml) builds once and shares a tarball containing all workspace `dist` directories and the compiled test harness with unit, package and E2E jobs. Production smoke deliberately exercises real rebuilds as part of restart verification.
 - Vitest and Playwright configurations cap test workers at 2. Chat's Vitest projects inherit the shared package cap; plugins inherit their shared configuration.
 - CI's Playwright container must match the lockfile. Only E2E runs inside it.
-- Sonar waits for Chat unit/E2E and package verification, waits for its quality gate. SonarQube Cloud uses organization `manuelselch` from `sonar-project.properties`. Configure the Actions variable `SONAR_PROJECT_KEY=ManuelSelch_pi-chat` and secrets `SONAR_HOST_URL=https://sonarcloud.io` and `SONAR_TOKEN` (a Cloud token with analysis permission). Scanning runs only on pushes to `main`. Local tests do not prove a remote quality gate passed.
+- Coverage collection and reports are removed. Sonar performs static analysis without LCOV input; an externally configured coverage-based quality gate may need adjustment.
+- Sonar waits for Chat unit/E2E and package verification, then waits for its quality gate. SonarQube Cloud uses organization `manuelselch` from `sonar-project.properties`. Configure the Actions variable `SONAR_PROJECT_KEY=ManuelSelch_pi-chat` and secrets `SONAR_HOST_URL=https://sonarcloud.io` and `SONAR_TOKEN` (a Cloud token with analysis permission). Scanning runs only on pushes to `main`. Local tests do not prove a remote quality gate passed.
 
 ## Runtime and extension development
 
