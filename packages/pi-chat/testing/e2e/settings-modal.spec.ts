@@ -39,7 +39,14 @@ test("returns to the same session switcher after opening Settings", async () => 
   await app.settings.shouldStayInSwitcherShell();
 });
 
-test("scrolls to lower controls and the version on a short screen", async () => {
+test("uses consistent toggle sizes across Preferences and Plugins", async () => {
+  await app.browser.setViewport(390);
+  await app.settings.open();
+
+  await app.settings.shouldUseConsistentToggleSizes();
+});
+
+test("scrolls to lower controls and the version without showing a scrollbar", async () => {
   await app.browser.setViewport(390, 350);
   await app.settings.open();
 

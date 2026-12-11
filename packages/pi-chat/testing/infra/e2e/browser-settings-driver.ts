@@ -90,6 +90,20 @@ export class BrowserSettingsDriver {
     expect(placement.bottom).toBeLessThan(2);
   }
 
+  async shouldUseConsistentToggleSizes(): Promise<void> {
+    const preferences = this.panel.getByRole("group", { name: "Preferences", exact: true });
+    const plugins = this.panel.getByRole("group", { name: "Plugins", exact: true });
+    const tracks = this.panel.locator(".mantine-Switch-track");
+    await expect(preferences.getByRole("switch")).toHaveCount(3);
+    await expect(plugins.getByRole("switch").first()).toBeVisible();
+    await expect.poll(() => tracks.evaluateAll(elements => [...new Set(
+      elements.map(track => {
+        const { width, height } = getComputedStyle(track);
+        return `${width}x${height}`;
+      }),
+    )])).toHaveLength(1);
+  }
+
   async shouldScrollToLowerControls(): Promise<void> {
     await this.editEndpoint("other-host");
     await expect(this.panel.getByText(/same host and port/)).toBeVisible();
@@ -99,6 +113,7 @@ export class BrowserSettingsDriver {
     }));
     expect(scroll.overflow).toBe("auto");
     expect(scroll.taller).toBe(true);
+    await expect(this.panel).toHaveCSS("scrollbar-width", "none");
     await this.panel.getByRole("button", { name: "Reset to default", exact: true }).scrollIntoViewIfNeeded();
     await expect(this.panel.getByRole("button", { name: "Reset to default", exact: true })).toBeInViewport();
     const footer = this.panel.getByLabel("Pi Chat version", { exact: true });

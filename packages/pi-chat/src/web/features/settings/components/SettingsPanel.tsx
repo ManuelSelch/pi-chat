@@ -18,9 +18,9 @@ export function SettingsPanel({ serverSettings, versions, pluginFeatureToggles, 
       <section className={classes.section} role="group" aria-label="Preferences">
         <Text size="xs" c="dimmed" mb="xs">Preferences</Text>
         <Stack gap="sm" className={classes.preferences}>
-          <Switch size="xs" checked={transcriptDensity === "compact"} onChange={event => setTranscriptDensity(event.currentTarget.checked ? "compact" : "comfortable")} label="Compact transcript" />
+          <Switch size="sm" checked={transcriptDensity === "compact"} onChange={event => setTranscriptDensity(event.currentTarget.checked ? "compact" : "comfortable")} label="Compact transcript" />
           {pluginFeatureToggles}
-          <Switch size="xs" label="Agentation UI feedback" checked={agentationEnabled} onChange={event => setAgentationEnabled(event.currentTarget.checked)} />
+          <Switch size="sm" label="Agentation UI feedback" checked={agentationEnabled} onChange={event => setAgentationEnabled(event.currentTarget.checked)} />
         </Stack>
       </section>
       <section className={classes.section} role="group" aria-label="Plugins">

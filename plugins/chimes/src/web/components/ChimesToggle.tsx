@@ -8,6 +8,7 @@ export interface ChimesToggleProps {
 
 export function ChimesToggle({ enabled, available, onChange }: ChimesToggleProps) {
   return <Switch
+    size="sm"
     checked={enabled}
     onChange={event => onChange(event.currentTarget.checked)}
     disabled={!available}
