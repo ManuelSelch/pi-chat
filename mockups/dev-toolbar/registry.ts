@@ -16,6 +16,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'kaneo', label: 'Kaneo tasks', path: '/kaneo/', revision: '1', status: 'in-review',
+    variants: [{ value: 'compact', label: 'Compact task panel' }],
+    states: [{ value: 'populated', label: 'Project tasks' }, { value: 'unmapped', label: 'Repository not mapped' }, { value: 'empty', label: 'Empty project' }, { value: 'loading', label: 'Loading' }, { value: 'error', label: 'Connection error' }],
+    toggles: [],
+  },
+  {
     id: 'steering-long-prompts', label: 'Steering long prompts', path: '/steering-long-prompts/', revision: '2', status: 'approved', approvedVariant: 'bounded',
     variants: [{ value: 'bounded', label: 'Bounded queue' }],
     states: [{ value: 'long', label: 'Long queue' }, { value: 'short', label: 'Short queue' }, { value: 'empty', label: 'Empty queue' }],
