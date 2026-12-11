@@ -22,6 +22,7 @@ export class WorktreeUiDriver {
   private pendingPush?: Promise<"success" | "push-rejected">;
   private releasePush?: (outcome: "success" | "push-rejected") => void;
   private showSearch?: (query: string) => void;
+  private refreshCommands?: () => void;
   private sessionId = "source";
   private status: Status = "idle";
   private currentBranch = "main";
@@ -101,6 +102,7 @@ export class WorktreeUiDriver {
     const input = useRef<HTMLInputElement>(null);
     this.showSearch = setQuery;
     const workspace = worktreesUI.useWorkspace!();
+    this.refreshCommands = worktreesUI.useRefreshCommands!();
     useLayoutEffect(() => { if (query !== undefined) input.current?.focus(); }, [query]);
     return <>
       {query !== undefined && <section aria-label="Worktree search" onKeyDown={event => { if (event.key === "Escape") setQuery(undefined); }}>
@@ -481,9 +483,9 @@ export class WorktreeUiDriver {
     this.pendingPush = new Promise(resolve => { this.releasePush = resolve; });
   }
 
-  async runWorktreeCommand(_action: "push"): Promise<void> {
+  async runWorktreeCommand(action: "push"): Promise<void> {
     await this.openActions();
-    await this.chooseAction("Push branch");
+    await this.chooseAction({ push: "Push branch" }[action]);
   }
 
   async shouldShowPushProgress(upstream: string): Promise<void> {
@@ -508,6 +510,10 @@ export class WorktreeUiDriver {
     assert.equal(screen.queryByRole("button", { name: /^(Push|Retry push|Push & set upstream)$/ }), null, "progress has no submit control");
     // Reinvoke through the shell search entry without closing the in-flight workspace.
     await act(async () => { this.hostValue!.openQuickSwitcher("/ worktree"); });
+    await this.chooseAction("Push branch");
+    await this.shouldHavePushRequestCount(count);
+    // The branch button must not release the same pending operation lock either.
+    await this.openActions();
     await this.chooseAction("Push branch");
     await this.shouldHavePushRequestCount(count);
   }
@@ -539,6 +545,21 @@ export class WorktreeUiDriver {
     const calls = this.calls.filter(call => call.method === "push");
     assert.equal(calls.length, 1);
     assert.deepEqual(calls[0]!.input, { ...input, expected: this.pushInspection!.expected });
+  }
+
+  async changePushConsentContext(field: "remote-configuration" | "head" | "path" | "upstream"): Promise<void> {
+    const snapshot = structuredClone(this.pushInspection!);
+    if (field === "remote-configuration") snapshot.expected.remoteConfiguration = "replacement-remote-configuration";
+    if (field === "head") snapshot.sourceHead = snapshot.expected.sourceHead = "new-head";
+    if (field === "path") snapshot.sourcePath = snapshot.expected.sourcePath = "/different-checkout";
+    if (field === "upstream") snapshot.upstream = snapshot.expected.upstream = { remote: "review", branch: "other" };
+    this.pushInspection = snapshot;
+    await act(async () => { this.refreshCommands!(); });
+  }
+
+  async shouldRejectChangedPushConsent(): Promise<void> {
+    assert.match((await screen.findByRole("alert")).textContent ?? "", /changed/i);
+    await this.shouldHavePushRequestCount(0);
   }
 
   async shouldShowPushRejection(): Promise<void> {

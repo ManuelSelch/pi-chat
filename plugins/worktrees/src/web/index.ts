@@ -4,11 +4,15 @@ import { worktreesContract } from "../contract.js";
 import { worktreeCommands } from "./commands.js";
 import { WorktreeWorkspace, useWorktreeWorkspace } from "./containers/WorktreeWorkspace.js";
 import { HeaderContext } from "./containers/HeaderContext.js";
-import { WorktreesProvider } from "./stores/WorktreesProvider.js";
+import { WorktreesProvider, useWorktrees } from "./stores/WorktreesProvider.js";
 
 export const worktreesUI: PluginUI<ReactNode> = {
   Provider: WorktreesProvider,
   commands: worktreeCommands,
+  useRefreshCommands: () => {
+    const w = useWorktrees();
+    return () => { w.push.refresh(); w.refreshContext(); };
+  },
   Workspace: WorktreeWorkspace,
   useWorkspace: useWorktreeWorkspace,
   contributions: [

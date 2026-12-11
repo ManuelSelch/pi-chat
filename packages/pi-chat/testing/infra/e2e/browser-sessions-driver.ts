@@ -19,6 +19,7 @@ export class BrowserSessionsDriver {
   private readonly ids = new WeakMap<BrowserSessionHandle, string>();
   private readonly titles = new WeakMap<BrowserSessionHandle, string>();
   private pendingMoveTitle?: string;
+  private selectedSessionId?: string;
 
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
 
@@ -74,11 +75,13 @@ export class BrowserSessionsDriver {
       const form = this.worktreeForm("New worktree");
       await form.getByRole("textbox", { name: "Branch name", exact: true }).fill(options.branch);
       await this.selectBase(form, options.base);
-      const before = await this.selectedRowId();
+      const before = this.selectedSessionId;
+      assert(before, "Create a source session before opening worktree creation");
       await form.getByRole("button", { name: "Create", exact: true }).click();
       const id = await this.waitForSelectionChange(before);
       const handle = Object.freeze({ [handleBrand]: true as const });
       this.ids.set(handle, id);
+      this.selectedSessionId = id;
       return handle;
     } finally { release(); }
   }
@@ -122,20 +125,13 @@ export class BrowserSessionsDriver {
     await form.getByRole("combobox", { name: "Base branch" }).click();
     await this.page.getByRole("option", { name: base, exact: true }).click();
   }
-  private async selectedRowId(): Promise<string | undefined> {
-    await this.openNavigation();
-    const selected = this.rows().filter({ has: this.page.locator('button[aria-current="true"]') });
-    await expect(selected).toHaveCount(1);
-    const id = await selected.getAttribute("data-session-id");
-    await this.closePhoneNavigation();
-    return id ?? undefined;
-  }
   private async waitForSelectionChange(before: string | undefined): Promise<string> {
     await this.openNavigation();
     const selected = this.rows().filter({ has: this.page.locator('button[aria-current="true"]') });
     await expect.poll(async () => await selected.getAttribute("data-session-id") ?? "").not.toBe(before ?? "");
     const id = await selected.getAttribute("data-session-id");
     assert(id, "The continuation must have a runtime identity");
+    this.selectedSessionId = id;
     await this.closePhoneNavigation();
     return id;
   }
@@ -186,6 +182,7 @@ export class BrowserSessionsDriver {
       assert(id, "New session must have a runtime identity");
       const handle = Object.freeze({ [handleBrand]: true as const });
       this.ids.set(handle, id);
+      this.selectedSessionId = id;
       this.titles.set(handle, await this.titleOf(id));
       await this.closePhoneNavigation();
       return handle;
@@ -198,6 +195,7 @@ export class BrowserSessionsDriver {
     assert(id, "Unknown session handle");
     await this.panel().locator(`[data-session-id="${id}"]`).getByRole("button", { name: /^Open / }).click();
     await this.shouldBeSelected(handle);
+    this.selectedSessionId = id;
     await this.closePhoneNavigation();
   }
   async changeLiveTitleWhileCatalogueIsStale(title: string): Promise<void> {
@@ -230,6 +228,7 @@ export class BrowserSessionsDriver {
     const name = mode === "create" ? "New worktree" : "Move session to worktree";
     await expect(this.page.getByRole("dialog", { name, exact: true })).toBeVisible();
     await expect(this.worktreeForm(name)).toBeVisible();
+    await expect(this.worktreeForm(name).getByRole("textbox", { name: "Branch name", exact: true })).toBeFocused();
   }
 
   async openWorktreeActions(): Promise<void> {
@@ -246,7 +245,7 @@ export class BrowserSessionsDriver {
   async shouldOfferPushUpstream(upstream: string): Promise<void> {
     const dialog = this.page.getByRole("dialog", { name: "Push branch", exact: true });
     await expect(dialog).toBeVisible();
-    const remote = dialog.getByLabel("Remote", { exact: true });
+    const remote = dialog.getByRole("combobox", { name: "Remote", exact: true });
     await expect(remote).toBeVisible();
     await remote.click();
     await dialog.getByRole("option", { name: upstream.split("/")[0], exact: true }).click();

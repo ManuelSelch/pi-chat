@@ -1,8 +1,7 @@
 import { test } from "../infra/e2e/coverage/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
-// Draft for approval: actual shell, plugin and focus integration.
-// New driver methods explicitly throw until approval; not behavioral red.
+// Actual shell, plugin and focus integration; Push uses a disposable local bare remote.
 let app: PiChatBrowserDriver;
 test.beforeEach(async ({ page }) => {
   app = await PiChatBrowserDriver.start(page, { projectName: "worktree-quickswitcher", projectBranch: "main" });

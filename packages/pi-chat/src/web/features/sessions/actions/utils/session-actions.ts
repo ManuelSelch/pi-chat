@@ -63,7 +63,11 @@ export function buildSessionActions(state: SessionActionState, operations: Sessi
     ...contributions,
     { id: "settings", name: "Settings", description: "Preferences and server", run: operations.openSettings },
   );
-  // A contributed action with the same name owns that shared entry, rather than duplicating it.
-  const contributedNames = new Set(contributions.map(action => action.name));
-  return actions.filter(action => contributions.includes(action) || !contributedNames.has(action.name));
+  // Native actions keep their execution/availability; a matching contribution adds context without a duplicate row.
+  const nativeNames = new Set(actions.filter(action => !contributions.includes(action)).map(action => action.name));
+  return actions.filter(action => !contributions.includes(action) || !nativeNames.has(action.name)).map(action => {
+    if (contributions.includes(action)) return action;
+    const contribution = contributions.find(candidate => candidate.name === action.name);
+    return contribution ? { ...action, context: contribution.context, keywords: contribution.keywords } : action;
+  });
 }

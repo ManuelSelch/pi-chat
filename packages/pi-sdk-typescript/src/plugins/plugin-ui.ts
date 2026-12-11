@@ -114,6 +114,8 @@ export interface PluginUIProviderProps<View> {
 export interface PluginUI<View = unknown> {
   Provider(props: PluginUIProviderProps<View>): View;
   readonly commands?: readonly PluginCommandDefinition[];
+  /** Refresh contextual command availability when the shell opens its quickswitcher. */
+  useRefreshCommands?(): () => void;
   readonly widgetLinkActions?: readonly PluginWidgetLinkAction<View>[];
   /** A plugin-owned file navigation action, bound under its provider. */
   useFileLink?(context: PluginFileLinkContext): ((link: PluginFileLink) => Promise<void>) | null;

@@ -75,3 +75,17 @@ test("a push reply from a previous session never opens a result in the new sessi
   await ui.shouldHaveNoStalePushResult();
   await ui.shouldNotNavigate();
 });
+
+for (const field of ["remote-configuration", "head", "path", "upstream"] as const) {
+  test(`first-push consent never silently accepts a changed ${field}`, async () => {
+    await ui.givenPushContext({ remotes: ["origin"] });
+    await ui.runWorktreeCommand("push");
+    await ui.shouldExplainPushUpstream("origin/feat/current");
+
+    await ui.changePushConsentContext(field);
+    await ui.confirmPush();
+
+    await ui.shouldRejectChangedPushConsent();
+    await ui.shouldNotNavigate();
+  });
+}

@@ -2,7 +2,7 @@ import { test } from "../infra/e2e/coverage/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 import { worktreeCommandFixture } from "../infra/pi-chat/fixtures/worktree-command-fixture.js";
 
-// Draft for approval. Worktrees is not implemented; new driver assertions explicitly throw.
+// Optional-plugin withdrawal and native extension independence through the actual shell.
 let app: PiChatBrowserDriver;
 
 test.beforeEach(async ({ page }) => {

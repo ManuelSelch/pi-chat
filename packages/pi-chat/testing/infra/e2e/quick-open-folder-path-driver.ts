@@ -4,6 +4,7 @@ import type { TestWorld } from "../pi-chat/test-world.js";
 export const worktreeActionNames = ["New worktree", "Move session to worktree", "Push branch", "Merge worktree", "Remove worktree", "New session", "New in main"] as const;
 
 export class QuickOpenFolderPathDriver {
+  private query = "";
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
 
   private input() {
@@ -80,11 +81,18 @@ export class QuickOpenFolderPathDriver {
   }
 
   async search(query: string): Promise<void> {
+    this.query = query;
     await this.input().fill(query);
     await expect(this.input()).toHaveValue(query);
   }
 
   async activateSelected(): Promise<void> {
+    // Context refresh may briefly disable an exact action while another fuzzy result is selected.
+    const matchingAction = worktreeActionNames.find(name => name.toLowerCase().includes(this.query.trim().toLowerCase()));
+    if (this.query.trim() && matchingAction) {
+      await expect(this.action(matchingAction)).toBeEnabled();
+      await this.shouldHaveSelectedAction(matchingAction);
+    }
     await expect(this.page.getByRole("option", { selected: true })).toHaveCount(1);
     await this.input().press("Enter");
   }

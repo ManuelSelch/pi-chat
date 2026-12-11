@@ -7,8 +7,7 @@ export function HeaderContext() {
   return <>
     <HeaderContextView branch={w.currentBranch} disabled={!w.sessionId || !w.host.connected} onOpen={() => {
       w.dismiss();
-      w.push.close();
-      w.push.refresh();
+      if (w.push.phase !== "reading" && w.push.phase !== "pushing") w.push.close();
       w.host.openQuickSwitcher("/ worktree");
     }} />
     <LifecycleDialog action={w.lifecycle} details={w.details} failure={w.lifecycleFailure?.message} blocked={w.lifecycleBlocked}

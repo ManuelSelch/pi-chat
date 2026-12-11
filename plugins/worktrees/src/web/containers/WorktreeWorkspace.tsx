@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { Group, Stack, Text } from "@mantine/core";
 import { IconGitBranch } from "@tabler/icons-react";
 import { BranchPushForm } from "../components/BranchPushForm.js";
@@ -7,7 +8,10 @@ import { useWorktrees } from "../stores/WorktreesProvider.js";
 export function useWorktreeWorkspace() {
   const w = useWorktrees();
   const title = w.mode === "create" ? "New worktree" : w.mode === "move" ? "Move session to worktree" : w.push.phase !== "closed" ? "Push branch" : w.sessionFailure ? "New session" : null;
-  return title ? { title, onClose: () => { w.dismiss(); w.push.close(); } } : null;
+  const dismiss = w.dismiss;
+  const closePush = w.push.close;
+  const onClose = useCallback(() => { dismiss(); closePush(); }, [dismiss, closePush]);
+  return title ? { title, onClose } : null;
 }
 
 export function WorktreeWorkspace() {

@@ -1,7 +1,7 @@
-import { createContext, useContext, useMemo, useReducer, useLayoutEffect, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useReducer, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useMediaQuery } from "@mantine/hooks";
 import { useWorkspaceNavigation } from "./WorkspaceNavigationContext.js";
-import { usePluginOverlayOpen } from "../plugins/PluginProvider.js";
+import { usePluginCommandRefreshers, usePluginOverlayOpen } from "../plugins/PluginProvider.js";
 
 export type OverlayName = "projects" | "settings" | "quickOpen";
 
@@ -78,6 +78,12 @@ export function OverlayController({ children }: { children: ReactNode }) {
   const blocking = usePluginOverlayOpen();
   const navigation = useWorkspaceNavigation();
   const [state, dispatch] = useReducer(reduce, initialState);
+  const commands = usePluginCommandRefreshers();
+  const refreshers = useRef(commands);
+  refreshers.current = commands;
+  useLayoutEffect(() => {
+    if (state.quickOpen) refreshers.current.forEach(refresh => refresh());
+  }, [state.quickOpen, state.quickOpenRequest]);
   useLayoutEffect(() => navigation.subscribe(() => {
     const request = navigation.read();
     if (request) dispatch({ type: "openQuickSwitcher", query: request.query });

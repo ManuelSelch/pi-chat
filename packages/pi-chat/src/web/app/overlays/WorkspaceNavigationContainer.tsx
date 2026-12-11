@@ -27,7 +27,7 @@ export function WorkspaceNavigationContainer({ search, settings }: { search: Rea
   }
 
   return <WorkspaceModal opened={opened} onClose={close}
-    title={workspace?.title ?? (displaySettings ? "Settings" : "Quick switcher")} header={!!workspace || displaySettings}
+    title={workspace?.title ?? (displaySettings ? "Settings" : "Quick switcher")} header={!!workspace || displaySettings} focusContent={!!workspace}
     icon={<IconSettings size={17} />} onBack={workspace || (showSettings && overlays.settingsOrigin) ? back : undefined}
     instantExit={returnToHomeSearch.current}
     returnFocusTarget={() => {

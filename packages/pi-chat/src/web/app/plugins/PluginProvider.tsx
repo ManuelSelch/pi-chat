@@ -6,6 +6,7 @@ import { Bridge, BridgeOutlet, BridgePortals, Channel, useChannel } from "./plug
 
 interface Published {
   commands: readonly PluginCommand[];
+  refreshCommands?: () => void;
   blocking: boolean;
   workspace: { title: string; onClose(): void } | null;
   drafts: ReadonlySet<string>;
@@ -92,7 +93,8 @@ function PluginBindings({ activation, host, active }: { activation: Activation; 
   const sessions = [...new Set([...host.sessions.map(session => session.sessionId), ...(host.activeSessionId ? [host.activeSessionId] : [])])];
   return <>
     {(ui.commands ?? []).map(command => <CommandBinding key={command.id} activation={activation} command={command} />)}
-    {ui.Workspace && ui.useWorkspace && <WorkspaceBinding activation={activation} useWorkspace={ui.useWorkspace} />}
+    {ui.useRefreshCommands && <CommandRefreshBinding activation={activation} useRefreshCommands={ui.useRefreshCommands} />}
+    {ui.Workspace && ui.useWorkspace && <WorkspaceBinding activation={activation} active={active} useWorkspace={ui.useWorkspace} />}
     {ui.useOverlayOpen && <OverlayBinding activation={activation} useOverlayOpen={ui.useOverlayOpen} />}
     {ui.useDraftPresence && sessions.map(id => <DraftBinding key={id} activation={activation} sessionId={id} useDraftPresence={ui.useDraftPresence!} />)}
     {active && <BridgePortals bridge={activation.bridge} />}
@@ -109,14 +111,25 @@ function CommandBinding({ activation, command }: { activation: Activation; comma
   }, [activation, command, action.disabled, action.keywords, action.context]);
   return null;
 }
-function WorkspaceBinding({ activation, useWorkspace }: { activation: Activation; useWorkspace: NonNullable<PluginUI["useWorkspace"]> }) {
+function CommandRefreshBinding({ activation, useRefreshCommands }: { activation: Activation; useRefreshCommands: NonNullable<PluginUI["useRefreshCommands"]> }) {
+  const refresh = useRefreshCommands();
+  const latest = useRef(refresh);
+  useLayoutEffect(() => { latest.current = refresh; });
+  useLayoutEffect(() => {
+    activation.patch({ refreshCommands: () => { if (activation.active && activation.mounted && !activation.state.read().failed) latest.current(); } });
+    return () => activation.patch({ refreshCommands: undefined });
+  }, [activation]);
+  return null;
+}
+function WorkspaceBinding({ activation, active, useWorkspace }: { activation: Activation; active: boolean; useWorkspace: NonNullable<PluginUI["useWorkspace"]> }) {
   const workspace = useWorkspace();
   const title = workspace?.title;
   const onClose = workspace?.onClose;
   useLayoutEffect(() => {
-    activation.patch({ workspace: title !== undefined && onClose ? { title, onClose } : null });
+    if (!active) onClose?.();
+    activation.patch({ workspace: active && title !== undefined && onClose ? { title, onClose } : null });
     return () => activation.patch({ workspace: null });
-  }, [activation, title, onClose]);
+  }, [activation, active, title, onClose]);
   return null;
 }
 function OverlayBinding({ activation, useOverlayOpen }: { activation: Activation; useOverlayOpen(): boolean }) {
@@ -174,6 +187,7 @@ export function usePluginCommands(placement: CommandPlacement): readonly PluginC
     return command?.placements.includes(placement) ? [command] : [];
   }));
 }
+export function usePluginCommandRefreshers() { return usePlugins().available.flatMap(slot => slot.state.refreshCommands ? [slot.state.refreshCommands] : []); }
 export function usePluginOverlayOpen() { return usePlugins().available.some(slot => slot.state.blocking || slot.state.workspace); }
 /** Metadata and content remain bound to the same live plugin activation. */
 export function usePluginWorkspace() {
