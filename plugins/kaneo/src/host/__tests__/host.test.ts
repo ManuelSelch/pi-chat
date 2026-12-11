@@ -1,0 +1,144 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { createKaneoHost } from "../host.js";
+
+let root: string;
+let requests: { path: string; init?: RequestInit }[];
+let overrides: Map<string, unknown>;
+const task = (id = "t1", status = "todo") => ({ id, title: "Task", number: 42, status, projectId: "p", assigneeName: null, description: "Body" });
+const column = (slug = "todo", tasks = [task()], isFinal = false) => ({ id: slug, slug, name: slug, isFinal, tasks });
+const board = (columns = [column()], plannedTasks: ReturnType<typeof task>[] = [], page = 1, totalPages = 1, relatedPage = 1, relatedTotalPages = 1) => ({ data: { columns, plannedTasks, archivedTasks: [task("archived", "archived")] }, pagination: { page, totalPages, relatedPage, relatedTotalPages } });
+const routes = (): Record<string, unknown> => ({
+  "/api/workspace": [{ id: "w", name: "Workspace" }],
+  "/api/project?workspaceId=w": [{ id: "p", name: "Project" }],
+  "/api/project/p": { id: "p", name: "Project", workspaceId: "w", slug: "PIC" },
+  "/api/task/tasks/p?page=1&limit=100&relatedPage=1": board(),
+  "/api/task/t1": task(),
+  "/api/activity/t1": [{ id: "a", type: "comment", userId: "u", content: "Hi", externalUserName: null }, { id: "b", type: "status_changed", userId: "u", content: "Ignored" }],
+  "/api/workspace/w/members": [{ id: "u", name: "User" }],
+});
+function host(path = root, extra = {}) {
+  const fetcher: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    const path = url.pathname + url.search;
+    requests.push({ path, init });
+    const value = overrides.has(path) ? overrides.get(path) : routes()[path];
+    if (value instanceof Response) return value;
+    if (value instanceof Error) throw value;
+    return Response.json(value ?? { missing: path });
+  };
+  return createKaneoHost({ getSession: async () => ({ projectPath: path }) }, { apiUrl: "https://kaneo.example/", apiKey: "secret", storageFile: join(root, "state.json"), fetch: fetcher, ...extra });
+}
+async function mapped() {
+  const h = host();
+  expect((await h.saveMapping({ sessionId: "s", workspaceId: "w", projectId: "p" })).ok).toBe(true);
+  return h;
+}
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "kaneo-host-"));
+  execFileSync("git", ["init", "-q", root]);
+  requests = []; overrides = new Map();
+});
+afterEach(async () => { await rm(root, { recursive: true, force: true }); });
+
+describe("repository mapping", () => {
+  it("starts unmapped, validates and persists only IDs across linked worktrees and restart", async () => {
+    expect(await host().context({ sessionId: "s" })).toMatchObject({ ok: true, value: { mapping: null } });
+    execFileSync("git", ["-C", root, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--allow-empty", "-qm", "init"]);
+    const linked = join(root, "linked");
+    execFileSync("git", ["-C", root, "worktree", "add", "-qb", "linked", linked]);
+    await mapped();
+
+    expect(await host(linked).context({ sessionId: "s" })).toMatchObject({ ok: true, value: { mapping: { projectName: "Project" } } });
+    const storage = await readFile(join(root, "state.json"), "utf8");
+    expect(Object.values(JSON.parse(storage))).toEqual([{ workspaceId: "w", projectId: "p" }]);
+    expect(storage).not.toContain("secret");
+    const other = join(root, "other"); execFileSync("git", ["init", "-q", other]);
+    expect(await host(other).context({ sessionId: "s" })).toMatchObject({ ok: true, value: { mapping: null } });
+    expect(await host(root, { apiUrl: "https://other.example" }).context({ sessionId: "s" })).toMatchObject({ ok: true, value: { mapping: null } });
+  });
+  it("rejects workspace/project mismatch without overwriting existing mapping, then retries", async () => {
+    const h = await mapped();
+    overrides.set("/api/project/p", { id: "p", name: "Project", workspaceId: "elsewhere", slug: "PIC" });
+    expect(await h.saveMapping({ sessionId: "s", workspaceId: "w", projectId: "p" })).toMatchObject({ ok: false, error: { code: "invalid-selection" } });
+    overrides.clear();
+    expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
+  });
+  it("classifies a non-git folder", async () => {
+    const nonGit = await mkdtemp(join(tmpdir(), "kaneo-nongit-"));
+    try { expect(await host(nonGit).context({ sessionId: "s" })).toMatchObject({ ok: false, error: { code: "not-git" } }); }
+    finally { await rm(nonGit, { recursive: true, force: true }); }
+  });
+});
+
+describe("read-only API", () => {
+  it("normalizes /api and never follows redirects or sends non-GET requests", async () => {
+    const h = await mapped(); await h.tasks({ sessionId: "s" }); await h.detail({ sessionId: "s", taskId: "t1" });
+    expect(requests.length).toBeGreaterThan(5);
+    for (const { path, init } of requests) {
+      expect(path.startsWith("/api/")).toBe(true);
+      expect(init).toMatchObject({ method: "GET", redirect: "error", headers: { Authorization: "Bearer secret" } });
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+  it.each(["file:///etc/passwd", "https://user:pass@example.com", "https://example.com?token=secret", "ftp://example.com", "https://example.com/#fragment"])("rejects unsafe configuration %s without fetch", async apiUrl => {
+    expect(await host(root, { apiUrl }).workspaces()).toMatchObject({ ok: false, error: { code: "invalid-config" } });
+    expect(requests).toEqual([]);
+  });
+  it("sanitizes upstream/network errors and preserves mapping through retry", async () => {
+    const h = await mapped();
+    const path = "/api/task/tasks/p?page=1&limit=100&relatedPage=1";
+    overrides.set(path, new Response("secret upstream body", { status: 401 }));
+    expect(await h.tasks({ sessionId: "s" })).toEqual({ ok: false, error: { code: "http-401", message: "Kaneo access failed (401). Check the server API key and project permissions, then Retry." } });
+    overrides.set(path, new Error("secret"));
+    expect(JSON.stringify(await h.tasks({ sessionId: "s" }))).not.toContain("secret");
+    overrides.clear(); expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
+  });
+  it("exhausts task/related pages, deduplicates, includes planned backlog and excludes final/archive", async () => {
+    const h = await mapped();
+    overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=1", board([column(), column("done", [task("done", "done")], true)], [], 1, 2, 1, 2));
+    overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=2", board([column("in-progress", [task("t2", "in-progress")])], [], 1, 2, 2, 2));
+    overrides.set("/api/task/tasks/p?page=2&limit=100&relatedPage=1", board([column()], [task("t3", "planned")], 2, 2));
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [ { id: "t1", ticketId: "PIC-42", status: "Todo" }, { id: "t2", status: "In progress" }, { id: "t3", status: "Backlog" }] } });
+  });
+  it("maps current official to-do, in-review and explicit backlog slugs", async () => {
+    const h = await mapped();
+    overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=1", board([column("to-do", [task("one", "to-do")]), column("in-review", [task("two", "in-review")]), column("backlog", [task("three", "backlog")])]));
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [{ status: "Todo" }, { status: "In review" }, { status: "Backlog" }] } });
+  });
+  it("rejects malformed or repeated pagination instead of returning partial success", async () => {
+    const h = await mapped();
+    overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=1", board([], [], 2));
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: false, error: { code: "incompatible-api" } });
+  });
+  it("rejects unknown nonfinal status instead of dropping tasks", async () => {
+    const h = await mapped();
+    overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=1", board([column("custom", [task("custom", "custom")])]));
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: false, error: { code: "incompatible-api" } });
+  });
+  it("loads full versioned description and resolves only comment authors", async () => {
+    const h = await mapped();
+    overrides.set("/api/task/t1", { ...task(), description: null, descriptionDeferred: true });
+    overrides.set("/api/task/t1/description?offset=0", { content: "First", version: "7", nextOffset: 5 });
+    overrides.set("/api/task/t1/description?offset=5&version=7", { content: " second", version: "7", nextOffset: null });
+    expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: true, value: { description: "First second", comments: [{ id: "a", author: "User", content: "Hi" }] } });
+  });
+  it("rejects changed description versions and nonadvancing offsets", async () => {
+    const h = await mapped();
+    overrides.set("/api/task/t1", { ...task(), description: null, descriptionDeferred: true });
+    overrides.set("/api/task/t1/description?offset=0", { content: "First", version: "7", nextOffset: 5 });
+    overrides.set("/api/task/t1/description?offset=5&version=7", { content: "Changed", version: "8", nextOffset: null });
+    expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: false, error: { code: "description-changed" } });
+    overrides.set("/api/task/t1/description?offset=0", { content: "", version: "7", nextOffset: 0 });
+    expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: false, error: { code: "incompatible-api" } });
+  });
+  it("rejects foreign detail before activity/member/description reads", async () => {
+    const h = await mapped(); requests = [];
+    overrides.set("/api/task/t1", { ...task(), projectId: "foreign", descriptionDeferred: true });
+    expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: false, error: { code: "task-outside-project" } });
+    expect(requests.some(r => /activity|members|description/.test(r.path))).toBe(false);
+  });
+});

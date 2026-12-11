@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { verifyPluginPackage } from "../../../scripts/verify-plugin-package.mjs";
+await verifyPluginPackage();
+const host = await import("@manuelselch/pi-plugin-kaneo");
+assert.equal(host.kaneoContract.id, "kaneo");
+assert.deepEqual(Object.keys(host.kaneoContract.methods), ["context", "workspaces", "projects", "saveMapping", "tasks", "detail"]);
+assert.equal(typeof host.createKaneoPlugin, "function");
+const services = { getSession: async () => ({ projectPath: "/project" }) };
+assert.equal(host.createKaneoPlugin(services).id, "kaneo");
+const { createPlugin } = await import("@manuelselch/pi-plugin-kaneo/catalog/host");
+assert.equal(createPlugin(services).plugin.id, "kaneo");
+assert.deepEqual(createPlugin(services).rpcContracts, [host.kaneoContract]);
+assert.equal("createKaneoPlugin" in (await import("@manuelselch/pi-plugin-kaneo/web")), false);
+execFileSync(process.execPath, ["--conditions=browser", "--input-type=module", "-e", `
+import assert from "node:assert/strict";
+import * as web from "@manuelselch/pi-plugin-kaneo";
+import { plugin } from "@manuelselch/pi-plugin-kaneo/catalog/web";
+assert.equal("createKaneoPlugin" in web, false);
+assert.equal(plugin.id, "kaneo");
+assert.equal("host" in plugin, false);
+assert.equal(typeof plugin.web, "function");
+`], { stdio: "pipe" });
+console.log("Verified isolated host/web entries and compiled Kaneo artifacts.");
