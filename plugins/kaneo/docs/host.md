@@ -6,6 +6,7 @@
 - Set `KANEO_API_KEY` on the server. Requests use `Authorization: Bearer …`; redirects are rejected, including same-origin redirects. URL userinfo, query strings, fragments and non-HTTP(S) protocols are rejected.
 - `createKaneoPlugin(services, options?)` accepts structural `getSession(sessionId): Promise<{ projectPath: string }>` services. Test/embed options are `apiUrl`, `apiKey`, `storageFile`, `fetch`; omitted connection values use only the two Kaneo environment variables.
 - Each request, including body reads, has a 15-second timeout. Failures return classified, sanitized errors without upstream response bodies, URLs, credentials or exception messages. There is no polling, automatic retry or write API.
+- An upstream HTTP 429 pauses new upstream calls for this host adapter. It honors `Retry-After` seconds or an HTTP date, with a 30-second fallback for missing or invalid values. The plugin does not schedule another request.
 - Missing/invalid connection configuration is checked on RPC use, not host construction. Authentication/service/network failures preserve saved mapping IDs for explicit Retry.
 
 ## Repository mapping
@@ -13,17 +14,18 @@
 - Resolve session cwd through services; run `git rev-parse --path-format=absolute --git-common-dir`, then canonicalize with `realpath`. Non-Git/inaccessible sessions return `not-git`.
 - Default storage is `~/.pi/pi-chat/plugins/kaneo/mappings.json`, outside the checkout. The key is the JSON tuple `[normalized instance API URL, canonical Git common directory]`; values contain only `workspaceId` and `projectId`.
 - Linked worktrees share identity; unrelated repositories and instances do not. Repository moves are outside scope.
-- Workspace/project lists plus project detail validate membership before persistence. Display names are resolved fresh, not saved. Per-host request-admission revisions reject superseded saves before writing, so delayed validation cannot overwrite a newer selection for the same repository.
+- Workspace/project lists plus project detail validate membership before persistence. Display names are resolved upstream and cached briefly, never saved. Per-host request-admission revisions reject superseded saves before writing, so delayed validation cannot overwrite a newer selection for the same repository.
 - In-process writers sharing a storage filename serialize read-modify-write operations. A private temporary file is atomically renamed over the destination; failures do not replace the previous data. Corrupt storage is not silently discarded. Multiple independent server processes writing the same file are not supported.
 
 ## RPC and adapter
 
 - [Shared contract](../src/contract.ts): `context`, `workspaces`, `projects`, `save-mapping`, `tasks`, `detail`; each result is `{ ok: true, value }` or `{ ok: false, error: { code, message } }`.
 - [Host orchestration](../src/host/host.ts) owns identity, mapping resolution and task presentation; [API adapter](../src/host/api.ts) owns transport/response validation; [storage](../src/host/storage.ts) owns serialized persistence. No plugin feature state is placed in core.
+- The host shares duplicate in-flight reads. Successful project metadata and workspace member lists are reused for up to 60 seconds, and board snapshots for up to 15 seconds. Manual Refresh bypasses completed metadata and board caches; mapping saves revalidate the selection. Failures are not cached as data.
 - Board reads exhaust `page` through `totalPages` and each task page's `relatedPage` through `relatedTotalPages`, collecting column metadata and deduplicating task IDs before presentation. Repeated/malformed pagination fails instead of returning partial success.
 - Current official default column slugs are `to-do`, `in-progress`, `in-review`, `done`; the explicitly requested `todo` spelling is also mapped. Supported groups are Todo, In progress, In review and Backlog (`backlog` or virtual `planned`). `isFinal` columns and archived tasks are excluded. Unknown nonfinal statuses return `incompatible-api`, never silent omission.
-- Tickets are uppercase project slug plus task number. Detail must belong to the mapped project and remain visible in its board before description/activity/member reads. Deferred descriptions exhaust versioned offset pages; changed versions or nonadvancing offsets fail explicitly.
-- Only `type: comment` activity is exposed. Authors use imported external names, then workspace-member names, then `Unknown author`.
+- Tickets are uppercase project slug plus task number. Detail fetches the task fresh and checks its project and board status before reading description/activity. It reuses a recent board only if the task is visible there with the same status, and otherwise rechecks the board. Deferred descriptions exhaust versioned offset pages; changed versions or nonadvancing offsets fail explicitly.
+- Only `type: comment` activity is exposed. Authors use imported external names, then workspace-member names, then `Unknown author`. Member lists are fetched only if a comment needs a member name.
 
 ## Evidence and integration limits
 

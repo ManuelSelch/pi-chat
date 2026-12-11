@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,7 +42,10 @@ beforeEach(async () => {
   execFileSync("git", ["init", "-q", root]);
   requests = []; overrides = new Map();
 });
-afterEach(async () => { await rm(root, { recursive: true, force: true }); });
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await rm(root, { recursive: true, force: true });
+});
 
 describe("repository mapping", () => {
   it("starts unmapped, validates and persists only IDs across linked worktrees and restart", async () => {
@@ -97,6 +100,68 @@ describe("repository mapping", () => {
     const nonGit = await mkdtemp(join(tmpdir(), "kaneo-nongit-"));
     try { expect(await host(nonGit).context({ sessionId: "s" })).toMatchObject({ ok: false, error: { code: "not-git" } }); }
     finally { await rm(nonGit, { recursive: true, force: true }); }
+  });
+});
+
+describe("upstream request volume", () => {
+  const boardPath = "/api/task/tasks/p?page=1&limit=100&relatedPage=1";
+  const metadataPaths = ["/api/workspace", "/api/project?workspaceId=w", "/api/project/p"];
+
+  it("loads a mapped project in four reads, then reuses results across sessions and detail opens", async () => {
+    await mapped();
+    const h = host();
+    requests = [];
+
+    expect((await h.context({ sessionId: "s" })).ok).toBe(true);
+    expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
+    expect(requests.map(r => r.path)).toEqual([...metadataPaths, boardPath]);
+
+    requests = [];
+    expect((await h.context({ sessionId: "another" })).ok).toBe(true);
+    expect((await h.tasks({ sessionId: "another" })).ok).toBe(true);
+    expect(requests).toEqual([]);
+
+    expect((await h.detail({ sessionId: "another", taskId: "t1" })).ok).toBe(true);
+    expect((await h.detail({ sessionId: "s", taskId: "t1" })).ok).toBe(true);
+    expect(requests.map(r => r.path)).toEqual(["/api/task/t1", "/api/activity/t1", "/api/workspace/w/members", "/api/task/t1", "/api/activity/t1"]);
+  });
+
+  it("skips workspace members when comments already have author names", async () => {
+    const h = await mapped();
+    expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
+    overrides.set("/api/activity/t1", [{ id: "a", type: "comment", userId: "u", externalUserName: "Imported", content: "Hi" }]);
+    requests = [];
+
+    expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: true, value: { comments: [{ author: "Imported" }] } });
+    expect(requests.map(r => r.path)).toEqual(["/api/task/t1", "/api/activity/t1"]);
+  });
+
+  it("reloads the board after cache expiry or explicit refresh", async () => {
+    const h = await mapped();
+    const now = vi.spyOn(Date, "now");
+    expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
+    overrides.set(boardPath, board([column("todo", [task("new")])]));
+    requests = [];
+
+    expect(await h.tasks({ sessionId: "s", fresh: true })).toMatchObject({ ok: true, value: { tasks: [{ id: "new" }] } });
+    expect(requests.map(r => r.path)).toEqual([boardPath]);
+
+    now.mockReturnValue(Date.now() + 16_000);
+    overrides.set(boardPath, board());
+    requests = [];
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [{ id: "t1" }] } });
+    expect(requests.map(r => r.path)).toEqual([boardPath]);
+  });
+
+  it("rechecks the board when the task status changed since the cached list", async () => {
+    const h = await mapped();
+    expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
+    overrides.set("/api/task/t1", task("t1", "done"));
+    overrides.set(boardPath, board([column("done", [task("t1", "done")], true)]));
+    requests = [];
+
+    expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: false, error: { code: "task-unavailable" } });
+    expect(requests.map(r => r.path)).toEqual(["/api/task/t1", boardPath]);
   });
 });
 

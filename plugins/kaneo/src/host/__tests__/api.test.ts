@@ -30,6 +30,29 @@ describe("connection safety", () => {
     await vi.advanceTimersByTimeAsync(15_000);
     await assertion;
   });
+  it.each([
+    ["3", 3_000],
+    ["Thu, 01 Jan 2026 00:00:07 GMT", 7_000],
+    [null, 30_000],
+    ["not a delay", 30_000],
+  ] as const)("pauses all upstream requests after a 429 with Retry-After %s", async (header, delay) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("sensitive upstream message", { status: 429, headers: header === null ? {} : { "Retry-After": header } }))
+      .mockResolvedValueOnce(Response.json([]));
+    const api = createApi({ apiUrl: "https://example.com", apiKey: "secret", fetch: fetcher });
+
+    await expect(api.get("/workspace", schema)).rejects.toMatchObject({ code: "http-429", message: expect.stringContaining(`${delay / 1000}s`) });
+    await vi.advanceTimersByTimeAsync(delay - 1);
+    await expect(api.get("/project", schema)).rejects.toMatchObject({ code: "http-429" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await expect(api.get("/project", schema)).resolves.toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it("never forwards the Bearer key to redirect destinations using actual fetch", async () => {
     let targetHits = 0;
     const target = createServer((_req, res) => { targetHits++; res.end("[]"); });

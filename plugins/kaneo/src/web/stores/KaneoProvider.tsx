@@ -59,10 +59,10 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
     setTab("details");
   }, []);
 
-  const readTasks = useCallback(async (current: () => boolean) => {
+  const readTasks = useCallback(async (current: () => boolean, fresh: boolean) => {
     if (!sessionId) return;
     try {
-      const result = value(await hostRef.current.request(client => client.plugin(kaneoContract).tasks({ sessionId })));
+      const result = value(await hostRef.current.request(client => client.plugin(kaneoContract).tasks({ sessionId, fresh })));
       if (!current()) return;
       setMapping(result.mapping);
       setTasks(result.tasks);
@@ -73,7 +73,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
     }
   }, [sessionId]);
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (fresh: boolean) => {
     if (!sessionId) return;
     const current = scope.current.begin("data");
     clearDetail();
@@ -81,18 +81,19 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
     setLoading(true);
     setReadError(null);
     try {
-      const context = value(await hostRef.current.request(client => client.plugin(kaneoContract).context({ sessionId })));
+      const context = value(await hostRef.current.request(client => client.plugin(kaneoContract).context({ sessionId, fresh })));
       if (!current()) return;
       setRepository(context.repository);
       setMapping(context.mapping);
-      if (context.mapping) await readTasks(current);
+      if (context.mapping) await readTasks(current, fresh);
       else setLoading(false);
     } catch (error) {
       if (current()) { setReadError(failure(error)); setLoading(false); }
     }
   }, [sessionId, clearDetail, readTasks]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void load(false); }, [load]);
+  const refresh = useCallback(() => load(true), [load]);
 
   const selectTask = async (taskId: string) => {
     if (!sessionId) return;
@@ -187,7 +188,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
       setLoading(true);
       finishSettings();
       setSaving(false);
-      void readTasks(dataCurrent);
+      void readTasks(dataCurrent, true);
     } catch (error) {
       if (current()) setSettingsError(failure(error));
     } finally {

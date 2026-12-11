@@ -39,6 +39,8 @@ function setup() {
 test("refresh clears details immediately, rejects old list completions, and preserves mapping on failure", async () => {
   const view = setup();
   await waitFor(() => expect(view.result.current.tasks).toEqual([task]));
+  expect(api.context).toHaveBeenLastCalledWith({ sessionId: "one", fresh: false });
+  expect(api.tasks).toHaveBeenLastCalledWith({ sessionId: "one", fresh: false });
   api.detail.mockResolvedValue(ok({ ...task, description: "Criteria", comments: [] }));
   await act(async () => { await view.result.current.selectTask(task.id); });
   const old = deferred<KaneoResult<{ mapping: KaneoMapping; tasks: KaneoTask[] }>>();
@@ -47,6 +49,8 @@ test("refresh clears details immediately, rejects old list completions, and pres
   expect(view.result.current.detail).toBeNull();
   expect(view.result.current.tasks).toEqual([]);
   await waitFor(() => expect(api.tasks).toHaveBeenCalledTimes(2));
+  expect(api.context).toHaveBeenLastCalledWith({ sessionId: "one", fresh: true });
+  expect(api.tasks).toHaveBeenLastCalledWith({ sessionId: "one", fresh: true });
   api.tasks.mockResolvedValueOnce({ ok: false, error: { code: "unauthorized", message: "Check server API key" } });
   await act(async () => { await view.result.current.refresh(); });
   await act(async () => { old.resolve(ok({ mapping, tasks: [task] })); });
