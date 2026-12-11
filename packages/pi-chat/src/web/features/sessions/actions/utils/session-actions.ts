@@ -63,5 +63,7 @@ export function buildSessionActions(state: SessionActionState, operations: Sessi
     ...contributions,
     { id: "settings", name: "Settings", description: "Preferences and server", run: operations.openSettings },
   );
-  return actions;
+  // A contributed action with the same name owns that shared entry, rather than duplicating it.
+  const contributedNames = new Set(contributions.map(action => action.name));
+  return actions.filter(action => contributions.includes(action) || !contributedNames.has(action.name));
 }

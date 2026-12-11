@@ -24,6 +24,7 @@ export const worktreeErrorCodeSchema = z.enum([
 ]);
 
 export const worktreeContextSchema = z.object({
+  repositoryName: z.string(),
   branches: z.array(z.string()),
   currentBranch: z.string(),
   defaultBase: z.string(),

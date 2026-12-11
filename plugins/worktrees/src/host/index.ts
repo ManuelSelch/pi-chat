@@ -1,4 +1,5 @@
 import { realpath } from "node:fs/promises";
+import { basename } from "node:path";
 import { definePlugin, type HostPluginContext } from "@manuelselch/pi-sdk/plugins";
 import { worktreesContract, type WorktreeContext, type WorktreeErrorCode, type WorktreeIdentity, type WorktreeInspection, type WorktreeResult } from "../contract.js";
 import { createWorktreesGit, GitFailure, type WorktreesGit } from "./git.js";
@@ -59,7 +60,7 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
       const session = await services.getSession(sessionId);
       const [branches, primaryPath] = await Promise.all([git.context(session.projectPath), git.primaryCheckout(session.projectPath)]);
       const resolved = await realpath(session.projectPath).catch(() => session.projectPath);
-      return { ok: true, value: { branches: branches.branches, currentBranch: branches.currentBranch, defaultBase: branches.currentBranch, primary: resolved === primaryPath } };
+      return { ok: true, value: { repositoryName: basename(primaryPath), branches: branches.branches, currentBranch: branches.currentBranch, defaultBase: branches.currentBranch, primary: resolved === primaryPath } };
     } catch (error) {
       return failure(classify(error, "workspace-unavailable"), message(error, "The current checkout is unavailable.")) as WorktreeResult<WorktreeContext>;
     }

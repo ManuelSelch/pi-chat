@@ -528,7 +528,7 @@ export class WorktreeHostDriver {
         return [`${section}:${line}`];
       });
     };
-    assert.equal(normalize(this.pushState().config), normalize(this.pushBaseline.config));
+    assert.deepEqual(normalize(this.pushState().config), normalize(this.pushBaseline.config));
     const unchangedRefs = (refs: string) => refs.split("\n").filter(line => !line.startsWith("refs/remotes/")).join("\n");
     assert.equal(unchangedRefs(this.pushState().refs), unchangedRefs(this.pushBaseline.refs));
     if (this.pushExpected.upstream) {

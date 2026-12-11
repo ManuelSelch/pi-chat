@@ -1,15 +1,18 @@
 import { definePlugin, type PluginUI } from "@manuelselch/pi-sdk/plugins";
 import type { ReactNode } from "react";
 import { worktreesContract } from "../contract.js";
-import { HeaderAction } from "./components/HeaderAction.js";
+import { worktreeCommands } from "./commands.js";
+import { WorktreeWorkspace, useWorktreeWorkspace } from "./containers/WorktreeWorkspace.js";
 import { HeaderContext } from "./containers/HeaderContext.js";
 import { WorktreesProvider } from "./stores/WorktreesProvider.js";
 
 export const worktreesUI: PluginUI<ReactNode> = {
   Provider: WorktreesProvider,
+  commands: worktreeCommands,
+  Workspace: WorktreeWorkspace,
+  useWorkspace: useWorktreeWorkspace,
   contributions: [
     { id: "worktrees.context", placement: "session.header-context", Component: HeaderContext },
-    { id: "worktrees.create", placement: "session.header-actions", label: "New worktree session", Component: HeaderAction },
   ],
 };
 

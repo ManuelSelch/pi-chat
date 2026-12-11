@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PiClient } from "@manuelselch/pi-sdk";
 import type { PluginUIHost } from "@manuelselch/pi-sdk/plugins";
+import { useBranchPush } from "./use-branch-push.js";
 import { worktreesContract, type WorktreeErrorCode, type WorktreeInspection } from "../../contract.js";
 
 export type WorktreeMode = "create" | "move";
@@ -9,6 +10,8 @@ export interface WorktreeFailure { code: WorktreeErrorCode; message: string }
 
 interface WorktreesValue {
   host: PluginUIHost;
+  push: ReturnType<typeof useBranchPush>;
+  repository: string;
   sessionId: string;
   mode: WorktreeMode | undefined;
   branch: string;
@@ -60,6 +63,8 @@ function reason(error: unknown): string {
 }
 
 export function WorktreesProvider({ host, children }: { host: PluginUIHost; children: ReactNode }) {
+  const push = useBranchPush(host);
+  const [repository, setRepository] = useState("");
   const [mode, setMode] = useState<WorktreeMode>();
   const [branch, setBranch] = useState("");
   const [base, setBase] = useState("");
@@ -92,6 +97,9 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     freshOperation.current++;
     lifecycleOperation.current++;
     setSessionFailure(undefined);
+    setMode(undefined);
+    setFailure(undefined);
+    setRecovery(false);
     setLifecycle(undefined);
     setDetails(undefined);
     setLifecycleFailure(undefined);
@@ -107,6 +115,7 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     try {
       const result = await host.request(client => client.plugin(worktreesContract).context({ sessionId: target }));
       if (result.ok) {
+        setRepository(result.value.repositoryName);
         setBranches(result.value.branches);
         setCurrentBranch(result.value.currentBranch);
         setBase(result.value.defaultBase);
@@ -277,12 +286,12 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
   }, [lifecycle, details, lifecycleBlocked, host, sessionId, removeAfterMerge, discard]);
 
   const value = useMemo<WorktreesValue>(() => ({
-    host, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
+    host, push, repository, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
     lifecycle, details, lifecycleFailure, removeAfterMerge, discard, lifecycleBlocked,
     open, close, dismiss, setBranch, setBase, submit: () => void submit(), retry: () => void retry(), freshSession: checkout => void freshSession(checkout),
     openLifecycle: action => void openLifecycle(action), dismissLifecycle, setRemoveAfterMerge, setDiscard, submitLifecycle: () => void submitLifecycle(),
     focusComposer: () => host.focusComposer(),
-  }), [host, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
+  }), [host, push, repository, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
     lifecycle, details, lifecycleFailure, removeAfterMerge, discard, lifecycleBlocked, open, close, dismiss, submit, retry, freshSession, openLifecycle, dismissLifecycle, submitLifecycle]);
   return <WorktreesContext.Provider value={value}>{children}</WorktreesContext.Provider>;
 }
