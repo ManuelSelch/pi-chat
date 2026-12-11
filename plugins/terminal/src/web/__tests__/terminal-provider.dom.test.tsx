@@ -24,7 +24,7 @@ function setup(write = vi.fn(async () => ({ ok: true, value: running }))) {
   let host: PluginUIHost = {
     activeSessionId: "one", sessions: [{ sessionId: "one", status: "idle" }, { sessionId: "two", status: "idle" }], connected: true,
     request: invoke => invoke({ plugin: () => remote } as never),
-    createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(),
+    createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(), openQuickSwitcher: vi.fn(),
     useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd() {} }),
   };
   const view = renderHook(useTerminal, { wrapper: ({ children }: { children: ReactNode }) => <TerminalProvider host={host}>{children}</TerminalProvider> });

@@ -42,7 +42,7 @@ test.each(["history", "mixed", "empty"])("reattachment suppresses historical rep
   const remote = { open: async () => ({ ok: true, value: state }), resize: async () => ({ ok: true, value: state }), read, write };
   const host: PluginUIHost = { activeSessionId: "one", sessions: [{ sessionId: "one", status: "idle" }], connected: true,
     request: invoke => invoke({ plugin: () => remote } as never),
-    createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(),
+    createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(), openQuickSwitcher: vi.fn(),
     useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd() {} }),
   };
   let store!: ReturnType<typeof useTerminal>;
