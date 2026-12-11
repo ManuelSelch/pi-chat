@@ -15,18 +15,18 @@ export function WorktreeSwitcher({ opened, query, onQuery, onClose, branch, disa
   const input = useRef<HTMLInputElement>(null);
   const scope = scopes.find(item => item.prefix && query.startsWith(item.prefix)) ?? scopes[0]!;
   const terms = query.slice(scope.prefix.length).trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const context = `pi-chat / ${branch}`;
+  const context = `pi-chat ${branch}`;
   const items: Item[] = [
     { id: 'session', label: 'Improve quick open', context, kind: 'session' },
     { id: 'project', label: 'pi-chat', context: '~/projects/pi-chat', kind: 'project' },
     { id: 'checkout', label: branch, context: 'pi-chat', kind: 'worktree' },
     { id: 'create', label: 'New worktree…', context, kind: 'action' },
     { id: 'move', label: 'Move session to worktree…', context, kind: 'action' },
-    { id: 'push', label: 'Push branch', context: `${context} / ${pushDetail}`, kind: 'action', keywords: 'worktree git remote upload', disabled: disabledPush },
+    { id: 'push', label: 'Push branch', context: `${context} ${pushDetail}`, kind: 'action', keywords: 'worktree git remote upload', disabled: disabledPush },
     { id: 'merge', label: 'Merge worktree…', context, kind: 'action', disabled: primary || merged },
     { id: 'remove', label: 'Remove worktree…', context, kind: 'action', disabled: primary },
     { id: 'here', label: 'New session', context, kind: 'action' },
-    { id: 'main', label: 'New session in main', context: 'pi-chat / main', kind: 'action' },
+    { id: 'main', label: 'New session in main', context: 'pi-chat main', kind: 'action' },
   ];
   const results = items.filter(item => (!scope.prefix || item.kind === kinds[scope.prefix as keyof typeof kinds]) && terms.every(term => `${item.label} ${item.context} ${item.keywords ?? ''}`.toLowerCase().includes(term)));
   const index = results[active] && !results[active]!.disabled ? active : results.findIndex(item => !item.disabled);
@@ -34,7 +34,7 @@ export function WorktreeSwitcher({ opened, query, onQuery, onClose, branch, disa
   useEffect(() => { if (opened && !page) input.current?.focus(); }, [opened, page]);
   useEffect(() => { document.getElementById(`worktree-result-${index}`)?.scrollIntoView({ block: 'nearest' }); }, [index]);
   return <Modal opened={opened} onClose={onClose} title={page ?? 'Quick switcher'} withCloseButton={false} size="lg" padding={0} styles={{ header: { display: 'none' } }} overlayProps={{ backgroundOpacity: .3 }} classNames={{ content: 'switcher-modal' }}>
-    {page ? <><div className="switcher-page-heading"><ActionIcon aria-label="Back to quick switcher" variant="subtle" color="gray" onClick={onBack}><IconArrowLeft size={17}/></ActionIcon><span>{page}</span><ActionIcon aria-label="Close quick switcher" variant="subtle" color="gray" onClick={onClose}><IconX size={17}/></ActionIcon></div><div className="switcher-page-context">pi-chat / {branch}</div><div className="switcher-form">{children}</div></> : <div className="switcher-search" data-element="Worktree actions in quickswitcher">
+    {page ? <><div className="switcher-page-heading"><ActionIcon aria-label="Back to quick switcher" variant="subtle" color="gray" onClick={onBack}><IconArrowLeft size={17}/></ActionIcon><span>{page}</span><ActionIcon aria-label="Close quick switcher" variant="subtle" color="gray" onClick={onClose}><IconX size={17}/></ActionIcon></div><div className="switcher-page-context context-parts"><span>pi-chat</span><IconGitBranch size={12}/><span className="context-branch">{branch}</span></div><div className="switcher-form">{children}</div></> : <div className="switcher-search" data-element="Worktree actions in quickswitcher">
       <TextInput ref={input} data-autofocus aria-label="Search folders, worktrees, sessions and actions" placeholder="Search folders, worktrees, sessions and actions…" variant="unstyled" size="md" value={query} onChange={event => updateQuery(event.currentTarget.value)} onKeyDown={event => {
         if (event.nativeEvent.isComposing) return;
         if (event.key === 'Tab') {
@@ -50,7 +50,7 @@ export function WorktreeSwitcher({ opened, query, onQuery, onClose, branch, disa
       <div className="switcher-scopes" aria-label="Search scopes">{scopes.map(item => <UnstyledButton key={item.label} aria-pressed={scope.prefix === item.prefix} onClick={() => { updateQuery(item.prefix); input.current?.focus(); }}>{item.label}</UnstyledButton>)}</div>
       <div className="switcher-results" role="listbox" id="worktree-switcher-results" aria-label="Folders, worktrees, sessions and actions">
         {!results.length && <div className="switcher-empty">Nothing matches “{query}”.</div>}
-        {results.map((item, position) => { const Icon = icons[item.kind]; return <UnstyledButton key={item.id} id={`worktree-result-${position}`} role="option" aria-selected={position === index} disabled={item.disabled} className="switcher-result" onClick={() => onChoose(item.id)}><Icon size={16}/><span><span className="result-name">{item.label}</span><small>{item.context}</small></span></UnstyledButton>; })}
+        {results.map((item, position) => { const Icon = icons[item.kind]; return <UnstyledButton key={item.id} id={`worktree-result-${position}`} role="option" aria-selected={position === index} disabled={item.disabled} className="switcher-result" onClick={() => onChoose(item.id)}><Icon size={16}/><span><span className="result-name">{item.label}</span><small className="context-parts">{item.kind === 'action' || item.kind === 'session' ? <><span>pi-chat</span><IconGitBranch size={12}/><span className="context-branch">{item.id === 'main' ? 'main' : branch}</span></> : item.context}</small></span>{item.id === 'push' && <span className="result-detail">{pushDetail}</span>}</UnstyledButton>; })}
       </div>
       <div className="switcher-help">Tab to cycle filters&nbsp; ↑↓ to move&nbsp; Enter to open&nbsp; Esc to close</div>
     </div>}

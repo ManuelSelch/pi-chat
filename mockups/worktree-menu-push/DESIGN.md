@@ -1,10 +1,11 @@
 # Worktree quickswitcher
 
-- Revision: 2. Status: in review; not approved. Replaces revision 1's long popup.
+- Revision: 3. Status: in review; not approved. Replaces revision 1's long popup.
 - Goal: keyboard-first worktree actions in the existing quickswitcher visual language.
 - No separate plus or branch dropdown. Clicking the branch opens quickswitcher filtered to `/ worktree`; Push is searchable there too.
 - Cmd/Ctrl+O (also Shift+O) opens All. Type `push` or `new worktree`, use arrows/Enter; Tab cycles existing scopes. Escape closes. Keyboard shortcuts act within the feature iframe; click the feature first when focus is on the outer review toolbar.
 - Existing scopes retained: All, Folders, Worktrees, Sessions, Actions. Fake entities make scope changes reviewable; no production catalogue connection.
+- Repository and branch use spacing and a branch icon, not slash separators. Push status/commit count sits separately on the right; actual slashes inside branch names remain intact.
 - Action rows identify the active repository/branch. Create/Move open forms in the same modal; Back preserves search. Merge/Remove retain confirmation dialogs.
 - Configured upstream: Push starts directly with inline progress. First push: choose remote and explicitly push/set upstream. No force push.
 - States: worktree actions, header only, all results, search push, first push, rejection, up to date, no remote, primary checkout, creation.
