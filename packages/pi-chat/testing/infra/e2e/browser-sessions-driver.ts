@@ -168,7 +168,7 @@ export class BrowserSessionsDriver {
       if (await homeSearch.isVisible()) await homeSearch.press("Enter");
       else await createSessionFromQuickSwitcher(this.page);
       const composer = this.page.getByRole("textbox", { name: "Message Pi" });
-      // Coverage-instrumented runs create sessions slowly; allow the full test timeout.
+      // Session creation may be slow; allow the full test timeout.
       await expect(composer).toBeVisible({ timeout: 15_000 });
       await expect(composer).toBeEnabled({ timeout: 15_000 });
       await expect(composer).not.toHaveAttribute("aria-busy", "true");

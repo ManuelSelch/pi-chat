@@ -9,5 +9,5 @@
 - Chat registers the same package import and plugin identity in its host and browser and explicitly allowlists the contract. Server does not import the plugin implementation; its core project/session admission owns independent path validation. The original `directory.browse` wire operation and SDK convenience method are removed; omitting the plugin removes browsing.
 - Browser peers are optional for host-only installations. Browser consumers supply React, Mantine and Tabler icons and enable TypeScript `customConditions: ["browser"]`.
 - Tests are colocated in small `__tests__` folders beside the contract, host and picker. Run `npm test -w @manuelselch/pi-plugin-folder-opening`.
-- Root build/dev, lint, package typechecks/tests/coverage and artifact verification include this workspace. See [plugin composition](../../docs/plugins.md). Shared configuration and adding plugins are documented in [development tooling](../../docs/plugin-development.md).
+- Root build/dev, lint, package typechecks/tests and artifact verification include this workspace. See [plugin composition](../../docs/plugins.md). Shared configuration and adding plugins are documented in [development tooling](../../docs/plugin-development.md).
 - Web entries load from the explicit list before rendering; no automatic installation or fallback to `directory.browse` is added.

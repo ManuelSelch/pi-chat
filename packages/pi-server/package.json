@@ -59,7 +59,6 @@
     "test": "npm run test:unit && npm run test:package",
     "test:arch": "npx --yes @manuelselch/pi-verify@0.2.7 architecture",
     "test:unit": "vitest run",
-    "test:coverage": "vitest run --coverage",
     "test:package": "npm run build && node --test test/*.test.mjs",
     "measure:server-memory": "npm run build && node scripts/compare-server-memory.mjs",
     "profile:session-open": "tsx scripts/profile-session-open.ts",
@@ -86,7 +85,6 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.5.1",
     "@types/ws": "^8.18.1",
-    "@vitest/coverage-v8": "^5.0.0",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
     "vitest": "^5.0.0"

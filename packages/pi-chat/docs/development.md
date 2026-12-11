@@ -3,7 +3,7 @@
 - Run workspace installation and shared verification from the repository root; see the [system development guide](../../../docs/development.md).
 - Chat commands run in this package directory: `npm run dev`, `npm run build`, `npm test`, `npm run test:e2e`, `npm run test:production-smoke`.
 - Build/test hooks delegate SDK/Server builds to root composition and compile the source-only test harness using resolved package paths, not a fixed `node_modules` location.
-- `dist/`, browser artifacts and local coverage belong here. No generated output is committed.
+- `dist/` and browser artifacts belong here. No generated output is committed.
 - ESLint, TypeScript, Vite, Vitest and Playwright configuration belong here. Paths below are relative to this package.
 - Use `npm run capture:readme` only for explicitly requested screenshot capture; see the [capture guide](readme-showcase/CAPTURE.md).
 

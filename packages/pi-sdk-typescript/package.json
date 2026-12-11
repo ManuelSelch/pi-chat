@@ -37,7 +37,6 @@
     "typecheck": "tsc -p tsconfig.test.json",
     "pretest": "npm run build",
     "test": "vitest run --config vitest.config.ts",
-    "test:coverage": "npm test -- --coverage",
     "protocol:generate": "tsx scripts/export-v2-contract.ts",
     "probe:swift:generate": "tsx scripts/generate-swift-probe.ts",
     "verify:package": "node scripts/verify-package.mjs",
@@ -48,7 +47,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.5.1",
-    "@vitest/coverage-v8": "5.0.5",
     "ajv": "8.20.0",
     "quicktype-core": "26.0.0",
     "tsx": "^4.23.13",

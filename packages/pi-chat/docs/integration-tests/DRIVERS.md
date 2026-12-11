@@ -98,13 +98,10 @@ are test-owned. It composes feature drivers for Chat, Tabs, Home, Projects, Inbo
 Settings, Focus, Prompts, Widgets, Theme, Skills and Extensions. Locators, retrying
 assertions, viewport and reload mechanics stay in these drivers.
 
-Browser scenarios import [coverage fixtures](../../testing/infra/e2e/coverage/fixtures.ts)
-so optional coverage attaches before navigation and flushes before teardown.
+Browser scenarios import [shared fixtures](../../testing/infra/e2e/fixtures.ts),
+which re-export Playwright's `test` and `expect`.
 Browser-only resources such as fixture skills are installed per session through
-`tabs.create` options; response `readSkill` uses the actual read tool. New page
-navigation must checkpoint coverage; extra pages/popups are not collected by the
-current coverage collector. Do not infer popup coverage from a successful link
-opening assertion.
+`tabs.create` options; response `readSkill` uses the actual read tool.
 
 ## Existing executable contracts
 
@@ -143,5 +140,5 @@ npx playwright test testing/e2e/project-archive.spec.ts testing/e2e/sessions.spe
 ```
 
 Browser tests require Chromium. Run shared-build-output workflows serially; see
-[coverage and CI](../../../../docs/development.md#ci-and-coverage) and
+[CI and static analysis](../../../../docs/development.md#ci-and-static-analysis) and
 [focus assertion discipline](../../testing/README.md#composer-focus-regressions).

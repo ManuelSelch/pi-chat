@@ -20,7 +20,7 @@ npm run verify:packages
 - One root lockfile links the local SDK. No candidate archives or sibling checkouts are needed.
 - `verify:packages` installs both compiled tarballs in a private temporary consumer, checks shared SDK resolution and declarations, and runs CLI/restart/fixture scenarios without Chat, frontend dependencies or tsx.
 - Runtime dependency pins are in [package.json](package.json). Do not change the Pi dependency family without verification.
-- CI, coverage and Sonar analysis belong to the root [workflow](../../.github/workflows/tests.yml), not a separate package workflow.
+- CI and Sonar analysis belong to the root [workflow](../../.github/workflows/tests.yml), not a separate package workflow.
 - See the [release checklist](docs/RELEASING.md). No publication is implied; installation elsewhere needs published matching versions or both explicit tarballs.
 
 ## CLI and embedding

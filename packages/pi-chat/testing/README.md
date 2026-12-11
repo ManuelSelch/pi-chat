@@ -24,14 +24,10 @@ Scenarios use real Pi sessions and WebSocket transport, not a rendered browser. 
 - The harness extension context retains its initial in-memory manager, even after TestWorld replaces the session's manager. Its `getSessionDir()` is undefined; passing that to `SessionManager.create` leaks files into the user's real Pi history.
 - [TestWorld safety tests](infra-tests/pi-chat/test-world.test.ts) reject that fallback before it writes and verify replacement files disappear on disposal.
 
-## E2E coverage
+## E2E fixtures
 
-Import `test` (and `expect`) from `infra/e2e/coverage/fixtures.ts` in browser specs,
-not directly from Playwright, so opt-in coverage starts before navigation and
-flushes before page teardown. Navigations must checkpoint through the browser
-driver. `e2e/coverage.spec.ts` verifies real reload retention; `infra-tests/e2e/coverage/`
-checks collection and conversion guards. Both coverage reports exclude colocated
-`__test__/` files; host builds exclude them too. See [coverage commands and scope](../../../docs/development.md#ci-and-coverage).
+- Import `test` (and `expect`) from `infra/e2e/fixtures.ts` in browser specs. This shared entry re-exports Playwright's fixtures.
+- Vitest and Playwright configurations cap test workers at 2.
 
 ## Composer focus regressions
 
@@ -52,9 +48,6 @@ DOM tests cannot establish real Chromium focus/geometry; retain both boundaries.
 npm test -- src/web/app/__test__/composer-focus.dom.test.tsx
 npm run build
 npx playwright test testing/e2e/composer-focus.spec.ts
-# Coverage requires the source-map build:
-PI_CHAT_COVERAGE=1 npm run build
-node scripts/run-playwright-coverage.mjs testing/e2e/composer-focus.spec.ts --workers=2
 ```
 
 ## Transcript scroll regressions
@@ -83,7 +76,7 @@ change in question; historical counts/logs are not current verification.
 | Files, links, Markdown and edit/read/write rendering | [local links](../src/web/features/chat/markdown/__test__/local-link.test.ts), [file actions](../src/web/features/chat/markdown/__test__/file-actions.dom.test.tsx), [file content](../src/web/features/chat/tools/__test__/file-content.dom.test.tsx), [write content](../src/web/features/chat/tools/__test__/write-content.test.ts), [edit lifecycle](../src/web/features/chat/tools/__test__/edit-diff-lifecycle.test.ts) |
 | Rich prompts, answer drafts and explicit Stop | [prompt model](../src/web/features/extensions/prompts/__test__/prompt-drafts.test.ts), [presentation](../src/web/features/extensions/prompts/__test__/prompt-presentation.dom.test.tsx), [browser prompt workflows](e2e/prompt-presentation.spec.ts) |
 | Widgets/OSC 8, AppTheme and runtime-theme isolation | [widget DOM](../src/web/features/extensions/widgets/__test__/widget-panel.dom.test.tsx), [widget browser](e2e/widgets.spec.ts), [app theme](../src/web/lib/theme/__test__/app-theme.dom.test.tsx), [runtime cache isolation](../src/web/lib/theme/__test__/session-theme.dom.test.tsx), [browser themes](e2e/theme.spec.ts) |
-| Coverage, loopback safety and showcase composition | [coverage machinery](infra-tests/e2e/coverage), [fixture safety](infra-tests/loopback-fixture.test.ts), [showcase composition](infra-tests/readme-showcase.test.ts) |
+| Loopback safety and showcase composition | [fixture safety](infra-tests/loopback-fixture.test.ts), [showcase composition](infra-tests/readme-showcase.test.ts) |
 
 ## Run
 

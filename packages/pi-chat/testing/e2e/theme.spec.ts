@@ -1,4 +1,4 @@
-import { test } from "../infra/e2e/coverage/fixtures.js";
+import { test } from "../infra/e2e/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 import { themeData } from "../infra/v2-fixtures.js";
 

@@ -1,4 +1,4 @@
-import {test} from "../infra/e2e/coverage/fixtures.js";
+import {test} from "../infra/e2e/fixtures.js";
 import {PiChatBrowserDriver} from "../infra/e2e/pi-chat-browser-driver.js";
 
 test("transcript file links open Files, scroll to line ranges and retain drafts",async({page})=>{

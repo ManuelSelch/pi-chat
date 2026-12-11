@@ -183,10 +183,6 @@ npm run verify:package -w @manuelselch/pi-sdk
 
 ## SonarQube Cloud
 
-`npm run test:coverage` builds the SDK, runs the tests and writes text coverage
-plus `coverage/lcov.info`. Coverage includes all `src/**/*.ts` files, including
-unexecuted source files. Ordinary `npm test` runs without coverage.
-
-- The root [workflow](../../.github/workflows/tests.yml) runs SDK/Server verification and normalizes their coverage into `coverage-packages/lcov.info`.
-- Root Sonar analysis imports package coverage alongside Chat unit/browser reports. Configuration belongs to the [root development guide](../../docs/development.md#ci-and-static-analysis).
+- The root [workflow](../../.github/workflows/tests.yml) runs SDK/Server verification.
+- Root Sonar analysis configuration belongs to the [root development guide](../../docs/development.md#ci-and-static-analysis).
 - Use `npm pack -w @manuelselch/pi-sdk --pack-destination <directory>` from the root to build a local consumer artifact. Nothing is published. See [PROTOCOL.md](PROTOCOL.md) and [workspace source history](../../docs/monorepo.md#imported-history).

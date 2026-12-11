@@ -14,7 +14,6 @@ export default defineConfig({
   // Keep Shiki languages/backends as lazy chunks instead of a monolithic worker.
   worker: {
     format: "es",
-    rolldownOptions: { output: { sourcemap: process.env.PI_CHAT_COVERAGE === "1" } },
   },
   define: { __PI_CHAT_BUILD__: JSON.stringify({ chat: chatBuildIdentity() }) },
   server: {
@@ -30,7 +29,6 @@ export default defineConfig({
   },
   build: {
     outDir: "dist/web",
-    sourcemap: process.env.PI_CHAT_COVERAGE === "1",
     chunkSizeWarningLimit: 650,
   },
 });

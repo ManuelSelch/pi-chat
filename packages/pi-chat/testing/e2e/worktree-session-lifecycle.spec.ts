@@ -1,4 +1,4 @@
-import { test } from "../infra/e2e/coverage/fixtures.js";
+import { test } from "../infra/e2e/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
 // Draft for approval: thin application composition only. Feature behavior lives in plugins/worktrees.

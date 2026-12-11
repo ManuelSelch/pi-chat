@@ -1,4 +1,4 @@
-import { test } from "../infra/e2e/coverage/fixtures.js";
+import { test } from "../infra/e2e/fixtures.js";
 import { PromptExtensionFixture } from "../infra/pi-chat/fixtures/prompt-extension-fixture.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
