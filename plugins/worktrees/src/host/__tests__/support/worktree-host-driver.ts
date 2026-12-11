@@ -477,6 +477,61 @@ export class WorktreeHostDriver {
     }
   }
 
+  async givenPushFetchMapping(mapping: string): Promise<void> {
+    git(this.pushPath(), ["config", "--add", "remote.origin.fetch", mapping]);
+  }
+
+  async givenPushTagCollision(): Promise<void> {
+    git(this.pushPath(), ["tag", this.featureBranch]);
+  }
+
+  async givenImplicitPushConfiguration(): Promise<void> {
+    git(this.pushPath(), ["tag", "-a", "unrelated-tag", "-m", "do not publish"]);
+    git(this.pushPath(), ["config", "push.followTags", "true"]);
+    git(this.pushPath(), ["config", "remote.origin.push", "refs/heads/main:refs/heads/unrelated"]);
+    git(this.pushPath(), ["update-ref", "refs/remotes/origin/unrelated", "main"]);
+    git(this.pushPath(), ["update-ref", "refs/remotes/other/untouched", "main"]);
+  }
+
+  async givenPrePushHook(mode: "reject" | "advance-head" | "block-config"): Promise<void> {
+    const hook = join(this.repo, ".git", "hooks", "pre-push");
+    // The local ref in the hook protocol must be the captured SHA, not HEAD.
+    const action = mode === "reject" ? "exit 1" : mode === "advance-head"
+      ? "git commit --allow-empty -m 'external HEAD advance' >/dev/null && git checkout -b external-switch >/dev/null"
+      : 'mkdir "$(git rev-parse --git-common-dir)/config.lock"';
+    writeFileSync(hook, `#!/bin/sh\nread local_ref local_sha remote_ref remote_sha\n[ "$local_ref" = "$(git rev-parse HEAD)" ] || exit 1\n${action}\n`, { mode: 0o755 });
+  }
+
+  async shouldPreserveCapturedBranchUpstreamAfterHeadRace(): Promise<void> {
+    assert(this.pushExpected);
+    assert.equal(git(this.pushPath(), ["branch", "--show-current"]), "external-switch");
+    assert.notEqual(git(this.pushPath(), ["rev-parse", "HEAD"]), this.pushExpected.sourceHead);
+    assert.equal(git(this.pushPath(), ["config", `branch.${this.pushExpected.sourceBranch}.remote`]), "origin");
+    assert.equal(git(this.pushPath(), ["config", `branch.${this.pushExpected.sourceBranch}.merge`]), `refs/heads/${this.pushExpected.sourceBranch}`);
+    assert.throws(() => git(this.pushPath(), ["config", "branch.external-switch.remote"]));
+  }
+
+  async givenRemotePushAcknowledgementTimeout(): Promise<void> {
+    writeFileSync(join(this.pushRemotes.get("origin")!, "hooks", "post-receive"), "#!/bin/sh\nsleep 32\n", { mode: 0o755 });
+  }
+
+  async shouldReportUnconfirmedPublication(): Promise<void> {
+    assert.equal(this.outcome, "push-failed");
+    assert.match(this.lastFailureMessage!, /outcome is unconfirmed/);
+    assert.match(this.lastFailureMessage!, /Check the remote branch before retrying/);
+    assert(this.pushExpected && this.pushBaseline);
+    assert.equal(git(this.pushRemotes.get("origin")!, ["rev-parse", `refs/heads/${this.pushExpected.sourceBranch}`]), this.pushExpected.sourceHead);
+    assert.equal(this.pushState().local, this.pushBaseline.local);
+    assert.equal(this.pushState().config, this.pushBaseline.config);
+  }
+
+  async shouldReportPublishedUpstreamFailure(): Promise<void> {
+    assert.equal(this.outcome, "push-failed");
+    assert.match(this.lastFailureMessage!, /was published, but setting its upstream failed/);
+    assert(this.pushExpected);
+    assert.equal(git(this.pushRemotes.get("origin")!, ["rev-parse", `refs/heads/${this.pushExpected.sourceBranch}`]), this.pushExpected.sourceHead);
+  }
+
   async capturePushContext(): Promise<void> {
     const result = await this.client()["inspect-push"]({ sessionId: "source" });
     assert(result.ok, `Push inspection failed: ${JSON.stringify(result)}`);
@@ -529,7 +584,12 @@ export class WorktreeHostDriver {
       });
     };
     assert.deepEqual(normalize(this.pushState().config), normalize(this.pushBaseline.config));
-    const unchangedRefs = (refs: string) => refs.split("\n").filter(line => !line.startsWith("refs/remotes/")).join("\n");
+    const destination = this.pushExpected.upstream?.remote ?? this.requestedPushSelection?.remote;
+    const branch = this.pushExpected.upstream?.branch ?? this.pushExpected.sourceBranch;
+    const allowedRef = `refs/remotes/${destination}/${branch}`;
+    const unchangedRefs = (refs: string) => refs.split("\n").filter(line => !line.startsWith(`${allowedRef} `)).join("\n");
+    const updatedRef = this.pushState().refs.split("\n").find(line => line.startsWith(`${allowedRef} `));
+    if (updatedRef) assert.equal(updatedRef, `${allowedRef} ${this.pushExpected.sourceHead}`);
     assert.equal(unchangedRefs(this.pushState().refs), unchangedRefs(this.pushBaseline.refs));
     if (this.pushExpected.upstream) {
       const branch = this.pushExpected.sourceBranch!;

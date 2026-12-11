@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, test } from "vitest";
 import { WorktreeHostDriver } from "./support/worktree-host-driver.js";
 
-// Draft for approval: managed plugin RPC with real Git and local bare remotes.
-// New driver operations explicitly throw; scaffold failures are not behavioral red.
+// Managed plugin RPC with real Git and local bare remotes.
 let worktrees: WorktreeHostDriver;
 beforeEach(async () => { worktrees = new WorktreeHostDriver(); await worktrees.givenRepository(); });
 afterEach(async () => { await worktrees.dispose(); });
@@ -99,6 +98,70 @@ test("a working sibling blocks push until idle without interrupting the turn", a
 
   await worktrees.shouldPublishCurrentHead({ remote: "origin", branch: "feat/lifecycle" });
   await worktrees.shouldKeepPushSourceUnchanged();
+});
+
+for (const mapping of [
+  "+refs/heads/feat/lifecycle:refs/heads/main",
+  "+refs/heads/*:refs/tags/*",
+  "+refs/heads/*:refs/remotes/other/*",
+  "+refs/heads/unrelated:refs/heads/unrelated",
+]) {
+  test(`push rejects unsafe configured fetch mapping ${mapping}`, async () => {
+    await worktrees.givenLifecycleCheckout({ committedChange: true });
+    await worktrees.givenPushRemote({ name: "origin" });
+    await worktrees.givenPushFetchMapping(mapping);
+    await worktrees.capturePushContext();
+    await worktrees.requestPush({ remote: "origin", setUpstream: true });
+    await worktrees.shouldRejectPushWithoutChanges("invalid-remote");
+  });
+}
+
+test("push resolves a branch with a same-name tag and ignores implicit push refs and tags", async () => {
+  await worktrees.givenLifecycleCheckout({ committedChange: true });
+  await worktrees.givenPushRemote({ name: "origin" });
+  await worktrees.givenPushTagCollision();
+  await worktrees.givenImplicitPushConfiguration();
+  await worktrees.capturePushContext();
+  await worktrees.requestPush({ remote: "origin", setUpstream: true });
+  await worktrees.shouldPublishCurrentHead({ remote: "origin", branch: "feat/lifecycle" });
+  await worktrees.shouldKeepPushSourceUnchanged();
+});
+
+test("a rejecting pre-push hook leaves upstream unset and publishes nothing", async () => {
+  await worktrees.givenLifecycleCheckout({ committedChange: true });
+  await worktrees.givenPushRemote({ name: "origin" });
+  await worktrees.givenPrePushHook("reject");
+  await worktrees.capturePushContext();
+  await worktrees.requestPush({ remote: "origin", setUpstream: true });
+  await worktrees.shouldRejectPushWithoutChanges("push-failed");
+});
+
+test("a pre-push HEAD race publishes only the captured SHA and configures only its captured branch", async () => {
+  await worktrees.givenLifecycleCheckout({ committedChange: true });
+  await worktrees.givenPushRemote({ name: "origin" });
+  await worktrees.givenPrePushHook("advance-head");
+  await worktrees.capturePushContext();
+  await worktrees.requestPush({ remote: "origin", setUpstream: true });
+  await worktrees.shouldPublishCurrentHead({ remote: "origin", branch: "feat/lifecycle" });
+  await worktrees.shouldPreserveCapturedBranchUpstreamAfterHeadRace();
+});
+
+test("timeout after remote publication reports an unconfirmed outcome without setting upstream", async () => {
+  await worktrees.givenLifecycleCheckout({ committedChange: true });
+  await worktrees.givenPushRemote({ name: "origin" });
+  await worktrees.givenRemotePushAcknowledgementTimeout();
+  await worktrees.capturePushContext();
+  await worktrees.requestPush({ remote: "origin", setUpstream: true });
+  await worktrees.shouldReportUnconfirmedPublication();
+}, 45_000);
+
+test("confirmed publication is reported separately from upstream configuration failure", async () => {
+  await worktrees.givenLifecycleCheckout({ committedChange: true });
+  await worktrees.givenPushRemote({ name: "origin" });
+  await worktrees.givenPrePushHook("block-config");
+  await worktrees.capturePushContext();
+  await worktrees.requestPush({ remote: "origin", setUpstream: true });
+  await worktrees.shouldReportPublishedUpstreamFailure();
 });
 
 test("disabling Worktrees withdraws push RPC without publishing a branch", async () => {

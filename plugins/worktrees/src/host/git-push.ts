@@ -35,10 +35,10 @@ export async function inspectPush(projectPath: string): Promise<Omit<WorktreePus
   try {
     const sourcePath = await realpath((await run(projectPath, ["rev-parse", "--show-toplevel"])).trim());
     const sourceHead = (await run(sourcePath, ["rev-parse", "--verify", "HEAD"])).trim();
-    const sourceBranch = (await run(sourcePath, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(error => {
+    const sourceBranch = (await run(sourcePath, ["symbolic-ref", "--quiet", "HEAD"]).catch(error => {
       if (error.code === 1) return "";
       throw error;
-    })).trim() || null;
+    })).trim().replace(/^refs\/heads\//, "") || null;
     const remotes = (await run(sourcePath, ["remote"])).split("\n").filter(Boolean);
     // Hash the effective configuration, including URL rewrites, instead of exposing credentials.
     const remoteConfiguration = createHash("sha256").update(await run(sourcePath, ["config", "--null", "--list"])).digest("hex");
@@ -80,16 +80,31 @@ export async function push(expected: WorktreePushIdentity, remote: string | unde
     const mirror = await config(expected.sourcePath, `remote.${destination}.mirror`);
     if (urls.length !== 1 || mirror.some(value => !/^(false|no|off|0)$/i.test(value)))
       throw new GitFailure("Multiple push URLs and mirror remotes are not supported.", "invalid-remote");
+    const fetchMappings = await config(expected.sourcePath, `remote.${destination}.fetch`);
+    for (const mapping of fetchMappings) {
+      const target = mapping.replace(/^\+/, "").split(":");
+      if (target.length !== 2 || !target[1]?.startsWith(`refs/remotes/${destination}/`))
+        throw new GitFailure("The remote has unsafe fetch mappings.", "invalid-remote");
+      await run(expected.sourcePath, ["check-ref-format", "--refspec-pattern", target[1]]);
+    }
     const confirmed = await inspectPush(expected.sourcePath);
     if (!samePushIdentity(confirmed.expected, expected)) throw new GitFailure("The checkout changed. Review it again before pushing.", "context-changed");
     // No implicit refspecs, tags, submodule pushes, force, or mirror behavior.
-    await run(expected.sourcePath, ["-c", "push.followTags=false", "-c", "push.recurseSubmodules=no", "-c", "protocol.ext.allow=never", "push", "--porcelain", "--no-force", "--no-follow-tags", "--recurse-submodules=no", ...(actual.upstream ? [] : ["--set-upstream"]), "--", destination, `HEAD:refs/heads/${branch}`]);
+    await run(expected.sourcePath, ["-c", "push.followTags=false", "-c", "push.recurseSubmodules=no", "-c", "protocol.ext.allow=never", "push", "--porcelain", "--no-force", "--no-follow-tags", "--recurse-submodules=no", "--", destination, `${expected.sourceHead}:refs/heads/${branch}`]);
+    if (!actual.upstream) {
+      try {
+        await run(expected.sourcePath, ["config", `branch.${expected.sourceBranch}.remote`, destination]);
+        await run(expected.sourcePath, ["config", `branch.${expected.sourceBranch}.merge`, `refs/heads/${branch}`]);
+      } catch {
+        throw new GitFailure("The branch was published, but setting its upstream failed. Check branch configuration before retrying.", "push-failed");
+      }
+    }
     return { remote: destination, branch, head: actual.sourceHead };
   } catch (error) {
     if (error instanceof GitFailure) throw error;
     const output = `${(error as { stdout?: string }).stdout ?? ""}\n${(error as { stderr?: string }).stderr ?? ""}`;
-    if (/\[rejected\]|\[remote rejected\]|non-fast-forward|fetch first|pre-receive hook declined/i.test(output))
+    if (!(error as { killed?: boolean; signal?: string }).killed && !(error as { signal?: string }).signal && /\[rejected\]|\[remote rejected\]|non-fast-forward|fetch first|pre-receive hook declined/i.test(output))
       throw new GitFailure("The remote rejected the push. Reconcile the branch before retrying.", "push-rejected");
-    throw new GitFailure("Pushing failed. Check remote access and connectivity before retrying.", "push-failed");
+    throw new GitFailure("Push outcome is unconfirmed. Check the remote branch before retrying; publication may have succeeded.", "push-failed");
   }
 }
