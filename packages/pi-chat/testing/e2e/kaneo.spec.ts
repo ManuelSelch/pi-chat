@@ -1,0 +1,186 @@
+import { test } from "../infra/e2e/coverage/fixtures.js";
+import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
+
+// Draft for approval: Kaneo is not implemented. Missing driver/service mechanics throw explicitly.
+// A local fake Kaneo HTTP service will exercise real plugin host/RPC/browser boundaries, not real accounts.
+let app: PiChatBrowserDriver;
+
+test.beforeEach(async ({ page }) => {
+  app = await PiChatBrowserDriver.start(page, { projectName: "kaneo-project", projectBranch: "main" });
+  await app.kaneo.prepareService();
+});
+test.afterEach(async () => { await app?.dispose(); });
+
+test("one saved repository project follows new worktrees and survives backend restart", async () => {
+  const primary = await app.sessions.create({ responses: [{ prompt: "Save primary session", reply: "Primary session saved" }] });
+  await app.chat.sendPrompt("Save primary session");
+  await app.chat.shouldShowAssistantReply("Primary session saved");
+  await app.kaneo.open();
+  await app.kaneo.shouldNeedProject();
+
+  await app.kaneo.saveProject("Pi Chat");
+
+  await app.kaneo.shouldHaveProject("Pi Chat");
+  await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
+  await app.sessions.openWorktreeCreation();
+  const worktree = await app.sessions.createWorktree({ branch: "feat/kaneo-panel", base: "main", responses: [{ prompt: "Save worktree session", reply: "Worktree session saved" }] });
+  await app.chat.sendPrompt("Save worktree session");
+  await app.chat.shouldShowAssistantReply("Worktree session saved");
+  await app.kaneo.open();
+  await app.kaneo.shouldHaveProject("Pi Chat");
+  await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
+
+  await app.restartBackend();
+  await app.sessions.resumeSaved(primary);
+  await app.kaneo.open();
+  await app.kaneo.shouldHaveProject("Pi Chat");
+  await app.sessions.resumeSaved(worktree);
+  await app.kaneo.open();
+  await app.kaneo.shouldHaveProject("Pi Chat");
+  await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
+});
+
+test("saving from a worktree updates sibling sessions without changing another repository", async () => {
+  const primary = await app.sessions.create({ responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+  await app.sessions.openWorktreeCreation();
+  const worktree = await app.sessions.createWorktree({ branch: "feat/project-mapping", base: "main", responses: [] });
+  await app.kaneo.open();
+
+  await app.kaneo.saveProject("StudioPilot");
+
+  await app.sessions.switchTo(primary);
+  await app.kaneo.open();
+  await app.kaneo.shouldHaveProject("StudioPilot");
+  await app.kaneo.shouldShowOnlyTasks(["STU-18"]);
+  const independent = await app.sessions.createInIndependentRepository({ repositoryName: "separate-project", responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.shouldNeedProject();
+  await app.kaneo.saveProject("Pi Chat");
+  await app.sessions.switchTo(worktree);
+  await app.kaneo.open();
+  await app.kaneo.shouldHaveProject("StudioPilot");
+  await app.sessions.switchTo(independent);
+  await app.kaneo.open();
+  await app.kaneo.shouldHaveProject("Pi Chat");
+});
+
+test("late project responses cannot replace the viewed session's task list", async () => {
+  const first = await app.sessions.create({ responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+  const second = await app.sessions.createInIndependentRepository({ repositoryName: "parallel-project", responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.saveProject("StudioPilot");
+  await app.sessions.switchTo(first);
+  await app.kaneo.open();
+  await app.kaneo.holdNextTasks("Pi Chat");
+
+  await app.kaneo.refresh();
+  await app.kaneo.shouldHavePendingTasks("Pi Chat");
+  await app.sessions.switchTo(second);
+  await app.kaneo.open();
+  await app.kaneo.shouldShowOnlyTasks(["STU-18"]);
+  await app.kaneo.releaseTasks("Pi Chat");
+
+  await app.kaneo.shouldHaveProject("StudioPilot");
+  await app.kaneo.shouldShowOnlyTasks(["STU-18"]);
+  await app.sessions.switchTo(first);
+  await app.kaneo.open();
+  await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
+});
+
+test("grouped tasks expose searchable details and comments without changing Kaneo", async () => {
+  await app.sessions.create({ responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+
+  await app.kaneo.shouldHaveGroup("Todo", 2, true);
+  await app.kaneo.shouldHaveGroup("In progress", 1, true);
+  await app.kaneo.shouldHaveGroup("In review", 1, true);
+  await app.kaneo.shouldHaveGroup("Backlog", 2, false);
+  await app.kaneo.toggleGroup("Backlog");
+  await app.kaneo.shouldShowTasks(["PIC-47", "PIC-48"]);
+  await app.kaneo.search("PIC-42");
+  await app.kaneo.shouldShowSearchResults(["PIC-42"]);
+  await app.kaneo.search("source links");
+  await app.kaneo.shouldShowSearchResults(["PIC-39"]);
+  await app.kaneo.search("");
+  await app.kaneo.selectTask("PIC-42");
+
+  await app.kaneo.shouldShowDetails({
+    title: "Bring Kaneo into the workspace", status: "In progress", assignee: "Manuel",
+    description: "Browse project tasks beside the conversation.",
+    criteria: ["One project mapping per repository, including all worktrees.", "Show Todo, In progress, In review and Backlog."],
+  });
+  await app.kaneo.openComments();
+  await app.kaneo.shouldShowComment("Manuel", "Keep it compact. Backlog can stay collapsed until I need it.");
+  await app.kaneo.backToList();
+  await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
+  await app.kaneo.shouldUseReadOnlyHostConnection();
+});
+
+for (const status of [401, 503] as const) {
+  test(`Kaneo read failure ${status} preserves mapping and recovers through Retry`, async () => {
+    await app.sessions.create({ responses: [] });
+    await app.kaneo.open();
+    await app.kaneo.saveProject("Pi Chat");
+    await app.kaneo.failNextRead(status);
+
+    await app.kaneo.refresh();
+
+    await app.kaneo.shouldShowReadError(status);
+    await app.kaneo.shouldHaveProject("Pi Chat");
+    await app.kaneo.restoreService();
+    await app.kaneo.retry();
+    await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
+    await app.kaneo.shouldUseReadOnlyHostConnection();
+  });
+}
+
+test("an empty project stays mapped and refresh picks up newly available tasks", async () => {
+  await app.sessions.create({ responses: [] });
+  await app.kaneo.emptyProject("Pi Chat");
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+
+  await app.kaneo.shouldShowEmptyProject();
+  await app.kaneo.shouldHaveProject("Pi Chat");
+  await app.kaneo.restoreService();
+  await app.kaneo.refresh();
+
+  await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
+});
+
+test("Tasks shares existing panel tabs and plugin toggles preserve the chat draft", async () => {
+  await app.browser.setViewport(671);
+  const session = await app.sessions.create({ responses: [] });
+  await app.chat.editDraft("Keep this chat draft");
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+  await app.panel.shouldSelect("Tasks");
+  await app.kaneo.shouldHaveTabCount(1);
+
+  await app.files.open();
+  await app.panel.shouldSelect("Files");
+  await app.kaneo.open();
+  await app.panel.shouldSelect("Tasks");
+  await app.panel.toggle();
+  await app.chat.shouldHaveDraft("Keep this chat draft");
+  await app.settings.open();
+  await app.settings.setPluginEnabled("Kaneo", false);
+  await app.settings.close();
+
+  await app.kaneo.shouldHaveTabCount(0);
+  await app.sessions.shouldBeSelected(session);
+  await app.chat.shouldHaveDraft("Keep this chat draft");
+  await app.settings.open();
+  await app.settings.setPluginEnabled("Kaneo", true);
+  await app.settings.close();
+  await app.kaneo.open();
+
+  await app.kaneo.shouldHaveTabCount(1);
+  await app.kaneo.shouldHaveProject("Pi Chat");
+  await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
+});

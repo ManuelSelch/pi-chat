@@ -186,6 +186,18 @@ export class BrowserSessionsDriver {
     } finally { release(); }
   }
 
+  /** Kaneo scenario draft: create a real independent Git repository inside the owned test root,
+   * reserve its responses and navigate there through the ordinary session UI. */
+  createInIndependentRepository(_options: CreateBrowserSessionOptions & { repositoryName: string }): Promise<BrowserSessionHandle> {
+    throw new Error("Kaneo scenario scaffold: createInIndependentRepository is not implemented");
+  }
+
+  /** Kaneo scenario draft: reopen a persisted session from the catalogue after restart,
+   * updating the handle if its public runtime ID changes. */
+  resumeSaved(_session: BrowserSessionHandle): Promise<void> {
+    throw new Error("Kaneo scenario scaffold: resumeSaved is not implemented");
+  }
+
   async switchTo(handle: BrowserSessionHandle): Promise<void> {
     await this.openNavigation();
     const id = this.ids.get(handle);
