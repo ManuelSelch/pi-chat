@@ -13,12 +13,12 @@
 - Resolve session cwd through services; run `git rev-parse --path-format=absolute --git-common-dir`, then canonicalize with `realpath`. Non-Git/inaccessible sessions return `not-git`.
 - Default storage is `~/.pi/pi-chat/plugins/kaneo/mappings.json`, outside the checkout. The key is the JSON tuple `[normalized instance API URL, canonical Git common directory]`; values contain only `workspaceId` and `projectId`.
 - Linked worktrees share identity; unrelated repositories and instances do not. Repository moves are outside scope.
-- Workspace/project lists plus project detail validate membership before persistence. Display names are resolved fresh, not saved.
+- Workspace/project lists plus project detail validate membership before persistence. Display names are resolved fresh, not saved. Per-host request-admission revisions reject superseded saves before writing, so delayed validation cannot overwrite a newer selection for the same repository.
 - In-process writers sharing a storage filename serialize read-modify-write operations. A private temporary file is atomically renamed over the destination; failures do not replace the previous data. Corrupt storage is not silently discarded. Multiple independent server processes writing the same file are not supported.
 
 ## RPC and adapter
 
-- [Shared contract](../src/contract.ts): `context`, `workspaces`, `projects`, `saveMapping`, `tasks`, `detail`; each result is `{ ok: true, value }` or `{ ok: false, error: { code, message } }`.
+- [Shared contract](../src/contract.ts): `context`, `workspaces`, `projects`, `save-mapping`, `tasks`, `detail`; each result is `{ ok: true, value }` or `{ ok: false, error: { code, message } }`.
 - [Host orchestration](../src/host/host.ts) owns identity, mapping resolution and task presentation; [API adapter](../src/host/api.ts) owns transport/response validation; [storage](../src/host/storage.ts) owns serialized persistence. No plugin feature state is placed in core.
 - Board reads exhaust `page` through `totalPages` and each task page's `relatedPage` through `relatedTotalPages`, collecting column metadata and deduplicating task IDs before presentation. Repeated/malformed pagination fails instead of returning partial success.
 - Current official default column slugs are `to-do`, `in-progress`, `in-review`, `done`; the explicitly requested `todo` spelling is also mapped. Supported groups are Todo, In progress, In review and Backlog (`backlog` or virtual `planned`). `isFinal` columns and archived tasks are excluded. Unknown nonfinal statuses return `incompatible-api`, never silent omission.
@@ -29,5 +29,5 @@
 
 - API research: [current public OpenAPI](https://cloud.kaneo.app/api/openapi), [official board controller](https://github.com/usekaneo/kaneo/blob/91e5d74fee1be5693c86c91e1328d32a2369b928/apps/api/src/task/controllers/get-tasks.ts), [default columns](https://github.com/usekaneo/kaneo/blob/91e5d74fee1be5693c86c91e1328d32a2369b928/apps/api/src/project/controllers/insert-project.ts).
 - Host tests use isolated temporary Git repositories/storage, fake HTTP responses and an actual local redirect server. They do not prove compatibility with an authenticated deployed Kaneo instance.
-- Current SDK `defineRemoteContract` rejects the agreed camelCase `saveMapping` method (`Invalid method id: saveMapping`). The public contract/host cannot load until the parent integration resolves that SDK constraint; no local rename or SDK bypass is included.
-- Browser implementation and root manifest/lock integration belong to separate workers. Package verification requires both compiled browser entries and a loadable SDK contract; feature acceptance and integrated Pi pipeline verification remain pending.
+- Wire method names follow the existing SDK's kebab-case identifier contract; saving a repository association uses `save-mapping`. No SDK exception or legacy alias is introduced.
+- [Browser state and rendering](../src/web/README.md) remain inside this package. The generated catalog discovers host/web entries from package metadata; credentials and upstream HTTP never enter browser code.

@@ -15,7 +15,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 const api = {
-  context: vi.fn(), tasks: vi.fn(), detail: vi.fn(), workspaces: vi.fn(), projects: vi.fn(), saveMapping: vi.fn(),
+  context: vi.fn(), tasks: vi.fn(), detail: vi.fn(), workspaces: vi.fn(), projects: vi.fn(), "save-mapping": vi.fn(),
 };
 let host: PluginUIHost;
 beforeEach(() => {
@@ -65,16 +65,38 @@ test("failed save retains dialog inputs and old mapping; only success closes and
   act(() => view.result.current.openSettings());
   await waitFor(() => expect(view.result.current.projects).toHaveLength(2));
   act(() => view.result.current.setProjectId("other"));
-  api.saveMapping.mockResolvedValueOnce({ ok: false, error: { code: "unavailable", message: "Retry save" } });
+  api["save-mapping"].mockResolvedValueOnce({ ok: false, error: { code: "unavailable", message: "Retry save" } });
   await act(async () => { await view.result.current.save(); });
   expect(view.result.current.dialog).toBe(true);
   expect(view.result.current.projectId).toBe("other");
   expect(view.result.current.mapping).toEqual(mapping);
   expect(view.result.current.saving).toBe(false);
   const changed = { ...mapping, projectId: "other", projectName: "Other" };
-  api.saveMapping.mockResolvedValueOnce(ok(changed));
+  api["save-mapping"].mockResolvedValueOnce(ok(changed));
   api.tasks.mockResolvedValueOnce(ok({ mapping: changed, tasks: [] }));
   await act(async () => { await view.result.current.save(); });
+  expect(view.result.current.dialog).toBe(false);
+  expect(view.result.current.mapping).toEqual(changed);
+  expect(view.result.current.tasks).toEqual([]);
+});
+
+test("cannot dismiss a saving dialog and reconciles the committed mapping before closing", async () => {
+  const view = setup();
+  await waitFor(() => expect(view.result.current.loading).toBe(false));
+  act(() => view.result.current.openSettings());
+  await waitFor(() => expect(view.result.current.projects).toHaveLength(2));
+  act(() => view.result.current.setProjectId("other"));
+  const pending = deferred<KaneoResult<KaneoMapping>>();
+  api["save-mapping"].mockReturnValueOnce(pending.promise);
+  act(() => { void view.result.current.save(); });
+
+  act(() => view.result.current.closeSettings());
+  expect(view.result.current.dialog).toBe(true);
+  expect(view.result.current.saving).toBe(true);
+  const changed = { ...mapping, projectId: "other", projectName: "Other" };
+  api.tasks.mockResolvedValueOnce(ok({ mapping: changed, tasks: [] }));
+  await act(async () => { pending.resolve(ok(changed)); });
+
   expect(view.result.current.dialog).toBe(false);
   expect(view.result.current.mapping).toEqual(changed);
   expect(view.result.current.tasks).toEqual([]);
@@ -86,7 +108,7 @@ test("switching sessions immediately replaces state and a previous pending save 
   act(() => view.result.current.openSettings());
   await waitFor(() => expect(view.result.current.projects).toHaveLength(2));
   const pending = deferred<KaneoResult<KaneoMapping>>();
-  api.saveMapping.mockReturnValueOnce(pending.promise);
+  api["save-mapping"].mockReturnValueOnce(pending.promise);
   act(() => { void view.result.current.save(); });
   const next = deferred<KaneoResult<{ repository: string; mapping: null }>>();
   api.context.mockImplementation(({ sessionId }: { sessionId: string }) => sessionId === "two" ? next.promise : Promise.resolve(ok({ repository: "repo", mapping })));

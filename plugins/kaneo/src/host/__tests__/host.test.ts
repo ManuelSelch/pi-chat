@@ -34,7 +34,7 @@ function host(path = root, extra = {}) {
 }
 async function mapped() {
   const h = host();
-  expect((await h.saveMapping({ sessionId: "s", workspaceId: "w", projectId: "p" })).ok).toBe(true);
+  expect((await h["save-mapping"]({ sessionId: "s", workspaceId: "w", projectId: "p" })).ok).toBe(true);
   return h;
 }
 beforeEach(async () => {
@@ -63,9 +63,35 @@ describe("repository mapping", () => {
   it("rejects workspace/project mismatch without overwriting existing mapping, then retries", async () => {
     const h = await mapped();
     overrides.set("/api/project/p", { id: "p", name: "Project", workspaceId: "elsewhere", slug: "PIC" });
-    expect(await h.saveMapping({ sessionId: "s", workspaceId: "w", projectId: "p" })).toMatchObject({ ok: false, error: { code: "invalid-selection" } });
+    expect(await h["save-mapping"]({ sessionId: "s", workspaceId: "w", projectId: "p" })).toMatchObject({ ok: false, error: { code: "invalid-selection" } });
     overrides.clear();
     expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
+  });
+  it("never lets a delayed older save replace a newer mapping across refresh and restart", async () => {
+    let release!: () => void;
+    let entered!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const pending = new Promise<void>(resolve => { entered = resolve; });
+    let first = true;
+    const fetcher: typeof fetch = async input => {
+      const url = new URL(String(input));
+      const path = url.pathname + url.search;
+      if (path === "/api/project/p" && first) { first = false; entered(); await held; }
+      if (path === "/api/project?workspaceId=w") return Response.json([{ id: "p", name: "Project" }, { id: "q", name: "New project" }]);
+      if (path === "/api/project/q") return Response.json({ id: "q", name: "New project", workspaceId: "w", slug: "NEW" });
+      return Response.json(routes()[path]);
+    };
+    const h = host(root, { fetch: fetcher });
+    const older = h["save-mapping"]({ sessionId: "first-session", workspaceId: "w", projectId: "p" });
+    await pending;
+
+    const newer = await h["save-mapping"]({ sessionId: "second-session", workspaceId: "w", projectId: "q" });
+    expect(newer).toMatchObject({ ok: true, value: { projectId: "q" } });
+    release();
+    expect(await older).toMatchObject({ ok: false, error: { code: "save-superseded" } });
+
+    expect(await h.context({ sessionId: "s" })).toMatchObject({ ok: true, value: { mapping: { projectId: "q" } } });
+    expect(await host(root, { fetch: fetcher }).context({ sessionId: "s" })).toMatchObject({ ok: true, value: { mapping: { projectId: "q" } } });
   });
   it("classifies a non-git folder", async () => {
     const nonGit = await mkdtemp(join(tmpdir(), "kaneo-nongit-"));

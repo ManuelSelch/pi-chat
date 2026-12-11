@@ -19,6 +19,7 @@ export class BrowserChatDriver {
 
   async sendPrompt(text: string): Promise<void> {
     await this.composer.fill(text);
+    await expect(this.page.getByRole("button", { name: "Send message", exact: true })).toBeEnabled();
     await this.composer.press("Enter");
   }
 

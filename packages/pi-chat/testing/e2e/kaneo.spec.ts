@@ -1,8 +1,8 @@
 import { test } from "../infra/e2e/coverage/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
-// Draft for approval: Kaneo is not implemented. Missing driver/service mechanics throw explicitly.
-// A local fake Kaneo HTTP service will exercise real plugin host/RPC/browser boundaries, not real accounts.
+// Approved read-only slice: existing session/panel drivers exercise real Chat, RPC and Git.
+// Only upstream Kaneo HTTP is an isolated fixture; these scenarios do not access real accounts.
 let app: PiChatBrowserDriver;
 
 test.beforeEach(async ({ page }) => {

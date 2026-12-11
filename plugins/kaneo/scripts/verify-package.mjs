@@ -4,7 +4,7 @@ import { verifyPluginPackage } from "../../../scripts/verify-plugin-package.mjs"
 await verifyPluginPackage();
 const host = await import("@manuelselch/pi-plugin-kaneo");
 assert.equal(host.kaneoContract.id, "kaneo");
-assert.deepEqual(Object.keys(host.kaneoContract.methods), ["context", "workspaces", "projects", "saveMapping", "tasks", "detail"]);
+assert.deepEqual(Object.keys(host.kaneoContract.methods), ["context", "workspaces", "projects", "save-mapping", "tasks", "detail"]);
 assert.equal(typeof host.createKaneoPlugin, "function");
 const services = { getSession: async () => ({ projectPath: "/project" }) };
 assert.equal(host.createKaneoPlugin(services).id, "kaneo");

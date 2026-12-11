@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentSessionRuntime, SessionManager, type ExtensionFactory } from "@earendil-works/pi-coding-agent";
@@ -88,9 +89,36 @@ export class TestWorld {
       assert(reservation, "No response script reserved for session opening");
       assert(!reservation.started, "Session opening is already in progress");
       reservation.started = true;
-      return this.create(reservation.responses, path, reservation.resources);
+      const cwd = SessionManager.open(path, this.sessionDir).getCwd();
+      assert(cwd === this.projectPath || cwd.startsWith(`${this.ownedRoot}/`), "Only isolated saved session working directories may be opened");
+      return this.create(reservation.responses, path, reservation.resources, cwd);
     },
   };
+
+  /** Plugin fixture storage is outside every checkout, but removed with this world. */
+  ownedStorageFile(name: string): string {
+    assert(/^[a-z0-9-]+\.json$/.test(name), "Fixture storage name must be a safe JSON filename");
+    const directory = join(this.ownedRoot, "host-storage");
+    mkdirSync(directory, { recursive: true });
+    return join(directory, name);
+  }
+
+  createIndependentRepository(name: string): string {
+    assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name), "Fixture repository name must be a safe directory name");
+    assert(name !== "host-storage", "Fixture repository name is reserved");
+    const directory = join(this.ownedRoot, name);
+    // mkdir without recursive deliberately rejects reuse of an existing checkout.
+    mkdirSync(directory);
+    execFileSync("git", ["init", "--initial-branch", "main", directory], { stdio: "ignore" });
+    execFileSync("git", ["-C", directory, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--allow-empty", "-m", "Fixture"], { stdio: "ignore" });
+    return directory;
+  }
+
+  savedSessionPath(id: string): string {
+    const path = this.session(id).adapter.snapshot().sessionPath;
+    assert(path, "Conversation must be persisted before reopening");
+    return path;
+  }
 
   pauseCatalogueScans(): void {
     assert(!this.scanGate, "Catalogue scans already paused");
@@ -109,7 +137,7 @@ export class TestWorld {
       this.catalogueScanBlocked = true;
       await this.scanGate;
     }
-    return SessionManager.list(this.projectPath, this.sessionDir);
+    return SessionManager.listAll(this.sessionDir);
   }
 
   reserveSession(responses: readonly AssistantResponse[], resources: TestSessionResources = {}): () => void {

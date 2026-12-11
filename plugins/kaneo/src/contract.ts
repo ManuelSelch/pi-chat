@@ -23,7 +23,7 @@ export const kaneoContract = defineRemoteContract({
     context: { input: session, output: result(z.object({ repository: z.string(), mapping: kaneoMappingSchema.nullable() }).strict()) },
     workspaces: { input: z.object({}).strict(), output: result(z.array(named)) },
     projects: { input: z.object({ workspaceId: id }).strict(), output: result(z.array(named)) },
-    saveMapping: { input: session.extend({ workspaceId: id, projectId: id }), output: result(kaneoMappingSchema) },
+    "save-mapping": { input: session.extend({ workspaceId: id, projectId: id }), output: result(kaneoMappingSchema) },
     tasks: { input: session, output: result(z.object({ mapping: kaneoMappingSchema, tasks: z.array(kaneoTaskSchema) }).strict()) },
     detail: { input: session.extend({ taskId: id }), output: result(kaneoTaskDetailSchema) },
   },

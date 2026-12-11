@@ -15,14 +15,14 @@ afterEach(() => {
 });
 
 describe("server host binding", () => {
-  it("registers and exposes file, folder, diff-viewer, token-usage, worktrees and attachment plugins", async () => {
+  it("registers and exposes the bundled host plugin contracts including Kaneo", async () => {
     vi.spyOn(process, "on").mockReturnValue(process);
 
     await import("../index.js");
 
     const options = createServer.mock.calls[0]![0];
     const entries = await Promise.all(options.pluginCatalog.map(async (entry: { load(): Promise<{ createPlugin(services: unknown): unknown }> }) => (await entry.load()).createPlugin({ getSession: vi.fn(), sessionKey: vi.fn(), readMessageImage: vi.fn() }))) as { plugin: { id: string }; rpcContracts: { id: string; version: number }[] }[];
-    expect(entries).toHaveLength(7);
+    expect(entries).toHaveLength(8);
     expect(entries.map(entry => entry.plugin)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "file-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "folder-opening", host: expect.any(Function) }),
@@ -31,6 +31,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "file-viewer", host: expect.any(Function) }),
       expect.objectContaining({ id: "attachments", host: expect.any(Function) }),
       expect.objectContaining({ id: "worktrees", host: expect.any(Function) }),
+      expect.objectContaining({ id: "kaneo", host: expect.any(Function) }),
     ]));
     expect(entries.flatMap(entry => entry.rpcContracts)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "file-opening", version: 1 }),
@@ -40,6 +41,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "file-viewer", version: 1 }),
       expect.objectContaining({ id: "attachments", version: 1 }),
       expect.objectContaining({ id: "worktrees", version: 1 }),
+      expect.objectContaining({ id: "kaneo", version: 1 }),
     ]));
     expect(options.pluginPreferencesFile).toContain("plugins.json");
   });

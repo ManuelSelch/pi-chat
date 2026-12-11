@@ -17,6 +17,7 @@ export interface CreateWorktreeSessionOptions extends CreateBrowserSessionOption
 export class BrowserSessionsDriver {
   private readonly ids = new WeakMap<BrowserSessionHandle, string>();
   private readonly titles = new WeakMap<BrowserSessionHandle, string>();
+  private readonly savedPaths = new Map<string, string>();
   private pendingMoveTitle?: string;
 
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
@@ -186,16 +187,58 @@ export class BrowserSessionsDriver {
     } finally { release(); }
   }
 
-  /** Kaneo scenario draft: create a real independent Git repository inside the owned test root,
-   * reserve its responses and navigate there through the ordinary session UI. */
-  createInIndependentRepository(_options: CreateBrowserSessionOptions & { repositoryName: string }): Promise<BrowserSessionHandle> {
-    throw new Error("Kaneo scenario scaffold: createInIndependentRepository is not implemented");
+  /** Create through the ordinary folder picker, with a real isolated Git repository. */
+  async createInIndependentRepository(options: CreateBrowserSessionOptions & { repositoryName: string }): Promise<BrowserSessionHandle> {
+    const path = this.world.createIndependentRepository(options.repositoryName);
+    await this.closePhoneNavigation();
+    const before = await this.selectedRowId();
+    const release = this.world.reserveSession(options.responses, options);
+    try {
+      await this.page.locator("body").press("Meta+o");
+      await this.page.getByRole("button", { name: "/ Actions", exact: true }).click();
+      await this.page.getByRole("option", { name: /Action: Open folder/ }).click();
+      const picker = this.page.getByRole("dialog", { name: "Open server folder", exact: true });
+      await picker.getByRole("textbox", { name: "Server folder path", exact: true }).fill(path);
+      await picker.getByRole("button", { name: "Go", exact: true }).click();
+      await expect(picker.getByRole("button", { name: "Open", exact: true })).toBeEnabled();
+      await picker.getByRole("button", { name: "Open", exact: true }).click();
+      await expect(picker).not.toBeVisible();
+      const id = await this.waitForSelectionChange(before);
+      const handle = Object.freeze({ [handleBrand]: true as const });
+      this.ids.set(handle, id);
+      return handle;
+    } finally { release(); }
   }
 
-  /** Kaneo scenario draft: reopen a persisted session from the catalogue after restart,
-   * updating the handle if its public runtime ID changes. */
-  resumeSaved(_session: BrowserSessionHandle): Promise<void> {
-    throw new Error("Kaneo scenario scaffold: resumeSaved is not implemented");
+  /** Capture persisted paths from rendered rows before a backend replaces its public runtime IDs. */
+  async rememberSavedSessions(): Promise<void> {
+    await this.openNavigation();
+    const rows = await this.rows().evaluateAll(elements => elements.map(element => ({ id: element.getAttribute("data-session-id"), path: element.getAttribute("data-session-path") })));
+    for (const { id, path } of rows) if (id && path) this.savedPaths.set(id, path);
+    await this.closePhoneNavigation();
+  }
+
+  /** Resume the saved path via navigation, then replace the obsolete runtime identity. */
+  async resumeSaved(session: BrowserSessionHandle): Promise<void> {
+    const previous = this.ids.get(session);
+    assert(previous, "Unknown session handle");
+    const path = this.savedPaths.get(previous);
+    assert(path, "Capture the saved conversation path before restarting the backend");
+    const release = this.world.reserveSession([]);
+    try {
+      await this.openNavigation();
+      const later = this.panel().getByRole("button", { name: /^Later/ });
+      if (await later.count() && await later.getAttribute("aria-expanded") !== "true") await later.click();
+      // Saved sessions may be Ready or Later; match the persisted path, not their old runtime ID/title.
+      const target = this.panel().locator(`[data-session-path=${JSON.stringify(path)}]`);
+      await target.getByRole("button", { name: /^(Open|Resume) / }).click();
+      await expect(this.page.getByRole("textbox", { name: "Message Pi" })).toBeEnabled();
+      await this.openNavigation();
+      await expect(target.getByRole("button", { name: /^Open / })).toHaveAttribute("aria-current", "true");
+      const id = await this.waitForSelectionChange(undefined);
+      this.ids.set(session, id);
+      await this.shouldBeSelected(session);
+    } finally { release(); }
   }
 
   async switchTo(handle: BrowserSessionHandle): Promise<void> {

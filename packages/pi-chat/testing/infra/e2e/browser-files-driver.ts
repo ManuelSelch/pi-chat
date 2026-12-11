@@ -19,7 +19,10 @@ export class BrowserFilesDriver {
   }
   private async hideTree() {
     const backdrop=this.page.getByRole("button",{name:"Close file tree",exact:true});
-    if(await backdrop.isVisible()) await backdrop.click();
+    if (await backdrop.isVisible()) {
+      await this.tree().press("Escape");
+      await expect(backdrop).toBeHidden();
+    }
   }
   async prepareFiles() {
     await mkdir(join(this.projectPath,"src"),{recursive:true});
@@ -131,7 +134,8 @@ export class BrowserFilesDriver {
     return 'Please address these file review comments.\nSource: current working-tree files (not a Git diff).\n\n"src/main.ts":1\nContent SHA-256: '+hash+'\n> export const value = "hello";\nHandle empty values.';
   }
   async open() {
-    await this.page.getByRole("button",{name:"Toggle side panel",exact:true}).click();
+    const toggle = this.page.getByRole("button", { name: "Toggle side panel", exact: true });
+    if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
     await this.page.getByRole("tab",{name:"Files",exact:true}).click();
     await this.showTree();
     await this.hideTree();

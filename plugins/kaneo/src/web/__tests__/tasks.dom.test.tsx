@@ -52,17 +52,23 @@ test("details and comments use safe Markdown without raw HTML or remote image be
 });
 
 test("mapping dialog remains editable after failed save and has no credential inputs", () => {
-  const props = { opened: true, repository: "repo", workspaces: [{ id: "w", name: "Personal" }], projects: [{ id: "p", name: "Pi Chat" }], workspaceId: "w", projectId: "p", loading: false, projectsLoading: false, saving: false, error: { code: "unavailable", message: "Save failed. Retry." }, onWorkspace: vi.fn(), onProject: vi.fn(), onClose: vi.fn(), onSave: vi.fn(), onRetry: vi.fn() };
-  render(<MappingDialog {...props}/>, { wrapper });
+  const props = { opened: true, repository: "/code/repo/.git", workspaces: [{ id: "w", name: "Personal" }], projects: [{ id: "p", name: "Pi Chat" }], workspaceId: "w", projectId: "p", loading: false, projectsLoading: false, saving: false, error: { code: "unavailable", message: "Save failed. Retry." }, onWorkspace: vi.fn(), onProject: vi.fn(), onClose: vi.fn(), onSave: vi.fn(), onRetry: vi.fn() };
+  const view = render(<MappingDialog {...props}/>, { wrapper });
   expect(screen.getByRole("dialog", { name: "Repository project" })).toBeTruthy();
-  expect((screen.getByLabelText("Workspace") as HTMLInputElement).value).toBe("Personal");
-  expect((screen.getByLabelText("Kaneo project") as HTMLInputElement).value).toBe("Pi Chat");
+  expect(screen.getByText("repo")).toBeTruthy();
+  expect((screen.getByRole("combobox", { name: "Workspace" }) as HTMLInputElement).value).toBe("Personal");
+  expect((screen.getByRole("combobox", { name: "Kaneo project" }) as HTMLInputElement).value).toBe("Pi Chat");
   expect(screen.queryByLabelText(/credential|API key/i)).toBeNull();
   expect(screen.getByRole("alert").textContent).toContain("Save failed. Retry.");
-  fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(props.onSave).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(props.onClose).toHaveBeenCalledOnce();
+  props.onClose.mockClear();
+  view.rerender(<MappingDialog {...props} saving/>);
+  expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(props.onClose).not.toHaveBeenCalled();
 });
 
 test("authentication and unavailable failures provide distinct retry guidance", () => {

@@ -153,11 +153,15 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
     void loadChoices(mapping?.workspaceId ?? null);
   };
 
-  const closeSettings = () => {
+  const finishSettings = () => {
     scope.current.begin("dialog");
     scope.current.begin("projects");
     scope.current.begin("save");
     setDialog(false);
+  };
+  const closeSettings = () => {
+    if (saving) return;
+    finishSettings();
   };
   const changeWorkspace = (id: string | null) => {
     setWorkspaceId(id);
@@ -171,7 +175,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
     setSaving(true);
     setSettingsError(null);
     try {
-      const result = value(await hostRef.current.request(client => client.plugin(kaneoContract).saveMapping({ sessionId, workspaceId, projectId })));
+      const result = value(await hostRef.current.request(client => client.plugin(kaneoContract)["save-mapping"]({ sessionId, workspaceId, projectId })));
       if (!current()) return;
       const dataCurrent = scope.current.begin("data");
       clearDetail();
@@ -181,7 +185,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
       setCollapsed(["Backlog"]);
       setReadError(null);
       setLoading(true);
-      closeSettings();
+      finishSettings();
       setSaving(false);
       void readTasks(dataCurrent);
     } catch (error) {

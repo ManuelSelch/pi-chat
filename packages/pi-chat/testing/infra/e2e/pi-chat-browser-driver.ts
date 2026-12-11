@@ -30,6 +30,8 @@ import { BrowserDiffDriver } from "./browser-diff-driver.js";
 import { BrowserPanelDriver } from "./browser-panel-driver.js";
 import { BrowserPreviewDriver } from "./browser-preview-driver.js";
 import { BrowserKaneoDriver } from "./browser-kaneo-driver.js";
+import { KaneoHttpFixture } from "../pi-chat/fixtures/kaneo-http-fixture.js";
+import { createKaneoPlugin, kaneoContract } from "@manuelselch/pi-plugin-kaneo/host";
 
 /** Visible-browser application driver. Playwright types and selectors stay behind this API. */
 export class PiChatBrowserDriver {
@@ -60,6 +62,8 @@ export class PiChatBrowserDriver {
     private readonly page: Page,
     private readonly world: TestWorld,
     widgetFixture: WidgetExtensionFixture,
+    kaneoFixture: KaneoHttpFixture,
+    prepareKaneo: () => Promise<void>,
     private readonly cleanup: () => Promise<void>,
     private readonly restartBackendService: () => Promise<void>,
   ) {
@@ -70,7 +74,7 @@ export class PiChatBrowserDriver {
     this.files = new BrowserFilesDriver(page,world.projectPath);
     this.panel = new BrowserPanelDriver(page);
     this.preview = new BrowserPreviewDriver(page);
-    this.kaneo = new BrowserKaneoDriver(page);
+    this.kaneo = new BrowserKaneoDriver(page, kaneoFixture, prepareKaneo);
     this.theme = new BrowserThemeDriver(page);
     this.chat = new BrowserChatDriver(page, this.composer);
     this.home = new BrowserHomeDriver(page);
@@ -89,6 +93,7 @@ export class PiChatBrowserDriver {
   static async start(page: Page, options: { extensions?: readonly ExtensionFactory[]; restart?: RestartService; projectName?: string; repositoryName?: string; projectBranch?: string; linkedWorktree?: boolean; probeThemeReconnect?: boolean; storedPreferences?: Record<string, boolean> } = {}): Promise<PiChatBrowserDriver> {
     const widgetFixture = new WidgetExtensionFixture();
     const world = new TestWorld([...(options.extensions ?? []), widgetFixture.extension], true, options.projectName);
+    const kaneoFixture = new KaneoHttpFixture();
     let server: PiServer | undefined;
     try {
       if (options.linkedWorktree && (!options.projectName || !options.projectBranch || !options.repositoryName)) throw new Error("Linked fixtures require an isolated checkout name, repository name and branch");
@@ -107,6 +112,8 @@ export class PiChatBrowserDriver {
         pluginCatalog: pluginCatalog.map(entry => entry.id === "attachments" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
           const attachments = createAttachmentsPlugin(services, new UploadStore(join(world.projectPath, ".attachment-uploads")));
           return { plugin: attachments.plugin, rpcContracts: [attachmentsContract], resolveAttachments: attachments.resolve };
+        } }) } : entry.id === "kaneo" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
+          return { plugin: createKaneoPlugin(services, { apiUrl: kaneoFixture.apiUrl, apiKey: kaneoFixture.apiKey, storageFile: world.ownedStorageFile("kaneo-mappings.json") }), rpcContracts: [kaneoContract] };
         } }) } : entry),
         pluginPreferencesFile: join(world.projectPath, ".pi-chat", "plugins.json"),
         catalogue: {
@@ -125,10 +132,17 @@ export class PiChatBrowserDriver {
       });
       await listen(0);
       const port = (server.httpServer.address() as AddressInfo).port;
-      const driver = new PiChatBrowserDriver(page, world, widgetFixture, async () => {
+      const driver = new PiChatBrowserDriver(page, world, widgetFixture, kaneoFixture, async () => {
+        if (kaneoFixture.started) return;
+        await kaneoFixture.start();
+        await driver.restartBackend();
+      }, async () => {
         world.resumeCatalogueScans();
-        await server!.close();
-        await world.dispose();
+        try { await server!.close(); }
+        finally {
+          try { await kaneoFixture.dispose(); }
+          finally { await world.dispose(); }
+        }
       }, async () => {
         await server!.close();
         server = await createServer();
@@ -146,12 +160,14 @@ export class PiChatBrowserDriver {
       return driver;
     } catch (error) {
       await server?.close().catch(() => undefined);
+      await kaneoFixture.dispose().catch(() => undefined);
       await world.dispose().catch(() => undefined);
       throw error;
     }
   }
 
   async restartBackend(): Promise<void> {
+    await this.sessions.rememberSavedSessions();
     await this.restartBackendService();
     await this.inbox.reload();
     await this.inbox.shouldShowHome();

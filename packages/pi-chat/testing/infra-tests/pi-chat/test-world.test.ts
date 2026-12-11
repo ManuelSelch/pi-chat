@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, expect, it, vi } from "vitest";
@@ -75,6 +75,42 @@ it("waits for an in-flight creation to clean up before deleting the project", as
   await world.dispose();
   await result;
   expect(existsSync(world.projectPath)).toBe(false);
+});
+
+it("owns independent Git repositories and keeps plugin mappings outside checkouts", async () => {
+  world = new TestWorld([], false, "primary");
+  const repository = world.createIndependentRepository("independent");
+  expect(execFileSync("git", ["-C", repository, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim()).toBe(repository);
+  expect(() => world!.createIndependentRepository("../escape")).toThrow(/safe directory name/);
+  expect(() => world!.createIndependentRepository("primary")).toThrow();
+  const storage = world.ownedStorageFile("kaneo-mappings.json");
+  expect(storage.startsWith(`${world.projectPath}/`)).toBe(false);
+  expect(storage.startsWith(`${repository}/`)).toBe(false);
+  writeFileSync(storage, "{}");
+  expect(() => world!.ownedStorageFile("../escape.json")).toThrow(/safe JSON filename/);
+  await world.dispose();
+  expect(existsSync(storage)).toBe(false);
+  expect(existsSync(repository)).toBe(false);
+});
+
+it("reopens persisted worktree conversations in their saved cwd after runtime disposal", async () => {
+  world = new TestWorld([], false, "primary");
+  const repository = world.createIndependentRepository("repository");
+  const worktree = join(repository, "..", "linked");
+  execFileSync("git", ["-C", repository, "worktree", "add", "-b", "feature", worktree], { stdio: "ignore" });
+  const release = world.reserveSession([{ prompt: "Persist cwd", reply: "Saved" }]);
+  const first = await world.factory.newSession(worktree);
+  release();
+  await first.prompt("Persist cwd");
+  const path = world.savedSessionPath(first.snapshot().sessionId);
+  expect(await world.listSessions()).toContainEqual(expect.objectContaining({ path, cwd: worktree }));
+  await first.dispose();
+  const releaseOpen = world.reserveSession([]);
+  try {
+    const reopened = await world.factory.openSession(path);
+    expect(reopened.snapshot().projectPath).toBe(worktree);
+    expect(reopened.snapshot().messages.some(message => message.role === "assistant" && message.text === "Saved")).toBe(true);
+  } finally { releaseOpen(); }
 });
 
 it("rejects concurrent reservations and duplicate use of a reservation", async () => {

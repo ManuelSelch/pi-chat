@@ -15,6 +15,9 @@ const activities = z.array(z.object({ id: z.string(), type: z.string(), userId: 
 export function createKaneoHost(services: KaneoServices, options: KaneoOptions = {}) {
   const api = createApi(options);
   const storage = createStorage(options.storageFile ?? join(homedir(), ".pi", "pi-chat", "plugins", "kaneo", "mappings.json"));
+  let saveRevision = 0;
+  const latestSave = new Map<string, number>();
+  const superseded = () => new KaneoFailure("save-superseded", "A newer mapping was selected for this repository. Refresh to see the current project.");
   async function guarded<T>(operation: () => Promise<T>): Promise<KaneoResult<T>> {
     try { return { ok: true, value: await operation() }; }
     catch (error) {
@@ -98,12 +101,18 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
     }),
     workspaces: () => guarded(workspaces),
     projects: ({ workspaceId }: { workspaceId: string }) => guarded(() => projects(workspaceId)),
-    saveMapping: ({ sessionId, workspaceId, projectId }: { sessionId: string; workspaceId: string; projectId: string }) => guarded(async () => {
-      const { key } = await scope(sessionId);
-      const { mapping } = await resolveMapping({ workspaceId, projectId });
-      await storage.save(key, { workspaceId, projectId });
-      return mapping;
-    }),
+    "save-mapping": ({ sessionId, workspaceId, projectId }: { sessionId: string; workspaceId: string; projectId: string }) => {
+      const revision = ++saveRevision;
+      return guarded(async () => {
+        const { key } = await scope(sessionId);
+        if ((latestSave.get(key) ?? 0) > revision) throw superseded();
+        latestSave.set(key, revision);
+        const { mapping } = await resolveMapping({ workspaceId, projectId });
+        if (latestSave.get(key) !== revision) throw superseded();
+        await storage.save(key, { workspaceId, projectId });
+        return mapping;
+      });
+    },
     tasks: ({ sessionId }: { sessionId: string }) => guarded(async () => {
       const { mapping, slug } = await mapped(sessionId);
       return { mapping, tasks: await boardTasks(mapping.projectId, slug) };
