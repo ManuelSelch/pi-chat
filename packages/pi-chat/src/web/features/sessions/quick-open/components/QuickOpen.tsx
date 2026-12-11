@@ -13,6 +13,8 @@ import type { SessionAction } from "../../actions/utils/session-actions.js";
 
 interface QuickOpenProps {
   opened: boolean;
+  initialQuery?: string;
+  request?: number;
   inline?: boolean;
   onClose: () => void;
   onOpenSettings?: () => void;
@@ -63,7 +65,7 @@ function SessionIndicator({ status }: { status: QuickOpenItem["status"] }) {
 }
 
 /** Scoped entity search and a small set of existing application actions. */
-export function QuickOpen({ opened, inline = false, onClose, onOpenSettings, resume = false, embedded = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths }: QuickOpenProps) {
+export function QuickOpen({ opened, initialQuery = "", request = 0, inline = false, onClose, onOpenSettings, resume = false, embedded = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths }: QuickOpenProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -107,11 +109,11 @@ export function QuickOpen({ opened, inline = false, onClose, onOpenSettings, res
   useEffect(() => {
     // Back from Settings preserves the query, scope and active result.
     if (opened && !resume) {
-      setQuery("");
+      setQuery(initialQuery);
       setActive(0);
       resetPointerModality();
     }
-  }, [opened, resume, resetPointerModality]);
+  }, [opened, resume, initialQuery, request, resetPointerModality]);
 
   useEffect(() => {
     if (!pointerActive) activeRef.current?.scrollIntoView({ block: "nearest" });
@@ -233,8 +235,13 @@ export function QuickOpen({ opened, inline = false, onClose, onOpenSettings, res
                   })()}
                   <Stack gap={1} flex={1} style={{ minWidth: 0, overflow: "hidden" }}>
                     <Text size={item.kind === "projectAction" ? "md" : "sm"} truncate>{resultTitle(item)}</Text>
-                    <Text size="xs" c="dimmed" truncate>{resultContext(item)}</Text>
+                    {item.action?.context ? <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+                      <Text size="xs" c="dimmed" truncate>{item.action.context.repository}</Text>
+                      <IconGitBranch size={13} aria-hidden="true" style={iconStyle} />
+                      <Text size="xs" c="dimmed" truncate>{item.action.context.branch}</Text>
+                    </Group> : <Text size="xs" c="dimmed" truncate>{resultContext(item)}</Text>}
                   </Stack>
+                  {item.action?.context?.detail && <Text size="xs" c="dimmed" style={{ flexShrink: 0, border: "1px solid var(--mantine-color-default-border)", borderRadius: 4, padding: "2px 6px" }}>{item.action.context.detail}</Text>}
                 </Group>
               </UnstyledButton>
             ))}

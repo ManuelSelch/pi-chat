@@ -14,7 +14,7 @@ const comparison:Comparison={kind:"uncommitted"};
 let host:PluginUIHost;
 beforeEach(()=>{
   vi.resetAllMocks();
-  host={activeSessionId:"one",projectPath:"/project",connected:true,sessions:[{sessionId:"one",status:"idle"},{sessionId:"two",status:"idle"}],request:invoke=>invoke({} as never),createSession:vi.fn(),focusSession:vi.fn(),focusComposer:vi.fn(),useOverlayFocus:()=>({returnFocus:false,onExitTransitionEnd:()=>{}})};
+  host={activeSessionId:"one",projectPath:"/project",connected:true,sessions:[{sessionId:"one",status:"idle"},{sessionId:"two",status:"idle"}],request:invoke=>invoke({} as never),createSession:vi.fn(),focusSession:vi.fn(),focusComposer:vi.fn(),openQuickSwitcher:vi.fn(),useOverlayFocus:()=>({returnFocus:false,onExitTransitionEnd:()=>{}})};
 });
 afterEach(cleanup);
 function wrapper({children}:{children:ReactNode}) {return <DiffViewerProvider host={host}>{children}</DiffViewerProvider>;}

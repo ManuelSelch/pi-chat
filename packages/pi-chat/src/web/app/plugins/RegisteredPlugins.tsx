@@ -1,3 +1,4 @@
+import { useWorkspaceNavigation } from "../overlays/WorkspaceNavigationContext.js";
 import { selectPlugins } from "../stores/chat-selectors.js";
 import { useCallback, useMemo, type ReactNode } from "react";
 import type { Plugin, PluginUIHost } from "@manuelselch/pi-sdk/plugins";
@@ -22,6 +23,7 @@ const catalog: readonly BrowserPluginEntry[] = (pluginCatalog as readonly Catalo
 /** Catalog metadata is available before any browser activation executes. */
 export function RegisteredPlugins({ children }: { children: ReactNode }) {
   const chat = useAppController(selectPlugins);
+  const navigation = useWorkspaceNavigation();
   const sessions = useMemo(() => chat.app.tabs.map(({ sessionId, status }) => ({ sessionId, status })), [chat.app.tabs]);
   const host = useMemo<PluginUIHost>(() => ({
     sessions,
@@ -33,7 +35,8 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     focusSession: chat.focusTab,
     focusComposer: () => { focusComposer(); },
     useOverlayFocus: useComposerFocusReturn,
-  }), [sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, chat.request, chat.createAndFocusSession, chat.focusTab]);
+    openQuickSwitcher: (query = "") => navigation.set({ query }),
+  }), [navigation, sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, chat.request, chat.createAndFocusSession, chat.focusTab]);
   const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean) => void) => chat.request(async client => {
     let previous: PluginSnapshot | undefined;
     let wasConnected: boolean | undefined;

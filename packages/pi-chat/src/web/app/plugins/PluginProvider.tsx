@@ -7,6 +7,7 @@ import { Bridge, BridgeOutlet, BridgePortals, Channel, useChannel } from "./plug
 interface Published {
   commands: readonly PluginCommand[];
   blocking: boolean;
+  workspace: { title: string; onClose(): void } | null;
   drafts: ReadonlySet<string>;
   failed: boolean;
 }
@@ -14,7 +15,7 @@ class Activation {
   active = true;
   mounted = false;
   readonly bridge = new Bridge();
-  readonly state = new Channel<Published>({ commands: [], blocking: false, drafts: new Set(), failed: false });
+  readonly state = new Channel<Published>({ commands: [], blocking: false, workspace: null, drafts: new Set(), failed: false });
   patch(value: Partial<Published>) { this.state.set({ ...this.state.read(), ...value }); }
   contributions;
   constructor(public plugin: LoadedPluginUI) {
@@ -77,7 +78,7 @@ class PluginBoundary extends Component<{ activation: Activation; onPluginError?:
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch() {
-    this.props.activation.patch({ failed: true, commands: [], blocking: false });
+    this.props.activation.patch({ failed: true, commands: [], blocking: false, workspace: null });
     this.props.onPluginError?.(this.props.activation.plugin.id);
   }
   render() { return this.state.failed ? null : this.props.children; }
@@ -91,6 +92,7 @@ function PluginBindings({ activation, host, active }: { activation: Activation; 
   const sessions = [...new Set([...host.sessions.map(session => session.sessionId), ...(host.activeSessionId ? [host.activeSessionId] : [])])];
   return <>
     {(ui.commands ?? []).map(command => <CommandBinding key={command.id} activation={activation} command={command} />)}
+    {ui.Workspace && ui.useWorkspace && <WorkspaceBinding activation={activation} useWorkspace={ui.useWorkspace} />}
     {ui.useOverlayOpen && <OverlayBinding activation={activation} useOverlayOpen={ui.useOverlayOpen} />}
     {ui.useDraftPresence && sessions.map(id => <DraftBinding key={id} activation={activation} sessionId={id} useDraftPresence={ui.useDraftPresence!} />)}
     {active && <BridgePortals bridge={activation.bridge} />}
@@ -101,10 +103,20 @@ function CommandBinding({ activation, command }: { activation: Activation; comma
   const latest = useRef(action);
   useLayoutEffect(() => { latest.current = action; });
   useLayoutEffect(() => {
-    const bound = { ...command, disabled: action.disabled, run: () => { if (activation.active && activation.mounted && !activation.state.read().failed && !latest.current.disabled) latest.current.run(); } };
+    const bound = { ...command, keywords: action.keywords ?? command.keywords, context: action.context ?? command.context, disabled: action.disabled, run: () => { if (activation.active && activation.mounted && !activation.state.read().failed && !latest.current.disabled) latest.current.run(); } };
     activation.patch({ commands: [...activation.state.read().commands.filter(item => item.id !== command.id), bound] });
     return () => activation.patch({ commands: activation.state.read().commands.filter(item => item.id !== command.id) });
-  }, [activation, command, action.disabled]);
+  }, [activation, command, action.disabled, action.keywords, action.context]);
+  return null;
+}
+function WorkspaceBinding({ activation, useWorkspace }: { activation: Activation; useWorkspace: NonNullable<PluginUI["useWorkspace"]> }) {
+  const workspace = useWorkspace();
+  const title = workspace?.title;
+  const onClose = workspace?.onClose;
+  useLayoutEffect(() => {
+    activation.patch({ workspace: title !== undefined && onClose ? { title, onClose } : null });
+    return () => activation.patch({ workspace: null });
+  }, [activation, title, onClose]);
   return null;
 }
 function OverlayBinding({ activation, useOverlayOpen }: { activation: Activation; useOverlayOpen(): boolean }) {
@@ -162,7 +174,19 @@ export function usePluginCommands(placement: CommandPlacement): readonly PluginC
     return command?.placements.includes(placement) ? [command] : [];
   }));
 }
-export function usePluginOverlayOpen() { return usePlugins().available.some(slot => slot.state.blocking); }
+export function usePluginOverlayOpen() { return usePlugins().available.some(slot => slot.state.blocking || slot.state.workspace); }
+/** Metadata and content remain bound to the same live plugin activation. */
+export function usePluginWorkspace() {
+  const slot = usePlugins().available.find(slot => slot.state.workspace && slot.activation.plugin.ui.Workspace);
+  if (!slot?.state.workspace) return null;
+  const activation = slot.activation;
+  return { ...slot.state.workspace, onClose: () => {
+    if (activation.active && activation.mounted && !activation.state.read().failed) activation.state.read().workspace?.onClose();
+  }, content: <PluginRender activation={activation} render={() => {
+    const Workspace = activation.plugin.ui.Workspace!;
+    return <Workspace />;
+  }} /> };
+}
 export function usePluginDraftPresence() { const { all, sessionId } = usePlugins(); return !!sessionId && all.some(slot => slot.state.drafts.has(sessionId)); }
 /** Plugin IDs owning drafts in any host session, including suspended activations. */
 export function usePluginDraftIds(): readonly string[] { return usePlugins().all.filter(slot => slot.state.drafts.size > 0).map(slot => slot.activation.plugin.id); }

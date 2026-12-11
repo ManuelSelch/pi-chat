@@ -2,6 +2,8 @@ export interface SessionAction {
   id: string;
   name: string;
   description: string;
+  keywords?: readonly string[];
+  context?: { repository: string; branch: string; detail?: string };
   /** Listed but not runnable while the underlying session state forbids it. */
   disabled?: boolean;
   run(): void;
