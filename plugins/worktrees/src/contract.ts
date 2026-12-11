@@ -15,9 +15,16 @@ export const worktreeErrorCodeSchema = z.enum([
   "primary-checkout",
   "context-changed",
   "cleanup-failed",
+  "no-remote",
+  "detached-head",
+  "upstream-required",
+  "invalid-remote",
+  "push-rejected",
+  "push-failed",
 ]);
 
 export const worktreeContextSchema = z.object({
+  repositoryName: z.string(),
   branches: z.array(z.string()),
   currentBranch: z.string(),
   defaultBase: z.string(),
@@ -46,6 +53,31 @@ export const worktreeInspectionSchema = z.object({
   expected: worktreeIdentitySchema,
 }).strict();
 
+const pushUpstreamSchema = z.object({ remote: z.string(), branch: z.string() }).strict();
+
+export const worktreePushIdentitySchema = z.object({
+  sourcePath: z.string(),
+  sourceHead: z.string(),
+  sourceBranch: z.string().nullable(),
+  upstream: pushUpstreamSchema.nullable(),
+  /** Fingerprint only: never expose configured URLs or credentials. */
+  remoteConfiguration: z.string(),
+}).strict();
+
+export const worktreePushInspectionSchema = z.object({
+  sourcePath: z.string(),
+  sourceHead: z.string(),
+  sourceBranch: z.string().nullable(),
+  remotes: z.array(z.string()),
+  upstream: pushUpstreamSchema.nullable(),
+  ahead: z.number().int().nonnegative().nullable(),
+  upToDate: z.boolean().nullable(),
+  busy: z.boolean(),
+  expected: worktreePushIdentitySchema,
+}).strict();
+
+export const worktreePushValueSchema = z.object({ remote: z.string(), branch: z.string(), head: z.string() }).strict();
+
 export const worktreeSessionSchema = z.object({
   sessionId: z.string().min(1),
   projectPath: z.string().min(1),
@@ -71,6 +103,14 @@ export const worktreesContract = defineRemoteContract({
     inspect: {
       input: z.object({ sessionId: z.string().min(1) }).strict(),
       output: result(worktreeInspectionSchema),
+    },
+    "inspect-push": {
+      input: z.object({ sessionId: z.string().min(1) }).strict(),
+      output: result(worktreePushInspectionSchema),
+    },
+    push: {
+      input: z.object({ sessionId: z.string().min(1), expected: worktreePushIdentitySchema, remote: z.string().min(1).optional(), setUpstream: z.boolean() }).strict(),
+      output: result(worktreePushValueSchema),
     },
     merge: {
       input: z.object({ sessionId: z.string().min(1), remove: z.boolean(), expected: worktreeIdentitySchema }).strict(),
@@ -99,6 +139,9 @@ export const worktreesContract = defineRemoteContract({
   },
 });
 
+export type WorktreePushIdentity = z.infer<typeof worktreePushIdentitySchema>;
+export type WorktreePushInspection = z.infer<typeof worktreePushInspectionSchema>;
+export type WorktreePushValue = z.infer<typeof worktreePushValueSchema>;
 export type WorktreeIdentity = z.infer<typeof worktreeIdentitySchema>;
 export type WorktreeInspection = z.infer<typeof worktreeInspectionSchema>;
 export type WorktreeContext = z.infer<typeof worktreeContextSchema>;

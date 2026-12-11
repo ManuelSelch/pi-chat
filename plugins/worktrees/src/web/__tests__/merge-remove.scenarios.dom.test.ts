@@ -73,9 +73,9 @@ describe("merge", () => {
   test("the primary checkout never offers an enabled Merge action", async () => {
     await ui.givenLifecycleContext({ primary: true });
 
-    await ui.openMenu();
+    await ui.openActions();
 
-    await ui.shouldHaveUnavailableMenuActions(["Merge"]);
+    await ui.shouldHaveUnavailableActions(["Merge worktree", "Remove worktree"]);
     await ui.shouldHaveNoRequests();
   });
 });
@@ -111,9 +111,9 @@ describe("remove", () => {
   test("the primary checkout never offers an enabled Remove action", async () => {
     await ui.givenLifecycleContext({ primary: true });
 
-    await ui.openMenu();
+    await ui.openActions();
 
-    await ui.shouldHaveUnavailableMenuActions(["Remove"]);
+    await ui.shouldHaveUnavailableActions(["Remove worktree"]);
     await ui.shouldHaveNoRequests();
   });
 

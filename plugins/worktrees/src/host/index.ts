@@ -1,7 +1,10 @@
 import { realpath } from "node:fs/promises";
+import { basename } from "node:path";
 import { definePlugin, type HostPluginContext } from "@manuelselch/pi-sdk/plugins";
 import { worktreesContract, type WorktreeContext, type WorktreeErrorCode, type WorktreeIdentity, type WorktreeInspection, type WorktreeResult } from "../contract.js";
 import { createWorktreesGit, GitFailure, type WorktreesGit } from "./git.js";
+import { samePushIdentity } from "./git-push.js";
+import type { WorktreePushIdentity, WorktreePushInspection, WorktreePushValue } from "../contract.js";
 
 export interface WorktreeSessionRecord {
   sessionId: string;
@@ -57,7 +60,7 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
       const session = await services.getSession(sessionId);
       const [branches, primaryPath] = await Promise.all([git.context(session.projectPath), git.primaryCheckout(session.projectPath)]);
       const resolved = await realpath(session.projectPath).catch(() => session.projectPath);
-      return { ok: true, value: { branches: branches.branches, currentBranch: branches.currentBranch, defaultBase: branches.currentBranch, primary: resolved === primaryPath } };
+      return { ok: true, value: { repositoryName: basename(primaryPath), branches: branches.branches, currentBranch: branches.currentBranch, defaultBase: branches.currentBranch, primary: resolved === primaryPath } };
     } catch (error) {
       return failure(classify(error, "workspace-unavailable"), message(error, "The current checkout is unavailable.")) as WorktreeResult<WorktreeContext>;
     }
@@ -104,6 +107,36 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
   return {
     context,
     inspect,
+    async inspectPush(sessionId: string): Promise<WorktreeResult<WorktreePushInspection>> {
+      try {
+        const session = await services.getSession(sessionId);
+        const details = await git.inspectPush(session.projectPath);
+        const sessions = await services.getSessions([details.sourcePath]);
+        return { ok: true, value: { ...details, busy: session.status !== "idle" || sessions.some(entry => entry.status !== "idle") } };
+      } catch (error) {
+        return failure(classify(error, "workspace-unavailable"), error instanceof GitFailure ? error.message : "The current checkout is unavailable.");
+      }
+    },
+    async push(sessionId: string, expected: WorktreePushIdentity, remote: string | undefined, setUpstream: boolean): Promise<WorktreeResult<WorktreePushValue>> {
+      try {
+        const check = async () => {
+          const session = await services.getSession(sessionId);
+          if (session.status !== "idle") throw new GitFailure("Wait for this session to finish before pushing.", "session-busy");
+          const details = await git.inspectPush(session.projectPath);
+          if (!samePushIdentity(details.expected, expected)) throw new GitFailure("The checkout changed. Review it again before pushing.", "context-changed");
+          return details;
+        };
+        const details = await check();
+        return await services.withSessionScope([details.sourcePath], async scope => {
+          if (scope.sessions.some(entry => entry.status !== "idle")) throw new GitFailure("Wait for sessions in this checkout to finish before pushing.", "session-busy");
+          await check();
+          const value = await git.push(expected, remote, setUpstream);
+          return { ok: true as const, value };
+        });
+      } catch (error) {
+        return failure(classify(error, "push-failed"), error instanceof GitFailure ? error.message : "Pushing failed. Check remote access and connectivity before retrying.");
+      }
+    },
     async merge(sessionId: string, remove: boolean, expected: WorktreeIdentity): Promise<WorktreeResult<LifecycleValue>> {
       const ready = await preflight(sessionId, expected, "merge");
       if ("ok" in ready) return ready as WorktreeResult<never>;
@@ -195,6 +228,8 @@ export function createWorktreesPlugin(services: WorktreesServices, git?: Worktre
           ctx.provide(worktreesContract, {
             context: (input) => host.context(input.sessionId),
             inspect: (input) => host.inspect(input.sessionId),
+            "inspect-push": (input) => host.inspectPush(input.sessionId),
+            push: (input) => host.push(input.sessionId, input.expected, input.remote, input.setUpstream),
             merge: (input) => host.merge(input.sessionId, input.remove, input.expected),
             remove: (input) => host.remove(input.sessionId, input.discard, input.expected),
             "fresh-session": (input) => host.freshSession(input.sessionId, input.checkout),

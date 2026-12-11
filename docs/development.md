@@ -15,6 +15,7 @@
 - Run the root Pi pipeline for lint, tooling, build, Chat tests, SDK/plugin/Server typing/tests, isolated tarball consumers, protocol drift, browser tests and production restart smoke.
 - Build once with `npm run build` before running individual verification suites; repeat only when inputs change. Focused commands: `npm test -- <filter>`, `npm run test:packages`, `npm run verify:packages`, `npm run verify:protocol`, `npm run test:e2e`, `npm run test:production-smoke`.
 - Browser tests require Chromium: `npm exec -w pi-chat -- playwright install chromium`.
+- Browser failure screenshots (including trace screenshots) are opt-in: set `PI_CHAT_TEST_SCREENSHOTS=1` only when capture is requested; default traces retain DOM diagnostics without images.
 - Chat keeps colocated module tests plus package-local cross-feature scenarios and drivers. See the [testing guide](../packages/pi-chat/testing/README.md).
 - Swift unit/probe and real-server compatibility tests remain in the separate [Swift SDK repository](https://github.com/ManuelSelch/pi-sdk-swift/tree/main/integration).
 - Run suites serially when they share compiled assets; production restart smoke intentionally rebuilds them.

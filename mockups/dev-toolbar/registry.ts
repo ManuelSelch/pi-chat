@@ -22,6 +22,18 @@ export const mockupPages: MockupPage[] = [
     toggles: [],
   },
   {
+    id: 'worktree-menu-push', label: 'Worktree quickswitcher', path: '/worktree-menu-push/', revision: '3', status: 'approved', approvedVariant: 'quickswitcher',
+    variants: [{ value: 'quickswitcher', label: 'Keyboard-first actions' }],
+    states: [{ value: 'normal', label: 'Worktree actions' }, { value: 'header', label: 'Header only' }, { value: 'all', label: 'All results' }, { value: 'search-push', label: 'Search push' }, { value: 'first-push', label: 'First push' }, { value: 'push-error', label: 'Push rejected' }, { value: 'up-to-date', label: 'Up to date' }, { value: 'no-remote', label: 'No remote' }, { value: 'main', label: 'Primary checkout' }, { value: 'create', label: 'New worktree' }],
+    toggles: [],
+  },
+  {
+    id: 'terminal', label: 'Terminal', path: '/terminal/', revision: '4', status: 'approved', approvedVariant: 'sidebar',
+    variants: [{ value: 'sidebar', label: 'Session terminal' }],
+    states: [{ value: 'running', label: 'Service running' }, { value: 'editor', label: 'Nano editor' }, { value: 'stopped', label: 'Stopped' }],
+    toggles: [],
+  },
+  {
     id: 'steering-long-prompts', label: 'Steering long prompts', path: '/steering-long-prompts/', revision: '2', status: 'approved', approvedVariant: 'bounded',
     variants: [{ value: 'bounded', label: 'Bounded queue' }],
     states: [{ value: 'long', label: 'Long queue' }, { value: 'short', label: 'Short queue' }, { value: 'empty', label: 'Empty queue' }],

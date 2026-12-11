@@ -150,8 +150,8 @@ function matchScore(value: string, needle: string): number | undefined {
 }
 
 function rank(item: QuickOpenItem, needle: string): number | undefined {
-  const primary = [item.title, ...(item.kind === "worktree" ? [item.branch] : [])];
-  const context = [item.project, item.projectPath, item.displayPath, item.repositoryName, item.repositoryPath, item.branch];
+  const primary = [item.title, ...(item.action?.keywords ?? []), ...(item.kind === "worktree" ? [item.branch] : [])];
+  const context = [item.action?.context?.repository, item.action?.context?.branch, item.action?.context?.detail, item.project, item.projectPath, item.displayPath, item.repositoryName, item.repositoryPath, item.branch];
   const scores = [...primary.map((value) => ({ value, penalty: 0 })), ...context.map((value) => ({ value, penalty: 10 }))]
     .flatMap(({ value, penalty }) => {
       if (!value) return [];

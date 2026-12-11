@@ -44,6 +44,8 @@ export interface PluginCommand {
   readonly description: string;
   readonly placements: readonly CommandPlacement[];
   readonly disabled?: boolean;
+  readonly keywords?: readonly string[];
+  readonly context?: { repository: string; branch: string; detail?: string };
   run(): void;
 }
 
@@ -61,6 +63,8 @@ export interface PluginUIHost {
   focusSession(sessionId: string): void;
   /** Returns focus to the active session composer. */
   focusComposer(): void;
+  /** Opens shell search, optionally scoped by an initial query. */
+  openQuickSwitcher(query?: string): void;
   useOverlayFocus(opened: boolean): {
     readonly returnFocus: false;
     readonly onExitTransitionEnd: () => void;
@@ -69,7 +73,7 @@ export interface PluginUIHost {
 
 /** Static metadata plus an action hook that reads the plugin's own context. */
 export interface PluginCommandDefinition extends Omit<PluginCommand, "run" | "disabled"> {
-  useAction(): Pick<PluginCommand, "run" | "disabled">;
+  useAction(): Pick<PluginCommand, "run" | "disabled" | "keywords" | "context">;
 }
 
 /** Explicit widget destination and shell capability; no widget-text parsing or host RPC. */
@@ -110,6 +114,8 @@ export interface PluginUIProviderProps<View> {
 export interface PluginUI<View = unknown> {
   Provider(props: PluginUIProviderProps<View>): View;
   readonly commands?: readonly PluginCommandDefinition[];
+  /** Refresh contextual command availability when the shell opens its quickswitcher. */
+  useRefreshCommands?(): () => void;
   readonly widgetLinkActions?: readonly PluginWidgetLinkAction<View>[];
   /** A plugin-owned file navigation action, bound under its provider. */
   useFileLink?(context: PluginFileLinkContext): ((link: PluginFileLink) => Promise<void>) | null;
@@ -118,6 +124,9 @@ export interface PluginUI<View = unknown> {
   useDraftPresence?(sessionId: string): boolean;
   useComposer?(context: PluginComposerContext): PluginComposerContribution<View>;
   MessageImages?(props: PluginMessageImagesProps): View;
+  /** Content rendered by the shell's shared workspace modal. */
+  Workspace?(): View;
+  useWorkspace?(): { title: string; onClose(): void } | null;
   Overlay?(): View;
   useOverlayOpen?(): boolean;
 }

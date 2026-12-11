@@ -1,0 +1,89 @@
+{
+  "name": "@manuelselch/pi-plugin-terminal",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Interactive session terminals for the Pi Chat side panel",
+  "files": [
+    "dist",
+    "README.md",
+    "native/session.c",
+    "scripts/prepare-pty.mjs"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/contract.d.ts",
+      "import": "./dist/contract.js"
+    },
+    "./host": {
+      "types": "./dist/host/index.d.ts",
+      "import": "./dist/host/index.js"
+    },
+    "./web": {
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js"
+    },
+    "./catalog/host": {
+      "types": "./dist/catalog/host.d.ts",
+      "import": "./dist/catalog/host.js"
+    },
+    "./catalog/web": {
+      "types": "./dist/catalog/web.d.ts",
+      "import": "./dist/catalog/web.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/clean-dist.mjs && node scripts/prepare-pty.mjs && tsc -p tsconfig.json",
+    "prepare:native": "node scripts/prepare-pty.mjs",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "verify:package": "node scripts/verify-package.mjs",
+    "test": "vitest run",
+    "lint": "eslint src --max-warnings 0",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@manuelselch/pi-sdk": "0.3.0-plugin.2",
+    "zod": "^4.6.4",
+    "node-pty": "1.1.0",
+    "@xterm/xterm": "6.0.0",
+    "@xterm/addon-fit": "0.11.0"
+  },
+  "peerDependencies": {
+    "@mantine/core": "^9.6.1",
+    "@mantine/hooks": "^9.6.1",
+    "@tabler/icons-react": "^3.46.0",
+    "react": "^19.3.0"
+  },
+  "peerDependenciesMeta": {
+    "@mantine/core": {
+      "optional": true
+    },
+    "@mantine/hooks": {
+      "optional": true
+    },
+    "@tabler/icons-react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.5.1",
+    "@types/react": "^19.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.0",
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^30.0.1",
+    "eslint": "^9.39.5",
+    "typescript-eslint": "^8.72.1"
+  },
+  "piPlugin": {
+    "id": "terminal",
+    "name": "Terminal",
+    "description": "Interactive session terminals for the Pi Chat side panel",
+    "defaultEnabled": false,
+    "order": 6,
+    "host": "./catalog/host",
+    "web": "./catalog/web"
+  }
+}

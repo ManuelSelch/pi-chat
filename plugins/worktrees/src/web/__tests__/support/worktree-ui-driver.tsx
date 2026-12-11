@@ -1,21 +1,28 @@
 import { vi } from "vitest";
-import { MantineProvider, Menu, Popover } from "@mantine/core";
+import { MantineProvider, Modal, Popover } from "@mantine/core";
 import { act, cleanup, fireEvent, render, screen, waitFor, type RenderResult } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
+import { createElement, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PiClient } from "@manuelselch/pi-sdk";
 import type { PluginUIHost } from "@manuelselch/pi-sdk/plugins";
 import assert from "node:assert/strict";
 import { worktreesUI } from "../../index.js";
+import { worktreePushInspectionSchema, worktreePushValueSchema, type WorktreePushInspection } from "../../../contract.js";
 
 type Mode = "create" | "move";
 type Status = "idle" | "running" | "blocked";
 type Lifecycle = "merge" | "remove";
 interface Target { branch: string; base?: string }
-interface Call { method: "context" | "inspect" | "create" | "move" | "retry" | "freshSession" | "merge" | "remove"; input: Record<string, unknown> }
+interface Call { method: "context" | "inspect" | "inspect-push" | "push" | "create" | "move" | "retry" | "freshSession" | "merge" | "remove"; input: Record<string, unknown> }
 interface LifecycleContext { targetBranch?: string; commits?: number; files?: number; sessions?: number; dirty?: "source" | "primary"; merged?: boolean; busySibling?: boolean; primary?: boolean }
 
 /** Real plugin/Mantine components with controlled host replies; no Chat imports. */
 export class WorktreeUiDriver {
+  private connected = true;
+  private pushInspection?: WorktreePushInspection;
+  private pendingPush?: Promise<"success" | "push-rejected">;
+  private releasePush?: (outcome: "success" | "push-rejected") => void;
+  private showSearch?: (query: string) => void;
+  private refreshCommands?: () => void;
   private sessionId = "source";
   private status: Status = "idle";
   private currentBranch = "main";
@@ -43,7 +50,15 @@ export class WorktreeUiDriver {
     };
     return {
       plugin: () => ({
-        context: async (input: Record<string, unknown>) => { this.calls.push({ method: "context", input }); if (this.contextUnavailable) return { ok: false, error: { code: "workspace-unavailable", message: "Not a Git checkout." } }; return reply({ branches: this.branches, currentBranch: this.currentBranch, defaultBase: this.currentBranch, primary: this.contextPrimary }); },
+        context: async (input: Record<string, unknown>) => { this.calls.push({ method: "context", input }); if (this.contextUnavailable) return { ok: false, error: { code: "workspace-unavailable", message: "Not a Git checkout." } }; return reply({ repositoryName: "project", branches: this.branches, currentBranch: this.currentBranch, defaultBase: this.currentBranch, primary: this.contextPrimary }); },
+        "inspect-push": async (input: Record<string, unknown>) => { this.calls.push({ method: "inspect-push", input }); return reply(worktreePushInspectionSchema.parse(this.pushInspection ?? this.defaultPushInspection())); },
+        push: async (input: Record<string, unknown>) => {
+          this.calls.push({ method: "push", input });
+          const snapshot = this.pushInspection ?? this.defaultPushInspection();
+          const outcome = await this.pendingPush;
+          if (outcome === "push-rejected") return { ok: false as const, error: { code: "push-rejected", message: "Push rejected. Fetch and review the remote before retrying." } };
+          return reply(worktreePushValueSchema.parse({ remote: input["remote"] ?? snapshot.upstream?.remote ?? "origin", branch: input["setUpstream"] ? snapshot.sourceBranch : snapshot.upstream?.branch, head: snapshot.sourceHead }));
+        },
         inspect: async (input: Record<string, unknown>) => { this.calls.push({ method: "inspect", input }); return reply(this.inspection ?? this.defaultInspection()); },
         merge: async (input: Record<string, unknown>) => { this.calls.push({ method: "merge", input }); return this.lifecycleFailure ? this.lifecycleError() : reply({ merged: true, removed: input["remove"] === true }); },
         remove: async (input: Record<string, unknown>) => { this.calls.push({ method: "remove", input }); return this.lifecycleFailure ? this.lifecycleError() : reply({ merged: true, removed: true }); },
@@ -59,7 +74,8 @@ export class WorktreeUiDriver {
     return {
       sessions: [{ sessionId: this.sessionId, status: this.status }],
       activeSessionId: this.sessionId,
-      connected: true,
+      connected: this.connected,
+      openQuickSwitcher: query => { assert.equal(query, "/ worktree"); this.showSearch!(query); },
       projectPath: "/project",
       request: async invoke => invoke(this.client()),
       createSession: async path => { this.created.push(path); return "created"; },
@@ -71,16 +87,41 @@ export class WorktreeUiDriver {
 
   private tree(): ReactNode {
     const context = worktreesUI.contributions!.find(entry => entry.placement === "session.header-context")!;
-    const action = worktreesUI.contributions!.find(entry => entry.placement === "session.header-actions")!;
-    // JSDOM cannot assess clipping/anchor visibility; real geometry belongs to browser E2E.
-    return <MantineProvider theme={{ components: { Menu: Menu.extend({ defaultProps: { hideDetached: false } }), Popover: Popover.extend({ defaultProps: { hideDetached: false } }) } }}>
+    // Local shell boundary: actual command bindings and workspace, not Chat imports.
+    return <MantineProvider theme={{ components: { Popover: Popover.extend({ defaultProps: { hideDetached: false } }) } }}>
       <worktreesUI.Provider host={this.hostValue!}>
         {createElement(context.Component)}
-        {createElement(action.Component)}
+        <this.Shell />
         <textarea aria-label="Test composer" />
       </worktreesUI.Provider>
     </MantineProvider>;
   }
+
+  private Shell = () => {
+    const [query, setQuery] = useState<string>();
+    const input = useRef<HTMLInputElement>(null);
+    this.showSearch = setQuery;
+    const workspace = worktreesUI.useWorkspace!();
+    this.refreshCommands = worktreesUI.useRefreshCommands!();
+    useLayoutEffect(() => { if (query !== undefined) input.current?.focus(); }, [query]);
+    return <>
+      {query !== undefined && <section aria-label="Worktree search" onKeyDown={event => { if (event.key === "Escape") setQuery(undefined); }}>
+        <input ref={input} aria-label="Search commands" value={query} onChange={event => setQuery(event.target.value)} />
+        <div role="listbox" aria-label="Worktree commands">{worktreesUI.commands!.map(command => <this.Command key={command.id} command={command} onRun={() => setQuery(undefined)} />)}</div>
+      </section>}
+      <Modal opened={Boolean(workspace)} title={workspace?.title} onClose={() => workspace?.onClose()} closeButtonProps={{ "aria-label": "Close" }} returnFocus={false} transitionProps={{ duration: 0 }}>
+        <button aria-label="Back" onClick={() => { workspace?.onClose(); setQuery("/ worktree"); }}>Back</button>
+        {workspace && createElement(worktreesUI.Workspace!)}
+      </Modal>
+    </>;
+  };
+
+  private Command = ({ command, onRun }: { command: NonNullable<typeof worktreesUI.commands>[number]; onRun(): void }) => {
+    const action = command.useAction();
+    return <button role="option" aria-label={command.name} aria-disabled={Boolean(action.disabled)} disabled={Boolean(action.disabled)} onClick={() => { onRun(); action.run(); }}>
+      {command.name}{action.context?.detail && <span>{action.context.detail}</span>}
+    </button>;
+  };
 
   private renderView(): void {
     this.hostValue = this.host();
@@ -103,15 +144,11 @@ export class WorktreeUiDriver {
     await act(async () => { this.renderView(); });
   }
 
-  private lifecycle(): Call[] { return this.calls.filter(call => call.method !== "context" && call.method !== "inspect"); }
+  private lifecycle(): Call[] { return this.calls.filter(call => call.method !== "context" && call.method !== "inspect" && call.method !== "inspect-push"); }
 
   async open(mode: Mode): Promise<void> {
-    if (mode === "create") {
-      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "New worktree session" })); });
-    } else {
-      await this.openMenu();
-      await this.chooseMenuAction("Move");
-    }
+    await this.openActions();
+    await this.chooseAction(mode === "create" ? "New worktree" : "Move session to worktree");
     await screen.findByRole("form", { name: mode === "move" ? "Move session to worktree" : "New worktree" });
   }
 
@@ -178,12 +215,7 @@ export class WorktreeUiDriver {
   }
 
   async close(): Promise<void> {
-    const label = document.querySelector("form")?.getAttribute("aria-label");
-    await act(async () => {
-      if (label === "New worktree") fireEvent.click(screen.getByRole("button", { name: "New worktree session" }));
-      else if (label === "Move session to worktree") fireEvent.click(screen.getByRole("button", { name: "Worktree menu" }));
-      else fireEvent.keyDown(document.body, { key: "Escape" });
-    });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Close" })); });
   }
 
   async shouldBlockSubmission(): Promise<void> {
@@ -223,35 +255,33 @@ export class WorktreeUiDriver {
     await waitFor(() => assert.equal(screen.queryByLabelText("Branch name", { selector: "input" }) === null, true));
   }
 
-  async openMenu(): Promise<void> {
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Worktree menu" })); });
-    await waitFor(() => {
-      assert.equal(screen.getByRole("menu").style.opacity, "1");
-      assert(screen.getByRole("menuitem", { name: "New session" }));
-    });
+  async openActions(): Promise<void> {
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Worktree actions" })); });
+    await screen.findByRole("listbox", { name: "Worktree commands" });
+    assert.equal((screen.getByRole("textbox", { name: "Search commands" }) as HTMLInputElement).value, "/ worktree");
   }
 
-  async chooseMenuAction(action: "New session" | "New in main" | "Move"): Promise<void> {
-    await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: action })); });
-    if (action === "Move") await screen.findByRole("form", { name: "Move session to worktree" });
+  async chooseAction(action: string): Promise<void> {
+    await act(async () => { fireEvent.click(screen.getByRole("option", { name: action })); });
+    if (action === "Move session to worktree") await screen.findByRole("form", { name: action });
   }
 
-  async shouldShowMenu(actions: readonly string[]): Promise<void> {
-    assert.deepEqual(screen.getAllByRole("menuitem").map(item => item.textContent), actions);
+  async shouldShowActions(actions: readonly string[]): Promise<void> {
+    assert.deepEqual(screen.getAllByRole("option").map(item => item.getAttribute("aria-label")), actions);
   }
 
-  async shouldHaveUnavailableMenuActions(actions: readonly string[]): Promise<void> {
-    for (const action of actions) assert.equal(screen.getByRole("menuitem", { name: action }).getAttribute("data-disabled"), "true");
+  async shouldHaveUnavailableActions(actions: readonly string[]): Promise<void> {
+    for (const action of actions) assert.equal((screen.getByRole("option", { name: action }) as HTMLButtonElement).disabled, true);
   }
 
-  async shouldHaveAvailableMenuActions(actions: readonly string[]): Promise<void> {
-    for (const action of actions) assert.equal(screen.getByRole("menuitem", { name: action }).getAttribute("data-disabled"), null);
+  async shouldHaveAvailableActions(actions: readonly string[]): Promise<void> {
+    for (const action of actions) assert.equal((screen.getByRole("option", { name: action }) as HTMLButtonElement).disabled, false);
   }
 
   async shouldHaveNoOpenForm(): Promise<void> { assert.equal(screen.queryByRole("form") === null, true); }
-  async shouldHaveNoOpenMenu(): Promise<void> { await waitFor(() => assert.equal(screen.queryByRole("menu") === null, true)); }
-  async dismissMenu(): Promise<void> {
-    await act(async () => { fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" }); });
+  async shouldHaveNoOpenActions(): Promise<void> { await waitFor(() => assert.equal(screen.queryByRole("listbox") === null, true)); }
+  async dismissActions(): Promise<void> {
+    await act(async () => { fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" }); });
   }
 
   async shouldRequestFreshSession(checkout: "current" | "primary"): Promise<void> {
@@ -280,19 +310,19 @@ export class WorktreeUiDriver {
     await act(async () => { this.releaseFresh!(); await this.pendingFresh; });
   }
 
-  async switchCreationToMenu(): Promise<void> {
+  async switchCreationToSearch(): Promise<void> {
     vi.useFakeTimers();
     try {
-      const button = screen.getByRole("button", { name: "Worktree menu" });
+      const button = screen.getByRole("button", { name: "Worktree actions" });
       await act(async () => { fireEvent.mouseDown(button); fireEvent.mouseUp(button); fireEvent.click(button); });
       await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
     } finally { vi.useRealTimers(); }
   }
 
-  async shouldKeepMenuFocus(): Promise<void> {
-    const menu = await screen.findByRole("menu");
-    assert.equal(menu.contains(document.activeElement), true, "Keyboard focus stays inside the menu");
-    assert.equal(this.composerFocusAttempts, 0, "Opening the menu cancels pending composer restoration");
+  async shouldKeepSearchFocus(): Promise<void> {
+    const search = await screen.findByRole("textbox", { name: "Search commands" });
+    assert.equal(document.activeElement, search, "Keyboard focus stays in search");
+    assert.equal(this.composerFocusAttempts, 0, "Opening search cancels pending composer restoration");
   }
 
   private defaultInspection(): Record<string, unknown> {
@@ -338,8 +368,8 @@ export class WorktreeUiDriver {
   }
 
   async openLifecycle(action: Lifecycle): Promise<void> {
-    await this.openMenu();
-    await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: action === "merge" ? "Merge" : "Remove" })); });
+    await this.openActions();
+    await this.chooseAction(action === "merge" ? "Merge worktree" : "Remove worktree");
     await screen.findByRole("dialog");
     await this.settleDialog();
   }
@@ -434,5 +464,137 @@ export class WorktreeUiDriver {
   async dispose(): Promise<void> {
     cleanup();
     this.view = undefined;
+  }
+
+  private defaultPushInspection(): WorktreePushInspection {
+    const upstream = { remote: "origin", branch: this.currentBranch };
+    return { sourcePath: "/worktree", sourceHead: "source-head", sourceBranch: this.currentBranch, remotes: ["origin"], upstream, ahead: 3, upToDate: false, busy: false,
+      expected: { sourcePath: "/worktree", sourceHead: "source-head", sourceBranch: this.currentBranch, upstream, remoteConfiguration: "remote-fingerprint" } };
+  }
+
+  async givenPushContext(context: { upstream?: string; ahead?: number; remotes?: readonly string[] }): Promise<void> {
+    const upstream = context.upstream ? { remote: context.upstream.split("/")[0]!, branch: context.upstream.slice(context.upstream.indexOf("/") + 1) } : null;
+    const snapshot = this.defaultPushInspection();
+    this.pushInspection = worktreePushInspectionSchema.parse({ ...snapshot, upstream, ahead: context.ahead ?? null, upToDate: context.ahead === 0, remotes: context.remotes ?? ["origin"], expected: { ...snapshot.expected, upstream } });
+    await this.remount();
+  }
+
+  async deferPushReply(): Promise<void> {
+    this.pendingPush = new Promise(resolve => { this.releasePush = resolve; });
+  }
+
+  async runWorktreeCommand(action: "push"): Promise<void> {
+    await this.openActions();
+    await this.chooseAction({ push: "Push branch" }[action]);
+  }
+
+  async shouldShowPushProgress(upstream: string): Promise<void> {
+    await waitFor(() => assert.equal(screen.getByRole("status").textContent, `Pushing to ${upstream}…`));
+  }
+
+  async shouldHavePushRequestCount(count: number): Promise<void> {
+    const calls = this.calls.filter(call => call.method === "push");
+    assert.equal(calls.length, count);
+    for (const call of calls) {
+      assert.equal(call.input["sessionId"], "source", "Push uses the captured session");
+      assert.deepEqual(call.input["expected"], this.pushInspection!.expected, "Push sends the inspected checkout identity");
+      if (this.pushInspection!.upstream) {
+        assert.equal(call.input["setUpstream"], false);
+        assert.equal(call.input["remote"], undefined, "configured upstream is not overridden");
+      }
+    }
+  }
+
+  async shouldBlockDuplicatePush(): Promise<void> {
+    const count = this.calls.filter(call => call.method === "push").length;
+    assert.equal(screen.queryByRole("button", { name: /^(Push|Retry push|Push & set upstream)$/ }), null, "progress has no submit control");
+    // Reinvoke through the shell search entry without closing the in-flight workspace.
+    await act(async () => { this.hostValue!.openQuickSwitcher("/ worktree"); });
+    await this.chooseAction("Push branch");
+    await this.shouldHavePushRequestCount(count);
+    // The branch button must not release the same pending operation lock either.
+    await this.openActions();
+    await this.chooseAction("Push branch");
+    await this.shouldHavePushRequestCount(count);
+  }
+
+  async completePushReply(outcome: "success" | "push-rejected"): Promise<void> {
+    await act(async () => { this.releasePush!(outcome); await this.pendingPush; });
+    this.pendingPush = undefined;
+  }
+
+  async shouldShowPushSuccess(upstream: string): Promise<void> {
+    await waitFor(() => assert.equal(screen.getByRole("status").textContent, `Up to date with ${upstream}.`));
+  }
+
+  async choosePushRemote(remote: string): Promise<void> {
+    const input = screen.getByRole("combobox", { name: "Remote" });
+    await act(async () => { fireEvent.click(input); });
+    await act(async () => { fireEvent.click(await screen.findByRole("option", { name: remote })); });
+  }
+
+  async shouldExplainPushUpstream(upstream: string): Promise<void> {
+    assert(screen.getByText(`First push sets ${upstream} as upstream.`));
+  }
+
+  async confirmPush(): Promise<void> {
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^(Push|Retry push|Push & set upstream)$/ })); });
+  }
+
+  async shouldRequestPush(input: { sessionId: string; remote: string; setUpstream: boolean }): Promise<void> {
+    const calls = this.calls.filter(call => call.method === "push");
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0]!.input, { ...input, expected: this.pushInspection!.expected });
+  }
+
+  async changePushConsentContext(field: "remote-configuration" | "head" | "path" | "upstream"): Promise<void> {
+    const snapshot = structuredClone(this.pushInspection!);
+    if (field === "remote-configuration") snapshot.expected.remoteConfiguration = "replacement-remote-configuration";
+    if (field === "head") snapshot.sourceHead = snapshot.expected.sourceHead = "new-head";
+    if (field === "path") snapshot.sourcePath = snapshot.expected.sourcePath = "/different-checkout";
+    if (field === "upstream") snapshot.upstream = snapshot.expected.upstream = { remote: "review", branch: "other" };
+    this.pushInspection = snapshot;
+    await act(async () => { this.refreshCommands!(); });
+  }
+
+  async shouldRejectChangedPushConsent(): Promise<void> {
+    assert.match((await screen.findByRole("alert")).textContent ?? "", /changed/i);
+    await this.shouldHavePushRequestCount(0);
+  }
+
+  async shouldShowPushRejection(): Promise<void> {
+    assert.match((await screen.findByRole("alert")).textContent ?? "", /Push rejected/);
+    assert(screen.getByRole("button", { name: "Retry push" }));
+  }
+
+  async givenPushUnavailable(reason: "no-remote" | "detached-head" | "up-to-date" | "session-busy" | "disconnected"): Promise<void> {
+    this.pushInspection = this.defaultPushInspection();
+    if (reason === "no-remote") this.pushInspection.remotes = [];
+    if (reason === "detached-head") {
+      this.pushInspection.sourceBranch = null;
+      this.pushInspection.expected.sourceBranch = null;
+    }
+    if (reason === "up-to-date") { this.pushInspection.ahead = 0; this.pushInspection.upToDate = true; }
+    if (reason === "session-busy") this.status = "running";
+    if (reason === "disconnected") this.connected = false;
+    await this.remount();
+  }
+
+  async shouldHaveDisabledPushCommand(reason: string): Promise<void> {
+    // Disconnected header is disabled; the shell keyboard entry can still list commands.
+    if (!this.connected) await act(async () => { this.hostValue!.openQuickSwitcher("/ worktree"); });
+    else await this.openActions();
+    const explanations: Record<string, string> = { "no-remote": "No remote", "detached-head": "Detached HEAD", "up-to-date": "Up to date", "session-busy": "Session working", disconnected: "Disconnected" };
+    const command = screen.getByRole("option", { name: "Push branch" }) as HTMLButtonElement;
+    assert.equal(command.disabled, true);
+    assert.match(command.textContent ?? "", new RegExp(explanations[reason]!));
+    await act(async () => { fireEvent.click(command); });
+  }
+
+  async shouldHaveNoStalePushResult(): Promise<void> {
+    assert.equal(screen.queryByRole("dialog"), null);
+    assert.equal(screen.queryByRole("status"), null);
+    assert.equal(screen.queryByRole("alert"), null);
+    await this.shouldHavePushRequestCount(1);
   }
 }

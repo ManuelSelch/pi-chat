@@ -27,7 +27,7 @@ beforeEach(() => {
   host = {
     activeSessionId: "one", sessions: [], connected: true,
     request: vi.fn(async invoke => invoke({ plugin: () => api } as never)),
-    createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(),
+    createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(), openQuickSwitcher: vi.fn(),
     useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd() {} }),
   };
 });

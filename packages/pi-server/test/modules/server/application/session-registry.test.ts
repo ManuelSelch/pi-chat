@@ -12,7 +12,7 @@ function adapterWith(overrides: Partial<ReturnType<FakeRuntimeAdapter["snapshot"
 describe("SessionRegistry", () => {
   it("keeps sessions apart and routes events with their session id", () => {
     const events: string[] = [];
-    const registry = new SessionRegistry((sessionId, event) => events.push(`${sessionId}:${event.type}`));
+    const registry = new SessionRegistry((sessionId, event) => events.push(`${sessionId}:${event.type}`), () => {});
     const a = adapterWith({ sessionId: "a" });
     const b = adapterWith({ sessionId: "b" });
 
@@ -25,7 +25,7 @@ describe("SessionRegistry", () => {
   });
 
   it("returns the existing runtime when registered twice without storing focus", () => {
-    const registry = new SessionRegistry(() => {});
+    const registry = new SessionRegistry(() => {}, () => {});
     registry.add(adapterWith({ sessionId: "a" }));
     registry.add(adapterWith({ sessionId: "b" }));
 
@@ -36,7 +36,7 @@ describe("SessionRegistry", () => {
   });
 
   it("keeps snapshots associated with their runtime identities", () => {
-    const registry = new SessionRegistry(() => {});
+    const registry = new SessionRegistry(() => {}, () => {});
     registry.add(adapterWith({ sessionId: "idle", projectPath: "/tmp/one", sessionName: "First" }));
     registry.add(adapterWith({ sessionId: "busy", projectPath: "/tmp/two", isStreaming: true }));
     registry.add(adapterWith({
@@ -51,7 +51,7 @@ describe("SessionRegistry", () => {
   });
 
   it("converges concurrent close requests on one disposal", async () => {
-    const registry = new SessionRegistry(() => {}); const adapter = adapterWith({ sessionId: "a" }); registry.add(adapter);
+    const registry = new SessionRegistry(() => {}, () => {}); const adapter = adapterWith({ sessionId: "a" }); registry.add(adapter);
     let release!: () => void; const pending = new Promise<void>(resolve => { release = resolve; });
     const dispose = vi.spyOn(adapter, "dispose").mockImplementation(() => pending);
     const first = registry.close("a"); const second = registry.close("a");
@@ -60,7 +60,7 @@ describe("SessionRegistry", () => {
   });
 
   it("retains a partially disposed runtime until an explicit close retry succeeds", async () => {
-    const registry = new SessionRegistry(() => {});
+    const registry = new SessionRegistry(() => {}, () => {});
     const adapter = adapterWith({ sessionId: "a" });
     registry.add(adapter);
     const dispose = vi.spyOn(adapter, "dispose").mockImplementationOnce(() => { throw new Error("partial teardown"); });
@@ -72,7 +72,7 @@ describe("SessionRegistry", () => {
   });
 
   it("disposes every runtime and permits repeated disposal after success", async () => {
-    const registry = new SessionRegistry(() => {});
+    const registry = new SessionRegistry(() => {}, () => {});
     const first = adapterWith({ sessionId: "first" });
     const second = adapterWith({ sessionId: "second" });
     registry.add(first);
@@ -89,7 +89,7 @@ describe("SessionRegistry", () => {
   });
 
   it("attempts every runtime disposal, aggregates failures and retains failed runtimes for retry", async () => {
-    const registry = new SessionRegistry(() => {});
+    const registry = new SessionRegistry(() => {}, () => {});
     const first = adapterWith({ sessionId: "first" });
     const second = adapterWith({ sessionId: "second" });
     const third = adapterWith({ sessionId: "third" });
@@ -123,7 +123,7 @@ describe("SessionRegistry", () => {
 
   it("closes a runtime and unsubscribes it without changing server-side focus", async () => {
     const events: string[] = [];
-    const registry = new SessionRegistry((sessionId) => events.push(sessionId));
+    const registry = new SessionRegistry((sessionId) => events.push(sessionId), () => {});
     const a = adapterWith({ sessionId: "a" });
     registry.add(a);
     registry.add(adapterWith({ sessionId: "b" }));
@@ -142,7 +142,7 @@ describe("SessionRegistry", () => {
 describe("replacing a live session", () => {
   it("keeps the runtime identity and routes events to the replacement", async () => {
     const events: string[] = [];
-    const registry = new SessionRegistry((sessionId, event) => events.push(`${sessionId}:${event.type}`));
+    const registry = new SessionRegistry((sessionId, event) => events.push(`${sessionId}:${event.type}`), () => {});
     const first = adapterWith({ sessionId: "a" });
     registry.add(first);
     registry.add(adapterWith({ sessionId: "b" }));
@@ -160,7 +160,7 @@ describe("replacing a live session", () => {
   });
 
   it("refuses a replacement carrying a different session id", async () => {
-    const registry = new SessionRegistry(() => {});
+    const registry = new SessionRegistry(() => {}, () => {});
     registry.add(adapterWith({ sessionId: "a" }));
     const other = adapterWith({ sessionId: "other" });
 

@@ -9,6 +9,7 @@
 - [Token usage plugin](plugins/token-usage/README.md): token and cost charts from local Pi sessions in the optional right side panel.
 - [File viewer plugin](plugins/file-viewer/README.md): project file tree, source viewing and inline comments beside chat.
 - [Browser plugin](plugins/browser/README.md): session-scoped iframe previews beside chat.
+- [Terminal plugin](plugins/terminal/README.md): optional real session shells, services and nano beside chat.
 - [Folder opening plugin](plugins/folder-opening/README.md): isolated contract, browser UI and host logic.
 
 ## Files and inline comments

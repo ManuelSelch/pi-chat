@@ -32,6 +32,7 @@ import { BrowserPreviewDriver } from "./browser-preview-driver.js";
 import { BrowserKaneoDriver } from "./browser-kaneo-driver.js";
 import { KaneoHttpFixture } from "../pi-chat/fixtures/kaneo-http-fixture.js";
 import { createKaneoPlugin, kaneoContract } from "@manuelselch/pi-plugin-kaneo/host";
+import { BrowserTerminalDriver } from "./browser-terminal-driver.js";
 
 /** Visible-browser application driver. Playwright types and selectors stay behind this API. */
 export class PiChatBrowserDriver {
@@ -42,6 +43,7 @@ export class PiChatBrowserDriver {
   readonly panel: BrowserPanelDriver;
   readonly preview: BrowserPreviewDriver;
   readonly kaneo: BrowserKaneoDriver;
+  readonly terminal: BrowserTerminalDriver;
   readonly theme: BrowserThemeDriver;
   readonly chat: BrowserChatDriver;
   readonly home: BrowserHomeDriver;
@@ -75,6 +77,7 @@ export class PiChatBrowserDriver {
     this.panel = new BrowserPanelDriver(page);
     this.preview = new BrowserPreviewDriver(page);
     this.kaneo = new BrowserKaneoDriver(page, kaneoFixture, prepareKaneo);
+    this.terminal = new BrowserTerminalDriver(page, world);
     this.theme = new BrowserThemeDriver(page);
     this.chat = new BrowserChatDriver(page, this.composer);
     this.home = new BrowserHomeDriver(page);

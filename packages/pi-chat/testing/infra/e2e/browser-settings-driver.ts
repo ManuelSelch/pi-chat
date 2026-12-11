@@ -225,12 +225,13 @@ export class BrowserSettingsDriver {
     await this.reveal(row);
     const toggle = row.getByRole("switch", { name: `Enable ${name}`, exact: true });
     const serverWide = await row.getByText("Server-wide", { exact: true }).count() > 0;
-    if (await toggle.isChecked() !== enabled) {
+    const changing = await toggle.isChecked() !== enabled;
+    if (changing) {
       // Keyboard activation follows the same control path without hit-testing the covered input.
       await toggle.focus();
       await this.page.keyboard.press("Space");
     }
-    if (!enabled && serverWide) await this.page.getByRole("dialog", { name: `Disable ${name}?`, exact: true }).getByRole("button", { name: "Disable", exact: true }).click();
+    if (changing && !enabled && serverWide) await this.page.getByRole("dialog", { name: `Disable ${name}?`, exact: true }).getByRole("button", { name: "Disable", exact: true }).click();
     await this.shouldHavePluginEnabled(name, enabled);
   }
 
@@ -254,7 +255,7 @@ export class BrowserSettingsDriver {
 
   async disableAllPlugins(): Promise<void> {
     const names = await this.panel.getByRole("group", { name: "Plugins", exact: true }).getByRole("switch").evaluateAll(elements => elements.map(element => element.getAttribute("aria-label")!.replace(/^Enable /, "")));
-    expect(names).toEqual(["Folder Opening", "Chimes", "Diff Viewer", "File Viewer", "Browser", "Attachments", "File Opening", "Token Usage", "Worktrees", "Kaneo"]);
+    expect(names).toEqual(["Folder Opening", "Chimes", "Diff Viewer", "File Viewer", "Browser", "Attachments", "File Opening", "Terminal", "Token Usage", "Worktrees", "Kaneo"]);
     for (const name of names) await this.setPluginEnabled(name, false);
   }
 

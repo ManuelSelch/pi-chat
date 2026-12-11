@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { QuickOpenFolderPathDriver, worktreeActionNames } from "./quick-open-folder-path-driver.js";
 import { createSessionFromQuickSwitcher } from "./browser-session-actions.js";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { AssistantResponse, TestSessionResources, TestWorld } from "../pi-chat/test-world.js";
@@ -19,27 +20,32 @@ export class BrowserSessionsDriver {
   private readonly titles = new WeakMap<BrowserSessionHandle, string>();
   private readonly savedPaths = new Map<string, string>();
   private pendingMoveTitle?: string;
+  private selectedSessionId?: string;
 
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
 
-  /** Exactly one contributed create action and one branch menu while enabled; none when disabled. */
+  /** One branch control and one set of commands while enabled; none when disabled. */
   async shouldHaveWorktreeControls(visible: boolean): Promise<void> {
-    const create = this.page.getByRole("button", { name: "New worktree session", exact: true });
-    const menu = this.page.getByRole("button", { name: "Worktree menu", exact: true });
-    await expect(create).toHaveCount(visible ? 1 : 0);
-    await expect(menu).toHaveCount(visible ? 1 : 0);
-    if (!visible) return;
-    await menu.click();
-    const actions = this.page.getByRole("menuitem");
-    await expect(actions).toHaveText(["New session", "New in main", "Move", "Merge", "Remove"]);
-    await this.page.keyboard.press("Escape");
+    await expect(this.page.getByRole("button", { name: "Worktree actions", exact: true })).toHaveCount(visible ? 1 : 0);
+    await expect(this.page.getByRole("button", { name: "New worktree session", exact: true })).toHaveCount(0);
+    await expect(this.page.getByRole("button", { name: "Worktree menu", exact: true })).toHaveCount(0);
+    const quickOpen = new QuickOpenFolderPathDriver(this.page, this.world);
+    if (visible) await this.openWorktreeActions();
+    else { await quickOpen.open(); await quickOpen.search("/ worktree"); }
+    if (visible) {
+      await expect(this.page.getByRole("option")).toHaveCount(worktreeActionNames.length);
+      for (const name of worktreeActionNames) await expect(quickOpen.action(name)).toHaveCount(1);
+    } else await quickOpen.shouldHaveNoWorktreeActions();
+    await quickOpen.close();
   }
 
   /** Merge/Remove are available only inside a linked worktree, never the primary checkout. */
   async shouldHaveWorktreeLifecycleEnabled(enabled: boolean): Promise<void> {
-    await this.page.getByRole("button", { name: "Worktree menu", exact: true }).click();
-    for (const name of ["Merge", "Remove"]) {
-      const item = this.page.getByRole("menuitem", { name, exact: true });
+    await this.openWorktreeActions();
+    const quickOpen = new QuickOpenFolderPathDriver(this.page, this.world);
+    for (const name of ["Merge worktree", "Remove worktree"]) {
+      const item = quickOpen.action(name);
+      await expect(item).toHaveCount(1);
       if (enabled) await expect(item).toBeEnabled();
       else await expect(item).toBeDisabled();
     }
@@ -47,7 +53,8 @@ export class BrowserSessionsDriver {
   }
 
   async openWorktreeCreation(): Promise<void> {
-    await this.page.getByRole("button", { name: "New worktree session", exact: true }).click();
+    await this.openWorktreeActions();
+    await new QuickOpenFolderPathDriver(this.page, this.world).selectAction("New worktree");
     await expect(this.worktreeForm("New worktree")).toBeVisible();
   }
 
@@ -58,8 +65,8 @@ export class BrowserSessionsDriver {
     await expect(selected).toHaveCount(1);
     this.pendingMoveTitle = await this.titleOf(await selected.getAttribute("data-session-id") ?? "");
     await this.closePhoneNavigation();
-    await this.page.getByRole("button", { name: "Worktree menu", exact: true }).click();
-    await this.page.getByRole("menuitem", { name: "Move", exact: true }).click();
+    await this.openWorktreeActions();
+    await new QuickOpenFolderPathDriver(this.page, this.world).selectAction("Move session to worktree");
     await expect(this.worktreeForm("Move session to worktree")).toBeVisible();
   }
 
@@ -69,11 +76,13 @@ export class BrowserSessionsDriver {
       const form = this.worktreeForm("New worktree");
       await form.getByRole("textbox", { name: "Branch name", exact: true }).fill(options.branch);
       await this.selectBase(form, options.base);
-      const before = await this.selectedRowId();
+      const before = this.selectedSessionId;
+      assert(before, "Create a source session before opening worktree creation");
       await form.getByRole("button", { name: "Create", exact: true }).click();
       const id = await this.waitForSelectionChange(before);
       const handle = Object.freeze({ [handleBrand]: true as const });
       this.ids.set(handle, id);
+      this.selectedSessionId = id;
       return handle;
     } finally { release(); }
   }
@@ -117,20 +126,13 @@ export class BrowserSessionsDriver {
     await form.getByRole("combobox", { name: "Base branch" }).click();
     await this.page.getByRole("option", { name: base, exact: true }).click();
   }
-  private async selectedRowId(): Promise<string | undefined> {
-    await this.openNavigation();
-    const selected = this.rows().filter({ has: this.page.locator('button[aria-current="true"]') });
-    await expect(selected).toHaveCount(1);
-    const id = await selected.getAttribute("data-session-id");
-    await this.closePhoneNavigation();
-    return id ?? undefined;
-  }
   private async waitForSelectionChange(before: string | undefined): Promise<string> {
     await this.openNavigation();
     const selected = this.rows().filter({ has: this.page.locator('button[aria-current="true"]') });
     await expect.poll(async () => await selected.getAttribute("data-session-id") ?? "").not.toBe(before ?? "");
     const id = await selected.getAttribute("data-session-id");
     assert(id, "The continuation must have a runtime identity");
+    this.selectedSessionId = id;
     await this.closePhoneNavigation();
     return id;
   }
@@ -160,6 +162,8 @@ export class BrowserSessionsDriver {
     }
   }
 
+  async closeNavigation(): Promise<void> { await this.closePhoneNavigation(); }
+
   async create(options: CreateBrowserSessionOptions): Promise<BrowserSessionHandle> {
     await this.closePhoneNavigation();
     const release = this.world.reserveSession(options.responses, options);
@@ -181,6 +185,7 @@ export class BrowserSessionsDriver {
       assert(id, "New session must have a runtime identity");
       const handle = Object.freeze({ [handleBrand]: true as const });
       this.ids.set(handle, id);
+      this.selectedSessionId = id;
       this.titles.set(handle, await this.titleOf(id));
       await this.closePhoneNavigation();
       return handle;
@@ -191,7 +196,7 @@ export class BrowserSessionsDriver {
   async createInIndependentRepository(options: CreateBrowserSessionOptions & { repositoryName: string }): Promise<BrowserSessionHandle> {
     const path = this.world.createIndependentRepository(options.repositoryName);
     await this.closePhoneNavigation();
-    const before = await this.selectedRowId();
+    const before = this.selectedSessionId;
     const release = this.world.reserveSession(options.responses, options);
     try {
       await this.page.locator("body").press("Meta+o");
@@ -247,6 +252,7 @@ export class BrowserSessionsDriver {
     assert(id, "Unknown session handle");
     await this.panel().locator(`[data-session-id="${id}"]`).getByRole("button", { name: /^Open / }).click();
     await this.shouldBeSelected(handle);
+    this.selectedSessionId = id;
     await this.closePhoneNavigation();
   }
   async changeLiveTitleWhileCatalogueIsStale(title: string): Promise<void> {
@@ -273,5 +279,42 @@ export class BrowserSessionsDriver {
     await this.switchTo(handle);
     await this.page.getByRole("button", { name: "Close current session view", exact: true }).click();
     await expect(this.page.getByRole("textbox", { name: "Search sessions and projects" })).toBeVisible();
+  }
+
+  async shouldShowWorktreeForm(mode: "create" | "move"): Promise<void> {
+    const name = mode === "create" ? "New worktree" : "Move session to worktree";
+    await expect(this.page.getByRole("dialog", { name, exact: true })).toBeVisible();
+    await expect(this.worktreeForm(name)).toBeVisible();
+    await expect(this.worktreeForm(name).getByRole("textbox", { name: "Branch name", exact: true })).toBeFocused();
+  }
+
+  async openWorktreeActions(): Promise<void> {
+    await this.page.getByRole("button", { name: "Worktree actions", exact: true }).click();
+    await new QuickOpenFolderPathDriver(this.page, this.world).shouldHaveSearch("/ worktree");
+  }
+
+  async shouldHaveUnifiedWorktreeControl(): Promise<void> {
+    await expect(this.page.getByRole("button", { name: "Worktree actions", exact: true })).toHaveCount(1);
+    await expect(this.page.getByRole("button", { name: "New worktree session", exact: true })).toHaveCount(0);
+    await expect(this.page.getByRole("button", { name: "Worktree menu", exact: true })).toHaveCount(0);
+  }
+
+  async shouldOfferPushUpstream(upstream: string): Promise<void> {
+    const dialog = this.page.getByRole("dialog", { name: "Push branch", exact: true });
+    await expect(dialog).toBeVisible();
+    const remote = dialog.getByRole("combobox", { name: "Remote", exact: true });
+    await expect(remote).toBeVisible();
+    await remote.click();
+    await dialog.getByRole("option", { name: upstream.split("/")[0], exact: true }).click();
+    await expect(dialog).toContainText(`First push sets ${upstream} as upstream.`);
+    await expect(dialog.getByRole("button", { name: "Push & set upstream", exact: true })).toBeEnabled();
+  }
+
+  async confirmBranchPush(): Promise<void> {
+    await this.page.getByRole("dialog", { name: "Push branch", exact: true }).getByRole("button", { name: "Push & set upstream", exact: true }).click();
+  }
+
+  async shouldShowBranchPushSuccess(upstream: string): Promise<void> {
+    await expect(this.page.getByRole("dialog", { name: "Push branch", exact: true }).getByRole("status")).toHaveText(`Up to date with ${upstream}.`);
   }
 }

@@ -23,7 +23,7 @@ beforeEach(()=>{
   list=vi.fn(async()=>({ok:true,value:[]}));
   scan=vi.fn(async()=>({ok:true,value:[{name:"one.ts",path:"one.ts",kind:"file"}]}));
   const client={plugin:()=>({read,list,scan})} as unknown as PiClient;
-  host={activeSessionId:"session",projectPath:"/project",connected:true,sessions:[{sessionId:"session",status:"idle"},{sessionId:"other",status:"idle"}],request:async invoke=>invoke(client),createSession:vi.fn(),focusSession:vi.fn(),focusComposer:vi.fn(),useOverlayFocus:()=>({returnFocus:false,onExitTransitionEnd:vi.fn()})};
+  host={activeSessionId:"session",projectPath:"/project",connected:true,sessions:[{sessionId:"session",status:"idle"},{sessionId:"other",status:"idle"}],request:async invoke=>invoke(client),createSession:vi.fn(),focusSession:vi.fn(),focusComposer:vi.fn(),openQuickSwitcher:vi.fn(),useOverlayFocus:()=>({returnFocus:false,onExitTransitionEnd:vi.fn()})};
   vi.mocked(sendReview).mockReset().mockResolvedValue();
 });
 afterEach(cleanup);

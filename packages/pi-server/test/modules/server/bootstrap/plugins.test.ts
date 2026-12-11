@@ -17,6 +17,7 @@ vi.mock("../../../../src/application/chat-application-service.js", () => ({
 vi.mock("../../../../src/transport/websocket-transport.js", () => ({
   WebSocketTransport: class {
     constructor() { calls.transport(); }
+    onSessionEnded() { return () => {}; }
     close() { return calls.closeTransport(); }
   },
 }));

@@ -65,3 +65,24 @@ it("guards stale session targets and live busy/connection changes", () => {
 it("hides server mutations while disconnected", () => {
   expect(setup({ connected: false }).actions.map(action => action.id)).toEqual(["folder-opening.open", "settings"]);
 });
+
+it("retains native New session execution while merging contributed context without a duplicate", () => {
+  const state: SessionActionState = { sessionId: "one", connected: true, busy: false };
+  const operations = { newSession: vi.fn(), closeSession: vi.fn(), parkSession: vi.fn(), archiveSession: vi.fn(), openSettings: vi.fn() };
+  const run = vi.fn();
+  const contributed = { id: "example.new", name: "New session", description: "Contextual creation", context: { repository: "repo", branch: "topic" }, keywords: ["workspace"], run };
+  const enabled = buildSessionActions(state, operations, () => state, [contributed]).filter(action => action.name === "New session");
+  expect(enabled).toHaveLength(1);
+  enabled[0]!.run();
+  expect(run).not.toHaveBeenCalled();
+  expect(enabled[0]!.context).toEqual({ repository: "repo", branch: "topic" });
+  expect(enabled[0]!.keywords).toEqual(["workspace"]);
+  expect(operations.newSession).toHaveBeenCalledOnce();
+
+  const home = { ...state, sessionId: "" };
+  const native = buildSessionActions(home, operations, () => home, [{ ...contributed, disabled: true }]).filter(action => action.name === "New session");
+  expect(native).toHaveLength(1);
+  expect(native[0]!.disabled).not.toBe(true);
+  native[0]!.run();
+  expect(operations.newSession).toHaveBeenCalledWith(undefined);
+});

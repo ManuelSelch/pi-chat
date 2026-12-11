@@ -1,7 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 import type { TestWorld } from "../pi-chat/test-world.js";
 
+export const worktreeActionNames = ["New worktree", "Move session to worktree", "Push branch", "Merge worktree", "Remove worktree", "New session", "New in main"] as const;
+
 export class QuickOpenFolderPathDriver {
+  private query = "";
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
 
   private input() {
@@ -15,7 +18,7 @@ export class QuickOpenFolderPathDriver {
   }
 
   async open(): Promise<void> {
-    await this.page.keyboard.press("Meta+o");
+    await this.page.keyboard.press("ControlOrMeta+o");
     await expect(this.input()).toBeFocused();
   }
 
@@ -71,5 +74,71 @@ export class QuickOpenFolderPathDriver {
     await expect(result).toBeVisible();
     await expect(result).not.toContainText("palette-checkout");
     await expect(result).not.toHaveAttribute("aria-label", /palette-checkout/);
+  }
+
+  action(name: string) {
+    return this.page.getByRole("option").filter({ has: this.page.getByText(name, { exact: true }) });
+  }
+
+  async search(query: string): Promise<void> {
+    this.query = query;
+    await this.input().fill(query);
+    await expect(this.input()).toHaveValue(query);
+  }
+
+  async activateSelected(): Promise<void> {
+    // Context refresh may briefly disable an exact action while another fuzzy result is selected.
+    const matchingAction = worktreeActionNames.find(name => name.toLowerCase().includes(this.query.trim().toLowerCase()));
+    if (this.query.trim() && matchingAction) {
+      await expect(this.action(matchingAction)).toBeEnabled();
+      await this.shouldHaveSelectedAction(matchingAction);
+    }
+    await expect(this.page.getByRole("option", { selected: true })).toHaveCount(1);
+    await this.input().press("Enter");
+  }
+
+  async selectAction(name: string): Promise<void> {
+    const target = this.action(name);
+    await expect(target).toHaveCount(1);
+    await expect(target).toBeEnabled();
+    const count = await this.page.getByRole("option").count();
+    for (let index = 0; index < count; index++) {
+      if (await target.getAttribute("aria-selected") === "true") break;
+      await this.input().press("ArrowDown");
+    }
+    await this.shouldHaveSelectedAction(name);
+    await this.activateSelected();
+  }
+
+  async backFromAction(): Promise<void> {
+    await this.page.getByRole("button", { name: "Back to quick switcher", exact: true }).click();
+    await expect(this.input()).toBeFocused();
+  }
+
+  async shouldHaveSearch(query: string): Promise<void> {
+    await expect(this.input()).toHaveValue(query);
+  }
+
+  async shouldHaveSelectedAction(name: string): Promise<void> {
+    await expect(this.action(name)).toHaveAttribute("aria-selected", "true");
+  }
+
+  async shouldHaveSingleWorkspaceDialog(): Promise<void> {
+    await expect(this.page.getByRole("dialog")).toHaveCount(1);
+    await expect(this.page.getByRole("dialog")).toBeVisible();
+  }
+
+  async shouldShowWorktreeActionContext(context: { repository: string; branch: string }): Promise<void> {
+    for (const name of worktreeActionNames) {
+      const action = this.action(name);
+      await expect(action).toHaveCount(1);
+      await expect(action).toBeVisible();
+      await expect(action.getByText(context.repository, { exact: true })).toBeVisible();
+      await expect(action.getByText(context.branch, { exact: true })).toBeVisible();
+    }
+  }
+
+  async shouldHaveNoWorktreeActions(): Promise<void> {
+    for (const name of worktreeActionNames) await expect(this.action(name)).toHaveCount(0);
   }
 }

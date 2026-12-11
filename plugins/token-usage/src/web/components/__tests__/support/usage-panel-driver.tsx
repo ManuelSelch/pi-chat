@@ -53,6 +53,7 @@ export class UsagePanelDriver {
           return response;
         } }),
       } as unknown as PiClient),
+      openQuickSwitcher: vi.fn(),
       createSession: async () => { throw new Error("Session navigation is not owned by the report driver"); },
       useOverlayFocus: () => ({ returnFocus: false, onExitTransitionEnd() {} }),
     };

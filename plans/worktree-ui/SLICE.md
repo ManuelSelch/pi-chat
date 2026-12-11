@@ -21,7 +21,6 @@
 
 ## Executable draft and mechanics
 
-- [Approval handover and boundary map](SCENARIOS.md) lists each original outcome with the package, integration, or E2E boundary that verifies it; no intended outcome is deleted.
 - [Package host scenarios](../../plugins/worktrees/src/host/__tests__/lifecycle.scenarios.test.ts) own real Git/history policy, busy/failure/retry matrices, archival ordering, source checkout invariants and disabled-provider effects.
 - [Package UI scenarios](../../plugins/worktrees/src/web/__tests__/worktree-ui.scenarios.dom.test.ts) own form structure/defaults, request distinction, disabled submit, inline errors/retained fields, retry-only behavior and cancellation without lifecycle/navigation calls.
 - New package-local drivers are necessary because no Worktrees host/UI driver exists. Reuse public Pi/test-harness facilities and generic host ports; never import private Chat drivers/stores or construct a second runtime/session engine.

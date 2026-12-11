@@ -15,14 +15,15 @@ afterEach(() => {
 });
 
 describe("server host binding", () => {
-  it("registers and exposes the bundled host plugin contracts including Kaneo", async () => {
+  it("registers bundled host plugins including Kaneo and the opt-in terminal", async () => {
     vi.spyOn(process, "on").mockReturnValue(process);
 
     await import("../index.js");
 
     const options = createServer.mock.calls[0]![0];
     const entries = await Promise.all(options.pluginCatalog.map(async (entry: { load(): Promise<{ createPlugin(services: unknown): unknown }> }) => (await entry.load()).createPlugin({ getSession: vi.fn(), sessionKey: vi.fn(), readMessageImage: vi.fn() }))) as { plugin: { id: string }; rpcContracts: { id: string; version: number }[] }[];
-    expect(entries).toHaveLength(8);
+    expect(entries).toHaveLength(9);
+    expect(options.pluginCatalog.find((entry: { id: string }) => entry.id === "terminal").defaultEnabled).toBe(false);
     expect(entries.map(entry => entry.plugin)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "file-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "folder-opening", host: expect.any(Function) }),
@@ -32,6 +33,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "attachments", host: expect.any(Function) }),
       expect.objectContaining({ id: "worktrees", host: expect.any(Function) }),
       expect.objectContaining({ id: "kaneo", host: expect.any(Function) }),
+      expect.objectContaining({ id: "terminal", host: expect.any(Function) }),
     ]));
     expect(entries.flatMap(entry => entry.rpcContracts)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "file-opening", version: 1 }),
@@ -42,6 +44,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "attachments", version: 1 }),
       expect.objectContaining({ id: "worktrees", version: 1 }),
       expect.objectContaining({ id: "kaneo", version: 1 }),
+      expect.objectContaining({ id: "terminal", version: 1 }),
     ]));
     expect(options.pluginPreferencesFile).toContain("plugins.json");
   });

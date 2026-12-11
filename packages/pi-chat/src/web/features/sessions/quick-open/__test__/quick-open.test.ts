@@ -3,6 +3,17 @@ import type { ProjectCatalogue } from "../../../../../shared/protocol.js";
 import type { Tab, TabStatus } from "../../../../types/view-types.js";
 import { buildQuickOpenItems, parseQuickOpenQuery, rankQuickOpen } from "../utils/quick-open.js";
 
+it("ranks generic plugin keywords and dynamic repository context within Actions", () => {
+  const items = buildQuickOpenItems({ projects: [] }, [], [{
+    id: "synthetic", name: "Create checkout", description: "Fallback description", keywords: ["worktree"],
+    context: { repository: "example-repository", branch: "feature-topic", detail: "Ready" }, run() {},
+  }]);
+  expect(rankQuickOpen(items, "/ worktree").map(item => item.path)).toEqual(["synthetic"]);
+  expect(rankQuickOpen(items, "/ example-repository").map(item => item.path)).toEqual(["synthetic"]);
+  expect(rankQuickOpen(items, "/ feature-topic").map(item => item.path)).toEqual(["synthetic"]);
+  expect(rankQuickOpen(items, "@ worktree")).toEqual([]);
+});
+
 const HOUR = 3_600_000;
 
 function tab(sessionPath: string, status: TabStatus = "idle"): Tab {

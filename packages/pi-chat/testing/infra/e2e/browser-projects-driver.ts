@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { createSessionFromQuickSwitcher } from "./browser-session-actions.js";
 import type { TestWorld } from "../pi-chat/test-world.js";
@@ -7,6 +9,7 @@ import type { TestWorld } from "../pi-chat/test-world.js";
 /** Assertions use the rendered panel; no catalogue or socket state is mocked. */
 export class BrowserProjectsDriver {
   private readonly panel: Locator;
+  private pushRemote?: string;
   private readonly baseline: { head: string; branch: string; status: string } | undefined;
 
   constructor(private readonly page: Page, private readonly world: TestWorld) {
@@ -133,4 +136,21 @@ export class BrowserProjectsDriver {
     await expect(this.panel).toBeVisible();
   }
 
+  async givenLocalPushRemote(): Promise<void> {
+    assert(!this.pushRemote, "Push remote fixture already exists");
+    assert.equal(this.git(["remote"]), "", "Push fixture must never replace a user remote");
+    // projectPath is inside TestWorld's ownedRoot; its existing teardown removes the bare repository too.
+    const fixtures = join(this.world.projectPath, ".pi-chat");
+    mkdirSync(fixtures, { recursive: true });
+    this.pushRemote = mkdtempSync(join(fixtures, "push-origin-"));
+    execFileSync("git", ["init", "--bare", this.pushRemote], { stdio: "pipe" });
+    this.git(["remote", "add", "origin", this.pushRemote]);
+  }
+
+  async shouldHavePushedBranch(branch: string): Promise<void> {
+    assert(this.pushRemote, "Create the isolated push remote first");
+    const local = this.git(["rev-parse", `refs/heads/${branch}`]);
+    await expect.poll(() => execFileSync("git", ["--git-dir", this.pushRemote!, "rev-parse", `refs/heads/${branch}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()).toBe(local);
+    expect(this.git(["rev-parse", "--abbrev-ref", `${branch}@{upstream}`])).toBe(`origin/${branch}`);
+  }
 }

@@ -38,6 +38,8 @@ export function QuickOpenContainer({ inline = false, render }: { inline?: boolea
           overlays.openSettings(inline ? "home" : "quickOpen");
         }}
         resume={overlays.resumeQuickOpen}
+        initialQuery={overlays.quickOpenQuery}
+        request={overlays.quickOpenRequest}
         catalogue={app.catalogue}
         tabs={visibleTabs(app)}
         onOpenSession={openSession}

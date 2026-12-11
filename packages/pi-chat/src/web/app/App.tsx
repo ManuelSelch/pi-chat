@@ -21,6 +21,7 @@ import { SessionActionsProvider } from "../features/sessions/actions/stores/Sess
 import { GlobalKeyboardController } from "./keyboard/GlobalKeyboardController.js";
 import { InboxNoticeContainer } from "../features/sessions/inbox/components/InboxNoticeContainer.js";
 import { PluginFileActionsProvider } from "./plugins/PluginFileActionsProvider.js";
+import { WorkspaceNavigationProvider } from "./overlays/WorkspaceNavigationContext.js";
 import { RegisteredPlugins } from "./plugins/RegisteredPlugins.js";
 import { workspaceLayout } from "./utils/workspace-layout.js";
 import { SidePanelProvider, PluginSidePanel, useSidePanel } from "./plugins/SidePanelProvider.js";
@@ -31,7 +32,7 @@ const FOOTER_GAP = 24;
 export function App() {
   return (
     <AppControllerProvider>
-      <RegisteredPlugins>
+      <WorkspaceNavigationProvider><RegisteredPlugins>
         <ConfirmDialogProvider>
           <OverlayController>
             <SessionActionsProvider>
@@ -39,7 +40,7 @@ export function App() {
             </SessionActionsProvider>
           </OverlayController>
         </ConfirmDialogProvider>
-      </RegisteredPlugins>
+      </RegisteredPlugins></WorkspaceNavigationProvider>
     </AppControllerProvider>
   );
 }

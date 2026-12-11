@@ -2,6 +2,8 @@ export interface SessionAction {
   id: string;
   name: string;
   description: string;
+  keywords?: readonly string[];
+  context?: { repository: string; branch: string; detail?: string };
   /** Listed but not runnable while the underlying session state forbids it. */
   disabled?: boolean;
   run(): void;
@@ -61,5 +63,11 @@ export function buildSessionActions(state: SessionActionState, operations: Sessi
     ...contributions,
     { id: "settings", name: "Settings", description: "Preferences and server", run: operations.openSettings },
   );
-  return actions;
+  // Native actions keep their execution/availability; a matching contribution adds context without a duplicate row.
+  const nativeNames = new Set(actions.filter(action => !contributions.includes(action)).map(action => action.name));
+  return actions.filter(action => !contributions.includes(action) || !nativeNames.has(action.name)).map(action => {
+    if (contributions.includes(action)) return action;
+    const contribution = contributions.find(candidate => candidate.name === action.name);
+    return contribution ? { ...action, context: contribution.context, keywords: contribution.keywords } : action;
+  });
 }

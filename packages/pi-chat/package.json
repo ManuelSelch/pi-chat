@@ -76,6 +76,7 @@
     "@manuelselch/pi-plugin-browser": "0.1.0",
     "@manuelselch/pi-plugin-attachments": "0.1.0",
     "@manuelselch/pi-plugin-file-opening": "0.1.0",
+    "@manuelselch/pi-plugin-terminal": "0.1.0",
     "@manuelselch/pi-plugin-token-usage": "0.1.0",
     "@manuelselch/pi-plugin-worktrees": "0.1.0",
     "@manuelselch/pi-plugin-kaneo": "0.1.0"
