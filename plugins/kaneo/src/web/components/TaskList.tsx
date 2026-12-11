@@ -33,7 +33,7 @@ export function TaskList({ tasks, query, collapsed, onSearch, onToggle, onSelect
           {expanded && members.map(task => <UnstyledButton key={task.id} aria-label={`${task.ticketId} ${task.title}`} onClick={() => onSelect(task.id)} className="block w-full px-8! py-2! text-left hover:bg-[var(--mantine-color-default-hover)]!">
             <Text size="10px" c="dimmed" mb={2}>{task.ticketId}</Text><Text size="xs" className="break-words">{task.title}</Text>
           </UnstyledButton>)}
-          {expanded && !members.length && <Text size="xs" c="dimmed" className="px-8 py-2">No tasks</Text>}
+          {expanded && !members.length && <Text size="xs" c="dimmed" className="px-8! py-2!">No tasks</Text>}
         </section>;
       })}
       {!tasks.length && !query && <Text role="status" size="sm" c="dimmed" ta="center" p="md">No tasks in this project.</Text>}

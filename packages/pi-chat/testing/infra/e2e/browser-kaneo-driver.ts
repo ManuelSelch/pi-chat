@@ -142,6 +142,13 @@ export class BrowserKaneoDriver {
   async shouldShowEmptyProject(): Promise<void> {
     await expect(this.tasks().getByText("No tasks in this project.", { exact: true })).toBeVisible();
     for (const group of ["Todo", "In progress", "In review", "Backlog"] as const) await this.shouldHaveGroup(group, 0, group !== "Backlog");
+    const emptyGroups = this.tasks().getByText("No tasks", { exact: true });
+    await expect(emptyGroups).toHaveCount(3);
+    for (const label of await emptyGroups.all()) {
+      await expect(label).toHaveCSS("padding-left", "32px");
+      await expect(label).toHaveCSS("padding-top", "8px");
+      await expect(label).toHaveCSS("font-size", "12px");
+    }
     await this.shouldShowOnlyTasks([]);
   }
   async shouldUseReadOnlyHostConnection(): Promise<void> {
