@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, test } from "vitest";
 import { WorktreeUiDriver } from "./support/worktree-ui-driver.js";
 
-// Draft: plugin command hooks and real Mantine views, with controlled host replies.
+// Actual plugin command hooks and Mantine views, with controlled host replies.
 // This boundary does not prove shell quickswitcher filtering, keyboard navigation or Git.
 let ui: WorktreeUiDriver;
 beforeEach(async () => { ui = new WorktreeUiDriver(); await ui.givenSession({ id: "source", status: "idle", branch: "feat/current" }); });
