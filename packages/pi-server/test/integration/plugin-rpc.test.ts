@@ -72,6 +72,28 @@ test("closing the server rejects a pending RPC call", async () => {
   await app.shouldRejectPendingOnClose();
 });
 
+test("plugin-created sessions are ready in both connected SDKs before the first prompt", async () => {
+  await app.startSessionPlugin();
+  await app.connect();
+  await app.connect();
+
+  const projectPath = process.cwd();
+  const id = await app.createPluginSession(projectPath);
+
+  await app.shouldHaveReadySession(id, projectPath);
+  await app.shouldHaveReadySession(id, projectPath, 1);
+});
+
+test("ordinary session creation still returns a ready SDK session before the first prompt", async () => {
+  await app.startSessionPlugin();
+  await app.connect();
+
+  const projectPath = process.cwd();
+  const id = await app.createSession(projectPath);
+
+  await app.shouldHaveReadySession(id, projectPath);
+});
+
 test("invalid input is rejected without changing plugin state", async () => {
   await app.start();
   await app.connect();

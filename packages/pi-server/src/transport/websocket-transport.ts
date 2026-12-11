@@ -71,6 +71,8 @@ export class WebSocketTransport {
     const id = this.publisher.wireId(raw);
     await this.publisher.opened(raw);
     this.publisher.inventoryChanged();
+    // SDKs accept snapshots only after inventory introduces the public id.
+    await this.publisher.sendSnapshot(raw);
     return id;
   }
   async relocatePluginSession(sessionId: string, projectPath: string): Promise<string> {

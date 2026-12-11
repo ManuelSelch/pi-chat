@@ -4,7 +4,8 @@ import WebSocket from "ws";
 import { expect } from "vitest";
 import { PiClient, createWebSocketTransport } from "@manuelselch/pi-sdk";
 import { definePlugin, defineRemoteContract, type RemoteContract, type Plugin } from "@manuelselch/pi-sdk/plugins";
-import { createPiServer, type PiServer } from "../../src/index.js";
+import { createPiServer, type PiServer, type PiServerOptions } from "../../src/index.js";
+import { FakeRuntimeAdapter } from "./fake-runtime-adapter.js";
 import { z } from "zod";
 
 const stateContract = defineRemoteContract({
@@ -13,6 +14,10 @@ const stateContract = defineRemoteContract({
     read: { input: z.null(), output: z.string() },
     write: { input: z.string(), output: z.string() },
   },
+});
+const sessionContract = defineRemoteContract({
+  id: "test-session", version: 1,
+  methods: { create: { input: z.string(), output: z.string() } },
 });
 const statePlugin = definePlugin({
   id: "test-state", provides: [stateContract],
@@ -29,12 +34,56 @@ export class PluginRpcDriver {
   private pendingEntered?: Promise<void>;
 
   async start(expose = true, plugin: Plugin = statePlugin, contract: RemoteContract = stateContract): Promise<void> {
+    await this.startServer({ plugins: [plugin], pluginRpcContracts: expose ? [contract] : [] });
+  }
+
+  private async startServer(options: PiServerOptions): Promise<void> {
     this.server = await createPiServer({
-      plugins: [plugin], pluginRpcContracts: expose ? [contract] : [],
+      ...options,
       catalogue: { homeDirectory: null, lister: { listAll: async () => [] } },
     });
     this.server.httpServer.listen(0, "127.0.0.1");
     await once(this.server.httpServer, "listening");
+  }
+
+  async startSessionPlugin(): Promise<void> {
+    let next = 0;
+    await this.startServer({
+      plugins: services => [definePlugin({
+        id: "test-session", provides: [sessionContract],
+        host: async () => ({ setup(ctx) {
+          ctx.provide(sessionContract, { create: path => services.createSession(path) });
+        } }),
+      })],
+      pluginRpcContracts: [sessionContract],
+      runtimeFactory: {
+        newSession: async path => {
+          const runtime = new FakeRuntimeAdapter(`created-${++next}`);
+          await runtime.moveToProject(path!);
+          return runtime;
+        },
+        openSession: async () => { throw new Error("Not used"); },
+        continueProject: async () => { throw new Error("Not used"); },
+      },
+    });
+  }
+
+  async createPluginSession(projectPath: string): Promise<string> {
+    return this.clients[0]!.plugin(sessionContract).create(projectPath);
+  }
+
+  async createSession(projectPath: string): Promise<string> {
+    return this.clients[0]!.createSession(projectPath);
+  }
+
+  async shouldHaveReadySession(id: string, projectPath: string, connection = 0): Promise<void> {
+    const client = this.clients[connection]!;
+    await expect.poll(() => client.getState().inventory).toContainEqual(expect.objectContaining({ sessionId: id, projectPath, status: "idle" }));
+    await expect.poll(() => client.getSession(id)).toMatchObject({
+      sessionId: id, projectPath, status: "idle", messages: [], prompts: [],
+      settings: { thinkingLevel: "off" },
+      actions: { commands: expect.arrayContaining([{ name: "fake", description: "A command for tests" }]) },
+    });
   }
 
   async startPending(): Promise<void> {
