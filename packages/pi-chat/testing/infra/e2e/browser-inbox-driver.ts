@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { createSessionFromQuickSwitcher } from "./browser-session-actions.js";
 import type { AssistantResponse, TestWorld } from "../pi-chat/test-world.js";
 import { worktreeLabel } from "../../../src/web/features/sessions/utils/worktree-label.js";
+import { pageCoverage } from "./coverage/browser-coverage.js";
 
 export class BrowserInboxDriver {
   constructor(private readonly page: Page, private readonly world: TestWorld) {}
@@ -310,6 +311,7 @@ export class BrowserInboxDriver {
     await expect(this.page.getByRole("button", { name: "Undo archive", exact: true })).toHaveCount(0);
   }
   async reload(): Promise<void> {
+    await pageCoverage.get(this.page)?.checkpoint();
     await this.page.reload({ waitUntil: "networkidle" });
     await expect(this.page.getByRole("banner")).toBeVisible();
     await expect(this.panel()).toBeVisible();

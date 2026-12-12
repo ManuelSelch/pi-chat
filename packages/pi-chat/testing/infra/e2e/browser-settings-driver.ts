@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { pageCoverage } from "./coverage/browser-coverage.js";
 
 export class BrowserSettingsDriver {
   private readonly panel: Locator;
@@ -197,6 +198,7 @@ export class BrowserSettingsDriver {
   async confirmEndpointChange(): Promise<void> {
     const dialog = this.page.getByRole("dialog", { name: /^(Save endpoint|Reset endpoint) and reload\?$/ });
     await expect(dialog).toContainText("unsent drafts");
+    await pageCoverage.get(this.page)?.checkpoint();
     await Promise.all([
       this.page.waitForEvent("load"),
       dialog.getByRole("button", { name: /^(Save|Reset) and reload$/ }).click(),

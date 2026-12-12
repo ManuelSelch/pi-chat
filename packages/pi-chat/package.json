@@ -24,6 +24,7 @@
     "start": "node dist/host/index.js",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:coverage": "node scripts/run-playwright-coverage.mjs",
     "test:production-smoke": "node scripts/production-server-smoke.mjs",
     "verify:dependencies": "node scripts/verify-dependencies.mjs",
     "capture:readme": "tsx scripts/capture-readme.ts",
@@ -88,6 +89,7 @@
     "@marcfargas/pi-test-harness": "git+https://github.com/ManuelSelch/pi-test-harness.git#7ade82c6c7de2ae85f69df1c442a515b63c6dadc",
     "@playwright/test": "^1.63.0",
     "eslint": "^9.39.5",
+    "monocart-coverage-reports": "3.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.72.1"
   },

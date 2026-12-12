@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { pageCoverage } from "./coverage/browser-coverage.js";
 
 export class BrowserBrowserDriver {
   constructor(private readonly page: Page) {}
@@ -8,6 +9,7 @@ export class BrowserBrowserDriver {
   }
 
   async reload(): Promise<void> {
+    await pageCoverage.get(this.page)?.checkpoint();
     await this.page.reload({ waitUntil: "networkidle" });
     const composer = this.page.getByRole("textbox", { name: "Message Pi" });
     await expect(this.page.getByRole("textbox", { name: "Search sessions and projects" })).toBeVisible();

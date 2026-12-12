@@ -41,12 +41,11 @@ test('standalone and shared test configurations cap workers at two without colle
   assert.match(playwright, /workers:\s*2\b/);
 });
 
-test('CI shares one compiled workspace with test jobs instead of rebuilding or collecting coverage', async () => {
+test('CI shares one compiled workspace with test jobs instead of rebuilding', async () => {
   const source = await readFile(new URL('../../.github/workflows/tests.yml', import.meta.url), 'utf8');
 
   assert.equal((source.match(/run: npm run build\n/g) ?? []).length, 1);
   assert.equal((source.match(/run: tar -xzf workspace-build\.tgz/g) ?? []).length, 3);
-  assert.doesNotMatch(source, /test:coverage|test:e2e:coverage|PI_CHAT_COVERAGE|name: coverage/);
   assert.match(source, /packages\/\*\/dist plugins\/\*\/dist node_modules\/@marcfargas\/pi-test-harness\/dist/);
 });
 
@@ -62,5 +61,20 @@ test('CI provisions Chromium for the host unit job before running Chat tests', a
   const source = await readFile(new URL('../../.github/workflows/tests.yml', import.meta.url), 'utf8');
   const unit = source.split('\n  unit:\n')[1]?.split('\n  e2e:\n')[0] ?? '';
 
-  assert.match(unit, /run: npm ci --ignore-scripts\b[^]*\n        run: \.\/node_modules\/\.bin\/playwright install --with-deps --only-shell chromium\n      - run: npm test\n/);
+  assert.match(unit, /run: npm ci --ignore-scripts\b[^]*\n        run: \.\/node_modules\/\.bin\/playwright install --with-deps --only-shell chromium\n      - run: npm run test:coverage\n/);
+});
+
+test('CI publishes every LCOV report Sonar imports without adding coverage to local suites', async () => {
+  const workflow = await readFile(new URL('../../.github/workflows/tests.yml', import.meta.url), 'utf8');
+  const sonar = await readFile(new URL('../../sonar-project.properties', import.meta.url), 'utf8');
+  const pipeline = await readFile(new URL('../../.pi/pipeline.yaml', import.meta.url), 'utf8');
+  const reports = ['coverage', 'coverage-e2e', 'coverage-packages'];
+  const scan = workflow.split('\n  sonar:\n')[1] ?? '';
+
+  assert.equal(sonar.match(/^sonar\.javascript\.lcov\.reportPaths=(.*)$/m)?.[1], reports.map(dir => `${dir}/lcov.info`).join(','));
+  for (const dir of reports) {
+    assert.ok(workflow.includes(`name: ${dir}\n          path: ${dir}/lcov.info\n          if-no-files-found: error`));
+    assert.ok(scan.includes(`name: ${dir}\n          path: ${dir}\n`));
+  }
+  assert.doesNotMatch(pipeline, /coverage|PI_CHAT_COVERAGE/);
 });

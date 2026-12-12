@@ -1,1 +1,1 @@
-export { test, expect } from "@playwright/test";
+export { test, expect } from "./coverage/fixtures.js";

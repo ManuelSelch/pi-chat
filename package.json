@@ -22,6 +22,9 @@
     "build": "npm run build:packages && npm run build:harness -w pi-chat && npm run build:app -w pi-chat",
     "start": "npm start -w pi-chat",
     "test": "npm test -w pi-chat --",
+    "test:coverage": "node scripts/report-package-coverage.mjs unit",
+    "test:packages:coverage": "node scripts/report-package-coverage.mjs packages",
+    "test:e2e:coverage": "node scripts/report-package-coverage.mjs e2e",
     "lint": "npm run lint -w pi-chat && node scripts/run-plugins.mjs lint && npm run lint -w @manuelselch/pi-code-review",
     "test:tooling": "npm run generate:plugins && node --test scripts/__test__/*.test.mjs && npm run test:tooling -w pi-chat",
     "typecheck:packages": "npm run generate:plugins && npm run typecheck -w @manuelselch/pi-sdk && node scripts/run-plugins.mjs typecheck && npm run typecheck -w @manuelselch/pi-server && npm run typecheck -w @manuelselch/pi-code-review",
@@ -34,6 +37,7 @@
     "dev:plugins": "node scripts/run-plugins.mjs watch"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "5.0.0",
     "concurrently": "^10.0.5",
     "vitest": "^5.0.0",
     "typescript-eslint": "^8.72.1"
