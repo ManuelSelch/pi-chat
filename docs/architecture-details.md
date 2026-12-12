@@ -162,8 +162,9 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 
 ### Transcript streaming and scrolling
 
-- [Draft presentation](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-streaming-draft.ts) limits intermediate text/reasoning rendering to one update per 50 ms; the first chunk, session/run changes and finalization remain immediate. This is a local visual projection, not another transcript store: SDK events and authoritative drafts are consumed without delay.
-- Pending presentation deadlines are cancelled on replacement, disconnect and unmount. Scrolling follows the presented draft, not each incoming chunk. [DOM scenarios](../packages/pi-chat/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover timing and stale-partial prevention; they do not prove browser frame rates.
+- [Transcript presentation](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-streaming-transcript.ts) throttles intermediate text/reasoning to one update per 50 ms. The SDK still consumes all events immediately; the first chunk, run changes and finalization normally appear immediately.
+- [Native transcript selection](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-transcript-selection.ts) pauses visual updates and auto-follow from mouse-down through any retained selection, so finalization cannot replace selected text before it is copied. Releasing without a selection or clearing it shows the latest state. Session changes and disconnects bypass the hold.
+- Pending presentation deadlines are cancelled on replacement, disconnect, selection and unmount. [DOM scenarios](../packages/pi-chat/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover timing, selection stability and stale-partial prevention, not browser frame rates.
 
 - Opening or switching a session pins the transcript to its latest message.
 - Message updates and delayed Markdown/image layout growth keep following until the reader scrolls up; returning to the bottom resumes following.

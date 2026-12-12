@@ -28,8 +28,8 @@ function distanceFromBottom(): number {
   return viewport.scrollHeight - viewport.scrollY - viewport.innerHeight;
 }
 
-function Harness({ followKey, sessionId = "session", footerHeight = 100 }: { followKey: string; sessionId?: string; footerHeight?: number }) {
-  const bottomRef = useAutoScroll({ sessionId, followKey, footerHeight });
+function Harness({ followKey, sessionId = "session", footerHeight = 100, paused }: { followKey: string; sessionId?: string; footerHeight?: number; paused?: boolean }) {
+  const bottomRef = useAutoScroll({ sessionId, followKey, footerHeight, paused });
   return <div ref={bottomRef} data-testid="bottom" />;
 }
 
@@ -122,6 +122,26 @@ describe("useAutoScroll", () => {
     await flushFrame();
 
     expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(distanceFromBottom()).toBe(0);
+  });
+
+  it("suspends queued and new scroll corrections during selection and resumes following afterward", async () => {
+    const { rerender } = render(<Harness followKey="1" />);
+    await flushFrame();
+    scrollTo.mockClear();
+
+    viewport.scrollHeight += 60;
+    act(() => resizeTranscript());
+    rerender(<Harness followKey="2" paused />);
+    act(() => resizeTranscript());
+    await flushFrame();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(distanceFromBottom()).toBe(60);
+
+    rerender(<Harness followKey="2" />);
+    await flushFrame();
+
     expect(distanceFromBottom()).toBe(0);
   });
 

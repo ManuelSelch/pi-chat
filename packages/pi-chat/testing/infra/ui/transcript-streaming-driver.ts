@@ -1,5 +1,5 @@
 import { createElement, Fragment, Profiler, useLayoutEffect } from "react";
-import { act, cleanup, render, type RenderResult } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, type RenderResult } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { expect, vi } from "vitest";
 import { AppControllerProvider, useAppController, type AppController } from "../../../src/web/app/AppControllerContext.js";
@@ -106,6 +106,29 @@ export class TranscriptStreamingDriver {
     this.view.rerender(this.tree(false));
   }
 
+  startSelectingDraft(): void {
+    fireEvent.mouseDown(this.draftParagraph(), { button: 0 });
+  }
+
+  selectDraftText(length: number): void {
+    const text = this.draftParagraph().firstChild!;
+    document.getSelection()!.setBaseAndExtent(text, 0, text, length);
+    fireEvent(document, new Event("selectionchange"));
+  }
+
+  finishSelecting(): void {
+    fireEvent.mouseUp(window, { button: 0 });
+  }
+
+  clearSelection(): void {
+    document.getSelection()!.removeAllRanges();
+    fireEvent(document, new Event("selectionchange"));
+  }
+
+  shouldHaveSelectedText(text: string): void {
+    expect(document.getSelection()?.toString()).toBe(text);
+  }
+
   shouldShowDraft(text: string, thinking = ""): void {
     expect(this.visibleDraft()).toEqual({ text, thinking });
   }
@@ -148,6 +171,10 @@ export class TranscriptStreamingDriver {
         createElement(FileActionsProvider, { openFile: this.openFile, children: createElement(Fragment, null,
           createElement(Observer, { capture: this.capture }),
           showTranscript ? createElement(Profiler, { id: "transcript", onRender: () => this.recordPresentation() }, createElement(MessageListContainer, { footerHeight: 100 })) : null) })));
+  }
+
+  private draftParagraph(): HTMLElement {
+    return this.view.container.querySelector(".markdown:has(.stream-cursor) p")!;
   }
 
   private visibleDraft() {

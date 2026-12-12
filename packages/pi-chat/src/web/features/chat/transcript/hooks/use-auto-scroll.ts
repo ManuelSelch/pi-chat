@@ -19,20 +19,20 @@ function scrollToBottom(): void {
   window.scrollTo({ top: Math.max(0, document.documentElement.scrollHeight - window.innerHeight), behavior: "instant" });
 }
 
-export function useAutoScroll({ sessionId, followKey, footerHeight }: { sessionId: string; followKey: string; footerHeight: number }) {
+export function useAutoScroll({ sessionId, followKey, footerHeight, paused = false }: { sessionId: string; followKey: string; footerHeight: number; paused?: boolean }) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const shouldFollowRef = useRef(true);
   const previousSessionIdRef = useRef<string | null>(null);
   const frameRef = useRef<number | null>(null);
 
   const schedule = useCallback(() => {
-    if (frameRef.current !== null) return;
+    if (paused || frameRef.current !== null) return;
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
       // Reader intent can change after either an update or a resize notification.
       if (shouldFollowRef.current) scrollToBottom();
     });
-  }, []);
+  }, [paused]);
 
   useLayoutEffect(() => {
     if (previousSessionIdRef.current !== sessionId) {

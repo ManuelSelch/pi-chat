@@ -42,6 +42,43 @@ it("updates during a continuous stream instead of waiting for the stream to paus
   transcript.shouldHaveDraftPresentationCount(2);
 });
 
+it("cancels a pending draft render while selection starts and catches up when the gesture ends without a range", () => {
+  transcript.receiveText("Visible");
+  transcript.receiveText(" queued");
+  transcript.shouldHavePendingPresentation();
+
+  transcript.startSelectingDraft();
+  transcript.receiveText(" during drag");
+  transcript.advanceTime(100);
+
+  transcript.shouldShowDraft("Visible");
+  transcript.shouldHaveAuthoritativeDraft("Visible queued during drag");
+  transcript.shouldHaveNoPendingPresentation();
+
+  transcript.finishSelecting();
+  transcript.advanceTime(0);
+
+  transcript.shouldShowDraft("Visible queued during drag");
+});
+
+it("keeps selected draft text copyable even when the reply finalizes", () => {
+  transcript.receiveText("Selected text");
+  transcript.startSelectingDraft();
+  transcript.selectDraftText(8);
+  transcript.finishSelecting();
+
+  transcript.finalize("The final answer is different");
+  transcript.advanceTime(100);
+
+  transcript.shouldHaveSelectedText("Selected");
+  transcript.shouldShowDraft("Selected text");
+
+  transcript.clearSelection();
+
+  transcript.shouldShowFinalReply("The final answer is different");
+  transcript.shouldHaveNoDraft();
+});
+
 it("shows reasoning immediately when it is the first streamed content", () => {
   transcript.receiveThinking("Let me check");
   transcript.shouldShowDraft("", "Let me check");
@@ -87,6 +124,23 @@ it("switches sessions immediately and restores the latest draft without leaking 
 
   transcript.shouldShowDraft("First latest");
   transcript.shouldHaveAuthoritativeDraft("First latest");
+});
+
+it("releases a held selection when switching sessions", () => {
+  transcript.receiveText("Selected text");
+  transcript.startSelectingDraft();
+  transcript.selectDraftText(8);
+  transcript.finishSelecting();
+  transcript.receiveText(" and more");
+
+  transcript.focusSession("second");
+
+  transcript.shouldShowSessionHistory("second");
+  transcript.shouldHaveNoDraft();
+
+  transcript.focusSession("first");
+
+  transcript.shouldShowDraft("Selected text and more");
 });
 
 it("discards buffered presentation on disconnect instead of reviving a stale partial", () => {

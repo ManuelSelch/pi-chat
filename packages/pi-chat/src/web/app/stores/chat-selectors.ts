@@ -17,7 +17,7 @@ export const selectComposer = (chat: ChatSnapshot) => ({
   state: pick(chat.state, ["sessionId", "sessionPath", "status", "actions", "prompts", "widgets", "footer", "steeringMessages", "error"]),
   promptPresentation: chat.promptPresentation,
 });
-export const selectTranscript = (chat: ChatSnapshot) => ({ state: pick(chat.state, ["sessionId", "messages", "draft", "status"]) });
+export const selectTranscript = (chat: ChatSnapshot) => ({ state: pick(chat.state, ["sessionId", "messages", "draft", "status"]), connected: chat.app.connection === "open" });
 export const selectPrompts = (chat: ChatSnapshot) => ({ app: pick(chat.app, ["serverInstanceId", "activeSessionId"]), promptPresentation: chat.promptPresentation });
 export const selectLayout = (chat: ChatSnapshot) => ({ app: pick(chat.app, ["tabs", "activeSessionId", "viewClosed", "closingSessionIds", "tabsKnown", "openingTabs"]), state: pick(chat.state, ["widgets"]) });
 export const selectKeyboard = (chat: ChatSnapshot) => ({ abort: chat.abort, state: pick(chat.state, ["status", "prompts"]), minimized: chat.promptPresentation.minimized });
