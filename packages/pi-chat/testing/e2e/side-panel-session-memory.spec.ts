@@ -16,8 +16,9 @@ test("shows icon-only sidebar tabs when narrow without losing selection or scrol
   await app.files.open();
   await app.panel.shouldShowTabLabel("Files", true);
 
-  await app.browser.setViewport(900);
+  await app.browser.setViewport(1140);
   await app.panel.shouldShowTabLabel("Files", false);
+  await app.panel.shouldFitTabsWithoutScrolling();
   await app.panel.shouldSelect("Files");
   await app.panel.select("Changes");
   await app.panel.shouldSelect("Changes");

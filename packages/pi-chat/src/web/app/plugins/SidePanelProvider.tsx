@@ -58,6 +58,44 @@ export function SidePanelToggle() {
   </div>;
 }
 
+function fitPanelTabs(list: HTMLDivElement) {
+  // Measure the real labeled tabs, including plugin icons and the current font.
+  list.removeAttribute("data-compact");
+  list.toggleAttribute("data-compact", list.scrollWidth > list.clientWidth);
+}
+
+function SidePanelTabs({ panels }: { panels: readonly Panel[] }) {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (listRef.current) fitPanelTabs(listRef.current);
+  });
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const fit = () => fitPanelTabs(list);
+    const observer = new ResizeObserver(fit);
+    observer.observe(list);
+    document.fonts?.addEventListener("loadingdone", fit);
+    return () => {
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", fit);
+    };
+  }, []);
+
+  return <Tabs.List ref={listRef} aria-label="Panel views" className="group/panel-tabs min-w-0 flex-1 flex-nowrap! overflow-x-auto scrollbar-none">
+    {panels.map(item => <Tabs.Tab
+      key={item.id}
+      value={item.id}
+      aria-label={item.label}
+      className="shrink-0 focus-visible:-outline-offset-2! group-data-[compact]/panel-tabs:size-10 group-data-[compact]/panel-tabs:justify-center group-data-[compact]/panel-tabs:p-0!"
+      classNames={{ tabLabel: "group-data-[compact]/panel-tabs:hidden", tabSection: "pointer-events-none group-data-[compact]/panel-tabs:me-0" }}
+      leftSection={<item.Icon/>}
+    >{item.label}</Tabs.Tab>)}
+  </Tabs.List>;
+}
+
 export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const panel = useSidePanel();
   const {panels} = panel;
@@ -68,16 +106,7 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={panels.length===1} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
     {panels.length===1 ? <div className="flex min-h-0 flex-1 flex-col">{Header && <div className="flex h-[42px] shrink-0 items-center justify-end border-b border-(--mantine-color-default-border) px-3"><Header/></div>}{panels.map(item=><item.Component key={item.id}/>)}</div> : <Tabs value={value} onChange={select} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
       <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 px-3">
-        <Tabs.List aria-label="Panel views" className="@container/panel-tabs min-w-0 flex-1 flex-nowrap! overflow-x-auto scrollbar-none">
-          {panels.map(item => <Tabs.Tab
-            key={item.id}
-            value={item.id}
-            aria-label={item.label}
-            className="shrink-0 focus-visible:-outline-offset-2! @max-[446px]/panel-tabs:size-10 @max-[446px]/panel-tabs:justify-center @max-[446px]/panel-tabs:p-0!"
-            classNames={{ tabLabel: "@max-[446px]/panel-tabs:hidden", tabSection: "pointer-events-none @max-[446px]/panel-tabs:me-0" }}
-            leftSection={<item.Icon/>}
-          >{item.label}</Tabs.Tab>)}
-        </Tabs.List>
+        <SidePanelTabs panels={panels} />
         {Header && <div className="flex shrink-0 items-center"><Header/></div>}
       </div>
       {panels.map(item=><Tabs.Panel key={item.id} value={item.id} keepMounted={false} style={{flex:1}} className="flex min-h-0 flex-col"><item.Component/></Tabs.Panel>)}

@@ -54,6 +54,10 @@ export class BrowserPanelDriver {
     if (shown) await expect(label).toBeVisible();
     else await expect(label).toBeHidden();
   }
+  async shouldFitTabsWithoutScrolling(): Promise<void> {
+    const strip = this.page.getByRole("tablist", { name: "Panel views", exact: true });
+    await expect.poll(() => strip.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
   async shouldScrollTabsWithoutScrollbar(): Promise<void> {
     const strip = this.page.getByRole("tablist", { name: "Panel views", exact: true });
     await expect(strip).toHaveCSS("scrollbar-width", "none");
