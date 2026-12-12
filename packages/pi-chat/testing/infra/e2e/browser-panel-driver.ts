@@ -42,6 +42,27 @@ export class BrowserPanelDriver {
     await expect(panel.getByRole("tab", {name:tab,exact:true})).toHaveAttribute("aria-selected", "true");
     await expect(panel.getByRole("tabpanel", {name:tab,exact:true})).toBeVisible();
   }
+  async select(tab: string): Promise<void> {
+    await this.page.getByRole("tablist", { name: "Panel views", exact: true })
+      .getByRole("tab", { name: tab, exact: true }).click();
+  }
+  async shouldShowTabLabel(name: string, shown: boolean): Promise<void> {
+    const strip = this.page.getByRole("tablist", { name: "Panel views", exact: true });
+    const tab = strip.getByRole("tab", { name, exact: true });
+    const label = tab.getByText(name, { exact: true });
+    await expect(tab).toBeVisible();
+    if (shown) await expect(label).toBeVisible();
+    else await expect(label).toBeHidden();
+  }
+  async shouldScrollTabsWithoutScrollbar(): Promise<void> {
+    const strip = this.page.getByRole("tablist", { name: "Panel views", exact: true });
+    await expect(strip).toHaveCSS("scrollbar-width", "none");
+    await expect(strip).toHaveCSS("overflow-x", "auto");
+    await expect.poll(() => strip.evaluate(el => {
+      el.scrollLeft = el.scrollWidth;
+      return el.scrollLeft;
+    })).toBeGreaterThan(0);
+  }
   async expand() { await this.page.getByRole("button",{name:"Expand side panel",exact:true}).click(); }
   async restore() { await this.page.getByRole("button",{name:"Restore split view",exact:true}).click(); }
   async restoreWithEscape() { await this.page.getByRole("button",{name:"Restore split view",exact:true}).press("Escape"); }

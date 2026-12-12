@@ -8,6 +8,28 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async () => { await app.dispose(); });
 
+test("shows icon-only sidebar tabs when narrow without losing selection or scrolling", async () => {
+  await app.browser.setViewport(1680);
+  await app.sessions.create({ responses: [] });
+  await app.projects.open();
+  await app.projects.close();
+  await app.files.open();
+  await app.panel.shouldShowTabLabel("Files", true);
+
+  await app.browser.setViewport(900);
+  await app.panel.shouldShowTabLabel("Files", false);
+  await app.panel.shouldSelect("Files");
+  await app.panel.select("Changes");
+  await app.panel.shouldSelect("Changes");
+
+  await app.browser.setViewport(150);
+  await app.panel.shouldScrollTabsWithoutScrollbar();
+
+  await app.browser.setViewport(1680);
+  await app.panel.shouldShowTabLabel("Changes", true);
+  await app.panel.shouldSelect("Changes");
+});
+
 test("restores each session's sidebar visibility and selected tab independently", async () => {
   const first = await app.sessions.create({ responses: [] });
   await app.files.open();
