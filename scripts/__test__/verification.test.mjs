@@ -62,5 +62,5 @@ test('CI provisions Chromium for the host unit job before running Chat tests', a
   const source = await readFile(new URL('../../.github/workflows/tests.yml', import.meta.url), 'utf8');
   const unit = source.split('\n  unit:\n')[1]?.split('\n  e2e:\n')[0] ?? '';
 
-  assert.match(unit, /playwright install --with-deps --only-shell chromium[^]*\n      - run: npm test\n/);
+  assert.match(unit, /run: npm ci --ignore-scripts\b[^]*\n        run: \.\/node_modules\/\.bin\/playwright install --with-deps --only-shell chromium\n      - run: npm test\n/);
 });

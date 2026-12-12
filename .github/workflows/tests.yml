@@ -86,7 +86,7 @@ jobs:
           name: build
       - run: tar -xzf workspace-build.tgz
       - name: Install Chromium for browser unit tests
-        run: npm exec -w pi-chat -- playwright install --with-deps --only-shell chromium
+        run: ./node_modules/.bin/playwright install --with-deps --only-shell chromium
       - run: npm test
 
   e2e:

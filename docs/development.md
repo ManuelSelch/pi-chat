@@ -14,7 +14,7 @@
 
 - Run the root Pi pipeline for lint, tooling, build, Chat tests, SDK/plugin/Server typing/tests, isolated tarball consumers, protocol drift, browser tests and production restart smoke.
 - Build once with `npm run build` before running individual verification suites; repeat only when inputs change. Focused commands: `npm test -- <filter>`, `npm run test:packages`, `npm run verify:packages`, `npm run verify:protocol`, `npm run test:e2e`, `npm run test:production-smoke`.
-- Browser tests require Chromium: `npm exec -w pi-chat -- playwright install chromium`.
+- After installing dependencies, run `./node_modules/.bin/playwright install chromium` from the root to install Chromium for browser tests.
 - Browser failure screenshots (including trace screenshots) are opt-in: set `PI_CHAT_TEST_SCREENSHOTS=1` only when capture is requested; default traces retain DOM diagnostics without images.
 - Chat keeps colocated module tests plus package-local cross-feature scenarios and drivers. See the [testing guide](../packages/pi-chat/testing/README.md).
 - Swift unit/probe and real-server compatibility tests remain in the separate [Swift SDK repository](https://github.com/ManuelSelch/pi-sdk-swift/tree/main/integration).
@@ -26,7 +26,7 @@
 - The root [workflow](../.github/workflows/tests.yml) shares the compiled workspace, test harness, generated plugin catalogs and Linux terminal binding with unit, package and E2E jobs. Production smoke deliberately rebuilds as part of restart verification.
 - Vitest and Playwright configurations cap test workers at 2. Chat's Vitest projects inherit the shared package cap; plugins inherit their shared configuration.
 - The unit job installs Chromium's headless shell from the lockfile. E2E uses the matching Playwright container and installs Nano for the terminal editor scenario.
-- Coverage collection and reports are removed. Sonar performs static analysis without LCOV input; an externally configured coverage-based quality gate may need adjustment.
+- CI does not collect coverage or send LCOV to Sonar. The current SonarQube Cloud gate requires 80% coverage on new code, so it can fail with 0.0% even when all tests pass.
 - Sonar waits for Chat unit/E2E and package verification, then waits for its quality gate. SonarQube Cloud uses organization `manuelselch` from `sonar-project.properties`. Configure the Actions variable `SONAR_PROJECT_KEY=ManuelSelch_pi-chat` and secrets `SONAR_HOST_URL=https://sonarcloud.io` and `SONAR_TOKEN` (a Cloud token with analysis permission). Scanning runs only on pushes to `main`. Local tests do not prove a remote quality gate passed.
 
 ## Runtime and extension development
