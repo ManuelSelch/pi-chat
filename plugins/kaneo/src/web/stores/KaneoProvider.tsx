@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PluginUIHost, PluginUIProviderProps } from "@manuelselch/pi-sdk/plugins";
-import { kaneoContract, type KaneoMapping, type KaneoResult, type KaneoTask, type KaneoTaskDetail } from "../../contract.js";
+import { kaneoContract, type KaneoMapping, type KaneoResult, type KaneoStatusOption, type KaneoTask, type KaneoTaskDetail } from "../../contract.js";
 import { RequestScope } from "./request-scope.js";
+import { nextStatuses } from "./next-status.js";
+
+const defaultCollapsed = ["Backlog", "Done"];
 
 export interface Failure { code: string; message: string }
 export interface Choice { id: string; name: string }
@@ -24,6 +27,10 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
   const [mapping, setMapping] = useState<KaneoMapping | null>(null);
   const [repository, setRepository] = useState("");
   const [tasks, setTasks] = useState<KaneoTask[]>([]);
+  const [statuses, setStatuses] = useState<KaneoStatusOption[]>([]);
+  const changing = useRef(false);
+  const [changingTaskId, setChangingTaskId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<{ taskId: string; message: string } | null>(null);
   const [loading, setLoading] = useState(!!sessionId);
   const [readError, setReadError] = useState<Failure | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -32,7 +39,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
   const [detailError, setDetailError] = useState<Failure | null>(null);
   const [tab, setTab] = useState<string | null>("details");
   const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState<string[]>(["Backlog"]);
+  const [collapsed, setCollapsed] = useState<string[]>(defaultCollapsed);
   const [dialog, setDialog] = useState(false);
   const [workspaces, setWorkspaces] = useState<Choice[]>([]);
   const [projects, setProjects] = useState<Choice[]>([]);
@@ -66,6 +73,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
       if (!current()) return;
       setMapping(result.mapping);
       setTasks(result.tasks);
+      setStatuses(result.statuses);
     } catch (error) {
       if (current()) setReadError(failure(error));
     } finally {
@@ -74,10 +82,12 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
   }, [sessionId]);
 
   const load = useCallback(async (fresh: boolean) => {
-    if (!sessionId) return;
+    if (!sessionId || changing.current) return;
     const current = scope.current.begin("data");
     clearDetail();
     setTasks([]);
+    setStatuses([]);
+    setStatusError(null);
     setLoading(true);
     setReadError(null);
     try {
@@ -94,6 +104,29 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
 
   useEffect(() => { void load(false); }, [load]);
   const refresh = useCallback(() => load(true), [load]);
+
+  const changeStatus = async (task: KaneoTask, to: string) => {
+    if (!sessionId || !mapping || loading || dialog || changing.current || to === task.statusId) return;
+    const current = scope.current.begin("status");
+    changing.current = true;
+    setChangingTaskId(task.id);
+    setStatusError(null);
+    try {
+      const result = value(await hostRef.current.request(client => client.plugin(kaneoContract)["change-status"]({
+        sessionId, projectId: mapping.projectId, taskId: task.id, from: task.statusId, to,
+      })));
+      if (!current()) return;
+      setTasks(previous => previous.map(item => item.id === task.id ? { ...item, ...result } : item));
+      setDetail(previous => previous?.id === task.id ? { ...previous, ...result } : previous);
+    } catch (error) {
+      if (current()) setStatusError({ taskId: task.id, message: `Couldn’t save status. ${failure(error).message}` });
+    } finally {
+      if (current()) {
+        changing.current = false;
+        setChangingTaskId(null);
+      }
+    }
+  };
 
   const selectTask = async (taskId: string) => {
     if (!sessionId) return;
@@ -144,7 +177,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
   };
 
   const openSettings = () => {
-    if (!sessionId) return;
+    if (!sessionId || changing.current) return;
     scope.current.begin("save");
     setDialog(true);
     setSaving(false);
@@ -181,9 +214,11 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
       const dataCurrent = scope.current.begin("data");
       clearDetail();
       setTasks([]);
+      setStatuses([]);
+      setStatusError(null);
       setMapping(result);
       setQuery("");
-      setCollapsed(["Backlog"]);
+      setCollapsed(defaultCollapsed);
       setReadError(null);
       setLoading(true);
       finishSettings();
@@ -198,6 +233,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
 
   return {
     sessionId, repository, mapping, tasks, loading, readError, refresh,
+    statuses, nextStatuses: nextStatuses(statuses), changeStatus, changingTaskId, statusError,
     selectedId, detail, detailLoading, detailError, selectTask, back: clearDetail, tab, setTab,
     query, setQuery, collapsed,
     toggleGroup: (group: string) => setCollapsed(previous => previous.includes(group) ? previous.filter(item => item !== group) : [...previous, group]),

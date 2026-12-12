@@ -1,4 +1,3 @@
-import { createFileOpeningActions } from "@manuelselch/pi-plugin-file-opening/web";
 import { SDKError, type ClientState, type ReadonlyDeep, type PiClient, type CancellationSignal, type UiPromptResult } from "@manuelselch/pi-sdk";
 import type { useInboxLifecycle } from "../../features/sessions/inbox/hooks/use-inbox-lifecycle.js";
 import type { usePromptPresentation } from "../../features/extensions/prompts/hooks/use-prompt-presentation.js";
@@ -96,7 +95,6 @@ export function createChatStore(serverEndpoint: EndpointPreference, initial = in
     }),
     focusTab: (sessionId: string) => dispatch({ type: "focusSession", sessionId }),
     dismissError: (sessionId?: string) => dispatch({ type: "clearError", sessionId: target(sessionId) }),
-    ...createFileOpeningActions(request),
   };
   const present = () => {
     const selectedPath = app.tabs.find(tab => tab.sessionId === app.activeSessionId)?.sessionPath;
@@ -129,5 +127,5 @@ export function createChatStore(serverEndpoint: EndpointPreference, initial = in
 
 export type ChatStore = ReturnType<typeof createChatStore>;
 export type ChatSnapshot = ReturnType<ChatStore["getSnapshot"]>;
-export type ChatController = Omit<ChatSnapshot, "promptPresentation" | "promptSessions" | "commands" | "openFile">;
+export type ChatController = Omit<ChatSnapshot, "promptPresentation" | "promptSessions" | "commands">;
 export type { AppState };

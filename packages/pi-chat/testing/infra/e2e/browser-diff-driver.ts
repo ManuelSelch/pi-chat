@@ -229,8 +229,8 @@ export class BrowserDiffDriver {
   async shouldGroupByKind() {
     await this.showTree();
     const nav = this.page.getByRole("navigation",{name:"Changed files"});
-    for (const name of ["Source","Config"]) await expect(nav.getByRole("button",{name,exact:true})).toHaveAttribute("aria-expanded","true");
-    for (const name of ["Tests","Docs"]) {
+    await expect(nav.getByRole("button",{name:"Source",exact:true})).toHaveAttribute("aria-expanded","true");
+    for (const name of ["Tests","Docs","Config"]) {
       await expect(nav.getByRole("button",{name,exact:true})).toHaveAttribute("aria-expanded","false");
       await nav.getByRole("button",{name,exact:true}).click();
     }

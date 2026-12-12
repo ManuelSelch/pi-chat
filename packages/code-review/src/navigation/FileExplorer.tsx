@@ -8,10 +8,11 @@ import type { FileOrganization } from "./FileOrganizationControl.js";
 
 interface Props {
   files:readonly TreeFile[]; organization:FileOrganization; label:string; selected:string|null;
+  initiallyCollapsedKinds?:readonly FileKind[];
   onSelect(path:string):void; renderSuffix?(path:string):ReactNode; renderTotals?(files:readonly TreeFile[]):ReactNode;
 }
 /** Complete, already-discovered file sets; no filesystem or feature state ownership. */
-export function FileExplorer({files,organization,label,selected,onSelect,renderSuffix,renderTotals}:Props) {
+export function FileExplorer({files,organization,label,selected,onSelect,renderSuffix,renderTotals,initiallyCollapsedKinds=["Tests","Docs"]}:Props) {
   const [expansion,setExpansion]=useState<Record<string,boolean>>({});
   const groups=useMemo(()=>groupFiles(files),[files]);
   const folders=useMemo(()=>buildFileTree(files),[files]);
@@ -32,7 +33,7 @@ export function FileExplorer({files,organization,label,selected,onSelect,renderS
   return <nav tabIndex={-1} aria-label={label} className="min-h-0 flex-1 overflow-auto px-1.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     {organization==="folders" ? folders.map(node=>row(node,"folders")) : groups.map(group=>{
       const key="category:"+group.kind;
-      const initial=group.kind!=="Tests" && group.kind!=="Docs";
+      const initial=!initiallyCollapsedKinds.includes(group.kind);
       const open=expanded(key,initial);
       return <section key={group.kind} className="pb-2">
         <UnstyledButton fz={11} px={8} py={4} aria-label={group.kind} aria-expanded={open}

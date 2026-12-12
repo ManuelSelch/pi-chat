@@ -15,7 +15,7 @@ it("stays lazy until prepared and captures authenticated official read shapes", 
   expect(await (await read(fixture, "/project/pi-chat")).json()).toMatchObject({ workspaceId: "personal", slug: "PIC" });
   const board = await (await read(fixture, "/task/tasks/pi-chat?page=1&limit=100")).json();
   expect(board.pagination).toEqual({ total: 6, page: 1, pageSize: 100, totalPages: 1, relatedPage: 1, relatedPageSize: 100, relatedTotalPages: 1 });
-  expect(board.data.columns.map((column: { tasks: unknown[] }) => column.tasks.length)).toEqual([2, 1, 1, 2]);
+  expect(board.data.columns.map((column: { tasks: unknown[] }) => column.tasks.length)).toEqual([2, 1, 1, 2, 0]);
   expect(await (await read(fixture, "/task/pic-42")).json()).toMatchObject({ id: "pic-42", number: 42, status: "in-progress", assigneeName: "Manuel", description: expect.stringContaining("## Acceptance criteria") });
   expect(await (await read(fixture, "/activity/pic-42")).json()).toMatchObject([{ type: "comment", taskId: "pic-42", userId: "manuel", externalUserName: null }]);
   expect(await (await read(fixture, "/workspace/personal/members")).json()).toMatchObject([{ id: "manuel", name: "Manuel" }]);
@@ -57,7 +57,24 @@ it("holds only the next matching board and waits for its real HTTP response to s
   expect(service.hasPendingTasks("Pi Chat")).toBe(false);
 });
 
-it("rejects unauthenticated reads and mutations instead of masking invalid host behavior", async () => {
+it("returns a status receipt and changes only the addressed instance's task", async () => {
+  const service = await start();
+  const response = await fetch(`${service.apiUrl}/task/status/pic-42`, {
+    method: "PUT", headers: { authorization: `Bearer ${service.apiKey}`, "content-type": "application/json" },
+    body: JSON.stringify({ status: "done" }),
+  });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ id: "pic-42", projectId: "pi-chat", status: "done" });
+  expect(await (await read(service, "/task/pic-42")).json()).toMatchObject({ status: "done" });
+
+  const other = new KaneoHttpFixture();
+  try {
+    await other.start();
+    expect(await (await read(other, "/task/pic-42")).json()).toMatchObject({ status: "in-progress" });
+  } finally { await other.dispose(); }
+});
+
+it("rejects unauthenticated reads and unsupported mutations instead of masking invalid host behavior", async () => {
   const service = await start();
   expect((await fetch(`${service.apiUrl}/workspace`)).status).toBe(401);
   expect((await fetch(`${service.apiUrl}/task/pic-42`, { method: "POST", headers: { authorization: `Bearer ${service.apiKey}` } })).status).toBe(405);

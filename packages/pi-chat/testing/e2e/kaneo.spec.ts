@@ -124,6 +124,33 @@ test("grouped tasks expose searchable details and comments without changing Kane
   await app.kaneo.shouldUseReadOnlyHostConnection();
 });
 
+test("advance from Todo to Done on the board, then reopen from details", async () => {
+  await app.sessions.create({ responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+
+  await app.kaneo.failNextStatusChange();
+  await app.kaneo.advance("PIC-44", "In progress");
+  await app.kaneo.shouldShowStatusError();
+  await app.kaneo.shouldShowTaskIn("PIC-44", "Todo");
+
+  await app.kaneo.advance("PIC-44", "In progress");
+  await app.kaneo.shouldShowTaskIn("PIC-44", "In progress");
+  await app.kaneo.advance("PIC-44", "In review");
+  await app.kaneo.shouldShowTaskIn("PIC-44", "In review");
+  await app.kaneo.advance("PIC-44", "Done");
+  await app.kaneo.shouldHaveGroup("Done", 1, false);
+  await app.kaneo.refresh();
+  await app.kaneo.toggleGroup("Done");
+  await app.kaneo.shouldShowTaskIn("PIC-44", "Done");
+
+  await app.kaneo.selectTask("PIC-44");
+  await app.kaneo.changeStatus("Done", "Todo");
+  await app.kaneo.backToList();
+  await app.kaneo.shouldShowTaskIn("PIC-44", "Todo");
+  await app.kaneo.shouldHaveStatusWrites("PIC-44", ["in-progress", "in-progress", "in-review", "done", "todo"]);
+});
+
 for (const status of [401, 503] as const) {
   test(`Kaneo read failure ${status} preserves mapping and recovers through Retry`, async () => {
     await app.sessions.create({ responses: [] });

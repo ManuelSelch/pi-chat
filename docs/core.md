@@ -27,7 +27,8 @@
 | Capability | Current location | Boundary / trade-off |
 | --- | --- | --- |
 | Open another server folder through a picker | [folder-opening plugin](../plugins/folder-opening/README.md) | Optional browsing UI; core still creates a session for a supplied project path |
-| Open local links in an OS application | [file-opening plugin](../plugins/file-opening/README.md) | Optional host/filesystem effect, not transcript rendering |
+| Open server-local files in an OS application | [file-opening plugin](../plugins/file-opening/README.md) | Host-only in Chat's catalog and enabled by default; callable by RPC clients, not transcript links |
+| Open transcript file links and review project files | [file-viewer plugin](../plugins/file-viewer/README.md) | In-app Files panel via `useFileLink`; no OS fallback |
 | Git diff/Changes panel | [diff-viewer plugin](../plugins/diff-viewer/README.md) | Independent Git workflow; shell only supplies a panel outlet |
 | Screenshot acquisition/storage | [attachments plugin](../plugins/attachments/README.md) | Optional picker/paste/drop and staged files; shared message content/delivery stays core |
 | Completion chimes | [chimes plugin](../plugins/chimes/README.md) | Browser-only audio and preferences |
@@ -41,7 +42,7 @@
 | Managed build/restart launcher and version display | Chat extension/host/Settings | Operational convenience beyond starting a server directly |
 | README capture tooling and bundled Classic palettes | Chat scripts/themes | Supporting assets, not runtime-core responsibilities |
 
-- Feature plugins are individually enabled or disabled, independently of core sessions. Chat ships a bundled catalog and can manually discover trusted local host-only packages; it does not install packages.
+- [Feature plugins](plugins.md#bundled-catalog-and-plugin-management) are managed individually in Settings, independently of core sessions. Chat ships a bundled catalog and can manually discover trusted local host-only packages; it does not install packages. Host preferences apply to all clients of that server; browser-only preferences are endpoint-local.
 - Pi extension UI and workspace plugins are different extension mechanisms; do not move every native Pi feature behind workspace plugins merely to shrink a folder.
 
 ## Completed removals
@@ -51,6 +52,7 @@
 - Take-control UX/API and superseded connection state are deleted; all socket closures use normal reconnect/backoff.
 - Project pinning is deleted from SDK/Server methods, schemas, catalogue projection and metadata writes. Archive/project-removal metadata and Pi histories remain.
 - Settings no longer has a Session section. Native `/model`, `/thinking` and `/compact` commands and their underlying Server/SDK operations remain.
+- Chat no longer wires OS file-opening actions into its controller. The plugin's host RPC and public exports remain.
 
 ## Removable: evidence and approval needed
 
@@ -61,7 +63,7 @@
 ## Decision rule for the next cleanup
 
 - Ask which optional capabilities are actually used; do not infer usage from feature size or test counts.
-- Remove a capability end to end: UI, wiring, preferences, protocol only where safe, obsolete tests and documentation. Preserve unrelated tests and saved data.
+- Remove unused wiring first. Retire a capability end to end only once its consumers and contracts have been checked. Preserve unrelated tests and saved data.
 - Public SDK/Server APIs also serve other clients. Removing them is a separate contract decision, not an automatic consequence of simplifying Chat.
 - Prefer fewer concepts and owners over more plugin machinery. Keep shared protocol/lifecycle code where all clients need it.
 - No additional capability is removed by this document. See the [architecture map](architecture.md) before choosing the next slice.

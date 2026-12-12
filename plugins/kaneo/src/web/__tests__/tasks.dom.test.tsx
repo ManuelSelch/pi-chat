@@ -11,18 +11,19 @@ import { MappingDialog } from "../components/MappingDialog.js";
 import { ReadError } from "../components/ReadError.js";
 
 const tasks: KaneoTask[] = [
-  { id: "1", ticketId: "PIC-42", title: "Browse project tasks", status: "In progress", assignee: "Manuel" },
-  { id: "2", ticketId: "PIC-48", title: "Retain source links", status: "Backlog", assignee: null },
+  { id: "1", ticketId: "PIC-42", title: "Browse project tasks", status: "In progress", statusId: "in-progress", assignee: "Manuel" },
+  { id: "2", ticketId: "PIC-48", title: "Retain source links", status: "Backlog", statusId: "backlog", assignee: null },
 ];
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+const statusProps = { statuses: [], statusSaving: false, statusDisabled: false, onChangeStatus: vi.fn() };
 const wrapper = ({ children }: { children: ReactNode }) => <MantineProvider>{children}</MantineProvider>;
 
 test("groups, counts, collapsed backlog and title/ticket search have readable identifiers", () => {
   const onSelect = vi.fn();
-  const props = { tasks, query: "", collapsed: ["Backlog"], onSearch: vi.fn(), onToggle: vi.fn(), onSelect };
+  const props = { tasks, query: "", collapsed: ["Backlog"], onSearch: vi.fn(), onToggle: vi.fn(), onSelect, nextStatuses: {}, changingTaskId: null, statusError: null, onChangeStatus: vi.fn() };
   const view = render(<TaskList {...props}/>, { wrapper });
   expect(screen.getByRole("button", { name: "Backlog (1)" }).getAttribute("aria-expanded")).toBe("false");
   expect(screen.queryByRole("button", { name: "PIC-48 Retain source links" })).toBeNull();
@@ -39,7 +40,7 @@ test("groups, counts, collapsed backlog and title/ticket search have readable id
 
 test("details and comments use safe Markdown without raw HTML or remote image beacons", async () => {
   const task = { ...tasks[0]!, description: "Browse tasks.\n\n## Acceptance criteria\n- One mapping\n\n![beacon](https://tracker.invalid/image.png)\n\n<script>alert(1)</script>\n\n[unsafe](javascript:alert(1))", comments: [{ id: "comment", author: "Manuel", content: "Keep **compact**. ![comment beacon](https://tracker.invalid/comment.png)" }] };
-  const props = { task, tab: "details", onTab: vi.fn(), onBack: vi.fn() };
+  const props = { task, tab: "details", onTab: vi.fn(), onBack: vi.fn(), ...statusProps };
   const view = render(<TaskDetails {...props}/>, { wrapper });
   await waitFor(() => expect(screen.getByRole("heading", { name: "Acceptance criteria" })).toBeTruthy());
   expect(screen.getByText("One mapping")).toBeTruthy();
@@ -58,7 +59,7 @@ test("copies the selected task’s suggested worktree name and confirms success"
   const writeText = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   const task = { ...tasks[0]!, title: "Browse project tasks: search & filter!", description: "", comments: [] };
-  render(<TaskDetails task={task} tab="comments" onTab={vi.fn()} onBack={vi.fn()}/>, { wrapper });
+  render(<TaskDetails {...statusProps} task={task} tab="comments" onTab={vi.fn()} onBack={vi.fn()}/>, { wrapper });
 
   fireEvent.click(screen.getByRole("button", { name: "Copy suggested worktree name" }));
 
@@ -70,7 +71,7 @@ test("reports a clipboard failure without claiming the worktree name was copied"
   const writeText = vi.fn().mockRejectedValue(new Error("Permission denied"));
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   const task = { ...tasks[1]!, description: "", comments: [] };
-  render(<TaskDetails task={task} tab="comments" onTab={vi.fn()} onBack={vi.fn()}/>, { wrapper });
+  render(<TaskDetails {...statusProps} task={task} tab="comments" onTab={vi.fn()} onBack={vi.fn()}/>, { wrapper });
 
   fireEvent.click(screen.getByRole("button", { name: "Copy suggested worktree name" }));
 

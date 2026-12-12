@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import type { KaneoGroup, KaneoMapping, KaneoResult, KaneoTask, KaneoTaskDetail } from "../contract.js";
+import type { KaneoGroup, KaneoMapping, KaneoResult, KaneoStatusChange, KaneoStatusOption, KaneoTask, KaneoTaskDetail } from "../contract.js";
 import { boardSchema, createApi, namedSchema, projectSchema, taskSchema, type KaneoOptions } from "./api.js";
 import { KaneoFailure, incompatible } from "./errors.js";
 import { createReadCache } from "./read-cache.js";
@@ -9,7 +9,13 @@ import { createStorage, repositoryIdentity, type SavedMapping } from "./storage.
 
 export interface KaneoServices { getSession(sessionId: string): Promise<{ projectPath: string }> }
 const encode = encodeURIComponent;
-const groups: Record<string, KaneoGroup> = { "to-do": "Todo", todo: "Todo", "in-progress": "In progress", "in-review": "In review", backlog: "Backlog", planned: "Backlog" };
+const groups = new Map<string, KaneoGroup>([
+  ["to-do", "Todo"], ["todo", "Todo"], ["in-progress", "In progress"], ["in-review", "In review"], ["backlog", "Backlog"], ["planned", "Backlog"],
+]);
+interface Board {
+  tasks: Map<string, KaneoTask>;
+  statuses: Map<string, KaneoStatusOption>;
+}
 const descriptionPage = z.object({ content: z.string(), version: z.string(), nextOffset: z.number().int().nonnegative().nullable() });
 const activities = z.array(z.object({ id: z.string(), type: z.string(), userId: z.string().nullable(), content: z.string().nullable(), externalUserName: z.string().nullable().optional() }));
 
@@ -17,7 +23,8 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
   const api = createApi(options);
   const storage = createStorage(options.storageFile ?? join(homedir(), ".pi", "pi-chat", "plugins", "kaneo", "mappings.json"));
   const mappings = createReadCache<{ mapping: KaneoMapping; slug: string }>(60_000);
-  const boards = createReadCache<Map<string, { task: KaneoTask; status: string }>>(15_000);
+  const boards = createReadCache<Board>(15_000);
+  const changing = new Set<string>();
   const memberLists = createReadCache<z.infer<typeof namedSchema>[]>(60_000);
   let saveRevision = 0;
   const latestSave = new Map<string, number>();
@@ -53,17 +60,17 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
     const { key } = await scope(sessionId);
     const saved = await storage.get(key);
     if (!saved) throw new KaneoFailure("not-mapped", "Choose a Kaneo workspace and project for this repository.");
-    return readMapping(saved);
+    return { ...await readMapping(saved), scopeKey: key };
   }
   const boardKey = (mapping: KaneoMapping, slug: string) => JSON.stringify([mapping.workspaceId, mapping.projectId, slug]);
-  function present(task: z.infer<typeof taskSchema>, slug: string): KaneoTask {
-    const status = groups[task.status];
+  function present(task: z.infer<typeof taskSchema>, slug: string, statuses: Board["statuses"]): KaneoTask {
+    const status = statuses.get(task.status)?.status ?? groups.get(task.status);
     if (!status) incompatible();
-    return { id: task.id, ticketId: `${slug.toUpperCase()}-${task.number}`, title: task.title, status, assignee: task.assigneeName };
+    return { id: task.id, ticketId: `${slug.toUpperCase()}-${task.number}`, title: task.title, status, statusId: task.status, assignee: task.assigneeName };
   }
-  async function boardTasks(projectId: string, slug: string) {
+  async function boardTasks(projectId: string, slug: string): Promise<Board> {
     const tasks = new Map<string, z.infer<typeof taskSchema>>();
-    const finalStatuses = new Set<string>(["archived"]);
+    const statuses = new Map<string, KaneoStatusOption>();
     let totalPages = 1;
     for (let page = 1; page <= totalPages; page++) {
       let relatedTotalPages = 1;
@@ -73,18 +80,27 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
         totalPages = Math.max(totalPages, board.pagination.totalPages);
         relatedTotalPages = Math.max(relatedTotalPages, board.pagination.relatedTotalPages);
         for (const column of board.data.columns) {
-          if (column.isFinal) finalStatuses.add(column.slug);
+          const status = column.isFinal ? "Done" : groups.get(column.slug);
+          if (status && column.slug !== "archived") statuses.set(column.slug, { statusId: column.slug, name: column.name, status });
           for (const task of column.tasks) tasks.set(task.id, task);
         }
         for (const task of board.data.plannedTasks) tasks.set(task.id, task);
       }
     }
-    const visible = new Map<string, { task: KaneoTask; status: string }>();
+    if (!statuses.has("planned")) statuses.set("planned", { statusId: "planned", name: "Planned (Backlog)", status: "Backlog" });
+    const visible = new Map<string, KaneoTask>();
     for (const task of tasks.values()) {
       if (task.projectId !== projectId) incompatible();
-      if (!finalStatuses.has(task.status)) visible.set(task.id, { task: present(task, slug), status: task.status });
+      if (task.status !== "archived") visible.set(task.id, present(task, slug, statuses));
     }
-    return visible;
+    return { tasks: visible, statuses };
+  }
+  function assertTaskProject(task: z.infer<typeof taskSchema>, taskId: string, projectId: string) {
+    if (task.id !== taskId || task.projectId !== projectId)
+      throw new KaneoFailure("task-outside-project", "This task does not belong to the repository's mapped Kaneo project.");
+  }
+  function projectChanged(): never {
+    throw new KaneoFailure("project-changed", "The repository’s Kaneo project changed. Refresh the task list.");
   }
   async function description(task: z.infer<typeof taskSchema>): Promise<string> {
     if (!task.descriptionDeferred) return task.description ?? "";
@@ -124,25 +140,55 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
     tasks: ({ sessionId, fresh }: { sessionId: string; fresh?: boolean }) => guarded(async () => {
       const { mapping, slug } = await mapped(sessionId);
       const board = await boards.read(boardKey(mapping, slug), () => boardTasks(mapping.projectId, slug), fresh);
-      return { mapping, tasks: Array.from(board.values(), item => item.task) };
+      return { mapping, tasks: Array.from(board.tasks.values()), statuses: Array.from(board.statuses.values()) };
     }),
     detail: ({ sessionId, taskId }: { sessionId: string; taskId: string }) => guarded<KaneoTaskDetail>(async () => {
       const { mapping, slug } = await mapped(sessionId);
       const task = await api.get(`/task/${encode(taskId)}`, taskSchema);
-      if (task.id !== taskId || task.projectId !== mapping.projectId) throw new KaneoFailure("task-outside-project", "This task does not belong to the repository's mapped Kaneo project.");
+      assertTaskProject(task, taskId, mapping.projectId);
       // Reuse a recent board only while it agrees with the freshly read task's status.
       const key = boardKey(mapping, slug);
-      const cached = boards.peek(key)?.get(taskId);
-      if (cached?.status !== task.status) {
-        const board = await boards.read(key, () => boardTasks(mapping.projectId, slug), true);
-        if (board.get(taskId)?.status !== task.status)
-          throw new KaneoFailure("task-unavailable", "This task is no longer in the project's supported active or backlog groups. Refresh the task list.");
-      }
+      let board = boards.peek(key);
+      if (board?.tasks.get(taskId)?.statusId !== task.status)
+        board = await boards.read(key, () => boardTasks(mapping.projectId, slug), true);
+      if (board?.tasks.get(taskId)?.statusId !== task.status)
+        throw new KaneoFailure("task-unavailable", "This task is no longer on the supported board. Refresh the task list.");
       const text = await description(task);
       const comments = (await api.get(`/activity/${encode(taskId)}`, activities)).filter(a => a.type === "comment");
       const needsMembers = comments.some(comment => !comment.externalUserName && comment.userId !== null);
       const members = needsMembers ? await memberLists.read(mapping.workspaceId, () => api.get(`/workspace/${encode(mapping.workspaceId)}/members`, z.array(namedSchema))) : [];
-      return { ...present(task, slug), description: text, comments: comments.map(a => ({ id: a.id, author: a.externalUserName || members.find(m => m.id === a.userId)?.name || "Unknown author", content: a.content ?? "" })) };
+      return { ...present(task, slug, board.statuses), description: text, comments: comments.map(a => ({ id: a.id, author: a.externalUserName || members.find(m => m.id === a.userId)?.name || "Unknown author", content: a.content ?? "" })) };
+    }),
+    "change-status": ({ sessionId, projectId, taskId, from, to }: { sessionId: string; projectId: string; taskId: string; from: string; to: string }) => guarded<KaneoStatusChange>(async () => {
+      const { mapping, slug, scopeKey } = await mapped(sessionId);
+      if (mapping.projectId !== projectId) projectChanged();
+      if (changing.has(taskId)) throw new KaneoFailure("status-saving", "This task already has a status update in progress.");
+      changing.add(taskId);
+      const key = boardKey(mapping, slug);
+      try {
+        const board = await boards.read(key, () => boardTasks(projectId, slug));
+        const destination = board.statuses.get(to);
+        if (!destination) throw new KaneoFailure("invalid-status", "That status is not available in this project. Refresh the task list.");
+        const task = await api.get(`/task/${encode(taskId)}`, taskSchema);
+        assertTaskProject(task, taskId, projectId);
+        if (task.status !== from || task.status === "archived") {
+          boards.invalidate(key);
+          throw new KaneoFailure("status-changed", "The task’s status changed in Kaneo. Refresh the task list.");
+        }
+        const saved = await storage.get(scopeKey);
+        if (saved?.projectId !== projectId || saved.workspaceId !== mapping.workspaceId) projectChanged();
+        const result = { statusId: to, status: destination.status };
+        if (from === to) return result;
+        try {
+          const receipt = await api.changeStatus(taskId, to);
+          if (receipt.id !== taskId || receipt.projectId !== projectId || receipt.status !== to) incompatible();
+          return result;
+        } finally {
+          boards.invalidate(key);
+        }
+      } finally {
+        changing.delete(taskId);
+      }
     }),
   };
 }

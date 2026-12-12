@@ -19,7 +19,7 @@ export function FileNavigation({files,selected,onSelect,organization,onOrganizat
   return <>
     <FileOrganizationControl value={organization} onChange={onOrganizationChange}/>
     <FileExplorer files={files} organization={organization} label="Changed files" selected={selected} onSelect={onSelect}
-      renderTotals={totals}
+      initiallyCollapsedKinds={["Tests","Docs","Config"]} renderTotals={totals}
       renderSuffix={path=><><Text component="span" size="10px" c={byPath.get(path)!.status==="A" ? "var(--pi-diff-added)" : byPath.get(path)!.status==="D" ? "var(--pi-diff-removed)" : "dimmed"}>{byPath.get(path)!.status}</Text>{totals([{path}])}</>}/>
   </>;
 }

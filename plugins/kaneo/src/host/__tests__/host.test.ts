@@ -160,12 +160,48 @@ describe("upstream request volume", () => {
     overrides.set(boardPath, board([column("done", [task("t1", "done")], true)]));
     requests = [];
 
-    expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: false, error: { code: "task-unavailable" } });
-    expect(requests.map(r => r.path)).toEqual(["/api/task/t1", boardPath]);
+    expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: true, value: { status: "Done" } });
+    expect(requests.map(r => r.path)).toEqual(["/api/task/t1", boardPath, "/api/activity/t1", "/api/workspace/w/members"]);
   });
 });
 
-describe("read-only API", () => {
+describe("task status writes", () => {
+  const boardPath = "/api/task/tasks/p?page=1&limit=100&relatedPage=1";
+  const update = { sessionId: "s", projectId: "p", taskId: "t1", from: "todo", to: "shipped" };
+
+  beforeEach(() => {
+    overrides.set(boardPath, board([column(), column("shipped", [], true)]));
+  });
+
+  it("writes only the requested status, recognizes custom final columns, and refreshes the cached board", async () => {
+    const h = await mapped();
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { statuses: expect.arrayContaining([{ statusId: "shipped", name: "shipped", status: "Done" }]) } });
+    overrides.set("/api/task/status/t1", { id: "t1", projectId: "p", status: "shipped" });
+    requests = [];
+
+    expect(await h["change-status"](update)).toEqual({ ok: true, value: { status: "Done", statusId: "shipped" } });
+    expect(requests.map(r => r.path)).toEqual(["/api/task/t1", "/api/task/status/t1"]);
+    expect(requests[1]?.init).toMatchObject({
+      method: "PUT", redirect: "error", body: '{"status":"shipped"}',
+      headers: { Authorization: "Bearer secret", "Content-Type": "application/json" },
+    });
+
+    overrides.set(boardPath, board([column("todo", []), column("shipped", [task("t1", "shipped")], true)]));
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [{ id: "t1", status: "Done", statusId: "shipped" }] } });
+  });
+
+  it("does not write with a stale status, unavailable destination or foreign task/project", async () => {
+    const h = await mapped();
+    expect(await h["change-status"]({ ...update, projectId: "elsewhere" })).toMatchObject({ ok: false, error: { code: "project-changed" } });
+    expect(await h["change-status"]({ ...update, to: "archived" })).toMatchObject({ ok: false, error: { code: "invalid-status" } });
+    expect(await h["change-status"]({ ...update, from: "in-progress" })).toMatchObject({ ok: false, error: { code: "status-changed" } });
+    overrides.set("/api/task/t1", { ...task(), projectId: "elsewhere" });
+    expect(await h["change-status"](update)).toMatchObject({ ok: false, error: { code: "task-outside-project" } });
+    expect(requests.some(r => r.init?.method === "PUT")).toBe(false);
+  });
+});
+
+describe("board and detail reads", () => {
   it("normalizes /api and never follows redirects or sends non-GET requests", async () => {
     const h = await mapped(); await h.tasks({ sessionId: "s" }); await h.detail({ sessionId: "s", taskId: "t1" });
     expect(requests.length).toBeGreaterThan(5);
@@ -188,12 +224,12 @@ describe("read-only API", () => {
     expect(JSON.stringify(await h.tasks({ sessionId: "s" }))).not.toContain("secret");
     overrides.clear(); expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
   });
-  it("exhausts task/related pages, deduplicates, includes planned backlog and excludes final/archive", async () => {
+  it("exhausts task/related pages, deduplicates, includes done and planned tasks, but excludes archived tasks", async () => {
     const h = await mapped();
     overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=1", board([column(), column("done", [task("done", "done")], true)], [], 1, 2, 1, 2));
     overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=2", board([column("in-progress", [task("t2", "in-progress")])], [], 1, 2, 2, 2));
     overrides.set("/api/task/tasks/p?page=2&limit=100&relatedPage=1", board([column()], [task("t3", "planned")], 2, 2));
-    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [ { id: "t1", ticketId: "PIC-42", status: "Todo" }, { id: "t2", status: "In progress" }, { id: "t3", status: "Backlog" }] } });
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [ { id: "t1", ticketId: "PIC-42", status: "Todo" }, { id: "done", status: "Done" }, { id: "t2", status: "In progress" }, { id: "t3", status: "Backlog" }] } });
   });
   it("maps current official to-do, in-review and explicit backlog slugs", async () => {
     const h = await mapped();
