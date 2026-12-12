@@ -1,0 +1,5 @@
+.status-done { color: var(--mantine-color-green-5); }
+.task-row-with-action { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
+.task-row-with-action .task-row { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.task-row-with-action .task-row:disabled { opacity: 0.65; }
+.task-row-error { padding: 0 30px 8px; }

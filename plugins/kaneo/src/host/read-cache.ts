@@ -22,14 +22,21 @@ export function createReadCache<T>(ttlMs: number) {
     if (cached !== undefined) return Promise.resolve(cached);
 
     const result = Promise.resolve().then(load).then(value => {
+      if (pending.get(key) !== result) return value;
       completed.set(key, { value, expiresAt: Date.now() + ttlMs });
       const oldest = completed.keys().next().value;
       if (completed.size > maxCompletedEntries && oldest !== undefined) completed.delete(oldest);
       return value;
-    }).finally(() => pending.delete(key));
+    }).finally(() => { if (pending.get(key) === result) pending.delete(key); });
     pending.set(key, result);
     return result;
   }
 
-  return { peek, read };
+  return {
+    peek, read,
+    invalidate(key: string) {
+      completed.delete(key);
+      pending.delete(key);
+    },
+  };
 }
