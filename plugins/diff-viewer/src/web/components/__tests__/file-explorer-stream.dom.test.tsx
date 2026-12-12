@@ -48,6 +48,7 @@ it("uses identical kind/folder order for navigation and renderer items",()=>{
   expect(renderedPaths()).toEqual(expected);
   fireEvent.click(screen.getByRole("button",{name:"Tests"}));
   fireEvent.click(screen.getByRole("button",{name:"Docs"}));
+  fireEvent.click(screen.getByRole("button",{name:"Config"}));
   expect(Array.from(screen.getByRole("navigation",{name:"Changed files"}).querySelectorAll("[aria-pressed]")).map(button=>button.getAttribute("aria-label"))).toEqual(expected);
 });
 it("collapsing navigation keeps every renderer item and total",()=>{

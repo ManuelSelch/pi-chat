@@ -23,9 +23,9 @@
 
 ## CI and static analysis
 
-- The root [workflow](../.github/workflows/tests.yml) builds once and shares a tarball containing all workspace `dist` directories and the compiled test harness with unit, package and E2E jobs. Production smoke deliberately exercises real rebuilds as part of restart verification.
+- The root [workflow](../.github/workflows/tests.yml) shares the compiled workspace, test harness, generated plugin catalogs and Linux terminal binding with unit, package and E2E jobs. Production smoke deliberately rebuilds as part of restart verification.
 - Vitest and Playwright configurations cap test workers at 2. Chat's Vitest projects inherit the shared package cap; plugins inherit their shared configuration.
-- CI's Playwright container must match the lockfile. Only E2E runs inside it.
+- The unit job installs Chromium's headless shell from the lockfile. E2E uses the matching Playwright container and installs Nano for the terminal editor scenario.
 - Coverage collection and reports are removed. Sonar performs static analysis without LCOV input; an externally configured coverage-based quality gate may need adjustment.
 - Sonar waits for Chat unit/E2E and package verification, then waits for its quality gate. SonarQube Cloud uses organization `manuelselch` from `sonar-project.properties`. Configure the Actions variable `SONAR_PROJECT_KEY=ManuelSelch_pi-chat` and secrets `SONAR_HOST_URL=https://sonarcloud.io` and `SONAR_TOKEN` (a Cloud token with analysis permission). Scanning runs only on pushes to `main`. Local tests do not prove a remote quality gate passed.
 

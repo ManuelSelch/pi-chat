@@ -49,3 +49,18 @@ test('CI shares one compiled workspace with test jobs instead of rebuilding or c
   assert.doesNotMatch(source, /test:coverage|test:e2e:coverage|PI_CHAT_COVERAGE|name: coverage/);
   assert.match(source, /packages\/\*\/dist plugins\/\*\/dist node_modules\/@marcfargas\/pi-test-harness\/dist/);
 });
+
+test('CI hands off generated catalogs and the compiled terminal binding to test jobs', async () => {
+  const source = await readFile(new URL('../../.github/workflows/tests.yml', import.meta.url), 'utf8');
+  const bundle = source.match(/tar -czf workspace-build\.tgz[^]*?(?=\n      - uses:)/)?.[0] ?? '';
+
+  assert.match(bundle, /packages\/pi-chat\/src\/generated\/plugin-catalog-\*\.ts/);
+  assert.match(bundle, /node_modules\/node-pty\/build\/Release\/pty\.node/);
+});
+
+test('CI provisions Chromium for the host unit job before running Chat tests', async () => {
+  const source = await readFile(new URL('../../.github/workflows/tests.yml', import.meta.url), 'utf8');
+  const unit = source.split('\n  unit:\n')[1]?.split('\n  e2e:\n')[0] ?? '';
+
+  assert.match(unit, /playwright install --with-deps --only-shell chromium[^]*\n      - run: npm test\n/);
+});

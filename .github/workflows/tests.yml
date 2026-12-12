@@ -38,8 +38,11 @@ jobs:
         run: npm run build
       - name: Verify production launcher and restart lifecycle
         run: npm run test:production-smoke
-      - name: Bundle compiled workspace and test harness
-        run: tar -czf workspace-build.tgz packages/*/dist plugins/*/dist node_modules/@marcfargas/pi-test-harness/dist
+      - name: Bundle compiled workspace and test inputs
+        run: >-
+          tar -czf workspace-build.tgz packages/*/dist plugins/*/dist node_modules/@marcfargas/pi-test-harness/dist
+          packages/pi-chat/src/generated/plugin-catalog-*.ts
+          node_modules/node-pty/build/Release/pty.node
       - uses: actions/upload-artifact@v6
         with:
           name: build
@@ -82,6 +85,8 @@ jobs:
         with:
           name: build
       - run: tar -xzf workspace-build.tgz
+      - name: Install Chromium for browser unit tests
+        run: npm exec -w pi-chat -- playwright install --with-deps --only-shell chromium
       - run: npm test
 
   e2e:
@@ -91,7 +96,8 @@ jobs:
     container:
       # Keep aligned with Playwright in package-lock.json.
       image: mcr.microsoft.com/playwright:v1.63.0-noble
-      options: --ipc=host
+      # Reap orphaned shells after terminal teardown.
+      options: --init --ipc=host
     defaults:
       run:
         shell: bash
@@ -106,6 +112,8 @@ jobs:
         with:
           name: build
       - run: tar -xzf workspace-build.tgz
+      - name: Install Nano for the terminal scenario
+        run: apt-get update && apt-get install -y --no-install-recommends nano
       - name: Run browser scenarios against downloaded assets
         run: npm run test:e2e
       - name: Upload Playwright failure artifacts
