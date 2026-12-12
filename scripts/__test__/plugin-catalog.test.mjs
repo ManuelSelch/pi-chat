@@ -85,14 +85,17 @@ test('derives embedding dependencies and lockfile edges, including removed and r
 
 test('current catalogs retain UI order and only dedicated environment entries', async () => {
   const plugins = await discoverPluginCatalog();
-  const webCatalog = await readFile(new URL('../../packages/pi-chat/src/generated/plugin-catalog-web.ts', import.meta.url), 'utf8');
-  assert.deepEqual([...webCatalog.matchAll(/"id": "([^"]+)"/g)].map(match => match[1]), ['folder-opening', 'chimes', 'diff-viewer', 'file-viewer', 'browser', 'attachments', 'file-opening', 'terminal', 'token-usage', 'worktrees', 'kaneo']);
-  const fileOpening = plugins.find(p => p.metadata.id === 'file-opening');
-  assert.equal(fileOpening.metadata.web, undefined);
-  assert.equal(fileOpening.metadata.host, './catalog/host');
-  assert.doesNotMatch(webCatalog, /load: \(\) => import\("@manuelselch\/pi-plugin-file-opening/);
+  for (const environment of ['web', 'host']) {
+    const catalog = await readFile(new URL(`../../packages/pi-chat/src/generated/plugin-catalog-${environment}.ts`, import.meta.url), 'utf8');
+    const listed = environment === 'web' ? plugins : plugins.filter(({ metadata }) => metadata.host);
+    const entries = [...catalog.matchAll(/\.\.\.(\{\n[\s\S]*?^\})/gm)].map(([, data]) => JSON.parse(data));
+    assert.deepEqual(entries.map(({ id, defaultEnabled }) => ({ id, defaultEnabled })),
+      listed.map(({ manifest: { piPlugin: { id, defaultEnabled } } }) => ({ id, defaultEnabled })), `${environment} catalog metadata`);
+    assert.deepEqual([...catalog.matchAll(/import\("([^"]+)"\)/g)].map(([, specifier]) => specifier),
+      listed.filter(({ metadata }) => metadata[environment]).map(({ manifest, metadata }) => manifest.name + metadata[environment].slice(1)),
+      `${environment} catalog loaders`);
+  }
   for (const { manifest, metadata, directory } of plugins) {
-    assert.equal(metadata.defaultEnabled, metadata.id !== 'terminal');
     for (const environment of ['host', 'web']) {
       if (!metadata[environment]) continue;
       const source = await readFile(new URL(`../../${directory}/src/catalog/${environment}.ts`, import.meta.url), 'utf8');

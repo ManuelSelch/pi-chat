@@ -56,7 +56,7 @@ export function usePiChatStore() {
   return store;
 }
 
-const selectController = ({ commands: _commands, promptSessions: _sessions, promptPresentation: _prompts, openFile: _openFile, ...controller }: ChatSnapshot) => controller;
+const selectController = ({ commands: _commands, promptSessions: _sessions, promptPresentation: _prompts, ...controller }: ChatSnapshot) => controller;
 
 /** Whole-controller observer for behavioral hook tests; UI uses narrow selectors. */
 export function usePiChat() {
