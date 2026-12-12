@@ -149,6 +149,7 @@ export class PiClient {
   listPlugins(options: RequestOptions = {}) { return this.request("plugin.list", {}, undefined, options); }
   enablePlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.enable", { pluginId }, undefined, options); }
   disablePlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.disable", { pluginId }, undefined, options); }
+  rescanPlugins(options: RequestOptions = {}) { return this.request("plugin.rescan", {}, undefined, options); }
   restartPlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.restart", { pluginId }, undefined, options); }
   restartServer() { return this.request("server.restart", {}); }
   async closeSession(id: string): Promise<void> { await this.request("session.close", {}, id); }
@@ -236,7 +237,7 @@ export class PiClient {
     }
     else if (method === "session.snapshot") { const snapshot = value as SessionSnapshot; if (snapshot.sessionId !== sessionId) throw new Error("Snapshot identity mismatch"); this.snapshot(snapshot); }
     else if (method === "session.list") this.inventory(value as Result<"session.list">);
-    else if (["plugin.list", "plugin.enable", "plugin.disable", "plugin.restart"].includes(method)) this.plugins(value as PluginSnapshot);
+    else if (["plugin.list", "plugin.enable", "plugin.disable", "plugin.restart", "plugin.rescan"].includes(method)) this.plugins(value as PluginSnapshot);
     else if (method === "project.list") this.projects(value as Result<"project.list">);
     else if ((method === "model.select" || method === "thinking.level") && sessionId && Object.hasOwn(this.state.sessions, sessionId)) {
       const current = this.state.sessions[sessionId]!; this.publish({ ...this.state, sessions: { ...this.state.sessions, [sessionId]: { ...current, settings: value as Result<"model.select"> } } });

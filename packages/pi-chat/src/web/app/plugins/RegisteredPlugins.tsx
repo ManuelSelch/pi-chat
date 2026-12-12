@@ -37,16 +37,19 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     useOverlayFocus: useComposerFocusReturn,
     openQuickSwitcher: (query = "") => navigation.set({ query }),
   }), [navigation, sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, chat.request, chat.createAndFocusSession, chat.focusTab]);
-  const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean) => void) => chat.request(async client => {
+  const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean, canRescan: boolean) => void) => chat.request(async client => {
     let previous: PluginSnapshot | undefined;
     let wasConnected: boolean | undefined;
+    let couldRescan: boolean | undefined;
     const update = () => {
       const state = client.getState();
       const connected = state.connection.phase === "ready";
-      if (state.plugins === previous && connected === wasConnected) return;
+      const canRescan = state.capabilities.includes("plugin.rescan");
+      if (state.plugins === previous && connected === wasConnected && canRescan === couldRescan) return;
       previous = state.plugins;
       wasConnected = connected;
-      listener(state.plugins, connected);
+      couldRescan = canRescan;
+      listener(state.plugins, connected, canRescan);
     };
     const stop = client.subscribe(update);
     update();
@@ -57,5 +60,6 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     if (operation === "disable") return client.disablePlugin(id);
     return client.restartPlugin(id);
   }), [chat.request]);
-  return <ManagedPlugins catalog={catalog} host={host} endpoint={chat.serverEndpoint.endpoint} connect={connect} operate={operate}>{children}</ManagedPlugins>;
+  const rescan = useCallback(() => chat.request(client => client.rescanPlugins()), [chat.request]);
+  return <ManagedPlugins catalog={catalog} host={host} endpoint={chat.serverEndpoint.endpoint} connect={connect} operate={operate} rescan={rescan}>{children}</ManagedPlugins>;
 }

@@ -46,11 +46,15 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
   let disposed = false;
   const localEnabled = (entry: BrowserPluginEntry) => desired[entry.id] ?? entry.defaultEnabled;
   const remote = (id: string) => server.plugins.find(item => item.id === id);
+  const remoteOnly = () => server.plugins.filter(plugin => !catalog.some(entry => entry.id === plugin.id));
   function build(): BrowserPluginSnapshot {
     return {
       connected,
       loaded: catalog.flatMap(entry => loaded.has(entry.id) ? [loaded.get(entry.id)!] : []),
-      plugins: catalog.map(entry => {
+      plugins: [...remoteOnly().map(plugin => ({
+        ...plugin, host: true,
+        ...(plugin.blockedBy?.length ? { blocker: `Required by ${plugin.blockedBy.join(", ")}. Disable it first.` } : {}),
+      })), ...catalog.map(entry => {
         const host = entry.host ? remote(entry.id) : undefined;
         const local = states.get(entry.id);
         const enabled = entry.host ? host?.enabled ?? entry.defaultEnabled : localEnabled(entry);
@@ -61,7 +65,7 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
           ...(local?.error || host?.error ? { error: local?.error ?? host?.error } : {}),
           ...(drafts.has(entry.id) ? { blocker: "Send or discard unsent work before disabling or restarting." } : host?.blockedBy?.length ? { blocker: `Required by ${host.blockedBy.join(", ")}. Disable it first.` } : {}),
         };
-      }),
+      })],
     };
   }
   let snapshot = build();
@@ -76,7 +80,7 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
     return entry;
   }
   function assertMutable(id: string) {
-    entryFor(id);
+    if (!snapshot.plugins.some(entry => entry.id === id)) throw new Error("Unknown plugin.");
     if (drafts.has(id)) throw new Error("Send or discard unsent work before disabling or restarting.");
     const dependents = remote(id)?.blockedBy;
     if (dependents?.length) throw new Error(`Required by ${dependents.join(", ")}. Disable it first.`);
@@ -131,6 +135,7 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
     snapshot: () => snapshot,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     setServer(next: PluginSnapshot, isConnected: boolean) { server = next; connected = isConnected; publish(); },
+    applyOperation(next: PluginSnapshot) { if (next.revision > server.revision) { server = next; publish(); } },
     setConnected(value: boolean) { connected = value; publish(); },
     setDrafts(ids: readonly string[]) {
       const next = new Set(ids);

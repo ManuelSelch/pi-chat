@@ -13,7 +13,7 @@ import {
 export const VERSION = 2 as const;
 export const idSchema = z.string().min(1).max(128).regex(/^[^\u0000-\u001f\u007f-\u009f]+$/);
 export const counterSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-export const capabilitySchema = z.enum(["presentation", "command.complete", "session.archive", "project.remove", "server.restart", "plugin.call", "pluginManagement"]);
+export const capabilitySchema = z.enum(["presentation", "command.complete", "session.archive", "project.remove", "server.restart", "plugin.call", "pluginManagement", "plugin.rescan"]);
 export type Capability = z.infer<typeof capabilitySchema>;
 export const errorSchema = z.object({ code: z.string().min(1).max(128), message: z.string().min(1), details: z.json().optional() });
 export type ProtocolError = z.infer<typeof errorSchema>;
@@ -80,6 +80,7 @@ export const operationSchemas = {
   "server.initialize": server(z.object({ client: z.object({ name: z.string().min(1).max(128), version: z.string().min(1).max(128) }), capabilities: z.array(z.string().min(1).max(128)).max(32).default([]) }), initializeResultSchema),
   "server.ping": server(empty, completedSchema),
   "plugin.list": server(empty, pluginSnapshotSchema, "pluginManagement"),
+  "plugin.rescan": server(empty.strict(), pluginSnapshotSchema, "plugin.rescan"),
   "plugin.enable": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),
   "plugin.disable": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),
   "plugin.restart": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),

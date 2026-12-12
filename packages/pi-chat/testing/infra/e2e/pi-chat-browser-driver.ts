@@ -4,7 +4,7 @@ import { rmdirSync } from "node:fs";
 import { type ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import { AddressInfo } from "node:net";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { createPiServer, type PiServer, type RestartService } from "@manuelselch/pi-server";
+import { createPiServer, type DiscoverHostPlugins, type PiServer, type RestartService } from "@manuelselch/pi-server";
 import { TestWorld } from "../pi-chat/test-world.js";
 import { BrowserBrowserDriver } from "./browser-browser-driver.js";
 import { BrowserChatDriver } from "./browser-chat-driver.js";
@@ -93,7 +93,7 @@ export class PiChatBrowserDriver {
     this.widgets = new BrowserWidgetsDriver(page, this.extensions);
   }
 
-  static async start(page: Page, options: { extensions?: readonly ExtensionFactory[]; restart?: RestartService; projectName?: string; repositoryName?: string; projectBranch?: string; linkedWorktree?: boolean; probeThemeReconnect?: boolean; storedPreferences?: Record<string, boolean> } = {}): Promise<PiChatBrowserDriver> {
+  static async start(page: Page, options: { extensions?: readonly ExtensionFactory[]; restart?: RestartService; projectName?: string; repositoryName?: string; projectBranch?: string; linkedWorktree?: boolean; probeThemeReconnect?: boolean; storedPreferences?: Record<string, boolean>; discoverPlugins?: DiscoverHostPlugins } = {}): Promise<PiChatBrowserDriver> {
     const widgetFixture = new WidgetExtensionFixture();
     const world = new TestWorld([...(options.extensions ?? []), widgetFixture.extension], true, options.projectName);
     const kaneoFixture = new KaneoHttpFixture();
@@ -118,6 +118,7 @@ export class PiChatBrowserDriver {
         } }) } : entry.id === "kaneo" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
           return { plugin: createKaneoPlugin(services, { apiUrl: kaneoFixture.apiUrl, apiKey: kaneoFixture.apiKey, storageFile: world.ownedStorageFile("kaneo-mappings.json") }), rpcContracts: [kaneoContract] };
         } }) } : entry),
+        discoverPlugins: options.discoverPlugins,
         pluginPreferencesFile: join(world.projectPath, ".pi-chat", "plugins.json"),
         catalogue: {
           lister: { listAll: () => world.listSessions() },

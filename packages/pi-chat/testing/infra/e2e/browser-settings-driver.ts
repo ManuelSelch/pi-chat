@@ -258,16 +258,24 @@ export class BrowserSettingsDriver {
 
   private pluginRow(name: string) { return this.panel.getByRole("group", { name: `${name} plugin`, exact: true }); }
 
-  /** The drawer scrolls under a sticky header; center the row so controls stay clickable. */
+  /** Center the row in the scrollable Settings dialog. */
   private async reveal(row: Locator): Promise<void> {
     await row.evaluate(element => element.scrollIntoView({ block: "center" }));
+  }
+
+  async rescanPlugins(): Promise<void> {
+    await this.panel.getByRole("button", { name: "Rescan plugins", exact: true }).click();
+  }
+
+  async shouldNotListPlugin(name: string): Promise<void> {
+    await expect(this.pluginRow(name)).toHaveCount(0);
   }
 
   async setPluginEnabled(name: string, enabled: boolean): Promise<void> {
     const row = this.pluginRow(name);
     await this.reveal(row);
     const toggle = row.getByRole("switch", { name: `Enable ${name}`, exact: true });
-    const serverWide = await row.getByText("Server-wide", { exact: true }).count() > 0;
+    const serverWide = await row.getAttribute("data-scope") === "server";
     const changing = await toggle.isChecked() !== enabled;
     if (changing) {
       // Keyboard activation follows the same control path without hit-testing the covered input.
@@ -283,17 +291,17 @@ export class BrowserSettingsDriver {
     const toggle = row.getByRole("switch", { name: `Enable ${name}`, exact: true });
     await expect(toggle).toBeChecked({ checked: enabled });
     await expect(toggle).toBeEnabled();
-    if (!enabled) await expect(row.getByText("Disabled", { exact: true })).toBeVisible();
-    else await expect(row.getByText(/^(Starting|Stopping|Failed)$/)).toHaveCount(0);
+    await expect(row.getByText(/^(Starting|Stopping|Failed)$/)).toHaveCount(0);
   }
 
-  async restartPlugin(name: string): Promise<void> {
+  async reloadPlugin(name: string): Promise<void> {
     const row = this.pluginRow(name);
     await this.reveal(row);
-    const serverWide = await row.getByText("Server-wide", { exact: true }).count() > 0;
-    await row.getByRole("button", { name: `Restart ${name}`, exact: true }).click();
-    if (serverWide) await this.page.getByRole("dialog", { name: `Restart ${name}?`, exact: true }).getByRole("button", { name: "Restart", exact: true }).click();
+    const serverWide = await row.getAttribute("data-scope") === "server";
+    await row.getByRole("button", { name: `Reload ${name}`, exact: true }).click();
+    if (serverWide) await this.page.getByRole("dialog", { name: `Reload ${name}?`, exact: true }).getByRole("button", { name: "Reload", exact: true }).click();
     await this.shouldHavePluginEnabled(name, true);
+    await expect(this.panel.getByText(`${name} reloaded.`, { exact: true })).toBeVisible();
   }
 
   async disableAllPlugins(): Promise<void> {

@@ -18,6 +18,22 @@ it("confirms a server-wide stop using the approved short copy", async () => {
   expect(enable).toHaveBeenCalledWith("example", false);
 });
 
+it("renders an icon-only rescan and confirms a server-wide reload", async () => {
+  const rescan = vi.fn();
+  const reload = vi.fn();
+  render(<MantineProvider><PluginSettings plugins={[plugin]} connected busy={false} onEnable={vi.fn()} onRestart={reload} onRescan={rescan} /></MantineProvider>);
+
+  const scan = screen.getByRole("button", { name: "Rescan plugins" });
+  expect(scan.textContent).toBe("");
+  fireEvent.click(scan);
+  expect(rescan).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Reload Example" }));
+
+  expect(await screen.findByText("This reloads the plugin for every connected client. Chat sessions stay open.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+  expect(reload).toHaveBeenCalledExactlyOnceWith("example");
+});
+
 it("keeps disabled entries discoverable and disables host controls offline", () => {
   render(<MantineProvider><PluginSettings plugins={[{ ...plugin, enabled: false, status: "disabled" }]} connected={false} busy={false} onEnable={vi.fn()} onRestart={vi.fn()} /></MantineProvider>);
   expect(screen.getByText("Example")).toBeTruthy();

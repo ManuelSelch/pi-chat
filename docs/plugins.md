@@ -7,10 +7,10 @@
 
 ## Bundled catalog and plugin management
 
-- [Generated catalogs](../packages/pi-chat/src/generated/) are the single source of available plugins. Each `plugins/<name>` manifest declares `piPlugin` metadata and dedicated `catalog/host`/`catalog/web` export entries; [discovery](../scripts/plugin-catalog.mjs) validates them without importing plugin code and writes host/web catalogs atomically.
+- [Generated catalogs](../packages/pi-chat/src/generated/) supply bundled plugins. Each `plugins/<name>` manifest declares `piPlugin` metadata and dedicated `catalog/host`/`catalog/web` export entries; [discovery](../scripts/plugin-catalog.mjs) validates them without importing plugin code and writes host/web catalogs atomically.
 - [loadPluginUIs](../packages/pi-chat/src/web/app/plugins/load-plugin-ui.ts) is the per-entry loader used by the manager; it validates each declaration before any of its UI is composed.
 - [RegisteredPlugins](../packages/pi-chat/src/web/app/plugins/RegisteredPlugins.tsx) reads the browser catalog, supplies `PluginUIHost` and passes server snapshots into [ManagedPlugins](../packages/pi-chat/src/web/app/plugins/ManagedPlugins.tsx). Browser-only enablement is endpoint-scoped in local storage; host plugins follow the server snapshot.
-- Settings owns a core Plugins section (inside the workspace modal's Settings panel) that lists every catalog entry with scope, status, failure text and restart, independently of the plugin providers it controls. Disabling a plugin hides its contributions, not its management row or saved preferences.
+- Settings lists bundled plugins and newly discovered host-only plugins independently of their providers. **Rescan plugins** adds disabled rows from the configured sources; **Reload** updates one host build without restarting sessions. See [local plugin setup](plugin-development.md#add-a-plugin-while-chat-is-running). Disabling a plugin hides its contributions, not its row or preferences.
 - Disabled entries are not loaded; activation failures isolate to one plugin and stay retryable. Stopping a plugin that owns unsent work is blocked locally, and a stop from another client suspends contributions while retaining browser draft state.
 
 ## Browser contributions

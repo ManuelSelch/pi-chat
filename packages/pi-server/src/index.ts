@@ -3,7 +3,7 @@ import type { ImageContent } from "@manuelselch/pi-sdk/protocol";
 import type { Plugin, RemoteContract } from "@manuelselch/pi-sdk/plugins";
 import { PluginRpc } from "./transport/plugin-rpc.js";
 import { createPluginRuntime } from "./plugins/runtime.js";
-import { createCatalogRuntime, type HostPluginCatalogEntry } from "./plugins/catalog.js";
+import { createCatalogRuntime, PluginDiscoveryError, type DiscoverHostPlugins, type HostPluginCatalogEntry } from "./plugins/catalog.js";
 import { createServer, type Server } from "node:http";
 import { resolve } from "node:path";
 import type { AgentSessionRuntime } from "@earendil-works/pi-coding-agent";
@@ -54,11 +54,13 @@ export interface ServerPluginServices {
   /** Archives or restores a saved conversation by its server-local path. */
   archiveSession(sessionPath: string, archived: boolean): Promise<void>;
 }
-export type { HostPluginCatalogEntry } from "./plugins/catalog.js";
+export { PluginDiscoveryError } from "./plugins/catalog.js";
+export type { DiscoverHostPlugins, HostPluginCatalogEntry, HostPluginModule } from "./plugins/catalog.js";
 
 export interface PiServerOptions {
   /** Trusted bundled catalog; discovery remains the embedding application's responsibility. */
   pluginCatalog?: readonly HostPluginCatalogEntry[];
+  discoverPlugins?: DiscoverHostPlugins;
   pluginPreferencesFile?: string;
   /** Explicit built-in host plugins, activated once per server before readiness. */
   plugins?: readonly Plugin[] | ((services: ServerPluginServices) => readonly Plugin[]);
@@ -152,8 +154,22 @@ async function cleanupResources(teardown: (() => void | Promise<void>)[]): Promi
 export async function createPiServer(options: PiServerOptions = {}): Promise<PiServer> {
   const resources: ServerResources = { endedListeners: new Set() };
   const services = createPluginServices(resources);
-  if (options.pluginCatalog && options.plugins) throw new Error("Choose pluginCatalog or explicit plugins, not both.");
-  const catalog = options.pluginCatalog ? await createCatalogRuntime(options.pluginCatalog, services, options.pluginPreferencesFile) : undefined;
+  if ((options.pluginCatalog || options.discoverPlugins) && options.plugins) throw new Error("Choose pluginCatalog or explicit plugins, not both.");
+  const bundled = options.pluginCatalog ?? [];
+  const local = await options.discoverPlugins?.().then(entries => {
+    const ids = new Set(bundled.map(entry => entry.id));
+    for (const entry of entries) {
+      if (ids.has(entry.id)) throw new PluginDiscoveryError(`Duplicate plugin ID: ${entry.id}.`);
+      ids.add(entry.id);
+    }
+    return entries;
+  }).catch(error => {
+    options.logger?.warn("plugin.discoveryFailed", { message: error instanceof Error ? error.message : "Plugin discovery failed." });
+    return [];
+  }) ?? [];
+  const catalog = options.pluginCatalog || options.discoverPlugins
+    ? await createCatalogRuntime([...bundled, ...local], services, options.pluginPreferencesFile, options.discoverPlugins)
+    : undefined;
   const definitions = typeof options.plugins === "function" ? options.plugins(services) : options.plugins ?? [];
   const plugins = catalog?.runtime ?? createPluginRuntime(definitions);
   await plugins.start();

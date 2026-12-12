@@ -14,16 +14,17 @@ it("projects management responses and revisioned events into immutable public st
   client.start(); vi.advanceTimersByTime(0);
   const socket = fake.sockets[0]!; socket.open();
   const reply = (result: unknown) => socket.message({ version: 2, type: "response", requestId: JSON.parse(socket.sent.at(-1)!).requestId, ok: true, result });
-  reply({ ...initialized(), plugins: snapshot(1) });
+  reply({ ...initialized(), capabilities: [...initialized().capabilities, "plugin.rescan"], plugins: snapshot(1) });
   expect(client.getState().plugins).toEqual(snapshot(1));
   for (const [method, invoke] of [
     ["plugin.list", () => client.listPlugins()],
     ["plugin.enable", () => client.enablePlugin("example")],
     ["plugin.disable", () => client.disablePlugin("example")],
     ["plugin.restart", () => client.restartPlugin("example")],
+    ["plugin.rescan", () => client.rescanPlugins()],
   ] as const) {
     const pending = invoke();
-    expect(JSON.parse(socket.sent.at(-1)!)).toMatchObject({ method, params: method === "plugin.list" ? {} : { pluginId: "example" } });
+    expect(JSON.parse(socket.sent.at(-1)!)).toMatchObject({ method, params: method === "plugin.list" || method === "plugin.rescan" ? {} : { pluginId: "example" } });
     socket.message(event("server.plugins", snapshot(3)));
     reply(snapshot(2));
     await pending;

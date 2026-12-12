@@ -41,7 +41,7 @@
 | Managed build/restart launcher and version display | Chat extension/host/Settings | Operational convenience beyond starting a server directly |
 | README capture tooling and bundled Classic palettes | Chat scripts/themes | Supporting assets, not runtime-core responsibilities |
 
-- Existing plugins are explicitly bundled/registered, not dynamically installed or toggled as a group. Optional is an ownership classification, not a working runtime disable switch.
+- Feature plugins are individually enabled or disabled, independently of core sessions. Chat ships a bundled catalog and can manually discover trusted local host-only packages; it does not install packages.
 - Pi extension UI and workspace plugins are different extension mechanisms; do not move every native Pi feature behind workspace plugins merely to shrink a folder.
 
 ## Completed removals

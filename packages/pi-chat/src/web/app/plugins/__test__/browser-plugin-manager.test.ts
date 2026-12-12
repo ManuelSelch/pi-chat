@@ -62,6 +62,20 @@ describe("browser plugin management", () => {
     expect(manager.snapshot().loaded).toHaveLength(0);
   });
 
+  it("projects newly discovered host-only plugins without disturbing mounted browser code", async () => {
+    const { manager, load } = fixture();
+    await manager.reconcile();
+    const [existing] = manager.snapshot().loaded;
+
+    manager.setServer({ revision: 1, plugins: [{ id: "local", name: "Local plugin", description: "", enabled: false, status: "disabled", generation: 0 }] }, true);
+    await manager.reconcile();
+
+    expect(manager.snapshot().plugins[0]).toMatchObject({ id: "local", host: true, enabled: false });
+    expect(() => manager.assertMutable("local")).not.toThrow();
+    expect(manager.snapshot().loaded[0]).toMatchObject({ active: true, generation: existing?.generation });
+    expect(load).toHaveBeenCalledOnce();
+  });
+
   it("does not mutate preferences or UI when persistence fails", async () => {
     const { manager, save } = fixture();
     await manager.reconcile();

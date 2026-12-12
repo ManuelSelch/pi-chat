@@ -1,4 +1,5 @@
-import { PluginDependencyError } from "../plugins/manager.js";
+import { PluginDependencyError, PluginReloadError } from "../plugins/manager.js";
+import { PluginDiscoveryError } from "../plugins/catalog.js";
 import { randomUUID } from "node:crypto";
 import type { Request } from "@manuelselch/pi-sdk/protocol";
 import { SessionBusyError, type ChatApplicationService } from "../application/chat-application-service.js";
@@ -37,6 +38,10 @@ export async function executeOperation(command: Exclude<Request, Request<"server
         const snapshot = command.method === "plugin.list" ? pluginManagement.snapshot()
           : await pluginManagement[command.method === "plugin.enable" ? "enable" : command.method === "plugin.disable" ? "disable" : "restart"](command.params.pluginId);
         return completed(publicPluginSnapshot(snapshot));
+      }
+      case "plugin.rescan": {
+        if (!pluginManagement?.rescan) throw new V2OperationError("unsupportedOperation", "Plugin discovery is disabled.");
+        return completed(publicPluginSnapshot(await pluginManagement.rescan()));
       }
       case "plugin.call": {
         if (!pluginRpc?.enabled) throw new V2OperationError("unsupportedOperation", "Plugin RPC is disabled.");
@@ -107,7 +112,7 @@ export async function executeOperation(command: Exclude<Request, Request<"server
     }
   } catch (error) {
     if (error instanceof V2OperationError) throw error;
-    if (error instanceof PluginDependencyError) throw new V2OperationError("operationFailed", error.message);
+    if (error instanceof PluginDependencyError || error instanceof PluginReloadError || error instanceof PluginDiscoveryError) throw new V2OperationError("operationFailed", error.message);
     if (error instanceof ProjectPathError || error instanceof SessionBusyError) throw new V2OperationError(error.code, error.message);
     if (command.method === "session.open" && (error as { code?: string })?.code === "ENOENT") throw new V2OperationError("notFound", "Saved session not found on the server.");
     throw new V2OperationError("operationFailed", "The server operation failed.");

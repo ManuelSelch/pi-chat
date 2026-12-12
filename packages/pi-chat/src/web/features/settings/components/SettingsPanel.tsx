@@ -24,7 +24,6 @@ export function SettingsPanel({ serverSettings, versions, pluginFeatureToggles, 
         </Stack>
       </section>
       <section className={classes.section} role="group" aria-label="Plugins">
-        <Text size="xs" c="dimmed" mb="xs">Plugins</Text>
         {plugins}
       </section>
       <section className={classes.section} role="group" aria-label="Backend server">

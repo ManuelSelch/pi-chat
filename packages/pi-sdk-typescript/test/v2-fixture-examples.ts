@@ -17,6 +17,7 @@ export const operationExamples: Record<Method, { params: object; result: object;
   "plugin.enable": { params: { pluginId: "example" }, result: plugins },
   "plugin.disable": { params: { pluginId: "example" }, result: plugins },
   "plugin.restart": { params: { pluginId: "example" }, result: plugins },
+  "plugin.rescan": { params: {}, result: plugins },
   "server.ping": { params: {}, result: completed },
   "server.restart": { params: {}, result: accepted },
   "session.create": { params: { projectPath: "/p" }, result: opened },

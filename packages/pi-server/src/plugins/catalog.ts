@@ -15,29 +15,38 @@ export interface HostPluginModule {
 export interface HostPluginCatalogEntry extends PluginMetadata {
   host: boolean;
   web: boolean;
-  load(): Promise<HostPluginModule>;
+  /** Canonical local directory used only to compare repeated discoveries. */
+  source?: string;
+  load(fresh?: boolean): Promise<HostPluginModule>;
 }
 
+/** Only pass safe operator-facing messages, never raw filesystem or plugin errors. */
+export class PluginDiscoveryError extends Error {}
+export type DiscoverHostPlugins = () => Promise<readonly HostPluginCatalogEntry[]>;
+
 /** Discovery is data-only; declaration loading and factory failures belong to activations. */
-export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEntry[], services: ServerPluginServices, preferencesFile?: string) {
+export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEntry[], services: ServerPluginServices, preferencesFile?: string, discover?: DiscoverHostPlugins) {
   const preferences = preferencesFile ? new PluginPreferenceStore(preferencesFile) : undefined;
-  const desired = await preferences?.load();
+  const entries = new Map(catalog.map(entry => [entry.id, entry]));
+  const desired = { ...Object.fromEntries(catalog.filter(entry => entry.source).map(entry => [entry.id, false])), ...await preferences?.load() };
+  let scans = Promise.resolve<unknown>(undefined);
   const exposure = new Map<string, readonly RemoteContract[]>();
   const resolvers = new Map<string, AttachmentResolver>();
   const definitions = catalog.map(entry => definePlugin({ id: entry.id, host: () => ({ setup() {} }) }));
   const runtime = createPluginManager(definitions, {
     desired, metadata: catalog, persist: preferences ? value => preferences.save(value) : undefined,
-    async load(id) {
-      const entry = catalog.find(item => item.id === id)!;
-      const module = await entry.load();
+    async load(id, fresh) {
+      const entry = entries.get(id)!;
+      const module = await entry.load(fresh);
       const declaration = module.createPlugin(services);
       if (declaration.plugin.id !== entry.id) throw new Error("Plugin catalog identity mismatch.");
       for (const contract of declaration.rpcContracts) {
         if (!declaration.plugin.provides?.includes(contract)) throw new Error("Plugin RPC exposure is not provided.");
         if ([...exposure].some(([owner, contracts]) => owner !== id && contracts.some(item => item.id === contract.id))) throw new Error("Duplicate exposed contract.");
       }
-      exposure.set(id, declaration.rpcContracts);
       return definePlugin({ ...declaration.plugin, host: async () => ({ setup: async context => {
+        exposure.set(id, declaration.rpcContracts);
+        context.onCleanup(() => { exposure.delete(id); });
         if (declaration.resolveAttachments) {
           if (resolvers.size) throw new Error("Duplicate attachment resolver.");
           resolvers.set(entry.id, declaration.resolveAttachments);
@@ -53,6 +62,28 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
     enable: async id => { await runtime.enable(id); return management.snapshot(); },
     disable: async id => { await runtime.disable(id); return management.snapshot(); },
     restart: async id => { await runtime.restart(id); return management.snapshot(); },
+    ...(discover ? { rescan() {
+      const scan = scans.then(async () => {
+        const discovered = await discover();
+        const ids = new Set<string>();
+        const additions = discovered.filter(entry => {
+          const known = entries.get(entry.id);
+          if (ids.has(entry.id) || (known && known !== entry && (!entry.source || known.source !== entry.source)))
+            throw new PluginDiscoveryError(`Duplicate plugin ID: ${entry.id}.`);
+          ids.add(entry.id);
+          return !known;
+        });
+        for (const entry of additions) entries.set(entry.id, entry);
+        try { await runtime.register(additions); }
+        catch (error) {
+          for (const entry of additions) entries.delete(entry.id);
+          throw error;
+        }
+        return management.snapshot();
+      });
+      scans = scan.catch(() => undefined);
+      return scan;
+    } } : {}),
     subscribe: listener => runtime.subscribe(() => listener(management.snapshot())),
   };
   const resolveAttachments: AttachmentResolver = async (sessionId, references) => {

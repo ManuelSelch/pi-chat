@@ -6,11 +6,14 @@ import { PluginProvider, usePluginDraftIds } from "./PluginProvider.js";
 type Operation = "enable" | "disable" | "restart";
 export interface PluginManagementValue extends BrowserPluginSnapshot {
   busy: boolean;
+  scanning: boolean;
   error?: string;
   enable(id: string, enabled: boolean): void;
-  restart(id: string): void;
+  reload(id: string): void;
+  rescan?: () => void;
+  notice?: string;
 }
-const empty: PluginManagementValue = { plugins: [], loaded: [], connected: false, busy: false, enable: () => {}, restart: () => {} };
+const empty: PluginManagementValue = { plugins: [], loaded: [], connected: false, busy: false, scanning: false, enable: () => {}, reload: () => {} };
 const ManagementContext = createContext<PluginManagementValue>(empty);
 export const usePluginManagement = () => useContext(ManagementContext);
 
@@ -18,15 +21,19 @@ interface ManagedPluginsProps {
   catalog: readonly BrowserPluginEntry[];
   host: PluginUIHost;
   endpoint: string;
-  connect(listener: (snapshot: PluginSnapshot, connected: boolean) => void): Promise<() => void>;
+  connect(listener: (snapshot: PluginSnapshot, connected: boolean, canRescan: boolean) => void): Promise<() => void>;
   operate(id: string, operation: Operation): Promise<PluginSnapshot>;
+  rescan(): Promise<PluginSnapshot>;
   children: ReactNode;
 }
 
 /** Management remains outside optional roots so it works with every plugin disabled. */
-export function ManagedPlugins({ catalog, host, endpoint, connect, operate, children }: ManagedPluginsProps) {
+export function ManagedPlugins({ catalog, host, endpoint, connect, operate, rescan, children }: ManagedPluginsProps) {
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const [canRescan, setCanRescan] = useState(false);
   const { manager, warning } = useMemo(() => {
     try { return { manager: createBrowserPluginManager(catalog, browserPluginPreferences(endpoint, window.localStorage)), warning: undefined }; }
     catch {
@@ -47,8 +54,9 @@ export function ManagedPlugins({ catalog, host, endpoint, connect, operate, chil
       void manager.reconcile();
       return;
     }
-    void connect((value, connected) => {
+    void connect((value, connected, available) => {
       if (!alive) return;
+      setCanRescan(available);
       manager.setServer(value, connected);
       void manager.reconcile();
     }).then(stop => { if (alive) disconnect = stop; else stop(); }, failure => {
@@ -56,28 +64,39 @@ export function ManagedPlugins({ catalog, host, endpoint, connect, operate, chil
     });
     return () => { alive = false; disconnect?.(); };
   }, [manager, connect, host.connected]);
-  const execute = useCallback((id: string, operation: Operation) => {
+  const execute = useCallback((action: () => Promise<void>, scan = false) => {
     if (working.current) return;
     working.current = true;
     setBusy(true);
+    setScanning(scan);
     setError(undefined);
-    void (async () => {
-      const entry = catalog.find(plugin => plugin.id === id);
-      if (!entry) throw new Error("Unknown plugin.");
-      if (operation !== "enable") manager.assertMutable(id);
-      if (entry.host) {
-        if (!manager.snapshot().connected) throw new Error("Server disconnected.");
-        const next = await operate(id, operation);
-        manager.setServer(next, true);
-        await manager.reconcile();
-      } else if (operation === "restart") await manager.restart(id);
-      else await manager.setEnabled(id, operation === "enable");
-    })().catch(failure => setError(failure instanceof Error ? failure.message : "Plugin operation failed.")).finally(() => {
-      working.current = false; setBusy(false);
+    setNotice(undefined);
+    void action().catch(failure => setError(failure instanceof Error ? failure.message : "Plugin operation failed.")).finally(() => {
+      working.current = false; setBusy(false); setScanning(false);
     });
-  }, [catalog, manager, operate]);
+  }, []);
+  const change = useCallback((id: string, operation: Operation) => execute(async () => {
+    const entry = manager.snapshot().plugins.find(plugin => plugin.id === id);
+    if (!entry) throw new Error("Unknown plugin.");
+    if (operation !== "enable") manager.assertMutable(id);
+    if (entry.host) {
+      if (!manager.snapshot().connected) throw new Error("Server disconnected.");
+      manager.applyOperation(await operate(id, operation));
+      await manager.reconcile();
+    } else if (operation === "restart") await manager.restart(id);
+    else await manager.setEnabled(id, operation === "enable");
+    if (operation === "restart" && manager.snapshot().plugins.find(plugin => plugin.id === id)?.status === "active")
+      setNotice(`${entry.name} reloaded.`);
+  }), [execute, manager, operate]);
+  const scan = useCallback(() => execute(async () => {
+    if (!manager.snapshot().connected) throw new Error("Server disconnected.");
+    manager.applyOperation(await rescan());
+  }, true), [execute, manager, rescan]);
   const onPluginError = useCallback((id: string) => manager.renderFailed(id), [manager]);
-  const value = useMemo<PluginManagementValue>(() => ({ ...snapshot, busy, error, enable: (id, enabled) => execute(id, enabled ? "enable" : "disable"), restart: id => execute(id, "restart") }), [snapshot, busy, error, execute]);
+  const value = useMemo<PluginManagementValue>(() => ({
+    ...snapshot, busy, scanning, error, notice, rescan: canRescan ? scan : undefined,
+    enable: (id, enabled) => change(id, enabled ? "enable" : "disable"), reload: id => change(id, "restart"),
+  }), [snapshot, busy, scanning, error, notice, canRescan, scan, change]);
   return <ManagementContext.Provider value={value}>
     <PluginProvider plugins={snapshot.loaded} host={host} onPluginError={onPluginError}>
       <DraftReporter manager={manager}/>

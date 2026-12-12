@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { listen, createServer } = vi.hoisted(() => ({ listen: vi.fn(), createServer: vi.fn() }));
 vi.mock("@manuelselch/pi-server", () => ({
-  createPiServer: (options: unknown) => { createServer(options); return { httpServer: { listen, on: vi.fn() } }; },
+  createPiServer: async (options: unknown) => { createServer(options); return { httpServer: { listen, on: vi.fn() } }; },
   createFileLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }));
 vi.mock("../lifecycle/instance-route.js", () => ({ installInstanceRoute: vi.fn() }));
@@ -47,6 +47,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "terminal", version: 1 }),
     ]));
     expect(options.pluginPreferencesFile).toContain("plugins.json");
+    expect(options.discoverPlugins).toEqual(expect.any(Function));
   });
 
   it.each([

@@ -3,7 +3,40 @@ import { definePlugin } from "@manuelselch/pi-sdk/plugins";
 import { createCatalogRuntime, type HostPluginCatalogEntry } from "../../../../src/plugins/catalog.js";
 import type { ServerPluginServices } from "../../../../src/index.js";
 
-const services: ServerPluginServices = { getSession: vi.fn(), sessionKey: vi.fn(), readMessageImage: vi.fn() };
+const services: ServerPluginServices = {
+  getSession: vi.fn(), sessionKey: vi.fn(), readMessageImage: vi.fn(), onSessionEnded: vi.fn(), getSessions: vi.fn(),
+  withSessionScope: vi.fn(), createSession: vi.fn(), relocateSession: vi.fn(), archiveSession: vi.fn(),
+};
+
+it("retains the active generation when the replacement build cannot load", async () => {
+  const plugin = entry("example");
+  const load = vi.mocked(plugin.load);
+  const catalog = await createCatalogRuntime([plugin], services);
+  await catalog.runtime.start();
+  const before = catalog.management.snapshot();
+
+  load.mockRejectedValueOnce(new Error("unloadable build"));
+  await expect(catalog.management.restart("example")).rejects.toThrow();
+
+  expect(catalog.management.snapshot()).toEqual(before);
+  await catalog.runtime.dispose();
+});
+
+it("registers new catalog entries as disabled without loading or stopping plugins", async () => {
+  const bundled = entry("bundled");
+  const local = entry("local");
+  const catalog = await createCatalogRuntime([bundled], services, undefined, async () => [local]);
+  await catalog.runtime.start();
+  const active = catalog.management.snapshot().plugins[0];
+
+  const rescanned = await catalog.management.rescan!();
+
+  expect(rescanned.plugins).toEqual([active, expect.objectContaining({ id: "local", status: "disabled", enabled: false })]);
+  expect(local.load).not.toHaveBeenCalled();
+  expect(await catalog.management.rescan!()).toEqual(rescanned);
+  expect((await catalog.management.enable("local")).plugins[1]?.status).toBe("active");
+  await catalog.runtime.dispose();
+});
 function entry(id: string, defaultEnabled = true): HostPluginCatalogEntry {
   return { id, name: id, description: "Test plugin", defaultEnabled, host: true, web: false,
     load: vi.fn(async () => ({ createPlugin: () => ({ plugin: definePlugin({ id, host: () => ({ setup() {} }) }), rpcContracts: [] }) })) };

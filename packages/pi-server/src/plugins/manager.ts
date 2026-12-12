@@ -3,6 +3,11 @@ import { createContractClient, createProvider, type Provider } from "./router.js
 
 export interface PluginMetadata { id: string; name: string; description: string; defaultEnabled: boolean }
 export class PluginDependencyError extends Error {}
+export class PluginReloadError extends Error {
+  constructor(active: boolean, cause: unknown) {
+    super(active ? "Could not load the new build. The previous build is still active." : "Could not load the plugin build.", { cause });
+  }
+}
 
 export interface ManagedPlugin {
   id: string;
@@ -20,7 +25,7 @@ export interface PluginManagerOptions {
   persist?: (desired: Record<string, boolean>) => Promise<void>;
   metadata?: readonly PluginMetadata[];
   /** Resolve declarations independently of catalog discovery; failures belong to the plugin. */
-  load?: (id: string) => Promise<Plugin>;
+  load?: (id: string, fresh?: boolean) => Promise<Plugin>;
 }
 export interface PluginManager {
   start(): Promise<void>;
@@ -29,6 +34,7 @@ export interface PluginManager {
   enable(id: string): Promise<void>;
   disable(id: string): Promise<void>;
   restart(id: string): Promise<void>;
+  register(entries: readonly PluginMetadata[]): Promise<void>;
   subscribe(listener: () => void): () => void;
   dispose(): Promise<void>;
   client<C extends RemoteContract>(contract: C): RemoteContractClient<C>;
@@ -93,7 +99,7 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
       validate(dependency, next, branch);
     }
     for (const contract of record.plugin.provides ?? []) {
-      if ([...records.values()].some(other => other !== record && next[other.plugin.id] && other.plugin.host && other.plugin.provides?.some(item => item.id === contract.id)))
+      if ([...records.values()].some(other => other.plugin.id !== record.plugin.id && next[other.plugin.id] && other.plugin.host && other.plugin.provides?.some(item => item.id === contract.id)))
         throw new Error(`Duplicate provider: ${contract.id}`);
     }
   }
@@ -120,16 +126,17 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
     if (errors.length) record.poison = new AggregateError(errors, `Plugin cleanup failed: ${record.plugin.id}`);
     if (record.poison) throw record.poison;
   }
-  async function prepare(record: RecordEntry): Promise<void> {
-    if (!options.load) return;
-    const plugin = definePlugin(await options.load(record.plugin.id));
+  async function load(record: RecordEntry, fresh = false): Promise<Plugin> {
+    if (!options.load) return record.plugin;
+    const plugin = definePlugin(await options.load(record.plugin.id, fresh));
     if (plugin.id !== record.view.id) throw new Error("Plugin catalog identity mismatch.");
-    record.plugin = plugin;
+    return plugin;
   }
-  async function activate(record: RecordEntry): Promise<void> {
+  async function prepare(record: RecordEntry): Promise<void> { record.plugin = await load(record); }
+  async function activate(record: RecordEntry, prepared = false): Promise<void> {
     if (closed || !desired[record.plugin.id] || record.view.status === "active") return;
     try {
-      await prepare(record);
+      if (!prepared) await prepare(record);
       if (dependencies(record).some(dependency => reserved.has(dependency))) return;
       validate(record, desired);
       for (const dependency of dependencies(record)) {
@@ -187,9 +194,15 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
         throw new PluginDependencyError(`Disable dependent ${other.plugin.id} before stopping or restarting ${record.plugin.id}.`);
     }
   }
-  function mutate(id: string, operation: "enable" | "disable" | "restart"): Promise<void> {
+  function acceptOperation(accept: () => Promise<void>): Promise<void> {
+    const immediate = accepting++ === 0;
+    const accepted = immediate ? accept() : acceptance.then(accept);
+    acceptance = accepted.catch(() => undefined).finally(() => { accepting--; });
+    return accepted;
+  }
+  function mutate(id: string, operation: "enable" | "disable"): Promise<void> {
     let completion: Promise<void> = Promise.resolve();
-    const accept = async () => {
+    const accepted = acceptOperation(async () => {
       if (closed) throw new Error("Plugin manager is disposed.");
       const record = get(id);
       if (operation !== "enable") assertUnblocked(record);
@@ -240,11 +253,53 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
         }
         if (operation !== "disable") await activate(record);
       });
-    };
-    const immediate = accepting++ === 0;
-    const accepted = immediate ? accept() : acceptance.then(accept);
-    acceptance = accepted.catch(() => undefined).finally(() => { accepting--; });
+    });
     return accepted.then(() => completion);
+  }
+  function restart(id: string): Promise<void> {
+    // Wait for earlier lifecycle work and keep later mutations behind preflight and swap.
+    return acceptOperation(() => enqueue(async () => {
+      if (closed) throw new Error("Plugin manager is disposed.");
+      const record = get(id);
+      if (!desired[id]) throw new PluginDependencyError(`Enable ${id} before reloading it.`);
+      if (record.poison) throw record.poison;
+      assertUnblocked(record);
+      let plugin: Plugin;
+      try {
+        plugin = await load(record, true);
+        const candidate = { ...record, plugin };
+        validate(candidate, desired);
+        if (dependencies(candidate).some(item => item.view.status !== "active")) throw new Error("Required plugin is not active.");
+      } catch (error) { throw new PluginReloadError(record.view.status === "active", error); }
+      if (closed) throw new Error("Plugin manager is disposed.");
+      try { await cleanup(record); }
+      catch (error) { record.view.status = "failed"; record.view.error = "Plugin cleanup failed; restart the server before retrying."; emit(); throw error; }
+      record.plugin = plugin;
+      record.view.status = "disabled";
+      await activate(record, true);
+    }));
+  }
+  function register(entries: readonly PluginMetadata[]): Promise<void> {
+    return acceptOperation(async () => {
+      if (closed) throw new Error("Plugin manager is disposed.");
+      if (entries.length && !options.load) throw new Error("Registering plugins requires a catalog loader.");
+      const ids = new Set(records.keys());
+      const staged = entries.map(({ id, name, description }) => {
+        if (ids.has(id)) throw new Error(`Duplicate plugin: ${id}`);
+        ids.add(id);
+        const plugin = definePlugin({ id, host: () => ({ setup() {} }) });
+        const view: ManagedPlugin = { id, name, description, enabled: false, status: "disabled", generation: 0 };
+        return { plugin, view };
+      });
+      for (const record of staged) {
+        const { id } = record.view;
+        // Only startup registration uses saved preferences; a live addition is opt-in.
+        desired[id] = false;
+        explicitDisabled.add(id);
+        records.set(id, record);
+      }
+      if (staged.length) emit();
+    });
   }
   const list = (): readonly ManagedPlugin[] => [...records.values()].map(record => {
     const blockedBy = [...records.values()].filter(other => other !== record && (other.view.status === "active" || other.view.status === "starting") && other.plugin.requires?.some(required => record.plugin.provides?.some(provided => provided.id === required.id && provided.version === required.version))).map(other => other.plugin.id);
@@ -268,7 +323,7 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
         }
       });
     },
-    enable: id => mutate(id, "enable"), disable: id => mutate(id, "disable"), restart: id => mutate(id, "restart"),
+    enable: id => mutate(id, "enable"), disable: id => mutate(id, "disable"), restart, register,
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     client: contract => createContractClient(contract, () => providers.get(contract.id)),
     dispose() {

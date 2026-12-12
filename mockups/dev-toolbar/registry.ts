@@ -16,6 +16,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'plugin-runtime-reload', label: 'Plugin discovery and reload', path: '/plugin-runtime-reload/', revision: '4', status: 'approved', approvedVariant: 'settings',
+    variants: [{ value: 'settings', label: 'Plugins settings' }],
+    states: [{ value: 'normal', label: 'Normal' }, { value: 'scan-error', label: 'Rescan error' }, { value: 'reload-error', label: 'Reload error' }],
+    toggles: [],
+  },
+  {
     id: 'compact-sidebar-tabs', label: 'Compact sidebar tabs', path: '/compact-sidebar-tabs/', revision: '2', status: 'approved', approvedVariant: 'automatic',
     variants: [{ value: 'automatic', label: 'Automatic compact mode' }],
     states: [{ value: 'narrow', label: 'Narrow' }, { value: 'wide', label: 'Wide' }, { value: 'overflow', label: 'Overflow' }],
