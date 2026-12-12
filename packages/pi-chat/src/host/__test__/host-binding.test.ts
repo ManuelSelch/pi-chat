@@ -43,7 +43,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "file-viewer", version: 1 }),
       expect.objectContaining({ id: "attachments", version: 1 }),
       expect.objectContaining({ id: "worktrees", version: 1 }),
-      expect.objectContaining({ id: "kaneo", version: 1 }),
+      expect.objectContaining({ id: "kaneo", version: 2 }),
       expect.objectContaining({ id: "terminal", version: 1 }),
     ]));
     expect(options.pluginPreferencesFile).toContain("plugins.json");

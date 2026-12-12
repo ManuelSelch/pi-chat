@@ -3,11 +3,11 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { StrictMode, type ReactNode } from "react";
 import type { PluginUIHost } from "@manuelselch/pi-sdk/plugins";
-import type { KaneoMapping, KaneoResult, KaneoTask } from "../../../contract.js";
+import type { KaneoMapping, KaneoResult, KaneoStatusChange, KaneoTask } from "../../../contract.js";
 import { KaneoProvider, useKaneo } from "../KaneoProvider.js";
 
 const mapping: KaneoMapping = { workspaceId: "workspace", workspaceName: "Personal", projectId: "project", projectName: "Pi Chat" };
-const task: KaneoTask = { id: "42", ticketId: "PIC-42", title: "Browse tasks", status: "In progress", assignee: "Manuel" };
+const task: KaneoTask = { id: "42", ticketId: "PIC-42", title: "Browse tasks", status: "In progress", statusId: "in-progress", assignee: "Manuel" };
 function ok<T>(value: T): KaneoResult<T> { return { ok: true, value }; }
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -15,13 +15,13 @@ function deferred<T>() {
   return { promise, resolve };
 }
 const api = {
-  context: vi.fn(), tasks: vi.fn(), detail: vi.fn(), workspaces: vi.fn(), projects: vi.fn(), "save-mapping": vi.fn(),
+  context: vi.fn(), tasks: vi.fn(), detail: vi.fn(), workspaces: vi.fn(), projects: vi.fn(), "save-mapping": vi.fn(), "change-status": vi.fn(),
 };
 let host: PluginUIHost;
 beforeEach(() => {
   vi.resetAllMocks();
   api.context.mockResolvedValue(ok({ repository: "repo", mapping }));
-  api.tasks.mockResolvedValue(ok({ mapping, tasks: [task] }));
+  api.tasks.mockResolvedValue(ok({ mapping, tasks: [task], statuses: [] }));
   api.workspaces.mockResolvedValue(ok([{ id: "workspace", name: "Personal" }]));
   api.projects.mockResolvedValue(ok([{ id: "project", name: "Pi Chat" }, { id: "other", name: "Other" }]));
   host = {
@@ -77,7 +77,7 @@ test("failed save retains dialog inputs and old mapping; only success closes and
   expect(view.result.current.saving).toBe(false);
   const changed = { ...mapping, projectId: "other", projectName: "Other" };
   api["save-mapping"].mockResolvedValueOnce(ok(changed));
-  api.tasks.mockResolvedValueOnce(ok({ mapping: changed, tasks: [] }));
+  api.tasks.mockResolvedValueOnce(ok({ mapping: changed, tasks: [], statuses: [] }));
   await act(async () => { await view.result.current.save(); });
   expect(view.result.current.dialog).toBe(false);
   expect(view.result.current.mapping).toEqual(changed);
@@ -98,7 +98,7 @@ test("cannot dismiss a saving dialog and reconciles the committed mapping before
   expect(view.result.current.dialog).toBe(true);
   expect(view.result.current.saving).toBe(true);
   const changed = { ...mapping, projectId: "other", projectName: "Other" };
-  api.tasks.mockResolvedValueOnce(ok({ mapping: changed, tasks: [] }));
+  api.tasks.mockResolvedValueOnce(ok({ mapping: changed, tasks: [], statuses: [] }));
   await act(async () => { pending.resolve(ok(changed)); });
 
   expect(view.result.current.dialog).toBe(false);
@@ -125,6 +125,23 @@ test("switching sessions immediately replaces state and a previous pending save 
   expect(view.result.current.repository).toBe("second");
   expect(view.result.current.mapping).toBeNull();
   expect(view.result.current.tasks).toEqual([]);
+});
+
+test("late status writes do not leak across sessions", async () => {
+  const view = setup();
+  await waitFor(() => expect(view.result.current.tasks).toEqual([task]));
+  const pending = deferred<KaneoResult<KaneoStatusChange>>();
+  api["change-status"].mockReturnValueOnce(pending.promise);
+  act(() => { void view.result.current.changeStatus(task, "done"); });
+  expect(view.result.current.changingTaskId).toBe(task.id);
+
+  host = { ...host, activeSessionId: "two" };
+  view.rerender();
+  await waitFor(() => expect(view.result.current.tasks).toEqual([task]));
+  await act(async () => { pending.resolve(ok({ status: "Done", statusId: "done" })); });
+
+  expect(view.result.current.tasks).toEqual([task]);
+  expect(view.result.current.changingTaskId).toBeNull();
 });
 
 test("project selection ignores responses for the old workspace", async () => {

@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, type WebSocket } from "@playwright/tes
 import type { KaneoHttpFixture } from "../pi-chat/fixtures/kaneo-http-fixture.js";
 
 export type KaneoProject = "Pi Chat" | "StudioPilot";
-export type KaneoGroup = "Todo" | "In progress" | "In review" | "Backlog";
+export type KaneoGroup = "Todo" | "In progress" | "In review" | "Backlog" | "Done";
 
 /** Kaneo assertions use the shared shell and real host RPC; only upstream HTTP is fake. */
 export class BrowserKaneoDriver {
@@ -41,7 +41,7 @@ export class BrowserKaneoDriver {
   }
   private panel(): Locator { return this.page.getByRole("complementary", { name: "Side panel", exact: true }); }
   private tasks(): Locator { return this.panel().getByRole("region", { name: "Tasks", exact: true }); }
-  private rows(): Locator { return this.tasks().getByRole("button", { name: /(?:PIC|STU)-\d+/ }).filter({ visible: true }); }
+  private rows(): Locator { return this.tasks().getByRole("button", { name: /^(?:PIC|STU)-\d+ / }).filter({ visible: true }); }
   private dialog(): Locator { return this.page.getByRole("dialog", { name: "Repository project", exact: true }); }
   private async settings(): Promise<void> { await this.panel().getByRole("button", { name: "Repository mapping settings", exact: true }).click(); await expect(this.dialog()).toBeVisible(); }
   private async choose(label: string, value: string): Promise<void> {
@@ -111,6 +111,23 @@ export class BrowserKaneoDriver {
     await expect(this.tasks().getByRole("heading", { name: details.title, exact: true })).toBeVisible();
     for (const text of [details.status, `Assignee: ${details.assignee}`, details.description, ...details.criteria]) await expect(this.tasks().getByText(text, { exact: true }).filter({ visible: true })).toBeVisible();
   }
+  async advance(id: string, destination: KaneoGroup): Promise<void> {
+    await this.tasks().getByRole("button", { name: `Move ${id} to ${destination}`, exact: true }).click();
+  }
+  async shouldShowTaskIn(id: string, group: KaneoGroup): Promise<void> {
+    await expect(this.tasks().getByRole("region", { name: group, exact: true }).getByRole("button", { name: new RegExp(`^${id} `) })).toBeVisible();
+  }
+  async changeStatus(from: KaneoGroup, to: KaneoGroup): Promise<void> {
+    await this.tasks().getByRole("button", { name: `Change status: ${from}`, exact: true }).click();
+    await this.page.getByRole("menuitem", { name: to, exact: true }).click();
+    await expect(this.tasks().getByRole("button", { name: `Change status: ${to}`, exact: true })).toBeVisible();
+  }
+  async failNextStatusChange(): Promise<void> { this.fixture.failNextStatusChange(); }
+  async shouldShowStatusError(): Promise<void> { await expect(this.tasks().getByRole("alert")).toContainText("Couldn’t save status"); }
+  async shouldHaveStatusWrites(id: string, statuses: string[]): Promise<void> {
+    expect(this.fixture.statusWrites).toEqual(statuses.map(status => ({ id: id.toLowerCase(), status })));
+    await this.shouldKeepConnectionServerSide();
+  }
   async copyWorktreeName(): Promise<void> {
     await this.page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await this.tasks().getByRole("button", { name: "Copy suggested worktree name", exact: true }).click();
@@ -165,6 +182,9 @@ export class BrowserKaneoDriver {
       expect(request.authorization).toBe(`Bearer ${this.fixture.apiKey}`);
       expect(request.path).toMatch(/^\/api\//);
     }
+    await this.shouldKeepConnectionServerSide();
+  }
+  private async shouldKeepConnectionServerSide(): Promise<void> {
     await Promise.all([...this.responseBodies]);
     const traffic = this.traffic.join("\n");
     expect(traffic).not.toContain(this.fixture.apiKey);

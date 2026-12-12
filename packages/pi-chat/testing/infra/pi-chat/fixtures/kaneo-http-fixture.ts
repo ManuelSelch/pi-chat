@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createServer, type Server, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
 export type FixtureProject = "Pi Chat" | "StudioPilot";
@@ -12,7 +12,7 @@ const projects = [
   { id: "studio-pilot", name: "StudioPilot", slug: "STU" },
 ].map((project, position) => ({ ...project, workspaceId: workspace.id, description: "", icon: null, createdAt: timestamp, backgroundVersion: null, isPublic: false, archivedAt: null, position, lastTaskNumber: project.id === "pi-chat" ? 48 : 18, includeSubtasks: false }));
 const description = "Browse project tasks beside the conversation.\n\n## Acceptance criteria\n- One project mapping per repository, including all worktrees.\n- Show Todo, In progress, In review and Backlog.";
-const tasks = [
+const sampleTasks = [
   ["pic-42", "pi-chat", 42, "Bring Kaneo into the workspace", "in-progress", description],
   ["pic-44", "pi-chat", 44, "Search across conversations", "todo", ""],
   ["pic-45", "pi-chat", 45, "Keyboard shortcuts for panels", "todo", ""],
@@ -21,6 +21,8 @@ const tasks = [
   ["pic-48", "pi-chat", 48, "Saved task filters", "backlog", ""],
   ["stu-18", "studio-pilot", 18, "Collect prepared material", "in-progress", ""],
 ].map(([id, projectId, number, title, status, description]) => ({ id, projectId, number, title, status, description, userId: "manuel", assigneeId: "manuel", assigneeName: "Manuel", priority: "medium", startDate: null, dueDate: null, recurrence: null, position: number, createdAt: timestamp, assigneeImage: null, isSubtask: false, subtaskCounts: { completed: 0, total: 0 }, labels: [], externalLinks: [] }));
+
+const boardColumns = [["todo", "Todo"], ["in-progress", "In progress"], ["in-review", "In review"], ["backlog", "Backlog"], ["done", "Done"]] as const;
 
 function deferred() {
   let resolve!: () => void;
@@ -35,7 +37,10 @@ export class KaneoHttpFixture {
   readonly requests: { method: string; path: string; authorization: string | undefined }[] = [];
   private server?: Server;
   private origin?: string;
+  readonly statusWrites: { id: string; status: string }[] = [];
+  private readonly tasks = sampleTasks.map(task => ({ ...task }));
   private failure?: 401 | 503;
+  private statusFailure = false;
   private readonly empty = new Set<string>();
   private readonly gates = new Map<string, Gate>();
   get apiUrl(): string { return `${this.origin ?? "http://127.0.0.1:1"}/api`; }
@@ -44,7 +49,7 @@ export class KaneoHttpFixture {
   async start(): Promise<void> {
     if (this.server) return;
     const server = createServer((request, response) => {
-      void this.respond(request.method ?? "", request.url ?? "", request.headers.authorization, response).catch(error => {
+      void this.respond(request, response).catch(error => {
         response.destroy(error instanceof Error ? error : new Error(String(error)));
       });
     });
@@ -80,16 +85,31 @@ export class KaneoHttpFixture {
   emptyProject(project: FixtureProject): void { this.empty.add(projectId(project)); }
   restore(): void { this.failure = undefined; this.empty.clear(); }
 
-  private async respond(method: string, path: string, authorization: string | undefined, response: ServerResponse): Promise<void> {
+  failNextStatusChange(): void { this.statusFailure = true; }
+
+  private async respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const { method = "", url: path = "", headers: { authorization } } = request;
     this.requests.push({ method, path, authorization });
     const send = (status: number, value: unknown) => { response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify(value)); };
-    if (method !== "GET") { send(405, { message: "Read-only fixture" }); return; }
     if (authorization !== `Bearer ${this.apiKey}`) { send(401, { message: "Unauthorized" }); return; }
-    if (this.failure) { const status = this.failure; this.failure = undefined; send(status, { message: status === 401 ? "Unauthorized" : "Service unavailable" }); return; }
     const url = new URL(path, "http://fixture.invalid");
     const segments = url.pathname.split("/").filter(Boolean);
+    if (method === "PUT" && segments[0] === "api" && segments[1] === "task" && segments[2] === "status" && segments.length === 4) {
+      const task = this.tasks.find(task => task.id === segments[3]);
+      if (!task) { send(404, { message: "Task not found" }); return; }
+      let body = "";
+      for await (const chunk of request) body += String(chunk);
+      const { status } = JSON.parse(body);
+      if (!boardColumns.some(([slug]) => slug === status) && status !== "planned") { send(400, { message: "Invalid status" }); return; }
+      this.statusWrites.push({ id: String(task.id), status });
+      if (this.statusFailure) { this.statusFailure = false; send(503, { message: "Service unavailable" }); return; }
+      task.status = status;
+      send(200, { id: task.id, projectId: task.projectId, status: task.status }); return;
+    }
+    if (method !== "GET") { send(405, { message: "Unsupported method" }); return; }
+    if (this.failure) { const status = this.failure; this.failure = undefined; send(status, { message: status === 401 ? "Unauthorized" : "Service unavailable" }); return; }
     if (url.pathname === "/api/workspace") { send(200, [workspace]); return; }
-    if (url.pathname === "/api/project") { send(200, projects.filter(project => project.workspaceId === url.searchParams.get("workspaceId")).map(project => ({ ...project, statistics: { completionPercentage: 0, totalTasks: this.empty.has(project.id) ? 0 : tasks.filter(task => task.projectId === project.id).length, dueDate: null }, archivedTasks: [], plannedTasks: [], columns: [] }))); return; }
+    if (url.pathname === "/api/project") { send(200, projects.filter(project => project.workspaceId === url.searchParams.get("workspaceId")).map(project => ({ ...project, statistics: { completionPercentage: 0, totalTasks: this.empty.has(project.id) ? 0 : this.tasks.filter(task => task.projectId === project.id).length, dueDate: null }, archivedTasks: [], plannedTasks: [], columns: [] }))); return; }
     if (segments[1] === "project" && segments.length === 3) {
       const project = projects.find(project => project.id === segments[2]);
       send(project ? 200 : 404, project ?? { message: "Project not found" }); return;
@@ -110,12 +130,12 @@ export class KaneoHttpFixture {
         response.once("close", gate.settled.resolve);
         await gate.release.promise;
       }
-      const selected = this.empty.has(id) ? [] : tasks.filter(task => task.projectId === id);
-      const columns = [["todo", "Todo"], ["in-progress", "In progress"], ["in-review", "In review"], ["backlog", "Backlog"]].map(([slug, name], index) => ({ id: slug, slug, name, icon: null, isFinal: false, position: index, tasks: selected.filter(task => task.status === slug) }));
-      send(200, { data: { ...project, columns, plannedTasks: [], archivedTasks: [] }, pagination: { total: selected.length, page: 1, pageSize: 100, totalPages: 1, relatedPage: 1, relatedPageSize: 100, relatedTotalPages: 1 } }); return;
+      const selected = this.empty.has(id) ? [] : this.tasks.filter(task => task.projectId === id);
+      const columns = boardColumns.map(([slug, name], index) => ({ id: slug, slug, name, icon: null, isFinal: slug === "done", position: index, tasks: selected.filter(task => task.status === slug) }));
+      send(200, { data: { ...project, columns, plannedTasks: selected.filter(task => task.status === "planned"), archivedTasks: [] }, pagination: { total: selected.length, page: 1, pageSize: 100, totalPages: 1, relatedPage: 1, relatedPageSize: 100, relatedTotalPages: 1 } }); return;
     }
     if (segments[1] === "task" && segments.length === 3) {
-      const task = tasks.find(task => task.id === segments[2]);
+      const task = this.tasks.find(task => task.id === segments[2]);
       send(task ? 200 : 404, task ? { ...task, workspaceId: "personal", columnId: task.status, customFields: [], parentSubtaskCounts: [] } : { message: "Task not found" }); return;
     }
     if (segments[1] === "activity" && segments.length === 3) {
