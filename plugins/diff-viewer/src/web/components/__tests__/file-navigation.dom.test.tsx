@@ -15,7 +15,6 @@ it("groups files by kind with compact folders and no Files header",()=>{
   expect(within(nav).getByRole("button",{name:"Tests"}).getAttribute("aria-expanded")).toBe("false");
   expect(within(nav).getByRole("button",{name:"Docs"}).getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(within(nav).getByRole("button",{name:"Tests"}));
-  expect(within(nav).getByRole("button",{name:"Config"})).toBeTruthy();
   expect(within(nav).getByText("src/checkout")).toBeTruthy();
   expect(within(nav).queryByText("Files")).toBeNull();
 
@@ -28,6 +27,20 @@ it("groups files by kind with compact folders and no Files header",()=>{
   fireEvent.click(within(nav).getByRole("button",{name:"Folder src/checkout"}));
 
   expect(within(nav).queryByRole("button",{name:"src/checkout/Pay.tsx"})).toBeNull();
+});
+
+it("starts with Config collapsed and reveals its files on expansion",()=>{
+  const path = "package.json";
+  render(<MantineProvider><FileNavigation organization="categories" onOrganizationChange={vi.fn()} files={[{path,status:"M",binary:false,patch:"",added:1,removed:0}]} selected={path} onSelect={vi.fn()}/></MantineProvider>);
+  const config = screen.getByRole("button",{name:"Config"});
+
+  expect(config.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("button",{name:path})).toBeNull();
+
+  fireEvent.click(config);
+
+  expect(config.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("button",{name:path})).toBeTruthy();
 });
 
 it("shows file and aggregated folder LOC counts even when folders collapse",()=>{
