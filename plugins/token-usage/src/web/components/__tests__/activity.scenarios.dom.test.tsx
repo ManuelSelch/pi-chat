@@ -10,27 +10,63 @@ let reports: UsagePanelDriver;
 beforeEach(() => { reports = new UsagePanelDriver(); });
 afterEach(cleanup);
 
-test("Tools opens on seven days with all projects and switches between calls and failures", async () => {
+test("Tools opens on project calls and compares failure rates by project or tool", async () => {
   await reports.openActivity();
 
   reports.shouldSelectRange("7d");
   reports.shouldSelectRange("Tools");
   await reports.shouldShowActivityTotals({ toolCalls: 7, failed: 1, failureRate: "14.3%" });
+  reports.shouldSelectRange("Project");
+  await reports.shouldShowActivityRow("chat", "6");
+  await reports.shouldShowActivityRow("server", "1");
+  reports.shouldOfferDuration();
+
+  reports.chooseMetric("Failure rate");
+
+  await reports.shouldShowActivityRow("chat", "16.7%", "1 / 6");
+  await reports.shouldShowActivityRow("server", "0.0%", "0 / 1");
+  reports.shouldShowFailureRateLines();
+  reports.shouldShowUnlabeledPercentageScale("20.0%");
+  reports.shouldHideChartReadout();
+
+  reports.focusBucket(5);
+
+  await reports.shouldShowActivityRow("chat", "0.0%", "0 / 1");
+  await reports.shouldShowActivityRow("server", "—", "No calls");
+  reports.shouldAnnounceBucketRates(5, "Mon: chat 0.0%, server No calls");
+  reports.shouldHideChartReadout();
+  reports.focusBucket(6);
+
+  await reports.shouldShowActivityRow("chat", "20.0%", "1 / 5");
+  reports.blurBucket(6);
+
+  await reports.shouldShowActivityRow("chat", "16.7%", "1 / 6");
+  reports.chooseDimension("Tool");
+
+  await reports.shouldShowActivityRow("bash", "50.0%", "1 / 2");
+  await reports.shouldShowActivityRow("read", "0.0%", "0 / 3");
+  reports.chooseMetric("Calls");
+
   await reports.shouldShowActivityRow("read", "3");
   await reports.shouldShowActivityRow("bash", "2");
   await reports.shouldShowActivityRow("codemode", "1");
   await reports.shouldShowActivityRow("edit", "1");
-  reports.shouldOfferDuration();
+});
 
-  reports.chooseMetric("Failures");
+test("project rates list every project while plotting only the five busiest", async () => {
+  reports.givenManyActiveProjects();
+  await reports.openActivity();
 
-  await reports.shouldShowActivityRow("bash", "1");
-  await reports.shouldShowActivityRow("read", "0");
+  reports.chooseMetric("Failure rate");
 
-  reports.chooseDimension("Project");
+  await reports.shouldShowActivityRow("sandbox", "100.0%", "1 / 1");
+  reports.shouldShowProjectRatesInOrder(["sandbox", "chat", "docs", "billing", "api", "cli", "server"]);
+  reports.shouldAnnounceBucketRates(6, "Tue: chat 20.0%, docs 0.0%, billing 0.0%, api 0.0%, cli 0.0%");
+  reports.shouldMatchDistinctChartColors(["chat", "docs", "billing", "api", "cli"]);
 
-  await reports.shouldShowActivityRow("chat", "1");
-  await reports.shouldShowActivityRow("server", "0");
+  reports.chooseMetric("Calls");
+
+  await reports.shouldShowActivityRow("Other (3)", "4");
 });
 
 test("current-session and project scopes isolate counts and follow the selected session", async () => {
@@ -95,9 +131,9 @@ test.each(["Today", "7d", "30d", "All"])("%s uses smooth areas with keyboard and
 
   await reports.shouldShowSmoothActivityChart();
 
-  reports.chooseMetric("Failures");
+  reports.chooseMetric("Failure rate");
 
-  await reports.shouldShowSmoothActivityChart();
+  reports.shouldShowFailureRateLines();
 });
 
 test("manual refresh keeps scope and report while recovery makes new counts visible", async () => {

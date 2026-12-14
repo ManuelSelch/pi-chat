@@ -9,10 +9,10 @@ export function ActivityContainer({ renderToolbar, RefreshAction }: PluginSidePa
   const [range, setRange] = useState<ActivityRange>("7d");
   const [report, setReport] = useState<ActivityReport>("tools");
   const [scope, setScope] = useState("all");
-  const [dimension, setDimension] = useState<ActivityDimension>("tool");
+  const [dimension, setDimension] = useState<ActivityDimension>("project");
   const [metric, setMetric] = useState<ActivityMetric>("calls");
   const activity = useActivity(scope, range);
-  const series = activity.state.status === "ready" ? activitySeries(activity.state.value, report, dimension, metric) : [];
+  const series = activity.state.status === "ready" ? activitySeries(activity.state.value, report, dimension) : [];
   const status = activity.state.status;
   return <>
     {renderToolbar(<RefreshAction label="Refresh activity" retryLabel="Retry activity" disabled={!activity.canRefresh}

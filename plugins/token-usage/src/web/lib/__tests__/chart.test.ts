@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisIndices, stackedAreaGeometry } from "../chart.js";
+import { axisIndices, lineGeometry, stackedAreaGeometry } from "../chart.js";
 
 describe("stackedAreaGeometry", () => {
   it("uses shared smooth boundaries and spans both plot edges", () => {
@@ -31,6 +31,22 @@ describe("stackedAreaGeometry", () => {
 
     expect(chart.totals).toEqual([0, 0]);
     expect(chart.layers[0]?.area).not.toMatch(/NaN|Infinity/);
+  });
+});
+
+describe("lineGeometry", () => {
+  it("smooths each observed run without joining missing buckets", () => {
+    const chart = lineGeometry([
+      { key: "a", label: "A", color: "red", values: [0, 25, null, 50, 20, null, 5] },
+      { key: "b", label: "B", color: "blue", values: [0, 0, null, 25, 30, null, null] },
+    ], 7, true);
+
+    expect(chart.maximum).toBe(50);
+    expect(chart.layers[0]?.line.match(/M/g)).toHaveLength(2);
+    expect(chart.layers[0]?.line.match(/C/g)).toHaveLength(2);
+    expect(chart.layers[0]?.line).not.toMatch(/NaN|Infinity/);
+    expect(chart.layers[0]?.dots).toHaveLength(5);
+    expect(chart.layers[0]?.dots.at(-1)?.x).toBe(700);
   });
 });
 
