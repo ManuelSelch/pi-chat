@@ -38,7 +38,9 @@ export function activityTiming(snapshot: ActivitySnapshot): ActivityTiming {
   };
 }
 
-export const maxActivitySeries = 5;
+// Assign one distinct chart color per visible project, rather than hashing to a shared palette.
+const projectRateColors = ["#2771d2", "#b96b16", "#008168", "#a24aa5", "#68727f"] as const;
+export const maxActivitySeries = projectRateColors.length;
 
 function byCallVolume(entries: ActivitySnapshot["projects"]) {
   return [...entries].sort((a, b) => seriesTotal(b.calls) - seriesTotal(a.calls) || a.key.localeCompare(b.key));
@@ -70,7 +72,8 @@ export function activityRateSeries(snapshot: ActivitySnapshot, dimension: Activi
     const buckets = calls.map((count, i) => ({ calls: count, failed: failed[i] ?? 0 }));
     const total = { calls: seriesTotal(calls), failed: seriesTotal(failed) };
     return {
-      key, label, color, buckets, total, charted: index < maxActivitySeries,
+      key, label, color: (dimension === "project" ? projectRateColors.at(index) : undefined) ?? color,
+      buckets, total, charted: index < maxActivitySeries,
       values: buckets.map(counts => rate(counts.failed, counts.calls)),
       totalRate: rate(total.failed, total.calls),
     };

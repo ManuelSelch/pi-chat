@@ -130,6 +130,23 @@ export class UsagePanelDriver {
     const breakdown = screen.getByRole("region", { name: "Activity breakdown" });
     expect(within(breakdown).getAllByRole("listitem").map(row => row.firstElementChild?.textContent)).toEqual(labels);
   }
+  shouldShowUnlabeledPercentageScale(maximum: string): void {
+    expect(screen.queryByText("Failure rate (%)")).toBeNull();
+    expect(this.chart().parentElement?.previousElementSibling?.textContent).toBe(maximum);
+  }
+  shouldMatchDistinctChartColors(labels: string[]): void {
+    const colors = [...this.chart().querySelectorAll('g[aria-hidden="true"]')].map(series =>
+      series.querySelector("path")?.getAttribute("stroke") ?? series.querySelector("circle")?.getAttribute("fill"));
+    expect(new Set(colors).size).toBe(labels.length);
+    const breakdown = screen.getByRole("region", { name: "Activity breakdown" });
+    const sample = document.createElement("span");
+    labels.forEach((label, index) => {
+      const row = within(breakdown).getByText(label).closest("li")!;
+      const swatch = row.querySelector<HTMLElement>("[style]");
+      sample.style.background = colors[index]!;
+      expect(swatch?.style.background).toBe(sample.style.background);
+    });
+  }
   shouldHideChartReadout(): void {
     expect(screen.queryByRole("status", { name: "Chart total" })).toBeNull();
   }

@@ -18,7 +18,7 @@ type StackedAreaChartProps = {
   onActiveChange(index: number | null): void;
 } & (
   | { mode?: "stacked"; series: ChartSeries[] }
-  | { mode: "lines"; series: LineSeries[]; scaleLabel?: string; showPoints?: boolean; missingLabel?: string }
+  | { mode: "lines"; series: LineSeries[]; showScale?: boolean; showPoints?: boolean; missingLabel?: string }
 );
 
 export function StackedAreaChart(props: StackedAreaChartProps) {
@@ -41,8 +41,8 @@ export function StackedAreaChart(props: StackedAreaChartProps) {
           ? lines.series.map(entry => <span key={entry.key}><span className="text-(--mantine-color-dimmed)">{entry.label}</span> {readout(activeIndex === null ? entry.total : entry.values[activeIndex])}</span>)
           : <span>{format(value)}</span>}
       </div>}
-      {lines?.scaleLabel && geometry && <div className="flex justify-between text-[10px] tabular-nums text-(--mantine-color-dimmed)">
-        <span>{lines.scaleLabel}</span><span>{format(geometry.maximum)}</span>
+      {lines?.showScale && geometry && <div className="text-right text-[10px] tabular-nums text-(--mantine-color-dimmed)">
+        {format(geometry.maximum)}
       </div>}
       <div className="-mx-3.5 h-[140px] shrink-0 border-b border-(--mantine-color-default-border)">
         <svg className="block h-full w-full overflow-hidden" viewBox="0 0 700 140" preserveAspectRatio="none" role="group" aria-label={label} onMouseLeave={() => onActiveChange(null)}>

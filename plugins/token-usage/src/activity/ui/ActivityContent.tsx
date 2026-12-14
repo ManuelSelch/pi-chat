@@ -38,7 +38,7 @@ export function ActivityContent(props: ActivityContentProps) {
         Top {maxActivitySeries} projects by calls
       </span>}
       {isRate
-        ? <StackedAreaChart {...chartProps} mode="lines" label="Activity failure rate" scaleLabel="Failure rate (%)" showPoints hideReadout missingLabel="No calls"
+        ? <StackedAreaChart {...chartProps} mode="lines" label="Activity failure rate" showScale showPoints hideReadout missingLabel="No calls"
             series={rateSeries.filter(entry => entry.charted).map(entry => ({ ...entry, total: entry.totalRate }))} formatValue={activityPercentage} />
         : report === "duration"
           ? <StackedAreaChart {...chartProps} mode="lines" label="Activity duration"

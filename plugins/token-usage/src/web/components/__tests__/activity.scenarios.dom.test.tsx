@@ -26,6 +26,7 @@ test("Tools opens on project calls and compares failure rates by project or tool
   await reports.shouldShowActivityRow("chat", "16.7%", "1 / 6");
   await reports.shouldShowActivityRow("server", "0.0%", "0 / 1");
   reports.shouldShowFailureRateLines();
+  reports.shouldShowUnlabeledPercentageScale("20.0%");
   reports.shouldHideChartReadout();
 
   reports.focusBucket(5);
@@ -61,6 +62,7 @@ test("project rates list every project while plotting only the five busiest", as
   await reports.shouldShowActivityRow("sandbox", "100.0%", "1 / 1");
   reports.shouldShowProjectRatesInOrder(["sandbox", "chat", "docs", "billing", "api", "cli", "server"]);
   reports.shouldAnnounceBucketRates(6, "Tue: chat 20.0%, docs 0.0%, billing 0.0%, api 0.0%, cli 0.0%");
+  reports.shouldMatchDistinctChartColors(["chat", "docs", "billing", "api", "cli"]);
 
   reports.chooseMetric("Calls");
 
