@@ -21,7 +21,7 @@ function controls(preferences:Preferences, onToggleWrap=vi.fn(), disabled=false,
     return <MantineProvider env="test"><ComparisonControls preferences={value} update={patch=>{update(patch);setValue(current=>({...current,...patch}));}}
       context={{status:"ready",value:context}}
       commits={{status:"ready",value:{commits:[{sha:"a".repeat(40),subject:"Improve viewer",author:"Test",date:"2026-01-01"}]}}}
-      wrap={true} onToggleWrap={onToggleWrap} previewing={previewing} loading={false} disabled={disabled} onRefresh={vi.fn()}/></MantineProvider>;
+      wrap={true} onToggleWrap={onToggleWrap} previewing={previewing} disabled={disabled}/></MantineProvider>;
   }
   render(<Harness/>);
   return update;
@@ -129,17 +129,15 @@ it("changes mode with a non-searchable menu and preserves the chosen base",()=>{
   fireEvent.click(screen.getByRole("menuitem",{name:"Branch"}));
   expect(screen.getByRole("button",{name:"Comparison branch"}).textContent).toBe("Againstparent");
 });
-it("disables selection and refresh while disconnected",()=>{
+it("disables comparison selection while disconnected",()=>{
   controls({mode:"branch",branch:null,commit:null,commitSubject:""},vi.fn(),true);
 
   expect((screen.getByRole("button",{name:"Comparison branch"}) as HTMLButtonElement).disabled).toBe(true);
-  expect((screen.getByRole("button",{name:"Refresh changes"}) as HTMLButtonElement).disabled).toBe(true);
 });
 it("takes wrap out of the way during Markdown preview while keeping the toolbar layout",()=>{
   controls({mode:"branch",branch:null,commit:null,commitSubject:""},vi.fn(),false,true);
 
   expect(screen.queryByRole("button",{name:"Wrap lines"})).toBeNull();
   expect(document.querySelector('[aria-label="Wrap lines"]')?.closest("span")?.className).toContain("invisible");
-  expect(screen.getByRole("button",{name:"Refresh changes"})).toBeTruthy();
   expect(screen.getByRole("button",{name:"Comparison mode"})).toBeTruthy();
 });

@@ -15,10 +15,12 @@ export class BrowserPanelDriver {
     await expect(usage).toBeVisible();
     await expect(activity).toBeVisible();
     await usage.click();
+    await this.shouldShowToolbarRefresh("Usage", "Rescan sessions");
     await expect(panel.getByRole("status", { name: "Loading usage" })
-      .or(panel.getByRole("button", { name: "Rescan sessions" }))
+      .or(panel.getByRole("region", { name: "Usage content", exact: true }))
       .or(panel.getByText("No usage yet", { exact: true }))).toBeVisible();
     await activity.click();
+    await this.shouldShowToolbarRefresh("Activity", "Refresh activity");
     const reports = panel.getByRole("radiogroup", { name: "Activity report" });
     await expect(reports).toBeVisible();
     await expect(reports.getByText("Tools", { exact: true })).toBeVisible();
@@ -53,6 +55,20 @@ export class BrowserPanelDriver {
     await expect(tab).toBeVisible();
     if (shown) await expect(label).toBeVisible();
     else await expect(label).toBeHidden();
+  }
+  async shouldCenterTabIcon(name: string): Promise<void> {
+    const tab = this.page.getByRole("tab", { name, exact: true });
+    const icon = tab.locator("svg");
+    await expect.poll(async () => {
+      const [hitArea, glyph] = await Promise.all([tab.boundingBox(), icon.boundingBox()]);
+      if (!hitArea || !glyph) return Infinity;
+      return Math.max(Math.abs(hitArea.x + hitArea.width / 2 - glyph.x - glyph.width / 2),
+        Math.abs(hitArea.y + hitArea.height / 2 - glyph.y - glyph.height / 2));
+    }).toBeLessThanOrEqual(1);
+  }
+  async shouldShowToolbarRefresh(panel: string, label: string): Promise<void> {
+    await expect(this.page.getByRole("group", { name: `${panel} toolbar`, exact: true })
+      .getByRole("button", { name: label, exact: true })).toBeVisible();
   }
   async shouldFitTabsWithoutScrolling(): Promise<void> {
     const strip = this.page.getByRole("tablist", { name: "Panel views", exact: true });

@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { PluginUIContext, PluginUIContribution } from "@manuelselch/pi-sdk/plugins";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import type { PluginUIContext } from "@manuelselch/pi-sdk/plugins";
 import { ActionIcon, Tabs } from "@mantine/core";
 import { IconArrowsMaximize, IconArrowsMinimize, IconLayoutSidebarRight } from "@tabler/icons-react";
 import { usePluginSessionId, usePluginSidePanels } from "./PluginProvider.js";
+import { ToolbarRefreshAction } from "./ToolbarRefreshAction.js";
 
-type Panel = Extract<PluginUIContribution<ReactNode>, {placement:"side-panel"}>;
+type Panel = ReturnType<typeof usePluginSidePanels>[number];
 type PanelMode = "closed" | "split" | "expanded";
 type Selection = { mode: PanelMode; active: string | null };
 const initialSelection: Selection = { mode: "closed", active: null };
@@ -89,10 +91,12 @@ function SidePanelTabs({ panels }: { panels: readonly Panel[] }) {
       key={item.id}
       value={item.id}
       aria-label={item.label}
-      className="shrink-0 focus-visible:-outline-offset-2! group-data-[compact]/panel-tabs:size-10 group-data-[compact]/panel-tabs:justify-center group-data-[compact]/panel-tabs:p-0!"
-      classNames={{ tabLabel: "group-data-[compact]/panel-tabs:hidden", tabSection: "pointer-events-none group-data-[compact]/panel-tabs:me-0" }}
-      leftSection={<item.Icon/>}
-    >{item.label}</Tabs.Tab>)}
+      className="h-10 shrink-0 justify-center focus-visible:-outline-offset-2! group-data-[compact]/panel-tabs:w-10 group-data-[compact]/panel-tabs:p-0!"
+      classNames={{ tabLabel: "flex items-center justify-center gap-2" }}
+    >
+      <span className="pointer-events-none flex shrink-0 items-center" aria-hidden="true"><item.Icon/></span>
+      <span className="group-data-[compact]/panel-tabs:hidden">{item.label}</span>
+    </Tabs.Tab>)}
   </Tabs.List>;
 }
 
@@ -100,16 +104,32 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const panel = useSidePanel();
   const {panels} = panel;
   const {active,select} = panel;
-  if (!panel.opened || !panels.length) return null;
-  const value = panels.some(item=>item.id===active) ? active : panels[0]!.id;
-  const Header = panels.find(item => item.id === value)?.Header;
-  return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={panels.length===1} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
-    {panels.length===1 ? <div className="flex min-h-0 flex-1 flex-col">{Header && <div className="flex h-[42px] shrink-0 items-center justify-end border-b border-(--mantine-color-default-border) px-3"><Header/></div>}{panels.map(item=><item.Component key={item.id}/>)}</div> : <Tabs value={value} onChange={select} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
+  const renderToolbar = useCallback((actions: ReactNode) => target ? createPortal(actions, target) : null, [target]);
+  const noToolbar = useCallback(() => null, []);
+  const selected = panels.find(item => item.id === active) ?? panels[0];
+  if (!panel.opened || !selected) return null;
+
+  const single = panels.length === 1;
+  const Header = selected.Header;
+  const toolbar = <div ref={setTarget} role="group" aria-label={`${selected.label} toolbar`}
+    className={single
+      ? "flex h-[42px] shrink-0 items-center justify-end gap-0.5 border-b border-(--mantine-color-default-border) px-3 empty:hidden"
+      : "flex shrink-0 items-center gap-0.5 empty:hidden"}>
+    {Header && <Header key={selected.id} renderToolbar={noToolbar} RefreshAction={ToolbarRefreshAction}/>}
+  </div>;
+  return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={single} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
+    {single ? <div className="flex min-h-0 flex-1 flex-col">
+      {toolbar}
+      <selected.Component key={selected.id} renderToolbar={renderToolbar} RefreshAction={ToolbarRefreshAction}/>
+    </div> : <Tabs value={selected.id} onChange={select} style={{display:"flex",flexDirection:"column"}} className="min-h-0 flex-1">
       <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 px-3">
         <SidePanelTabs panels={panels} />
-        {Header && <div className="flex shrink-0 items-center"><Header/></div>}
+        {toolbar}
       </div>
-      {panels.map(item=><Tabs.Panel key={item.id} value={item.id} keepMounted={false} style={{flex:1}} className="flex min-h-0 flex-col"><item.Component/></Tabs.Panel>)}
+      {panels.map(item=><Tabs.Panel key={item.id} value={item.id} keepMounted={false} style={{flex:1}} className="flex min-h-0 flex-col">
+        <item.Component renderToolbar={item.id === selected.id ? renderToolbar : noToolbar} RefreshAction={ToolbarRefreshAction}/>
+      </Tabs.Panel>)}
     </Tabs>}
   </aside>;
 }

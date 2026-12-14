@@ -90,7 +90,7 @@ export class BrowserKaneoDriver {
     await row.hover();
     await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     const tabs = this.panel().getByRole("tablist", { name: "Panel views", exact: true });
-    const controls = this.panel().getByRole("group", { name: "Task controls", exact: true });
+    const controls = this.panel().getByRole("group", { name: "Tasks toolbar", exact: true });
     const tabsBounds = await tabs.boundingBox();
     const controlsBounds = await controls.boundingBox();
     expect(tabsBounds).not.toBeNull();

@@ -1,7 +1,8 @@
 import { MantineProvider, rem } from "@mantine/core";
 import { act, fireEvent, render, screen, waitFor, within, type RenderResult } from "@testing-library/react";
 import type { PiClient } from "@manuelselch/pi-sdk";
-import type { PluginUIHost } from "@manuelselch/pi-sdk/plugins";
+import type { ReactNode } from "react";
+import type { PluginSidePanelProps, PluginUIHost } from "@manuelselch/pi-sdk/plugins";
 import type { ActivityRange, ActivityScope } from "../../../../activity/contract.js";
 import { ActivityContainer } from "../../../../activity/ui/ActivityContainer.js";
 import { TokenUsageProvider } from "../../../stores/TokenUsageProvider.js";
@@ -11,6 +12,12 @@ import { aggregateUsage, type UsagePoint } from "../../../../domain/aggregate.js
 import { useUsage } from "../../../hooks/use-usage.js";
 import { formatCost } from "../../../lib/format.js";
 import { UsagePanel } from "../../UsagePanel.js";
+
+const toolbar: PluginSidePanelProps<ReactNode> = {
+  renderToolbar: actions => <div role="group" aria-label="Report toolbar">{actions}</div>,
+  RefreshAction: ({ label, retryLabel, state, disabled, onRefresh }) =>
+    <button aria-label={state === "error" ? retryLabel ?? label : label} disabled={disabled || state === "loading"} onClick={onRefresh}/>,
+};
 
 export class UsagePanelDriver {
   private activityMode = false;
@@ -61,7 +68,7 @@ export class UsagePanelDriver {
     await this.shouldShowActivityState(state === "history" ? "ready" : state);
   }
   private activityTree() {
-    return <MantineProvider env="test"><TokenUsageProvider host={this.activityHost!}><ActivityContainer /></TokenUsageProvider></MantineProvider>;
+    return <MantineProvider env="test"><TokenUsageProvider host={this.activityHost!}><ActivityContainer {...toolbar}/></TokenUsageProvider></MantineProvider>;
   }
   chooseReport(label: "Tools" | "Duration" | "Messages"): void { this.chooseMetric(label); }
   async chooseScope(label: "All projects" | "Current session" | "chat" | "server"): Promise<void> {
@@ -228,8 +235,8 @@ export class UsagePanelDriver {
       point(7, 10, "alpha", 100), point(7, 11, "alpha", 200), point(7, 11, "beta", 300),
       point(6, 10, "alpha", 400), point(-33, 10, "beta", 500),
     ], { sessionCount: 1, mainSessionCount: 1, subagentSessionCount: 0 }, now);
-    vi.mocked(useUsage).mockReturnValue({ state: { status: "ready", value }, refresh: vi.fn() });
-    render(<MantineProvider env="test"><UsagePanel /></MantineProvider>);
+    vi.mocked(useUsage).mockReturnValue({ state: { status: "ready", value }, canRefresh: true, refresh: vi.fn() });
+    render(<MantineProvider env="test"><UsagePanel {...toolbar}/></MantineProvider>);
   }
 
   chooseRange(label: string) {

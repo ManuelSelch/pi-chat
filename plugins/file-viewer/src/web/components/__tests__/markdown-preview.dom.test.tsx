@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
+import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { afterEach, expect, it, vi } from "vitest";
@@ -28,10 +29,14 @@ function baseView() {
     onScanRetry:vi.fn(),onBegin:vi.fn(),onRemove:vi.fn(),onSelect:vi.fn(),onToggle:vi.fn(),onRetry:vi.fn(),onRefresh:vi.fn(),onWrap:vi.fn(),onDraft:vi.fn(),onCancel:vi.fn(),onSave:vi.fn(),onEdit:vi.fn(),onSend:vi.fn(),
   };
 }
+const toolbar: PluginSidePanelProps<ReactNode> = {
+  renderToolbar: actions => <div role="group" aria-label="Files toolbar">{actions}</div>,
+  RefreshAction: ({ label, disabled, onRefresh }) => <button aria-label={label} disabled={disabled} onClick={onRefresh}/>,
+};
 function open(overrides:Partial<ReturnType<typeof baseView>>={}) {
   const view={...baseView(),...overrides};
   panel.mockReturnValue(view);
-  return {...render(<MantineProvider><FileViewerContainer/></MantineProvider>),view};
+  return {...render(<MantineProvider><FileViewerContainer {...toolbar}/></MantineProvider>),view};
 }
 const firstLineAction=()=>screen.getByRole("button",{name:"Add comment on first line"}) as HTMLButtonElement;
 const wrapAction=()=>screen.queryByRole("button",{name:"Wrap lines"});
@@ -97,7 +102,7 @@ it("returns to Source when another file without Markdown preview is selected",as
 
   const plain:FileSnapshot={path:"src/main.ts",hash:"hash",content:"export const value = 1;"};
   panel.mockReturnValue({...view,file:plain,state:{...view.state,selected:plain.path,files:{[plain.path]:plain}}});
-  rerender(<MantineProvider><FileViewerContainer/></MantineProvider>);
+  rerender(<MantineProvider><FileViewerContainer {...toolbar}/></MantineProvider>);
 
   await waitFor(()=>expect(screen.queryByRole("article")).toBeNull());
   expect(screen.getByRole("region",{name:"Source for src/main.ts"})).toBeTruthy();

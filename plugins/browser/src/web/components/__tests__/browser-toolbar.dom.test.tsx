@@ -7,7 +7,8 @@ import { BrowserToolbar, type BrowserToolbarProps } from "../BrowserToolbar.js";
 let props: BrowserToolbarProps;
 beforeEach(() => {
   props = { preview: { address: "http://localhost:5173/", url: "http://localhost:5173/", revision: 1, error: null },
-    onAddressChange: vi.fn(), onNavigate: vi.fn(() => true), onReload: vi.fn() };
+    onAddressChange: vi.fn(), onNavigate: vi.fn(() => true), onReload: vi.fn(),
+    RefreshAction: ({ label, disabled, onRefresh }) => <button aria-label={label} disabled={disabled} onClick={onRefresh}/> };
 });
 afterEach(cleanup);
 function view() { return <MantineProvider env="test"><BrowserToolbar {...props}/></MantineProvider>; }

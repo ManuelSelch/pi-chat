@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
 import { diffViewerContract } from "../../contract.js";
 import type { LoadDocument } from "./DocumentPreview.js";
 import { useDiffData } from "../hooks/use-diff-data.js";
@@ -8,7 +9,7 @@ import { DiffViewer } from "./DiffViewer.js";
 import { useReview } from "../hooks/use-review.js";
 import { ReviewFooter } from "./ReviewFooter.js";
 
-export function DiffViewerContainer() {
+export function DiffViewerContainer({ renderToolbar, RefreshAction }: PluginSidePanelProps<ReactNode>) {
   const [wrap,setWrap] = useState(true);
   const [previewing,setPreviewing] = useState(false);
   const data = useDiffData();
@@ -36,10 +37,14 @@ export function DiffViewerContainer() {
   const message = !host.projectPath ? "Open a project to view its changes." : !host.connected ? "Reconnect to load changes." :
     context.status==="error" ? context.message : !comparison ? `Select a ${data.preferences.mode}.` :
     diff.status==="error" ? diff.message : diff.status==="loading" ? "Loading changes…" : null;
+  const failed = available && (context.status==="error" || (!!comparison && diff.status==="error"));
+  const loading = available && (context.status==="loading" || (!!comparison && diff.status==="loading"));
   return <>
+    {renderToolbar(<RefreshAction label="Refresh changes" retryLabel="Retry changes" disabled={!available}
+      state={failed ? "error" : loading ? "loading" : "idle"} onRefresh={data.refresh}/>)}
     <ComparisonControls wrap={wrap} onToggleWrap={()=>setWrap(current=>!current)} context={context}
-      preferences={data.preferences} update={data.update} commits={commits} loading={available && !!comparison && diff.status==="loading"} disabled={!available} onRefresh={data.refresh} previewing={previewing}/>
-    <DiffViewer key={JSON.stringify([host.activeSessionId,host.projectPath,comparison,snapshot?.baseCommit])} wrap={wrap} snapshot={snapshot} review={review} organization={data.organization} onOrganizationChange={data.setOrganization} loadDocument={loadDocument} onPreviewingChange={setPreviewing} message={message} error={available && (context.status==="error" || (!!comparison && diff.status==="error"))} onRetry={data.refresh}/>
+      preferences={data.preferences} update={data.update} commits={commits} disabled={!available} previewing={previewing}/>
+    <DiffViewer key={JSON.stringify([host.activeSessionId,host.projectPath,comparison,snapshot?.baseCommit])} wrap={wrap} snapshot={snapshot} review={review} organization={data.organization} onOrganizationChange={data.setOrganization} loadDocument={loadDocument} onPreviewingChange={setPreviewing} message={message} error={failed} onRetry={data.refresh}/>
     <ReviewFooter review={review}/>
   </>;
 }

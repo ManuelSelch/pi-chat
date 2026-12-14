@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { useState, type ReactNode } from "react";
+import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
 import { afterEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
@@ -20,6 +22,7 @@ it("renders only the selected panel's header actions beside its tabs and with a 
   const action = screen.getByRole("button", { name: "First action" });
   const header = screen.getByRole("tablist").parentElement!;
   expect(header.contains(action)).toBe(true);
+  expect(screen.getByRole("group", { name: "One toolbar" }).contains(action)).toBe(true);
   expect(header.classList.contains("min-h-12")).toBe(true);
   expect(header.classList.contains("border-b")).toBe(false);
   const headerClasses = header.className;
@@ -33,6 +36,49 @@ it("renders only the selected panel's header actions beside its tabs and with a 
   expect(screen.queryByRole("tablist")).toBeNull();
   expect(screen.getByRole("button", { name: "First action" })).toBeTruthy();
   expect(screen.getByText("First content")).toBeTruthy();
+});
+
+it("shows the panel's own refresh state in the toolbar and retries without losing focus", () => {
+  function Files({ renderToolbar, RefreshAction }: PluginSidePanelProps<ReactNode>) {
+    const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+    const [requests, setRequests] = useState(0);
+    return <>
+      {renderToolbar(<RefreshAction label="Refresh files" retryLabel="Retry files" state={state} onRefresh={() => {
+        setRequests(count => count + 1);
+        setState("loading");
+      }}/>)}
+      <output>{requests} refreshes</output>
+      <button onClick={() => setState("error")}>Fail refresh</button>
+    </>;
+  }
+  const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: ReactNode }) => children, contributions: [
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- SDK component field.
+    { id: "example.files", placement: "side-panel" as const, label: "Files", Icon: () => null, Component: Files },
+    { id: "example.other", placement: "side-panel" as const, label: "Other", Icon: () => null, Component: () => null },
+  ] } }];
+  render(<MantineProvider><PluginProvider plugins={plugins} host={host}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>);
+
+  fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
+  const refresh = screen.getByRole("button", { name: "Refresh files" });
+  expect(screen.getByRole("group", { name: "Files toolbar" }).contains(refresh)).toBe(true);
+  refresh.focus();
+  fireEvent.click(refresh);
+  fireEvent.click(refresh);
+
+  expect(refresh.getAttribute("aria-busy")).toBe("true");
+  expect(refresh.getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(refresh);
+  expect(screen.getByText("1 refreshes")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Fail refresh" }));
+  const retry = screen.getByRole("button", { name: "Retry files" });
+  expect(retry).toBe(refresh);
+  expect(retry.getAttribute("aria-busy")).toBeNull();
+  fireEvent.click(retry);
+  expect(screen.getByText("2 refreshes")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("tab", { name: "Other" }));
+  expect(screen.queryByRole("button", { name: "Refresh files" })).toBeNull();
 });
 
 it("does not open unavailable panels or change an existing selection", () => {

@@ -1,16 +1,17 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ActionIcon, Popover, TextInput } from "@mantine/core";
-import { IconReload, IconWorld } from "@tabler/icons-react";
+import { IconWorld } from "@tabler/icons-react";
+import type { PluginToolbarControls } from "@manuelselch/pi-sdk/plugins";
 import type { PreviewState } from "../stores/BrowserProvider.js";
 
-export interface BrowserToolbarProps {
+export interface BrowserToolbarProps extends PluginToolbarControls<ReactNode> {
   preview: PreviewState;
   onAddressChange(address: string): void;
   onNavigate(): boolean;
   onReload(): void;
 }
 
-export function BrowserToolbar({ preview, onAddressChange, onNavigate, onReload }: BrowserToolbarProps) {
+export function BrowserToolbar({ preview, onAddressChange, onNavigate, onReload, RefreshAction }: BrowserToolbarProps) {
   const [opened, setOpened] = useState(false);
   const original = useRef(preview.address);
   const changeOpened = (value: boolean) => {
@@ -18,7 +19,7 @@ export function BrowserToolbar({ preview, onAddressChange, onNavigate, onReload 
     else onAddressChange(original.current);
     setOpened(value);
   };
-  return <div role="group" aria-label="Preview controls" className="flex items-center gap-0.5">
+  return <>
     <Popover opened={opened} onChange={changeOpened} position="bottom-end" width={320} trapFocus returnFocus>
       <Popover.Target>
         <ActionIcon variant="subtle" color="gray" size={28} aria-label="Edit preview URL" onClick={() => changeOpened(!opened)}><IconWorld size={16}/></ActionIcon>
@@ -32,6 +33,6 @@ export function BrowserToolbar({ preview, onAddressChange, onNavigate, onReload 
         </form>
       </Popover.Dropdown>
     </Popover>
-    <ActionIcon variant="subtle" color="gray" size={28} aria-label="Reload preview" disabled={!preview.url} onClick={onReload}><IconReload size={16}/></ActionIcon>
-  </div>;
+    <RefreshAction label="Reload preview" disabled={!preview.url} onRefresh={onReload}/>
+  </>;
 }

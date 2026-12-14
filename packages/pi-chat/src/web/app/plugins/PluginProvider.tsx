@@ -1,5 +1,5 @@
 import { Component, createContext, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUI, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps, PluginWidgetLinkAction, PluginWidgetLinkContext, PluginFileLink, PluginFileLinkContext } from "@manuelselch/pi-sdk/plugins";
+import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUI, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps, PluginWidgetLinkAction, PluginWidgetLinkContext, PluginFileLink, PluginFileLinkContext, PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
 import type { LoadedPluginUI } from "./load-plugin-ui.js";
 import { Bridge, BridgeOutlet, BridgePortals, Channel, useChannel } from "./plugin-bridge.js";
 
@@ -25,9 +25,17 @@ class Activation {
     return (plugin.ui.contributions ?? []).map(item => item.placement === "side-panel"
       // SDK component field names are PascalCase.
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      ? { ...item, Component: this.bind(item.Component), Icon: this.bind(item.Icon), Header: item.Header ? this.bind(item.Header) : undefined }
+      ? { ...item, Component: this.bindSidePanel(item.Component), Icon: this.bind(item.Icon), Header: item.Header ? this.bindSidePanel(item.Header) : undefined }
       // eslint-disable-next-line @typescript-eslint/naming-convention
       : { ...item, Component: this.bind(item.Component) });
+  }
+  bindSidePanel(renderer: (props: PluginSidePanelProps<ReactNode>) => ReactNode) {
+    const bridge = this.bridge;
+    const Renderer = renderer;
+    return function BoundSidePanel({ renderToolbar, RefreshAction }: PluginSidePanelProps<ReactNode>) {
+      const render = useCallback(() => <Renderer renderToolbar={renderToolbar} RefreshAction={RefreshAction} />, [renderToolbar, RefreshAction]);
+      return <BridgeOutlet bridge={bridge} render={render} />;
+    };
   }
   bind(renderer: () => ReactNode) {
     const bridge = this.bridge;
@@ -238,8 +246,10 @@ export function PluginOverlayOutlet() {
     return Overlay ? <PluginRender key={activation.plugin.id} activation={activation} render={() => <Overlay />} /> : null;
   })}</>;
 }
-export function PluginUIOutlet({ placement }: { placement: PluginUIPlacement }) {
-  const contributions = usePlugins().available.flatMap(slot => slot.activation.contributions).filter(item => item.placement === placement);
+export function PluginUIOutlet({ placement }: { placement: Exclude<PluginUIPlacement, "side-panel"> }) {
+  const contributions = usePlugins().available.flatMap(slot => slot.activation.contributions)
+    .filter(item => item.placement !== "side-panel")
+    .filter(item => item.placement === placement);
   return <>{contributions.map(item => <item.Component key={item.id} />)}</>;
 }
 export function PluginMessageImages(props: PluginMessageImagesProps) {

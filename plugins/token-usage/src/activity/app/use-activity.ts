@@ -50,5 +50,5 @@ export function useActivity(scope: string, range: ActivityRange) {
   }, [scope, range, sessionId, connected, request, revision]);
 
   const refresh = useCallback(() => { forced.current = true; setRevision(value => value + 1); }, []);
-  return { state, projects, hasSession: activeSessionId !== null, refresh };
+  return { state, projects, hasSession: activeSessionId !== null, canRefresh: connected && (scope !== "current" || !!sessionId), refresh };
 }

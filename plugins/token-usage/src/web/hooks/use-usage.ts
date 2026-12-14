@@ -7,7 +7,7 @@ export type UsageQuery =
   | { status: "error"; message: string }
   | { status: "ready"; value: UsageSnapshot };
 
-export function useUsage(): { state: UsageQuery; refresh(): void } {
+export function useUsage(): { state: UsageQuery; canRefresh: boolean; refresh(): void } {
   const { request, connected } = useTokenUsageHost();
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<UsageQuery>({ status: "loading" });
@@ -32,5 +32,5 @@ export function useUsage(): { state: UsageQuery; refresh(): void } {
     return () => controller.abort();
   }, [connected, request, revision]);
 
-  return { state, refresh: useCallback(() => setRevision((value) => value + 1), []) };
+  return { state, canRefresh: connected, refresh: useCallback(() => setRevision((value) => value + 1), []) };
 }

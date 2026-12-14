@@ -108,13 +108,28 @@ test("accepts settings-only UI with host-defined placements and readonly session
   const settings: PluginUI<string> = { Provider: ({ children }) => children, contributions: [contribution] };
   const plugin = definePlugin({ id: "settings", web: () => settings });
 
-  expect((await plugin.web()).contributions?.[0]?.Component()).toBe("toggle");
+  const registered = (await plugin.web()).contributions?.[0];
+  expect(registered?.placement === "settings.feature-toggles" && registered.Component()).toBe("toggle");
   expect(settings).not.toHaveProperty("commands");
   expect(settings).not.toHaveProperty("Overlay");
   // @ts-expect-error Placements are defined by the shell, not arbitrary plugin strings.
   const invalid: PluginUIContribution<string> = { ...contribution, placement: "feature-toggles" };
   void invalid;
   expectTypeOf<PluginUIHost["sessions"][number]["status"]>().toEqualTypeOf<"idle" | "running" | "blocked">();
+});
+
+test("side panels receive declarative toolbar controls without importing a UI library", () => {
+  const panel: PluginUIContribution<string> = {
+    id: "files.panel", placement: "side-panel", label: "Files", Icon: () => "icon",
+    Component: ({ renderToolbar, RefreshAction }) => renderToolbar(RefreshAction({
+      label: "Refresh files", state: "loading", onRefresh() {},
+    })),
+  };
+
+  expect(panel.Component({
+    renderToolbar: actions => `toolbar: ${actions}`,
+    RefreshAction: props => `${props.label} (${props.state})`,
+  })).toBe("toolbar: Refresh files (loading)");
 });
 
 test("accepts shell-defined session header placements", () => {

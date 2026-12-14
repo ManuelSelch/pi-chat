@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
 import { ActionIcon, Button, Group, Text } from "@mantine/core";
-import { IconCode, IconEye, IconFile, IconMessagePlus, IconRefresh, IconTextWrap } from "@tabler/icons-react";
+import { IconCode, IconEye, IconFile, IconMessagePlus, IconTextWrap } from "@tabler/icons-react";
 import { FileBrowserLayout, FileIdentity } from "@manuelselch/pi-code-review/navigation";
 import { MarkdownViewControl, isMarkdownPath, type MarkdownViewOption } from "@manuelselch/pi-code-review/markdown/view";
 import { useFileViewerPanel } from "../hooks/use-file-viewer.js";
@@ -11,7 +12,7 @@ const MarkdownFilePreview=lazy(()=>import("./MarkdownFilePreview.js").then(modul
 type View="source"|"preview";
 const viewOptions:MarkdownViewOption<View>[]=[{value:"source",label:"Source",icon:<IconCode size={15}/>},{value:"preview",label:"Preview",icon:<IconEye size={15}/>}];
 
-export function FileViewerContainer() {
+export function FileViewerContainer({ renderToolbar, RefreshAction }: PluginSidePanelProps<ReactNode>) {
   const view=useFileViewerPanel();
   const {state,file,loading}=view;
   const [mode,setMode]=useState<View>("source");
@@ -21,7 +22,14 @@ export function FileViewerContainer() {
   if(!view.scope) return <Text size="sm" c="dimmed" p="md">Open a conversation to browse its project.</Text>;
   const error=state.selected && state.errors["file:"+state.selected];
   const currentComments=file ? state.comments.filter(comment=>comment.path===file.path && comment.hash===file.hash) : [];
+  const queries = ["directory:", ...state.expanded.map(path => "directory:" + path), ...(state.selected ? ["file:" + state.selected] : [])];
+  const scanning = view.organization === "categories";
+  const refreshing = (scanning && state.scanning) || queries.some(query => state.loading[query]);
+  const failed = (scanning && !!state.scanError) || queries.some(query => !!state.errors[query]);
   return <div className="flex min-h-0 flex-1 flex-col">
+    {renderToolbar(<RefreshAction label="Refresh files" retryLabel="Retry files"
+      disabled={!view.host.connected || state.sending}
+      state={refreshing ? "loading" : failed ? "error" : "idle"} onRefresh={view.onRefresh}/>)}
     {!view.host.connected && <Text role="status" size="xs" c="dimmed" p="xs">Disconnected. Reconnect to read files or send comments.</Text>}
     <FileBrowserLayout navigation={close=><FileNavigation state={state} organization={view.organization} connected={view.host.connected} onOrganizationChange={view.onOrganizationChange} onScanRetry={view.onScanRetry} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
       {toggle=><section aria-label="File viewer" className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -34,7 +42,6 @@ export function FileViewerContainer() {
             <span className={preview ? "invisible inline-flex" : "inline-flex"} aria-hidden={preview || undefined}>
               <ActionIcon size="sm" variant={state.wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={state.wrap} disabled={preview} onClick={view.onWrap}><IconTextWrap size={16}/></ActionIcon>
             </span>
-            <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Refresh files" disabled={state.sending || !view.host.connected || loading} onClick={view.onRefresh}><IconRefresh size={15}/></ActionIcon>
           </Group>
         </div>
         {loading ? <Text role="status" size="xs" c="dimmed" p="md">Loading file…</Text> : error ? <div className="p-4"><Text role="alert" size="xs" c="red">{error}</Text><Button size="compact-xs" variant="subtle" disabled={!view.host.connected} onClick={view.onRefresh}>Retry</Button></div> : file ?

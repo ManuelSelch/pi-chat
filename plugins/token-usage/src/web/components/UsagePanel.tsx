@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { ActionIcon, Loader, SegmentedControl, Text } from "@mantine/core";
-import { IconAlertTriangle, IconChartHistogram, IconRefresh } from "@tabler/icons-react";
+import { useState, type ReactNode } from "react";
+import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
+import { Button, SegmentedControl, Text } from "@mantine/core";
+import { IconAlertTriangle, IconChartHistogram } from "@tabler/icons-react";
 import { useUsage } from "../hooks/use-usage.js";
 import { cacheHitRate, formatCost, formatCount, formatTokens, totalTokens } from "../lib/format.js";
 import { chartHeading, collapseRows, collapseSeries, type Dimension, type Metric } from "../lib/usage-view.js";
@@ -19,41 +20,43 @@ function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function UsagePanel() {
-  const { state, refresh } = useUsage();
+export function UsagePanel({ renderToolbar, RefreshAction }: PluginSidePanelProps<ReactNode>) {
+  const { state, refresh, canRefresh } = useUsage();
   const [range, setRange] = useState<Range>("7d");
   const [metric, setMetric] = useState<Metric>("tokens");
   const [dimension, setDimension] = useState<Dimension>("project");
   const [activeBucket, setActiveBucket] = useState<number | null>(null);
 
+  const toolbar = renderToolbar(<RefreshAction label="Rescan sessions" retryLabel="Retry usage" disabled={!canRefresh}
+    state={!canRefresh || state.status === "ready" ? "idle" : state.status} onRefresh={refresh}/>);
   if (state.status === "loading") {
-    return (
+    return <>{toolbar}
       <div className="flex min-h-0 flex-1 items-center justify-center" role="status" aria-label="Loading usage" aria-busy="true">
-        <Loader size="sm" color="gray" />
+        <Text size="xs" c="dimmed">Loading usage…</Text>
       </div>
-    );
+    </>;
   }
 
   if (state.status === "error") {
-    return (
+    return <>{toolbar}
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-7 text-center text-(--mantine-color-dimmed)" role="alert">
         <IconAlertTriangle size={22} />
         <Text fw={500} size="sm">Could not read usage</Text>
         <Text size="xs" c="dimmed">{state.message}</Text>
-        <ActionIcon variant="default" aria-label="Retry scan" onClick={refresh}><IconRefresh size={16} /></ActionIcon>
+        <Button size="compact-xs" variant="subtle" disabled={!canRefresh} onClick={refresh}>Retry scan</Button>
       </div>
-    );
+    </>;
   }
 
   const snapshot = state.value;
   if (snapshot.meta.sessionCount === 0 || snapshot.ranges.all.totals.calls === 0) {
-    return (
+    return <>{toolbar}
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-7 text-center text-(--mantine-color-dimmed)">
         <IconChartHistogram size={22} />
         <Text fw={500} size="sm">No usage yet</Text>
         <Text size="xs" c="dimmed">Totals appear once a session records a model response.</Text>
       </div>
-    );
+    </>;
   }
 
   const view = snapshot.ranges[range];
@@ -63,7 +66,7 @@ export function UsagePanel() {
   const rows = collapseRows(view, dimension, GRID_MAX, bucket, metric);
   const truncated = view.seriesTotal[dimension] > GRID_MAX;
 
-  return (
+  return <>{toolbar}
     <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden">
       <div role="region" aria-label="Usage content" className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-3.5 pb-2">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -82,7 +85,6 @@ export function UsagePanel() {
             aria-label="Chart metric"
             data={[{ label: "Tokens", value: "tokens" }, { label: "Cost", value: "cost" }]}
           />
-          <ActionIcon variant="subtle" color="gray" aria-label="Rescan sessions" onClick={refresh}><IconRefresh size={16} /></ActionIcon>
         </div>
       </div>
 
@@ -121,5 +123,5 @@ export function UsagePanel() {
         <span>{snapshot.meta.currentStreak}-day streak</span>
       </footer>
     </div>
-  );
+  </>;
 }

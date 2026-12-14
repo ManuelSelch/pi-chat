@@ -15,25 +15,45 @@ export interface PluginSessionSummary {
   readonly status: "idle" | "running" | "blocked";
 }
 
+export interface PluginRefreshActionProps {
+  readonly label: string;
+  readonly retryLabel?: string;
+  readonly state?: "idle" | "loading" | "error";
+  readonly disabled?: boolean;
+  onRefresh(): void;
+}
+
+export interface PluginToolbarControls<View> {
+  RefreshAction(props: PluginRefreshActionProps): View;
+}
+
+export interface PluginSidePanelProps<View> extends PluginToolbarControls<View> {
+  /** Render the returned view from the panel to share its state with the sidebar toolbar. */
+  renderToolbar(actions: View): View;
+}
+
 export type PluginUIContribution<View> = {
   readonly id: string;
-  Component(): View;
 } & ({
   readonly placement: "settings.feature-toggles";
+  Component(): View;
 } | {
   readonly placement: "side-panel";
   readonly label: string;
   readonly available?: (context: PluginUIContext) => boolean;
+  Component(props: PluginSidePanelProps<View>): View;
   Icon(): View;
-  /** Actions rendered beside the selected panel's tabs, or alone for a single panel. */
-  Header?(): View;
+  /** Toolbar actions that only need plugin provider state, not the panel component's local state. */
+  Header?(controls: PluginToolbarControls<View>): View;
 } | {
   /** Replaces the contextual header fragment; only shown for an active session. */
   readonly placement: "session.header-context";
+  Component(): View;
   readonly available?: (context: PluginUIContext) => boolean;
 } | {
   /** Appended to the header action group; only shown for an active session. */
   readonly placement: "session.header-actions";
+  Component(): View;
   readonly label: string;
   readonly available?: (context: PluginUIContext) => boolean;
 });
