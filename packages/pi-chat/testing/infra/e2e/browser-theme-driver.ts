@@ -15,8 +15,8 @@ export class BrowserThemeDriver {
     const tokens = {
       "--mantine-color-blue-filled": light ? "#375ea5" : "#8b9baf",
       "--mantine-color-green-6": light ? "#28735a" : "#7bbda4",
-      "--mantine-color-red-6": light ? "#d05263" : "#f08080",
-      "--mantine-color-orange-6": light ? "#bc661e" : "#e8a05b",
+      "--mantine-color-red-6": light ? "#bc0031" : "#f08080",
+      "--mantine-color-orange-6": light ? "#b07500" : "#e8a05b",
       "--mantine-color-gray-7": light ? "#252731" : "#e5e5ed",
       "--mantine-color-default": light ? "#ffffff" : "#202127",
       "--mantine-color-default-color": light ? "#252731" : "#e5e5ed",

@@ -24,8 +24,8 @@ it("provides the light palette without changing the dark surfaces", () => {
     "--pi-selected-bg": "#e0e7ef",
     "--mantine-color-blue-filled": "#375ea5",
     "--mantine-color-green-6": "#28735a",
-    "--mantine-color-red-6": "#d05263",
-    "--mantine-color-orange-6": "#bc661e",
+    "--mantine-color-red-6": "#bc0031",
+    "--mantine-color-orange-6": "#b07500",
   });
   expect(dark["--mantine-color-body"]).toBe("#18191e");
 });
@@ -38,6 +38,16 @@ it.each(["blue", "red", "orange", "yellow"])("uses scheme-aware foregrounds for 
   expect(colors.color).toBe(`var(${foreground})`);
   expect(light[foreground]).toBe(name === "blue" ? "#ffffff" : "#252731");
   expect(dark[foreground]).toBe("#000000");
+});
+
+it("makes Needs you stand out from Working in light mode", () => {
+  const { light } = piChatVariables(theme);
+  const needsYou = light["--mantine-color-red-6"]!;
+  const working = light["--mantine-color-orange-6"]!;
+
+  // Keep the red dot punchier than amber even when hue is hard to distinguish.
+  expect(contrast(needsYou, working)).toBeGreaterThanOrEqual(1.6);
+  expect(contrast(needsYou, light["--pi-selected-bg"]!)).toBeGreaterThanOrEqual(5);
 });
 
 it.each(["red", "orange", "yellow"])("keeps light-mode %s status markers and soft notices readable", name => {

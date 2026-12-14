@@ -30,8 +30,8 @@ export const PI_CHAT_LIGHT_COLORS: AppPalette = {
   accent: "#375ea5",
   selected: "#e0e7ef",
   ready: "#28735a",
-  blocked: "#d05263",
-  working: "#bc661e",
+  blocked: "#bc0031",
+  working: "#b07500",
   later: "#626674",
   removed: "#b63e49",
 };
