@@ -35,7 +35,7 @@ export function ActivityContent(props: ActivityContentProps) {
       </div>
       {report === "tools" && <div className="flex justify-end"><SegmentedControl size="xs" aria-label="Group by" value={props.dimension} onChange={value => props.onDimension(value as ActivityDimension)} data={[{ label: "Tool", value: "tool" }, { label: "Project", value: "project" }]} /></div>}
       {isRate
-        ? <StackedAreaChart {...chartProps} mode="lines" label="Activity failure rate" scaleLabel="Failure rate (%)" showPoints missingLabel="No calls"
+        ? <StackedAreaChart {...chartProps} mode="lines" label="Activity failure rate" scaleLabel="Failure rate (%)" showPoints hideReadout missingLabel="No calls"
             series={rateSeries.map(entry => ({ ...entry, total: entry.totalRate }))} formatValue={activityPercentage} />
         : report === "duration"
           ? <StackedAreaChart {...chartProps} mode="lines" label="Activity duration"

@@ -12,6 +12,7 @@ type StackedAreaChartProps = {
   buckets: string[];
   metric: Metric;
   label?: string;
+  hideReadout?: boolean;
   formatValue?(value: number): string;
   activeIndex: number | null;
   onActiveChange(index: number | null): void;
@@ -34,12 +35,12 @@ export function StackedAreaChart(props: StackedAreaChartProps) {
 
   return (
     <>
-      <div role="status" aria-label="Chart total" aria-live="polite" className="flex min-h-4 items-baseline gap-3 text-[11px] tabular-nums">
+      {!props.hideReadout && <div role="status" aria-label="Chart total" aria-live="polite" className="flex min-h-4 items-baseline gap-3 text-[11px] tabular-nums">
         <span className="text-(--mantine-color-dimmed)">{activeIndex === null ? (lines ? "Recorded" : "Total") : buckets[activeIndex]}</span>
         {lines
           ? lines.series.map(entry => <span key={entry.key}><span className="text-(--mantine-color-dimmed)">{entry.label}</span> {readout(activeIndex === null ? entry.total : entry.values[activeIndex])}</span>)
           : <span>{format(value)}</span>}
-      </div>
+      </div>}
       {lines?.scaleLabel && geometry && <div className="flex justify-between text-[10px] tabular-nums text-(--mantine-color-dimmed)">
         <span>{lines.scaleLabel}</span><span>{format(geometry.maximum)}</span>
       </div>}

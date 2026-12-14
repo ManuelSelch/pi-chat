@@ -26,11 +26,14 @@ test("Tools opens on project calls and compares failure rates by project or tool
   await reports.shouldShowActivityRow("chat", "16.7%", "1 / 6");
   await reports.shouldShowActivityRow("server", "0.0%", "0 / 1");
   reports.shouldShowFailureRateLines();
+  reports.shouldHideChartReadout();
+
   reports.focusBucket(5);
 
   await reports.shouldShowActivityRow("chat", "0.0%", "0 / 1");
   await reports.shouldShowActivityRow("server", "—", "No calls");
   reports.shouldAnnounceBucketRates(5, "Mon: chat 0.0%, server No calls");
+  reports.shouldHideChartReadout();
   reports.focusBucket(6);
 
   await reports.shouldShowActivityRow("chat", "20.0%", "1 / 5");

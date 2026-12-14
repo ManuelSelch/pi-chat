@@ -108,6 +108,9 @@ export class UsagePanelDriver {
     expect(chart.querySelectorAll('path[fill="none"], circle').length).toBeGreaterThan(0);
     expect(chart.querySelector('path:not([fill="none"])')).toBeNull();
   }
+  shouldHideChartReadout(): void {
+    expect(screen.queryByRole("status", { name: "Chart total" })).toBeNull();
+  }
   shouldAnnounceBucketRates(index: number, label: string): void {
     expect(this.chart().querySelector(`[data-bucket-index="${index}"]`)?.getAttribute("aria-label")).toBe(label);
   }
