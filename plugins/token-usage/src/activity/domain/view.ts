@@ -38,14 +38,19 @@ export function activityTiming(snapshot: ActivitySnapshot): ActivityTiming {
   };
 }
 
+export const maxActivitySeries = 5;
+
+function byCallVolume(entries: ActivitySnapshot["projects"]) {
+  return [...entries].sort((a, b) => seriesTotal(b.calls) - seriesTotal(a.calls) || a.key.localeCompare(b.key));
+}
+
 function activityGroups(snapshot: ActivitySnapshot, dimension: ActivityDimension) {
-  const entries = [...(dimension === "tool" ? snapshot.tools : snapshot.projects)]
-    .sort((a, b) => seriesTotal(b.calls) - seriesTotal(a.calls) || a.key.localeCompare(b.key));
-  if (entries.length <= 5) return entries;
-  const tail = entries.slice(4);
+  const entries = byCallVolume(dimension === "tool" ? snapshot.tools : snapshot.projects);
+  if (entries.length <= maxActivitySeries) return entries;
+  const tail = entries.slice(maxActivitySeries - 1);
   const sumBuckets = (metric: "calls" | "failed") =>
     snapshot.buckets.map((_, i) => tail.reduce((sum, entry) => sum + (entry[metric][i] ?? 0), 0));
-  return [...entries.slice(0, 4), {
+  return [...entries.slice(0, maxActivitySeries - 1), {
     key: "__other__", label: `Other (${tail.length})`, color: "#6b7686",
     calls: sumBuckets("calls"), failed: sumBuckets("failed"),
   }];
@@ -58,11 +63,14 @@ function rate(failed: number, calls: number) {
 export const activityPercentage = (value: number): string => `${value.toFixed(1)}%`;
 
 export function activityRateSeries(snapshot: ActivitySnapshot, dimension: ActivityDimension) {
-  return activityGroups(snapshot, dimension).map(({ key, label, color, calls, failed }) => {
+  const entries = dimension === "project"
+    ? byCallVolume(snapshot.projects.filter(entry => entry.calls.some(count => count > 0)))
+    : activityGroups(snapshot, dimension);
+  return entries.map(({ key, label, color, calls, failed }, index) => {
     const buckets = calls.map((count, i) => ({ calls: count, failed: failed[i] ?? 0 }));
     const total = { calls: seriesTotal(calls), failed: seriesTotal(failed) };
     return {
-      key, label, color, buckets, total,
+      key, label, color, buckets, total, charted: index < maxActivitySeries,
       values: buckets.map(counts => rate(counts.failed, counts.calls)),
       totalRate: rate(total.failed, total.calls),
     };

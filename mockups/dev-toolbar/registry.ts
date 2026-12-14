@@ -16,6 +16,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'activity-other-projects', label: 'Activity: Project breakdown', path: '/activity-other-projects/', revision: '2', status: 'approved', approvedVariant: 'individual',
+    variants: [{ value: 'individual', label: 'Individual projects' }],
+    states: [{ value: 'populated', label: 'Sample activity' }],
+    toggles: [],
+  },
+  {
     id: 'activity-failure-rate', label: 'Activity failure rate', path: '/activity-failure-rate/', revision: '3', status: 'approved', approvedVariant: 'tools',
     variants: [{ value: 'tools', label: 'Tools' }],
     states: [{ value: 'populated', label: 'Sample activity' }],

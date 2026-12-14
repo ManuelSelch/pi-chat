@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SegmentedControl } from "@mantine/core";
 import { IconHistory } from "@tabler/icons-react";
 import type { ActivityRange, ActivitySnapshot } from "../contract.js";
-import { activityCount, activityDuration, activityPercentage, activityRateSeries, activityTiming, seriesTotal, type ActivityDimension, type ActivityMetric, type ActivityReport, type ActivitySeries } from "../domain/view.js";
+import { activityCount, activityDuration, activityPercentage, activityRateSeries, activityTiming, maxActivitySeries, seriesTotal, type ActivityDimension, type ActivityMetric, type ActivityReport, type ActivitySeries } from "../domain/view.js";
 import { StackedAreaChart } from "../../web/components/StackedAreaChart.js";
 import { ActivityTotals } from "./ActivityTotals.js";
 import { ActivityBreakdown } from "./ActivityBreakdown.js";
@@ -34,9 +34,12 @@ export function ActivityContent(props: ActivityContentProps) {
         {report === "tools" && <SegmentedControl size="xs" aria-label="Tool metric" value={props.metric} onChange={value => props.onMetric(value as ActivityMetric)} data={[{ label: "Calls", value: "calls" }, { label: "Failure rate", value: "rate" }]} />}
       </div>
       {report === "tools" && <div className="flex justify-end"><SegmentedControl size="xs" aria-label="Group by" value={props.dimension} onChange={value => props.onDimension(value as ActivityDimension)} data={[{ label: "Tool", value: "tool" }, { label: "Project", value: "project" }]} /></div>}
+      {isRate && rateSeries.length > maxActivitySeries && <span className="self-end text-[10px] text-(--mantine-color-dimmed)">
+        Top {maxActivitySeries} projects by calls
+      </span>}
       {isRate
         ? <StackedAreaChart {...chartProps} mode="lines" label="Activity failure rate" scaleLabel="Failure rate (%)" showPoints hideReadout missingLabel="No calls"
-            series={rateSeries.map(entry => ({ ...entry, total: entry.totalRate }))} formatValue={activityPercentage} />
+            series={rateSeries.filter(entry => entry.charted).map(entry => ({ ...entry, total: entry.totalRate }))} formatValue={activityPercentage} />
         : report === "duration"
           ? <StackedAreaChart {...chartProps} mode="lines" label="Activity duration"
               series={series.map(entry => ({ ...entry, total: seriesTotal(entry.values) }))} formatValue={formatValue} />

@@ -52,6 +52,21 @@ test("Tools opens on project calls and compares failure rates by project or tool
   await reports.shouldShowActivityRow("edit", "1");
 });
 
+test("project rates list every project while plotting only the five busiest", async () => {
+  reports.givenManyActiveProjects();
+  await reports.openActivity();
+
+  reports.chooseMetric("Failure rate");
+
+  await reports.shouldShowActivityRow("sandbox", "100.0%", "1 / 1");
+  reports.shouldShowProjectRatesInOrder(["sandbox", "chat", "docs", "billing", "api", "cli", "server"]);
+  reports.shouldAnnounceBucketRates(6, "Tue: chat 20.0%, docs 0.0%, billing 0.0%, api 0.0%, cli 0.0%");
+
+  reports.chooseMetric("Calls");
+
+  await reports.shouldShowActivityRow("Other (3)", "4");
+});
+
 test("current-session and project scopes isolate counts and follow the selected session", async () => {
   await reports.openActivity();
 

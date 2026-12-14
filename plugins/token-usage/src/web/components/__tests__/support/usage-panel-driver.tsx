@@ -17,6 +17,8 @@ export class UsagePanelDriver {
   private activeSession: string | null = "runtime-current";
   private activityRender?: RenderResult;
   private appended = false;
+  private includeSmallProjects = false;
+  givenManyActiveProjects(): void { this.includeSmallProjects = true; }
   private nextScanFails = false;
   private activityHost?: PluginUIHost;
   private deferNextResponse = false;
@@ -44,6 +46,22 @@ export class UsagePanelDriver {
           const scope: ActivityScope = state === "empty" ? { kind: "session", sessionPath: "/history/missing.jsonl" } : input.scope;
           if (input.scope.kind === "project") this.requestedProject = input.scope.project;
           const value = activityPanelFixture(scope, input.range, this.appended, this.durationKind);
+          if (this.includeSmallProjects) {
+            for (const [label, calls, failed] of [["docs", 5, 0], ["billing", 4, 0], ["api", 3, 0], ["cli", 2, 0], ["sandbox", 1, 1]] as const) {
+              const last = value.buckets.length - 1;
+              value.projects.push({
+                key: label, label, color: "#7bbda4",
+                calls: value.buckets.map((_, i) => i === last ? calls : 0),
+                failed: value.buckets.map((_, i) => i === last ? failed : 0),
+              });
+              value.totals.toolCalls += calls;
+              value.totals.failed += failed;
+              value.tools[1]!.calls[last]! += calls;
+              value.tools[1]!.failed[last]! += failed;
+              value.messages.toolCalls[last]! += calls;
+              value.durations.missingTool += calls;
+            }
+          }
           if (this.projectChoices) value.availableProjects = this.projectChoices;
           const response = { ok: true, value };
           if (this.deferNextResponse) {
@@ -107,6 +125,10 @@ export class UsagePanelDriver {
     const chart = screen.getByRole("group", { name: "Activity failure rate" });
     expect(chart.querySelectorAll('path[fill="none"], circle').length).toBeGreaterThan(0);
     expect(chart.querySelector('path:not([fill="none"])')).toBeNull();
+  }
+  shouldShowProjectRatesInOrder(labels: string[]): void {
+    const breakdown = screen.getByRole("region", { name: "Activity breakdown" });
+    expect(within(breakdown).getAllByRole("listitem").map(row => row.firstElementChild?.textContent)).toEqual(labels);
   }
   shouldHideChartReadout(): void {
     expect(screen.queryByRole("status", { name: "Chart total" })).toBeNull();
