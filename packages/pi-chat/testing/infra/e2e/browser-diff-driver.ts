@@ -610,10 +610,15 @@ export class BrowserDiffDriver {
     const nav=this.page.getByRole("navigation",{name:"Changed files"});
     const panel=this.page.getByRole("complementary",{name:"Side panel"});
     const content=this.page.getByRole("region",{name:"All file diffs"});
+    // The panel and diff content can settle on different frames after a viewport change.
+    const shouldFillPanel = () => expect.poll(async () => {
+      const [contentBox, panelBox] = await Promise.all([content.boundingBox(), panel.boundingBox()]);
+      return contentBox && panelBox ? panelBox.width - contentBox.width : Infinity;
+    }).toBeLessThan(4);
     await expect(panel).toHaveAttribute("data-stacked","false");
     expect((await panel.boundingBox())!.width).toBeLessThan(760);
     await expect(nav).toBeHidden();
-    expect((await content.boundingBox())!.width).toBeGreaterThan((await panel.boundingBox())!.width-4);
+    await shouldFillPanel();
 
     await this.chooseFile("two.ts");
 
@@ -625,7 +630,7 @@ export class BrowserDiffDriver {
     await expect(this.page.getByRole("button",{name:"Toggle file tree",exact:true})).toBeFocused();
     await this.page.setViewportSize({width:820,height:900});
     await expect(nav).toBeHidden();
-    expect((await content.boundingBox())!.width).toBeGreaterThan((await panel.boundingBox())!.width-4);
+    await shouldFillPanel();
 
     await this.page.setViewportSize({width:2000,height:1000});
 
