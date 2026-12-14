@@ -2,26 +2,34 @@ import { axisIndices, lineGeometry, stackedAreaGeometry, type UsageRange } from 
 import { formatCost, formatTokens } from "../lib/format.js";
 import type { ChartSeries, Metric } from "../lib/usage-view.js";
 
-interface StackedAreaChartProps {
+interface LineSeries extends Omit<ChartSeries, "values"> {
+  values: readonly (number | null)[];
+  total: number | null;
+}
+
+type StackedAreaChartProps = {
   range: UsageRange;
   buckets: string[];
-  series: ChartSeries[];
   metric: Metric;
   label?: string;
-  /** Lines keep disjoint series comparable without implying an additive total. */
-  mode?: "stacked" | "lines";
   formatValue?(value: number): string;
   activeIndex: number | null;
   onActiveChange(index: number | null): void;
-}
+} & (
+  | { mode?: "stacked"; series: ChartSeries[] }
+  | { mode: "lines"; series: LineSeries[]; scaleLabel?: string; showPoints?: boolean; missingLabel?: string }
+);
 
-export function StackedAreaChart({ range, buckets, series, metric, activeIndex, onActiveChange, label = "Usage as stacked areas", mode = "stacked", formatValue }: StackedAreaChartProps) {
-  const lines = mode === "lines";
-  const stacked = stackedAreaGeometry(series, buckets.length);
-  const { layers, hits } = lines ? lineGeometry(series, buckets.length) : stacked;
-  const value = activeIndex === null ? stacked.totals.reduce((sum, total) => sum + total, 0) : (stacked.totals[activeIndex] ?? 0);
-  const seriesValue = (values: number[]) => activeIndex === null ? values.reduce((sum, entry) => sum + entry, 0) : (values[activeIndex] ?? 0);
+export function StackedAreaChart(props: StackedAreaChartProps) {
+  const { range, buckets, metric, activeIndex, onActiveChange, label = "Usage as stacked areas", formatValue } = props;
+  const lines = props.mode === "lines" ? props : null;
+  const stacked = props.mode !== "lines" ? stackedAreaGeometry(props.series, buckets.length) : null;
+  const geometry = lines ? lineGeometry(lines.series, buckets.length, lines.showPoints) : null;
+  const hits = geometry?.hits ?? stacked?.hits ?? [];
+  const totals = stacked?.totals ?? [];
+  const value = activeIndex === null ? totals.reduce((sum, total) => sum + total, 0) : (totals[activeIndex] ?? 0);
   const format = formatValue ?? ((amount: number) => metric === "cost" ? formatCost(amount) : formatTokens(amount));
+  const readout = (value: number | null | undefined) => value == null ? (lines?.missingLabel ?? "—") : format(value);
   const position = (index: number) => index / Math.max(buckets.length - 1, 1) * 100;
 
   return (
@@ -29,24 +37,32 @@ export function StackedAreaChart({ range, buckets, series, metric, activeIndex, 
       <div role="status" aria-label="Chart total" aria-live="polite" className="flex min-h-4 items-baseline gap-3 text-[11px] tabular-nums">
         <span className="text-(--mantine-color-dimmed)">{activeIndex === null ? (lines ? "Recorded" : "Total") : buckets[activeIndex]}</span>
         {lines
-          ? series.map(entry => <span key={entry.key}><span className="text-(--mantine-color-dimmed)">{entry.label}</span> {format(seriesValue(entry.values))}</span>)
+          ? lines.series.map(entry => <span key={entry.key}><span className="text-(--mantine-color-dimmed)">{entry.label}</span> {readout(activeIndex === null ? entry.total : entry.values[activeIndex])}</span>)
           : <span>{format(value)}</span>}
       </div>
+      {lines?.scaleLabel && geometry && <div className="flex justify-between text-[10px] tabular-nums text-(--mantine-color-dimmed)">
+        <span>{lines.scaleLabel}</span><span>{format(geometry.maximum)}</span>
+      </div>}
       <div className="-mx-3.5 h-[140px] shrink-0 border-b border-(--mantine-color-default-border)">
         <svg className="block h-full w-full overflow-hidden" viewBox="0 0 700 140" preserveAspectRatio="none" role="group" aria-label={label} onMouseLeave={() => onActiveChange(null)}>
-          {layers.map((layer) => (
-            <g key={layer.key} aria-hidden="true">
-              {!lines && <path d={layer.area} fill={layer.color} fillOpacity={0.65} />}
-              <path d={layer.line} fill="none" stroke={layer.color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-            </g>
-          ))}
+          {stacked?.layers.map(layer => <g key={layer.key} aria-hidden="true">
+            <path d={layer.area} fill={layer.color} fillOpacity={0.65} />
+            <path d={layer.line} fill="none" stroke={layer.color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          </g>)}
+          {lines?.showPoints && activeIndex !== null && <line aria-hidden="true"
+            x1={`${position(activeIndex)}%`} x2={`${position(activeIndex)}%`} y1={0} y2={140}
+            className="stroke-(--mantine-color-dimmed)" strokeDasharray="3 3" />}
+          {geometry?.layers.map(layer => <g key={layer.key} aria-hidden="true">
+            {layer.line && <path d={layer.line} fill="none" stroke={layer.color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+            {layer.dots.map(point => <circle key={point.x} cx={point.x} cy={point.y} r={2.5} fill={layer.color} />)}
+          </g>)}
           {buckets.map((bucket, index) => (
             <rect
               key={index}
               data-bucket-index={index}
               x={hits[index]!.x} y={0} width={hits[index]!.width} height={140}
               fill="transparent" tabIndex={0} role="img"
-              aria-label={`${bucket}: ${lines ? series.map(entry => `${entry.label} ${format(entry.values[index] ?? 0)}`).join(", ") : format(stacked.totals[index] ?? 0)}`}
+              aria-label={`${bucket}: ${lines ? lines.series.map(entry => `${entry.label} ${readout(entry.values[index])}`).join(", ") : format(totals[index] ?? 0)}`}
               className="cursor-crosshair outline-none focus-visible:outline-1 focus-visible:-outline-offset-3 focus-visible:outline-dashed focus-visible:outline-(--mantine-color-dimmed)"
               onMouseEnter={() => onActiveChange(index)}
               onFocus={() => onActiveChange(index)}

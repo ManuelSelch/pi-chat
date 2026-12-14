@@ -38,15 +38,31 @@ function hitRanges(count: number) {
  * Independent lines for series whose values must not be stacked, such as model time
  * and tool time: they share one work scale instead of adding up to a wall-clock total.
  */
-export function lineGeometry(series: readonly ChartSeries[], count: number) {
-  const maximum = Math.max(1, ...series.flatMap(entry => entry.values));
+export function lineGeometry(series: readonly (Omit<ChartSeries, "values"> & { values: readonly (number | null)[] })[], count: number, showPoints = false) {
+  const maximum = Math.max(1, ...series.flatMap(entry => entry.values.map(value => value ?? 0)));
   const x = (index: number) => index / Math.max(count - 1, 1) * 700;
-  const y = (value: number) => 140 - value / maximum * 134;
-  const points = (values: number[]): Point[] => count === 1
-    ? [{ x: 0, y: y(values[0] ?? 0) }, { x: 700, y: y(values[0] ?? 0) }]
-    : values.map((value, index) => ({ x: x(index), y: y(value) }));
+  const baseline = showPoints ? 137 : 140;
+  const y = (value: number) => baseline - value / maximum * (baseline - 6);
   return {
-    layers: series.map(entry => ({ key: entry.key, color: entry.color, area: "", line: boundary(points(entry.values)) })),
+    layers: series.map(entry => {
+      const runs: Point[][] = [];
+      let run: Point[] = [];
+      entry.values.forEach((value, i) => {
+        if (value === null) {
+          run = [];
+          return;
+        }
+        if (!run.length) runs.push(run);
+        if (count === 1 && !showPoints) run.push({ x: 0, y: y(value) }, { x: 700, y: y(value) });
+        else run.push({ x: count === 1 ? 350 : x(i), y: y(value) });
+      });
+      return {
+        key: entry.key, color: entry.color,
+        line: runs.filter(points => points.length > 1).map(boundary).join(" "),
+        dots: runs.flatMap(points => showPoints || points.length === 1 ? points : []),
+      };
+    }),
+    maximum,
     hits: hitRanges(count),
   };
 }

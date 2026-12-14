@@ -95,12 +95,21 @@ export class UsagePanelDriver {
       }
     });
   }
-  async shouldShowActivityRow(label: string, value: string): Promise<void> {
+  async shouldShowActivityRow(label: string, value: string, counts?: string): Promise<void> {
     await waitFor(() => {
       const region = screen.getByRole("region", { name: "Activity breakdown" });
       const row = within(region).getByText(label).closest("li")!;
       expect(within(row).getByText(value)).toBeTruthy();
+      if (counts) expect(within(row).getByText(counts)).toBeTruthy();
     });
+  }
+  shouldShowFailureRateLines(): void {
+    const chart = screen.getByRole("group", { name: "Activity failure rate" });
+    expect(chart.querySelectorAll('path[fill="none"], circle').length).toBeGreaterThan(0);
+    expect(chart.querySelector('path:not([fill="none"])')).toBeNull();
+  }
+  shouldAnnounceBucketRates(index: number, label: string): void {
+    expect(this.chart().querySelector(`[data-bucket-index="${index}"]`)?.getAttribute("aria-label")).toBe(label);
   }
   async shouldShowSmoothActivityChart(): Promise<void> {
     await waitFor(() => {
@@ -275,7 +284,7 @@ export class UsagePanelDriver {
     expect(scroll.className).toContain("overflow-auto");
   }
   // Duration renders independent lines under its own chart name; both are activity charts.
-  private chart() { return screen.getByRole("group", { name: this.activityMode ? /^Activity (as stacked areas|duration)$/ : "Usage as stacked areas" }); }
+  private chart() { return screen.getByRole("group", { name: this.activityMode ? /^Activity (as stacked areas|duration|failure rate)$/ : "Usage as stacked areas" }); }
   private bucket(index: number) {
     const bucket = this.chart().querySelector(`[data-bucket-index="${index}"]`);
     if (!bucket) throw new Error(`Missing usage bucket ${index}`);

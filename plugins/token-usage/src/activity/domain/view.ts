@@ -1,7 +1,7 @@
 import type { ActivitySnapshot } from "../contract.js";
 
 export type ActivityReport = "tools" | "duration" | "messages";
-export type ActivityMetric = "calls" | "failed";
+export type ActivityMetric = "calls" | "rate";
 export type ActivityDimension = "tool" | "project";
 export interface ActivitySeries { key: string; label: string; color: string; values: number[] }
 export const activityCount = (value: number): string => value.toLocaleString("en-US");
@@ -38,7 +38,39 @@ export function activityTiming(snapshot: ActivitySnapshot): ActivityTiming {
   };
 }
 
-export function activitySeries(snapshot: ActivitySnapshot, report: ActivityReport, dimension: ActivityDimension, metric: ActivityMetric): ActivitySeries[] {
+function activityGroups(snapshot: ActivitySnapshot, dimension: ActivityDimension) {
+  const entries = [...(dimension === "tool" ? snapshot.tools : snapshot.projects)]
+    .sort((a, b) => seriesTotal(b.calls) - seriesTotal(a.calls) || a.key.localeCompare(b.key));
+  if (entries.length <= 5) return entries;
+  const tail = entries.slice(4);
+  const sumBuckets = (metric: "calls" | "failed") =>
+    snapshot.buckets.map((_, i) => tail.reduce((sum, entry) => sum + (entry[metric][i] ?? 0), 0));
+  return [...entries.slice(0, 4), {
+    key: "__other__", label: `Other (${tail.length})`, color: "#6b7686",
+    calls: sumBuckets("calls"), failed: sumBuckets("failed"),
+  }];
+}
+
+function rate(failed: number, calls: number) {
+  return calls === 0 ? null : failed / calls * 100;
+}
+
+export const activityPercentage = (value: number): string => `${value.toFixed(1)}%`;
+
+export function activityRateSeries(snapshot: ActivitySnapshot, dimension: ActivityDimension) {
+  return activityGroups(snapshot, dimension).map(({ key, label, color, calls, failed }) => {
+    const buckets = calls.map((count, i) => ({ calls: count, failed: failed[i] ?? 0 }));
+    const total = { calls: seriesTotal(calls), failed: seriesTotal(failed) };
+    return {
+      key, label, color, buckets, total,
+      values: buckets.map(counts => rate(counts.failed, counts.calls)),
+      totalRate: rate(total.failed, total.calls),
+    };
+  });
+}
+export type ActivityRateSeries = ReturnType<typeof activityRateSeries>[number];
+
+export function activitySeries(snapshot: ActivitySnapshot, report: ActivityReport, dimension: ActivityDimension): ActivitySeries[] {
   // Both duration series are disjoint by definition: model time excludes tool execution.
   if (report === "duration") return [
     { key: "agent", label: "Agent (model)", color: "#8b9baf", values: snapshot.durations.agent },
@@ -49,13 +81,6 @@ export function activitySeries(snapshot: ActivitySnapshot, report: ActivityRepor
     { key: "assistant", label: "Assistant messages", color: "#8b9baf", values: snapshot.messages.assistant },
     { key: "tools", label: "Tool calls", color: "#7bbda4", values: snapshot.messages.toolCalls },
   ];
-  const entries = (dimension === "tool" ? snapshot.tools : snapshot.projects)
-    .map(entry => ({ key: entry.key, label: entry.label, color: entry.color, values: entry[metric] }))
-    .sort((a, b) => seriesTotal(b.values) - seriesTotal(a.values) || a.key.localeCompare(b.key));
-  if (entries.length <= 5) return entries;
-  const tail = entries.slice(4);
-  return [...entries.slice(0, 4), {
-    key: "__other__", label: `Other (${tail.length})`, color: "#6b7686",
-    values: snapshot.buckets.map((_, i) => tail.reduce((sum, entry) => sum + (entry.values[i] ?? 0), 0)),
-  }];
+  return activityGroups(snapshot, dimension)
+    .map(({ key, label, color, calls }) => ({ key, label, color, values: calls }));
 }

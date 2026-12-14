@@ -8,10 +8,10 @@ export function ActivityContainer() {
   const [range, setRange] = useState<ActivityRange>("7d");
   const [report, setReport] = useState<ActivityReport>("tools");
   const [scope, setScope] = useState("all");
-  const [dimension, setDimension] = useState<ActivityDimension>("tool");
+  const [dimension, setDimension] = useState<ActivityDimension>("project");
   const [metric, setMetric] = useState<ActivityMetric>("calls");
   const activity = useActivity(scope, range);
-  const series = activity.state.status === "ready" ? activitySeries(activity.state.value, report, dimension, metric) : [];
+  const series = activity.state.status === "ready" ? activitySeries(activity.state.value, report, dimension) : [];
   return <ActivityPanel state={activity.state} range={range} report={report} scope={scope}
     dimension={dimension} metric={metric} series={series} projects={activity.projects} hasSession={activity.hasSession}
     onRange={setRange} onReport={setReport} onScope={setScope} onDimension={setDimension} onMetric={setMetric} onRefresh={activity.refresh} />;
