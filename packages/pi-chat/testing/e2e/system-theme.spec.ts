@@ -30,10 +30,13 @@ for (const mode of ["light", "dark"] as const) {
       await app.settings.close();
       await app.sessions.switchTo(session);
       await app.waitUntilReady();
+      await app.chat.editDraft("Check primary button contrast");
+      await app.theme.shouldThemeSendButtonForSystemAppearance(next);
 
       await app.theme.setSystemAppearance(mode);
 
       await app.theme.shouldFollowSystemAppearance(mode);
+      await app.theme.shouldThemeSendButtonForSystemAppearance(mode);
     });
 
     test("conflicting saved appearance cannot override the system after reload or reconnect", async () => {

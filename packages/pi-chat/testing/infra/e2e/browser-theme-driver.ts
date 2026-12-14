@@ -13,10 +13,10 @@ export class BrowserThemeDriver {
     await expect(this.page.locator("body")).toHaveCSS("color", light ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
     await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", light ? "rgb(215, 219, 226)" : "rgb(48, 49, 59)");
     const tokens = {
-      "--mantine-color-blue-filled": light ? "#506780" : "#8b9baf",
+      "--mantine-color-blue-filled": light ? "#375ea5" : "#8b9baf",
       "--mantine-color-green-6": light ? "#28735a" : "#7bbda4",
-      "--mantine-color-red-6": light ? "#b63e49" : "#f08080",
-      "--mantine-color-orange-6": light ? "#965414" : "#e8a05b",
+      "--mantine-color-red-6": light ? "#d05263" : "#f08080",
+      "--mantine-color-orange-6": light ? "#bc661e" : "#e8a05b",
       "--mantine-color-gray-7": light ? "#252731" : "#e5e5ed",
       "--mantine-color-default": light ? "#ffffff" : "#202127",
       "--mantine-color-default-color": light ? "#252731" : "#e5e5ed",
@@ -27,6 +27,13 @@ export class BrowserThemeDriver {
     const ready = this.page.getByRole("img", { name: "Ready", exact: true }).first();
     if (await ready.count())
       await expect(ready).toHaveCSS("background-color", light ? "rgb(40, 115, 90)" : "rgb(123, 189, 164)");
+  }
+  async shouldThemeSendButtonForSystemAppearance(mode: "light" | "dark"): Promise<void> {
+    const light = mode === "light";
+    const button = this.page.getByRole("button", { name: "Send message", exact: true });
+    await expect(button).toBeEnabled();
+    await expect(button).toHaveCSS("background-color", light ? "rgb(55, 94, 165)" : "rgb(139, 155, 175)");
+    await expect(button).toHaveCSS("color", light ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
   }
   async shouldThemePortalForSystemAppearance(mode: "light" | "dark"): Promise<void> {
     const dialog = this.page.getByRole("dialog", { name: "Settings" });

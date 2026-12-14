@@ -32,7 +32,7 @@ function targetError(props:SourceProps) {
   return `Requested line range ${target.line}–${end} is outside the available lines (1–${count}) for ${props.file.path}.`;
 }
 function TargetError({error}:{error:string|null}) {
-  return error ? <div role="alert" className="px-3 py-1 text-xs text-(--mantine-color-red-5)">{error}</div> : null;
+  return error ? <div role="alert" className="px-3 py-1 text-xs text-(--mantine-color-error)">{error}</div> : null;
 }
 function PlainSource(props:SourceProps) {
   const lineRef=useRef<HTMLSpanElement>(null);

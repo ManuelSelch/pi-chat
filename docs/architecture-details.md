@@ -214,7 +214,7 @@ the composer column: at most two bottom-aligned cards per row, and a lone last
 card of an odd count spans the row. Below-composer and docked widgets remain
 stacked.
 
-- `AppThemeProvider` owns system-following light/dark appearance, including portals. Mantine observes OS changes; a non-persistent color-scheme manager ignores stored appearance overrides. Scheme-specific CSS variables own surfaces, named color shades and semantic colors.
+- `AppThemeProvider` owns system-following light/dark appearance, including portals. Mantine observes OS changes; a non-persistent color-scheme manager ignores stored appearance overrides. Scheme-specific CSS variables own surfaces, named color shades and semantic colors. Named filled controls pair their backgrounds with scheme-specific foregrounds; light-mode warning and error colors use separate shades for markers, text and surfaces.
 - Runtime Pi themes only color extension ANSI output, not the interface.
 - See [theme configuration](../packages/pi-chat/docs/configuration.md#pi-themes) for setup and lifetime.
 

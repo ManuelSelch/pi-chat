@@ -1,4 +1,4 @@
-import { createTheme, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
+import { createTheme, defaultVariantColorsResolver, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
 
 /** Application palettes from the approved mockups. Not runtime Pi themes. */
 export const PI_CHAT_THEME_COLORS = {
@@ -27,11 +27,11 @@ export const PI_CHAT_LIGHT_COLORS: AppPalette = {
   muted: "#626674",
   border: "#d7dbe2",
   hover: "#e9ecf1",
-  accent: "#506780",
+  accent: "#375ea5",
   selected: "#e0e7ef",
   ready: "#28735a",
-  blocked: "#b63e49",
-  working: "#965414",
+  blocked: "#d05263",
+  working: "#bc661e",
   later: "#626674",
   removed: "#b63e49",
 };
@@ -54,6 +54,13 @@ function paletteAnchors(c: AppPalette) {
   return { blue: c.accent, violet: c.accent, green: c.ready, red: c.blocked, orange: c.working, yellow: c.working, teal: c.accent, gray: c.muted };
 }
 
+// Light-mode status markers, text and surfaces need different strengths.
+const lightWarmColors: Record<string, { ink: string; fill: string }> = {
+  red: { ink: "#a63142", fill: "#f6b9c1" },
+  orange: { ink: "#8b4e14", fill: "#f7c38c" },
+  yellow: { ink: "#8b4e14", fill: "#f7c38c" },
+};
+
 function paletteVariables(c: AppPalette, light = false): Record<string, string> {
   const anchors = paletteAnchors(c);
   const variables: Record<string, string> = {
@@ -67,12 +74,12 @@ function paletteVariables(c: AppPalette, light = false): Record<string, string> 
     "--mantine-color-placeholder": c.muted,
     "--mantine-color-default-border": c.border,
     "--mantine-color-anchor": c.accent,
-    "--mantine-color-error": c.blocked,
+    "--mantine-color-error": light ? lightWarmColors.red!.ink : c.blocked,
     "--mantine-color-success": c.ready,
     "--mantine-color-disabled": c.hover,
     "--mantine-color-disabled-color": c.later,
     "--mantine-color-disabled-border": c.border,
-    "--mantine-primary-color-contrast": c.page,
+    "--mantine-primary-color-contrast": light ? c.panel : c.page,
     "--pi-sidebar-bg": c.sidebar,
     "--pi-selected-bg": c.selected,
     "--pi-user-bg": c.hover,
@@ -84,16 +91,19 @@ function paletteVariables(c: AppPalette, light = false): Record<string, string> 
     "--pi-status-later": c.later,
   };
   for (const [name, anchor] of Object.entries(anchors)) {
+    const warm = light ? lightWarmColors[name] : undefined;
+    const ink = warm?.ink ?? anchor;
+    const fill = warm?.fill ?? anchor;
     Object.assign(variables, {
-      [`--mantine-color-${name}-filled`]: anchor,
-      [`--mantine-color-${name}-filled-hover`]: mix(anchor, c.text, 0.12),
-      [`--mantine-color-${name}-light`]: name === "blue" || name === "violet" ? c.selected : mix(c.panel, anchor, 0.15),
-      [`--mantine-color-${name}-light-hover`]: mix(c.panel, anchor, 0.23),
-      [`--mantine-color-${name}-light-color`]: anchor,
-      [`--mantine-color-${name}-outline`]: anchor,
+      [`--mantine-color-${name}-filled`]: fill,
+      [`--mantine-color-${name}-filled-hover`]: mix(fill, c.text, 0.12),
+      [`--mantine-color-${name}-light`]: name === "blue" || name === "violet" ? c.selected : mix(c.panel, anchor, warm ? 0.08 : 0.15),
+      [`--mantine-color-${name}-light-hover`]: mix(c.panel, anchor, warm ? 0.15 : 0.23),
+      [`--mantine-color-${name}-light-color`]: ink,
+      [`--mantine-color-${name}-outline`]: ink,
       [`--mantine-color-${name}-outline-hover`]: mix(c.panel, anchor, 0.12),
-      [`--mantine-color-${name}-text`]: anchor,
-      [`--mantine-color-${name}-contrast`]: c.page,
+      [`--mantine-color-${name}-text`]: ink,
+      [`--mantine-color-${name}-contrast`]: light ? (warm ? c.text : c.panel) : "#000000",
     });
     // Direct numbered colors (status dots, icons, etc.) must switch as well.
     shades(anchor).forEach((shade, index) => {
@@ -117,6 +127,13 @@ export const piChatTheme = createTheme({
   primaryShade: 6,
   autoContrast: true,
   luminanceThreshold: 0.179,
+  variantColorResolver: input => {
+    const result = defaultVariantColorsResolver(input);
+    const name = input.color || input.theme.primaryColor;
+    // Mantine's auto contrast reads the static (dark) palette, not the live CSS fill.
+    if (input.variant !== "filled" || !(input.autoContrast ?? input.theme.autoContrast) || !Object.hasOwn(anchors, name)) return result;
+    return { ...result, color: `var(--mantine-color-${name}-contrast)` };
+  },
   colors: {
     ...Object.fromEntries(Object.entries(anchors).map(([name, anchor]) => [name, shades(anchor)])),
     dark: [c.text, c.text, c.muted, c.muted, c.border, c.hover, c.panel, c.page, c.sidebar, c.sidebar],

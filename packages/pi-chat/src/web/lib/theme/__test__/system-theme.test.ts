@@ -12,7 +12,7 @@ function contrast(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-it("provides the approved light palette without changing the dark palette", () => {
+it("provides the light palette without changing the dark surfaces", () => {
   const { light, dark } = piChatVariables(theme);
   expect(light).toMatchObject({
     "--mantine-color-body": "#f7f8fa",
@@ -22,12 +22,33 @@ it("provides the approved light palette without changing the dark palette", () =
     "--mantine-color-default-border": "#d7dbe2",
     "--pi-sidebar-bg": "#eef0f3",
     "--pi-selected-bg": "#e0e7ef",
-    "--mantine-color-blue-filled": "#506780",
+    "--mantine-color-blue-filled": "#375ea5",
     "--mantine-color-green-6": "#28735a",
-    "--mantine-color-red-6": "#b63e49",
-    "--mantine-color-orange-6": "#965414",
+    "--mantine-color-red-6": "#d05263",
+    "--mantine-color-orange-6": "#bc661e",
   });
   expect(dark["--mantine-color-body"]).toBe("#18191e");
+});
+
+it.each(["blue", "red", "orange", "yellow"])("uses scheme-aware foregrounds for filled %s controls", name => {
+  const { light, dark } = piChatVariables(theme);
+  const colors = theme.variantColorResolver({ theme, color: name, variant: "filled" });
+  const foreground = `--mantine-color-${name}-contrast` as const;
+
+  expect(colors.color).toBe(`var(${foreground})`);
+  expect(light[foreground]).toBe(name === "blue" ? "#ffffff" : "#252731");
+  expect(dark[foreground]).toBe("#000000");
+});
+
+it.each(["red", "orange", "yellow"])("keeps light-mode %s status markers and soft notices readable", name => {
+  const { light } = piChatVariables(theme);
+  const marker = light[`--mantine-color-${name}-6`]!;
+  const ink = light[`--mantine-color-${name}-light-color`]!;
+
+  expect(marker).not.toBe(ink);
+  expect(contrast(marker, light["--pi-selected-bg"]!)).toBeGreaterThanOrEqual(3);
+  for (const suffix of ["light", "light-hover"])
+    expect(contrast(ink, light[`--mantine-color-${name}-${suffix}`]!)).toBeGreaterThanOrEqual(4.5);
 });
 
 it.each(["light", "dark"] as const)("%s normal, muted and filled-control text have accessible contrast", mode => {
@@ -37,6 +58,8 @@ it.each(["light", "dark"] as const)("%s normal, muted and filled-control text ha
     expect(contrast(value("--mantine-color-text"), value(bg))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(value("--mantine-color-dimmed"), value(bg))).toBeGreaterThanOrEqual(4.5);
   }
-  for (const name of ["blue", "green", "red", "orange", "yellow", "teal", "gray", "violet"])
-    expect(contrast(value(`--mantine-color-${name}-filled`), value(`--mantine-color-${name}-contrast`))).toBeGreaterThanOrEqual(4.5);
+  for (const name of ["blue", "green", "red", "orange", "yellow", "teal", "gray", "violet"]) {
+    for (const suffix of ["filled", "filled-hover"])
+      expect(contrast(value(`--mantine-color-${name}-${suffix}`), value(`--mantine-color-${name}-contrast`))).toBeGreaterThanOrEqual(4.5);
+  }
 });

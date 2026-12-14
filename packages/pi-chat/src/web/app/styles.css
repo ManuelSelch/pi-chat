@@ -37,8 +37,8 @@ html::-webkit-scrollbar {
 .compact-notice { display: flex; align-items: flex-start; gap: 7px; }
 .compact-notice svg { flex: none; margin-top: 2px; }
 .compact-notice[data-level="info"] { color: var(--mantine-color-teal-6); }
-.compact-notice[data-level="warning"] { color: var(--mantine-color-yellow-6); }
-.compact-notice[data-level="error"] { color: var(--mantine-color-red-6); }
+.compact-notice[data-level="warning"] { color: var(--mantine-color-yellow-text); }
+.compact-notice[data-level="error"] { color: var(--mantine-color-error); }
 .compact-notice .markdown-notice { color: inherit; min-width: 0; }
 /* Notice text preserves command output whitespace in both densities. */
 .markdown-notice { font-size: 14px; line-height: 1.5; }
