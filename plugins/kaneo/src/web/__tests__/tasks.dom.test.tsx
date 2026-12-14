@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "./setup.js";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -11,8 +11,8 @@ import { MappingDialog } from "../components/MappingDialog.js";
 import { ReadError } from "../components/ReadError.js";
 
 const tasks: KaneoTask[] = [
-  { id: "1", ticketId: "PIC-42", title: "Browse project tasks", status: "In progress", statusId: "in-progress", assignee: "Manuel" },
-  { id: "2", ticketId: "PIC-48", title: "Retain source links", status: "Backlog", statusId: "backlog", assignee: null },
+  { id: "1", ticketId: "PIC-42", title: "Browse project tasks", status: "In progress", statusId: "in-progress", assignee: "Manuel", parentId: null },
+  { id: "2", ticketId: "PIC-48", title: "Retain source links", status: "Backlog", statusId: "backlog", assignee: null, parentId: null },
 ];
 afterEach(() => {
   cleanup();
@@ -36,6 +36,30 @@ test("groups, counts, collapsed backlog and title/ticket search have readable id
   expect(screen.queryByRole("button", { name: "PIC-42 Browse project tasks" })).toBeNull();
   view.rerender(<TaskList {...props} query="missing"/>);
   expect(screen.getByRole("status").textContent).toBe("No matching tasks");
+});
+
+test("subtasks nest in their own status group under a selectable context row", () => {
+  const parent = { ...tasks[0]!, parentId: null };
+  const child = { ...tasks[1]!, status: "Done" as const, statusId: "done", parentId: parent.id };
+  const onSelect = vi.fn();
+  const nextStatuses = { "In progress": { status: "In review" as const, statusId: "in-review", name: "In review" } };
+  const props = { tasks: [child, parent], query: "", collapsed: [], onSearch: vi.fn(), onToggle: vi.fn(), onSelect, nextStatuses, changingTaskId: null, statusError: null, onChangeStatus: vi.fn() };
+  const view = render(<TaskList {...props}/>, { wrapper });
+
+  const done = within(screen.getByRole("region", { name: "Done" }));
+  const inProgress = within(screen.getByRole("region", { name: "In progress" }));
+  expect(done.getByRole("button", { name: "Done (1)" })).toBeTruthy();
+  expect(inProgress.queryByText(child.title)).toBeNull();
+  expect(inProgress.getByRole("button", { name: "Move PIC-42 to In review" })).toBeTruthy();
+  expect(done.queryByRole("button", { name: "Move PIC-42 to In review" })).toBeNull();
+  const subtasks = within(done.getByRole("list", { name: "Subtasks of PIC-42" }));
+  expect(subtasks.getByRole("button", { name: "PIC-48 Retain source links" })).toBeTruthy();
+  fireEvent.click(done.getByRole("button", { name: /PIC-42 Browse project tasks/ }));
+  expect(onSelect).toHaveBeenCalledWith(parent.id);
+
+  view.rerender(<TaskList {...props} query="source links"/>);
+  expect(done.getByRole("button", { name: /PIC-42 Browse project tasks/ })).toBeTruthy();
+  expect(inProgress.queryByText(parent.title)).toBeNull();
 });
 
 test("details and comments use safe Markdown without raw HTML or remote image beacons", async () => {

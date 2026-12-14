@@ -91,6 +91,40 @@ test("late project responses cannot replace the viewed session's task list", asy
   await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
 });
 
+test("subtasks stay in their status groups with parent context, including when searching", async () => {
+  await app.kaneo.prepareSubtasks();
+  await app.sessions.create({ responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+
+  await app.kaneo.shouldHaveGroup("Todo", 2, true);
+  await app.kaneo.shouldShowSubtask("PIC-44", "PIC-42", "Todo");
+  await app.kaneo.shouldNotShowTaskIn("PIC-49", "In progress");
+  await app.kaneo.shouldHaveGroup("Done", 1, false);
+  await app.kaneo.toggleGroup("Done");
+  await app.kaneo.shouldShowSubtask("PIC-49", "PIC-42", "Done");
+  await app.kaneo.toggleGroup("Done");
+
+  await app.kaneo.search("compact task rows");
+  await app.kaneo.shouldShowSubtask("PIC-49", "PIC-42", "Done");
+  await app.kaneo.selectTask("PIC-49");
+  await app.kaneo.shouldShowDetails({ title: "Check compact task rows and make sure long titles wrap when the sidebar is narrow", status: "Done", description: "Verify the task panel layout.", assignee: "Manuel", criteria: [] });
+});
+
+test("task IDs and titles are inline when they fit and stack in a narrow panel", async () => {
+  await app.kaneo.prepareSubtasks();
+  await app.browser.setViewport(1280);
+  await app.sessions.create({ responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+  await app.panel.expand();
+  await app.kaneo.toggleGroup("Done");
+  await app.kaneo.shouldLayOutTaskLabel("PIC-49", "inline");
+
+  await app.browser.setViewport(320);
+  await app.kaneo.shouldLayOutTaskLabel("PIC-49", "stacked");
+});
+
 test("grouped tasks expose searchable details and comments without changing Kaneo", async () => {
   await app.sessions.create({ responses: [] });
   await app.kaneo.open();

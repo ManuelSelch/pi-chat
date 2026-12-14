@@ -114,6 +114,24 @@ export class BrowserKaneoDriver {
   async advance(id: string, destination: KaneoGroup): Promise<void> {
     await this.tasks().getByRole("button", { name: `Move ${id} to ${destination}`, exact: true }).click();
   }
+  async prepareSubtasks(): Promise<void> { this.fixture.enableSubtasks(); }
+  async shouldShowSubtask(child: string, parent: string, group: KaneoGroup): Promise<void> {
+    const section = this.tasks().getByRole("region", { name: group, exact: true });
+    const children = section.getByRole("list", { name: `Subtasks of ${parent}`, exact: true });
+    await expect(children.getByRole("button", { name: new RegExp(`^${child} `) })).toBeVisible();
+    await expect(section.getByRole("button", { name: new RegExp(`^${parent} .*, parent task,`) })).toBeVisible();
+    await expect(section.getByRole("button", { name: new RegExp(`^Move ${parent} to `) })).toHaveCount(0);
+  }
+  async shouldNotShowTaskIn(id: string, group: KaneoGroup): Promise<void> {
+    await expect(this.tasks().getByRole("region", { name: group, exact: true }).getByRole("button", { name: new RegExp(`^${id} `) })).toHaveCount(0);
+  }
+  async shouldLayOutTaskLabel(id: string, layout: "inline" | "stacked"): Promise<void> {
+    const row = this.rows().filter({ hasText: id });
+    await expect.poll(() => row.evaluate(button => {
+      const [ticket, title] = Array.from(button.children, child => child.getBoundingClientRect());
+      return title!.left >= ticket!.right && title!.top < ticket!.bottom ? "inline" : "stacked";
+    })).toBe(layout);
+  }
   async shouldShowTaskIn(id: string, group: KaneoGroup): Promise<void> {
     await expect(this.tasks().getByRole("region", { name: group, exact: true }).getByRole("button", { name: new RegExp(`^${id} `) })).toBeVisible();
   }

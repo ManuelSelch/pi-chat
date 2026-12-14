@@ -40,6 +40,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
   const [tab, setTab] = useState<string | null>("details");
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<string[]>(defaultCollapsed);
+  const [searchCollapsed, setSearchCollapsed] = useState<string[]>([]);
   const [dialog, setDialog] = useState(false);
   const [workspaces, setWorkspaces] = useState<Choice[]>([]);
   const [projects, setProjects] = useState<Choice[]>([]);
@@ -235,8 +236,13 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
     sessionId, repository, mapping, tasks, loading, readError, refresh,
     statuses, nextStatuses: nextStatuses(statuses), changeStatus, changingTaskId, statusError,
     selectedId, detail, detailLoading, detailError, selectTask, back: clearDetail, tab, setTab,
-    query, setQuery, collapsed,
-    toggleGroup: (group: string) => setCollapsed(previous => previous.includes(group) ? previous.filter(item => item !== group) : [...previous, group]),
+    query, collapsed: query.trim() ? searchCollapsed : collapsed,
+    setQuery: (next: string) => {
+      if (!query.trim() && next.trim()) setSearchCollapsed([]);
+      setQuery(next);
+    },
+    toggleGroup: (group: string) => (query.trim() ? setSearchCollapsed : setCollapsed)(previous =>
+      previous.includes(group) ? previous.filter(item => item !== group) : [...previous, group]),
     dialog, workspaces, projects, workspaceId, projectId, choicesLoading, projectsLoading, settingsError, saving,
     openSettings, closeSettings, changeWorkspace, setProjectId, save,
     retryChoices: () => { void loadChoices(workspaceId); },

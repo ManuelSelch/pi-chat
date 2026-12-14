@@ -39,6 +39,7 @@ export class KaneoHttpFixture {
   private origin?: string;
   readonly statusWrites: { id: string; status: string }[] = [];
   private readonly tasks = sampleTasks.map(task => ({ ...task }));
+  private subtasksEnabled = false;
   private failure?: 401 | 503;
   private statusFailure = false;
   private readonly empty = new Set<string>();
@@ -85,6 +86,11 @@ export class KaneoHttpFixture {
   emptyProject(project: FixtureProject): void { this.empty.add(projectId(project)); }
   restore(): void { this.failure = undefined; this.empty.clear(); }
 
+  enableSubtasks(): void {
+    this.subtasksEnabled = true;
+    const template = sampleTasks.find(task => task.id === "pic-44")!;
+    this.tasks.push({ ...template, id: "pic-49", number: 49, position: 49, title: "Check compact task rows and make sure long titles wrap when the sidebar is narrow", description: "Verify the task panel layout.", status: "done", isSubtask: true });
+  }
   failNextStatusChange(): void { this.statusFailure = true; }
 
   private async respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -116,6 +122,14 @@ export class KaneoHttpFixture {
     }
     if (segments[1] === "workspace" && segments[3] === "members") {
       send(200, [{ id: "manuel", name: "Manuel", userId: "manuel", workspaceId: "personal", role: "owner", email: "manuel@example.invalid", image: null, createdAt: timestamp, updatedAt: timestamp }]); return;
+    }
+    if (segments[1] === "task-relation" && segments[2] === "project") {
+      const project = projects.find(project => project.id === segments[3]);
+      if (!project) { send(404, { message: "Project not found" }); return; }
+      send(200, this.subtasksEnabled && project.id === "pi-chat" ? [
+        { id: "relation-44", sourceTaskId: "pic-42", targetTaskId: "pic-44", relationType: "subtask", createdAt: timestamp },
+        { id: "relation-49", sourceTaskId: "pic-42", targetTaskId: "pic-49", relationType: "subtask", createdAt: timestamp },
+      ] : []); return;
     }
     if (segments[1] === "task" && segments[2] === "tasks") {
       const id = segments[3]!;

@@ -17,6 +17,7 @@ const routes = (): Record<string, unknown> => ({
   "/api/project/p": { id: "p", name: "Project", workspaceId: "w", slug: "PIC" },
   "/api/task/tasks/p?page=1&limit=100&relatedPage=1": board(),
   "/api/task/t1": task(),
+  "/api/task-relation/project/p": [],
   "/api/activity/t1": [{ id: "a", type: "comment", userId: "u", content: "Hi", externalUserName: null }, { id: "b", type: "status_changed", userId: "u", content: "Ignored" }],
   "/api/workspace/w/members": [{ id: "u", name: "User" }],
 });
@@ -106,15 +107,16 @@ describe("repository mapping", () => {
 describe("upstream request volume", () => {
   const boardPath = "/api/task/tasks/p?page=1&limit=100&relatedPage=1";
   const metadataPaths = ["/api/workspace", "/api/project?workspaceId=w", "/api/project/p"];
+  const relationsPath = "/api/task-relation/project/p";
 
-  it("loads a mapped project in four reads, then reuses results across sessions and detail opens", async () => {
+  it("loads a mapped project in five reads, then reuses results across sessions and detail opens", async () => {
     await mapped();
     const h = host();
     requests = [];
 
     expect((await h.context({ sessionId: "s" })).ok).toBe(true);
     expect((await h.tasks({ sessionId: "s" })).ok).toBe(true);
-    expect(requests.map(r => r.path)).toEqual([...metadataPaths, boardPath]);
+    expect(requests.map(r => r.path)).toEqual([...metadataPaths, boardPath, relationsPath]);
 
     requests = [];
     expect((await h.context({ sessionId: "another" })).ok).toBe(true);
@@ -144,13 +146,13 @@ describe("upstream request volume", () => {
     requests = [];
 
     expect(await h.tasks({ sessionId: "s", fresh: true })).toMatchObject({ ok: true, value: { tasks: [{ id: "new" }] } });
-    expect(requests.map(r => r.path)).toEqual([boardPath]);
+    expect(requests.map(r => r.path)).toEqual([boardPath, relationsPath]);
 
     now.mockReturnValue(Date.now() + 16_000);
     overrides.set(boardPath, board());
     requests = [];
     expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [{ id: "t1" }] } });
-    expect(requests.map(r => r.path)).toEqual([boardPath]);
+    expect(requests.map(r => r.path)).toEqual([boardPath, relationsPath]);
   });
 
   it("rechecks the board when the task status changed since the cached list", async () => {
@@ -161,7 +163,7 @@ describe("upstream request volume", () => {
     requests = [];
 
     expect(await h.detail({ sessionId: "s", taskId: "t1" })).toMatchObject({ ok: true, value: { status: "Done" } });
-    expect(requests.map(r => r.path)).toEqual(["/api/task/t1", boardPath, "/api/activity/t1", "/api/workspace/w/members"]);
+    expect(requests.map(r => r.path)).toEqual(["/api/task/t1", boardPath, relationsPath, "/api/activity/t1", "/api/workspace/w/members"]);
   });
 });
 
@@ -229,8 +231,34 @@ describe("board and detail reads", () => {
     overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=1", board([column(), column("done", [task("done", "done")], true)], [], 1, 2, 1, 2));
     overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=2", board([column("in-progress", [task("t2", "in-progress")])], [], 1, 2, 2, 2));
     overrides.set("/api/task/tasks/p?page=2&limit=100&relatedPage=1", board([column()], [task("t3", "planned")], 2, 2));
-    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [ { id: "t1", ticketId: "PIC-42", status: "Todo" }, { id: "done", status: "Done" }, { id: "t2", status: "In progress" }, { id: "t3", status: "Backlog" }] } });
+    overrides.set("/api/task-relation/project/p", [
+      { sourceTaskId: "t1", targetTaskId: "done", relationType: "subtask" },
+      { sourceTaskId: "t1", targetTaskId: "t2", relationType: "blocks" },
+      { sourceTaskId: "archived", targetTaskId: "t3", relationType: "subtask" },
+    ]);
+
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [
+      { id: "t1", ticketId: "PIC-42", status: "Todo", parentId: null },
+      { id: "done", status: "Done", parentId: "t1" },
+      { id: "t2", status: "In progress", parentId: null },
+      { id: "t3", status: "Backlog", parentId: null },
+    ] } });
   });
+  it("keeps all tasks reachable when upstream subtask links contain a cycle or multiple parents", async () => {
+    const h = await mapped();
+    overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=1", board([column("todo", [task("a"), task("b"), task("c")])]));
+    overrides.set("/api/task-relation/project/p", [
+      { sourceTaskId: "c", targetTaskId: "a", relationType: "subtask" },
+      { sourceTaskId: "a", targetTaskId: "b", relationType: "subtask" },
+      { sourceTaskId: "b", targetTaskId: "c", relationType: "subtask" },
+      { sourceTaskId: "a", targetTaskId: "c", relationType: "subtask" },
+    ]);
+
+    expect(await h.tasks({ sessionId: "s" })).toMatchObject({ ok: true, value: { tasks: [
+      { id: "a", parentId: null }, { id: "b", parentId: "a" }, { id: "c", parentId: "a" },
+    ] } });
+  });
+
   it("maps current official to-do, in-review and explicit backlog slugs", async () => {
     const h = await mapped();
     overrides.set("/api/task/tasks/p?page=1&limit=100&relatedPage=1", board([column("to-do", [task("one", "to-do")]), column("in-review", [task("two", "in-review")]), column("backlog", [task("three", "backlog")])]));

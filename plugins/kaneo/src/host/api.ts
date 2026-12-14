@@ -5,6 +5,11 @@ export interface KaneoOptions { apiUrl?: string; apiKey?: string; storageFile?: 
 export const namedSchema = z.object({ id: z.string().min(1), name: z.string() });
 export const projectSchema = namedSchema.extend({ workspaceId: z.string(), slug: z.string().min(1) });
 export const taskSchema = z.object({ id: z.string(), title: z.string(), number: z.number().int(), status: z.string(), projectId: z.string(), assigneeName: z.string().nullable(), description: z.string().nullable().optional(), descriptionDeferred: z.boolean().optional() });
+export const taskRelationsSchema = z.array(z.object({
+  sourceTaskId: z.string().min(1),
+  targetTaskId: z.string().min(1),
+  relationType: z.enum(["subtask", "blocks", "related"]),
+}));
 const statusReceiptSchema = taskSchema.pick({ id: true, projectId: true, status: true });
 export const columnSchema = z.object({ id: z.string(), slug: z.string(), name: z.string(), isFinal: z.boolean(), tasks: z.array(taskSchema) });
 export const boardSchema = z.object({ data: z.object({ columns: z.array(columnSchema), plannedTasks: z.array(taskSchema), archivedTasks: z.array(taskSchema) }), pagination: z.object({ totalPages: z.number().int().nonnegative(), page: z.number().int().positive(), relatedPage: z.number().int().positive(), relatedTotalPages: z.number().int().nonnegative() }) });

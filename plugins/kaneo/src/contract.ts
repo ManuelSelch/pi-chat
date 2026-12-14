@@ -5,7 +5,7 @@ export const kaneoMappingSchema = z.object({ workspaceId: z.string(), workspaceN
 export const kaneoGroupSchema = z.enum(["Todo", "In progress", "In review", "Backlog", "Done"]);
 const taskStatus = z.object({ status: kaneoGroupSchema, statusId: z.string().min(1) }).strict();
 const statusOption = taskStatus.extend({ name: z.string() });
-export const kaneoTaskSchema = taskStatus.extend({ id: z.string(), ticketId: z.string(), title: z.string(), assignee: z.string().nullable() });
+export const kaneoTaskSchema = taskStatus.extend({ id: z.string(), ticketId: z.string(), title: z.string(), assignee: z.string().nullable(), parentId: z.string().min(1).nullable() });
 export const kaneoTaskDetailSchema = kaneoTaskSchema.extend({ description: z.string(), comments: z.array(z.object({ id: z.string(), author: z.string(), content: z.string() }).strict()) });
 export type KaneoMapping = z.infer<typeof kaneoMappingSchema>;
 export type KaneoGroup = z.infer<typeof kaneoGroupSchema>;
@@ -23,7 +23,7 @@ const session = z.object({ sessionId: id }).strict();
 const readSession = session.extend({ fresh: z.boolean().optional() });
 const named = z.object({ id: z.string(), name: z.string() }).strict();
 export const kaneoContract = defineRemoteContract({
-  id: "kaneo", version: 2,
+  id: "kaneo", version: 3,
   methods: {
     context: { input: readSession, output: result(z.object({ repository: z.string(), mapping: kaneoMappingSchema.nullable() }).strict()) },
     workspaces: { input: z.object({}).strict(), output: result(z.array(named)) },

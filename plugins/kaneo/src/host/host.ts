@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 import type { KaneoGroup, KaneoMapping, KaneoResult, KaneoStatusChange, KaneoStatusOption, KaneoTask, KaneoTaskDetail } from "../contract.js";
-import { boardSchema, createApi, namedSchema, projectSchema, taskSchema, type KaneoOptions } from "./api.js";
+import { boardSchema, createApi, namedSchema, projectSchema, taskRelationsSchema, taskSchema, type KaneoOptions } from "./api.js";
 import { KaneoFailure, incompatible } from "./errors.js";
 import { createReadCache } from "./read-cache.js";
 import { createStorage, repositoryIdentity, type SavedMapping } from "./storage.js";
@@ -63,10 +63,10 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
     return { ...await readMapping(saved), scopeKey: key };
   }
   const boardKey = (mapping: KaneoMapping, slug: string) => JSON.stringify([mapping.workspaceId, mapping.projectId, slug]);
-  function present(task: z.infer<typeof taskSchema>, slug: string, statuses: Board["statuses"]): KaneoTask {
+  function present(task: z.infer<typeof taskSchema>, slug: string, statuses: Board["statuses"], parentId: string | null = null): KaneoTask {
     const status = statuses.get(task.status)?.status ?? groups.get(task.status);
     if (!status) incompatible();
-    return { id: task.id, ticketId: `${slug.toUpperCase()}-${task.number}`, title: task.title, status, statusId: task.status, assignee: task.assigneeName };
+    return { id: task.id, ticketId: `${slug.toUpperCase()}-${task.number}`, title: task.title, status, statusId: task.status, assignee: task.assigneeName, parentId };
   }
   async function boardTasks(projectId: string, slug: string): Promise<Board> {
     const tasks = new Map<string, z.infer<typeof taskSchema>>();
@@ -92,6 +92,17 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
     for (const task of tasks.values()) {
       if (task.projectId !== projectId) incompatible();
       if (task.status !== "archived") visible.set(task.id, present(task, slug, statuses));
+    }
+    if (visible.size > 0) {
+      const relations = await api.get(`/task-relation/project/${encode(projectId)}`, taskRelationsSchema);
+      // Kaneo allows multiple parent links. Pick a stable parent without forming a cycle.
+      for (const { sourceTaskId, targetTaskId, relationType } of relations.sort((a, b) => a.sourceTaskId.localeCompare(b.sourceTaskId))) {
+        const child = visible.get(targetTaskId);
+        if (relationType !== "subtask" || !child || child.parentId || !visible.has(sourceTaskId)) continue;
+        let ancestor: string | null = sourceTaskId;
+        while (ancestor !== null && ancestor !== targetTaskId) ancestor = visible.get(ancestor)?.parentId ?? null;
+        if (ancestor === null) child.parentId = sourceTaskId;
+      }
     }
     return { tasks: visible, statuses };
   }
@@ -157,7 +168,7 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
       const comments = (await api.get(`/activity/${encode(taskId)}`, activities)).filter(a => a.type === "comment");
       const needsMembers = comments.some(comment => !comment.externalUserName && comment.userId !== null);
       const members = needsMembers ? await memberLists.read(mapping.workspaceId, () => api.get(`/workspace/${encode(mapping.workspaceId)}/members`, z.array(namedSchema))) : [];
-      return { ...present(task, slug, board.statuses), description: text, comments: comments.map(a => ({ id: a.id, author: a.externalUserName || members.find(m => m.id === a.userId)?.name || "Unknown author", content: a.content ?? "" })) };
+      return { ...present(task, slug, board.statuses, board.tasks.get(taskId)?.parentId), description: text, comments: comments.map(a => ({ id: a.id, author: a.externalUserName || members.find(m => m.id === a.userId)?.name || "Unknown author", content: a.content ?? "" })) };
     }),
     "change-status": ({ sessionId, projectId, taskId, from, to }: { sessionId: string; projectId: string; taskId: string; from: string; to: string }) => guarded<KaneoStatusChange>(async () => {
       const { mapping, slug, scopeKey } = await mapped(sessionId);

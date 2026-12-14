@@ -7,7 +7,7 @@ import type { KaneoMapping, KaneoResult, KaneoStatusChange, KaneoTask } from "..
 import { KaneoProvider, useKaneo } from "../KaneoProvider.js";
 
 const mapping: KaneoMapping = { workspaceId: "workspace", workspaceName: "Personal", projectId: "project", projectName: "Pi Chat" };
-const task: KaneoTask = { id: "42", ticketId: "PIC-42", title: "Browse tasks", status: "In progress", statusId: "in-progress", assignee: "Manuel" };
+const task: KaneoTask = { id: "42", ticketId: "PIC-42", title: "Browse tasks", status: "In progress", statusId: "in-progress", assignee: "Manuel", parentId: null };
 function ok<T>(value: T): KaneoResult<T> { return { ok: true, value }; }
 function deferred<T>() {
   let resolve!: (value: T) => void;
