@@ -11,7 +11,7 @@ const row = (): InboxRow => ({
   branch: "feat/worktree", primaryLabel: "feat/worktree", secondaryLabel: "Conversation title", status: "idle",
 });
 function mount(value = row(), later = false) {
-  render(<MantineProvider><InboxRowView row={value} active={false} later={later} pending={false} onSelect={vi.fn()} onPark={vi.fn()} onArchive={vi.fn()} /></MantineProvider>);
+  render(<MantineProvider><InboxRowView row={value} active={false} later={later} pending={false} onSelect={vi.fn()} onPark={vi.fn()} onArchive={vi.fn()} onClose={vi.fn()} /></MantineProvider>);
 }
 
 it.each([false, true])("renders worktree-first labels while preserving conversation-based action names (Later=%s)", later => {

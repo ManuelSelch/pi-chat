@@ -10,7 +10,7 @@ export interface InboxViewProps {
   opened: boolean; presentation: "sidebar" | "drawer"; activeSessionId: string; pending: boolean; error?: string;
   rows: readonly InboxRow[]; later: readonly InboxRow[];
   laterOpen: boolean; onLaterToggle(): void;
-  onClose(): void; onSettings(): void; onSelect(id: string): void; onOpenSaved(path: string): void; onPark(id: string): void; onArchive(path: string): void; onResume(path: string): void;
+  onClose(): void; onCloseSession(id: string): void; onSettings(): void; onSelect(id: string): void; onOpenSaved(path: string): void; onPark(id: string): void; onArchive(path: string): void; onResume(path: string): void;
 }
 export function InboxView(p: InboxViewProps) {
   const focusReturn = useComposerFocusReturn(p.opened && p.presentation === "drawer");
@@ -33,7 +33,8 @@ export function InboxView(p: InboxViewProps) {
   const row = (item: InboxRow, later = false) => <InboxRowView key={item.key} row={item}
     active={!later && item.sessionId === p.activeSessionId} later={later} pending={p.pending}
     onSelect={() => later ? item.path && p.onResume(item.path) : item.sessionId ? p.onSelect(item.sessionId) : item.path && p.onOpenSaved(item.path)}
-    onPark={() => { const target = item.sessionId ?? item.path; if (target) p.onPark(target); }} onArchive={() => item.path && p.onArchive(item.path)} />;
+    onPark={() => { const target = item.sessionId ?? item.path; if (target) p.onPark(target); }} onArchive={() => item.path && p.onArchive(item.path)}
+    onClose={() => item.sessionId && p.onCloseSession(item.sessionId)} />;
   const projects = new Map<string, InboxRow[]>();
   for (const item of p.rows) {
     const group = projects.get(item.project) ?? [];

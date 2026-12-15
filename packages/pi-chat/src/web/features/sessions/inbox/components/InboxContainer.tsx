@@ -19,7 +19,7 @@ export function InboxContainer() {
     rows={rows} later={chat.inbox.later}
     error={chat.inbox.error}
     laterOpen={laterOpen} onLaterToggle={() => setLaterOpen(value => !value)}
-    onClose={() => overlays.close("projects")}
+    onClose={() => overlays.close("projects")} onCloseSession={chat.closeTab}
     onSettings={() => { if (overlays.projectsPresentation === "drawer") overlays.close("projects"); overlays.open("settings"); }}
     onSelect={id => { chat.focusTab(id); if (overlays.projectsPresentation === "sidebar") focusComposer(); }} onOpenSaved={path => void chat.inbox.select(path)} onPark={id => void chat.inbox.park(id)} onResume={path => void chat.inbox.resume(path)}
     onArchive={path => void chat.inbox.archive(path)} />;

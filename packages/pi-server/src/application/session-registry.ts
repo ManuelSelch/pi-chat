@@ -1,10 +1,10 @@
 import { resolve } from "node:path";
-import { realpathSync } from "node:fs";
+import type { RuntimeAdapter, RuntimeEvent } from "../runtime/contracts.js";
+import { canonicalSessionPath } from "../projects/session-path.js";
 
 function sessionPathKey(path: string): string {
-  try { return realpathSync(path); } catch { return resolve(path); }
+  return canonicalSessionPath(resolve(path));
 }
-import type { RuntimeAdapter, RuntimeEvent } from "../runtime/contracts.js";
 
 export interface OpenSession {
   sessionId: string;

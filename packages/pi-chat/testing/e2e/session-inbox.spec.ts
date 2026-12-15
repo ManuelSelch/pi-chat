@@ -219,6 +219,17 @@ test("does not park an unsaved session and removes an empty runtime from the ses
   await app.inbox.shouldShowHome();
 });
 
+test("closing an unsaved session from its sidebar row removes it and returns Home", async () => {
+  await app.sessions.create({ responses: [] });
+
+  await app.inbox.closeUnsaved("New session");
+
+  await app.inbox.shouldHaveReady(0);
+  await app.inbox.shouldShowHome();
+  await app.inbox.reload();
+  await app.inbox.shouldHaveReady(0);
+});
+
 test("blocked prompts remain in Needs you when selected, and closing the view retains the chosen answer", async () => {
   await app.sessions.create({ responses: [] });
   await app.chat.sendPrompt("/prompt-checks ");
