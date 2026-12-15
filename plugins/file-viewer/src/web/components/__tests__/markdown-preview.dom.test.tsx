@@ -48,13 +48,14 @@ it("offers Preview only for Markdown and renders the complete file instead of so
   expect((screen.getByRole("radio",{name:"Source"}) as HTMLInputElement).checked).toBe(true);
   expect(document.querySelectorAll(".tabler-icon-code")).toHaveLength(1);
   expect(document.querySelectorAll(".tabler-icon-eye")).toHaveLength(1);
+  const source=await screen.findByRole("region",{name:"Source for "+file.path});
 
   fireEvent.click(screen.getByRole("radio",{name:"Preview"}));
 
   await waitFor(()=>expect(screen.getByRole("article").textContent).toBe(file.content));
   expect(screen.getByRole("region",{name:"Markdown preview for "+file.path})).toBeTruthy();
   expect(screen.getByText("Add comments in Source")).toBeTruthy();
-  const source=screen.getByRole("region",{name:"Source for docs/guide.md",hidden:true});
+  expect(source.isConnected).toBe(true);
   expect(source.closest("[inert]")?.getAttribute("aria-hidden")).toBe("true");
 });
 it("keeps the mounted source renderer and its comment draft while previewing",async()=>{
