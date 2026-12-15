@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'shared-tree-toggle', label: 'Shared tree toggle', path: '/shared-tree-toggle/', revision: '1', status: 'approved', approvedVariants: ['changes', 'files'],
+    variants: [{ value: 'changes', label: 'Changes' }, { value: 'files', label: 'Files' }],
+    states: [{ value: 'shown', label: 'Wide tree shown' }, { value: 'hidden', label: 'Wide tree hidden' }, { value: 'narrow', label: 'Narrow overlay' }],
+    toggles: [],
+  },
+  {
     id: 'hideable-file-tree', label: 'Hideable file tree', path: '/hideable-file-tree/', revision: '2', status: 'approved', approvedVariants: ['changes', 'files'], approvedOptions: { control: 'tree-icon' },
     variants: [{ value: 'changes', label: 'Changes' }, { value: 'files', label: 'Files' }],
     states: [{ value: 'shown', label: 'Wide tree shown' }, { value: 'hidden', label: 'Wide tree hidden' }, { value: 'narrow', label: 'Narrow overlay' }],

@@ -8,7 +8,7 @@ import { comparisonButtonStyles, ReferencePicker } from "./ReferencePicker.js";
 
 interface Props {
   context: QueryState<RepositoryContext>; preferences: Preferences; update(patch:Partial<Preferences>):void;
-  commits: QueryState<CommitPage>; treeToolbarRef?:Ref<HTMLDivElement>;
+  commits: QueryState<CommitPage>; filterToolbarRef?:Ref<HTMLDivElement>;
   disabled:boolean; wrap:boolean; onToggleWrap():void; previewing:boolean;
 }
 const modes: {value:Mode;label:string}[] = [{value:"branch",label:"Branch"},{value:"uncommitted",label:"Uncommitted"},{value:"commit",label:"Commit"}];
@@ -24,7 +24,7 @@ export function ComparisonControls(p:Props) {
   const commitOptions = commits.map((commit,index)=>({value:commit.sha,label:commit.subject || "(no commit message)",note:index===0 ? "Latest" : new Date(commit.date).toLocaleDateString(undefined,{month:"short",day:"numeric"})}));
   return <div role="group" aria-label="Comparison controls" className="flex flex-wrap items-center gap-2 border-b border-(--mantine-color-default-border) px-3 py-2.5">
     <div className="flex min-w-0 flex-1 items-start gap-1.5">
-      <div ref={p.treeToolbarRef} className="contents"/>
+      <div ref={p.filterToolbarRef} className="contents"/>
       <Menu position="bottom-start" withinPortal styles={{item:{fontSize:12,minHeight:32}}}>
         <Menu.Target><Button variant="default" size="compact-xs" className="shrink-0" styles={comparisonButtonStyles} aria-label="Comparison mode"
           rightSection={<IconChevronDown size={12}/>}>{modes.find(mode=>mode.value===p.preferences.mode)?.label}</Button></Menu.Target>

@@ -1,15 +1,24 @@
 // @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { FileBrowserLayout } from "../FileBrowserLayout.js";
 
 afterEach(cleanup);
 
+function renderLayout({navigation,variant,content}:{navigation:ComponentProps<typeof FileBrowserLayout>["navigation"];variant?:ComponentProps<typeof FileBrowserLayout>["variant"];content?:ReactNode}) {
+  function Fixture() {
+    const [toolbar,setToolbar]=useState<HTMLDivElement|null>(null);
+    return <><div role="group" aria-label="Panel toolbar" ref={setToolbar}/>
+      <FileBrowserLayout treeToolbar={toolbar} variant={variant} navigation={navigation}>{()=>content}</FileBrowserLayout>
+    </>;
+  }
+  return render(<MantineProvider><Fixture/></MantineProvider>);
+}
+
 it("opens navigation, closes on selection or Escape and returns keyboard focus",()=>{
-  render(<MantineProvider><FileBrowserLayout navigation={close=><button onClick={close}>Choose file</button>}>
-    {toggle=><>{toggle}<p>Source stays mounted</p></>}
-  </FileBrowserLayout></MantineProvider>);
+  renderLayout({navigation:close=><button onClick={close}>Choose file</button>,content:<p>Source stays mounted</p>});
   const toggle=screen.getByRole("button",{name:"Show file tree"});
   const source=screen.getByText("Source stays mounted");
 
@@ -30,7 +39,7 @@ it("opens navigation, closes on selection or Escape and returns keyboard focus",
 });
 
 it("keeps Changes overlay dismissal and focus behavior independent of Files",()=>{
-  render(<MantineProvider><FileBrowserLayout variant="changes" navigation={close=><button onClick={close}>Choose change</button>}>{toggle=><>{toggle}<p>Diff stays mounted</p></>}</FileBrowserLayout></MantineProvider>);
+  renderLayout({variant:"changes",navigation:close=><button onClick={close}>Choose change</button>,content:<p>Diff stays mounted</p>});
   const toggle=screen.getByRole("button",{name:"Show file tree"});
   const source=screen.getByText("Diff stays mounted");
 
@@ -45,7 +54,7 @@ it("keeps Changes overlay dismissal and focus behavior independent of Files",()=
 });
 
 it("dismisses navigation from the backdrop",()=>{
-  render(<MantineProvider><FileBrowserLayout navigation={()=><button>File</button>}>{toggle=>toggle}</FileBrowserLayout></MantineProvider>);
+  renderLayout({navigation:()=><button>File</button>});
   const toggle=screen.getByRole("button",{name:"Show file tree"});
 
   fireEvent.click(toggle);

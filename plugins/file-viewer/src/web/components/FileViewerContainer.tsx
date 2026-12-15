@@ -16,6 +16,7 @@ export function FileViewerContainer({ renderToolbar, RefreshAction }: PluginSide
   const view=useFileViewerPanel();
   const {state,file,loading}=view;
   const [mode,setMode]=useState<View>("source");
+  const [treeToolbar,setTreeToolbar]=useState<HTMLSpanElement|null>(null);
   const markdown=!!file && isMarkdownPath(file.path);
   const preview=markdown && mode==="preview";
   useEffect(()=>{if(!markdown) setMode("source");},[markdown]);
@@ -27,14 +28,17 @@ export function FileViewerContainer({ renderToolbar, RefreshAction }: PluginSide
   const refreshing = (scanning && state.scanning) || queries.some(query => state.loading[query]);
   const failed = (scanning && !!state.scanError) || queries.some(query => !!state.errors[query]);
   return <div className="flex min-h-0 flex-1 flex-col">
-    {renderToolbar(<RefreshAction label="Refresh files" retryLabel="Retry files"
-      disabled={!view.host.connected || state.sending}
-      state={refreshing ? "loading" : failed ? "error" : "idle"} onRefresh={view.onRefresh}/>)}
+    {renderToolbar(<>
+      <span className="contents" ref={setTreeToolbar}/>
+      <RefreshAction label="Refresh files" retryLabel="Retry files"
+        disabled={!view.host.connected || state.sending}
+        state={refreshing ? "loading" : failed ? "error" : "idle"} onRefresh={view.onRefresh}/>
+    </>)}
     {!view.host.connected && <Text role="status" size="xs" c="dimmed" p="xs">Disconnected. Reconnect to read files or send comments.</Text>}
-    <FileBrowserLayout navigation={close=><FileNavigation state={state} organization={view.organization} connected={view.host.connected} onOrganizationChange={view.onOrganizationChange} onScanRetry={view.onScanRetry} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
-      {toggle=><section aria-label="File viewer" className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <FileBrowserLayout treeToolbar={treeToolbar} navigation={close=><FileNavigation state={state} organization={view.organization} connected={view.host.connected} onOrganizationChange={view.onOrganizationChange} onScanRetry={view.onScanRetry} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
+      {()=><section aria-label="File viewer" className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-h-[62px] shrink-0 items-center justify-between gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2">
-          {toggle}<div className="min-w-0 flex-1">{state.selected ? <FileIdentity path={state.selected}/> : <Text size="xs" c="dimmed">Select a file</Text>}</div>
+          <div className="min-w-0 flex-1">{state.selected ? <FileIdentity path={state.selected}/> : <Text size="xs" c="dimmed">Select a file</Text>}</div>
           <Group gap={3} wrap="nowrap">
             {markdown && <MarkdownViewControl<View> label="Markdown view" value={mode} data={viewOptions} onChange={setMode}/>}
             {file && <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Add comment on first line" disabled={preview || state.sending || loading || !!state.editor} onClick={()=>view.onBegin(1)}><IconMessagePlus size={15}/></ActionIcon>}

@@ -377,9 +377,13 @@ export class BrowserDiffDriver {
     await filter.fill("perf-00");
     await this.chooseFile("perf-00.ts");
     const width=await divider.getAttribute("aria-valuenow");
-    const toolbar=this.page.getByRole("group",{name:"Comparison controls",exact:true});
+    const toolbar=this.page.getByRole("group",{name:"Changes toolbar",exact:true});
     const hide=toolbar.getByRole("button",{name:"Hide file tree",exact:true});
     await expect(hide.locator(".tabler-icon-list-tree")).toBeVisible();
+    const slot=(await hide.boundingBox())!;
+    const refresh=(await toolbar.getByRole("button",{name:"Refresh changes",exact:true}).boundingBox())!;
+    expect(slot.x+slot.width).toBeCloseTo(refresh.x-2);
+    expect(slot.height).toBe(refresh.height);
     await expect(browser.getByRole("button",{name:"Hide file tree",exact:true})).toHaveCount(0);
 
     await hide.click();
@@ -391,7 +395,9 @@ export class BrowserDiffDriver {
     await expect(this.diff("one.ts")).toHaveCount(0);
     expect((await stream.boundingBox())!.width).toBeCloseTo((await browser.boundingBox())!.width);
 
-    await this.page.getByRole("button",{name:"Show file tree",exact:true}).click();
+    const show=toolbar.getByRole("button",{name:"Show file tree",exact:true});
+    expect(await show.boundingBox()).toEqual(slot);
+    await show.click();
 
     await expect(divider).toHaveAttribute("aria-valuenow",width!);
     await expect(filter).toHaveValue("perf-00");

@@ -33,7 +33,7 @@ it("uses the multi-file virtualized surface and navigates without replacing its 
 it("shows each filename only in its diff header outside the file tree",()=>{
   function ViewerWithToolbar() {
     const [toolbar,setToolbar]=useState<HTMLDivElement|null>(null);
-    return <><div role="group" aria-label="Comparison controls" ref={setToolbar}/>
+    return <><div role="group" aria-label="Changes toolbar" ref={setToolbar}/>
       <DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files} treeToolbar={toolbar}/>
     </>;
   }
@@ -43,7 +43,7 @@ it("shows each filename only in its diff header outside the file tree",()=>{
 
   expect(filenames).toHaveLength(1);
   expect(container.querySelector("[data-diff-file='first.ts']")?.contains(filenames[0]!)).toBe(true);
-  const toggle=within(screen.getByRole("group",{name:"Comparison controls"})).getByRole("button",{name:"Show file tree"});
+  const toggle=within(screen.getByRole("group",{name:"Changes toolbar"})).getByRole("button",{name:"Show file tree"});
   fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
 

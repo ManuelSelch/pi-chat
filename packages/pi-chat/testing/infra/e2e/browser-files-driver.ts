@@ -313,13 +313,23 @@ export class BrowserFilesDriver {
     const width=await divider.getAttribute("aria-valuenow");
     const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
     const source=await this.source().elementHandle();
-    await viewer.getByRole("button",{name:"Hide file tree",exact:true}).click();
+    const toolbar=this.page.getByRole("group",{name:"Files toolbar",exact:true});
+    const hide=toolbar.getByRole("button",{name:"Hide file tree",exact:true});
+    await expect(hide.locator(".tabler-icon-list-tree")).toBeVisible();
+    const slot=(await hide.boundingBox())!;
+    const refresh=(await toolbar.getByRole("button",{name:"Refresh files",exact:true}).boundingBox())!;
+    expect(slot.x+slot.width).toBeCloseTo(refresh.x-2);
+    expect(slot.height).toBe(refresh.height);
+
+    await hide.click();
 
     await expect(this.tree()).toBeHidden();
     await expect(divider).toBeHidden();
     expect((await viewer.boundingBox())!.width).toBeCloseTo((await this.page.getByRole("group",{name:"File browser",exact:true}).boundingBox())!.width);
 
-    await viewer.getByRole("button",{name:"Show file tree",exact:true}).click();
+    const show=toolbar.getByRole("button",{name:"Show file tree",exact:true});
+    expect(await show.boundingBox()).toEqual(slot);
+    await show.click();
 
     await expect(divider).toHaveAttribute("aria-valuenow",width!);
     await expect(this.tree().getByRole("button",{name:"src/main.ts",exact:true})).toHaveAttribute("aria-current","page");

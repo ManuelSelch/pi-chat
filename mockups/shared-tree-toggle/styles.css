@@ -1,0 +1,2 @@
+.shared-tree-actions { display:flex; flex:none; align-items:center; gap:2px; }
+.toolbar-placeholder { display:grid; width:28px; height:28px; place-items:center; color:var(--muted); }
