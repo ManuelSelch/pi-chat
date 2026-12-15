@@ -133,6 +133,12 @@ export class BrowserInboxDriver {
   async shouldHaveReady(count: number): Promise<void> {
     await this.shouldHaveStatusCount("Ready", count);
   }
+  async closeUnsaved(title: string): Promise<void> {
+    const row = this.panel().getByRole("button", { name: `Open ${title}`, exact: true }).locator("..");
+    await row.hover();
+    await row.getByRole("button", { name: `Close ${title}`, exact: true }).click();
+    await expect(row).toHaveCount(0);
+  }
   async parkReady(title: string): Promise<void> {
     const row = this.panel().getByRole("button", { name: `Open ${title}`, exact: true }).locator("..");
     await row.hover();

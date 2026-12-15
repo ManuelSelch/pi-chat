@@ -13,7 +13,7 @@ const props = (): InboxViewProps => ({
     { key: "c", sessionId: "c", path: "/c", title: "Completed", primaryLabel: "Completed", project: "Quick Chats", status: "idle" },
   ],
   later: [{ key: "/later", path: "/later", title: "Parked", primaryLabel: "Parked", project: "Project", status: "idle" }],
-  onClose: vi.fn(), onSettings: vi.fn(), onSelect: vi.fn(), onOpenSaved: vi.fn(), onPark: vi.fn(), onArchive: vi.fn(), onResume: vi.fn(),
+  onClose: vi.fn(), onCloseSession: vi.fn(), onSettings: vi.fn(), onSelect: vi.fn(), onOpenSaved: vi.fn(), onPark: vi.fn(), onArchive: vi.fn(), onResume: vi.fn(),
 });
 
 it.each(["sidebar", "drawer"] as const)("omits redundant Home and Inbox destinations in the %s", presentation => {

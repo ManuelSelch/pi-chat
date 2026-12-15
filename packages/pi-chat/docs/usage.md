@@ -19,6 +19,7 @@
 - Selecting a live conversation focuses it; selecting saved history opens it. History is never reopened automatically. Session navigation does not answer or dismiss pending prompts.
 - The header uses a status dot without text and direct action icons, with no overflow menu or New session button. Unavailable header actions are hidden; start sessions through Home search or Quick Switcher.
 - The header close button and **Close Session** return Home. Empty idle runtimes are closed; nonempty sessions, background work and page-lifetime drafts remain available.
+- An idle session without saved history shows **Close** instead of **Later** and **Archive** on its sidebar or drawer row.
 - **Later** parks a saved idle conversation and closes its runtime if loaded. Membership is untimed and stored in this browser for this server. Resume explicitly reopens it; drafts survive parking/resuming until browser reload.
 - **Archive Session** preserves the saved transcript but hides the conversation from the sidebar, Home and Quick Switcher. There is no Archived section, restore control, success notice or Undo action in Chat. Archived files are not deleted.
 - Reloading the page starts at Home without closing open sessions. Reconnecting without a reload keeps the selected session when available.
