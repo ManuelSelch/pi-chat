@@ -7,6 +7,7 @@ test.afterEach(async () => { await app.dispose(); });
 
 test("lists disabled plugins and restores server and browser preferences after restart", async () => {
   await app.settings.open();
+  await app.settings.shouldHavePluginEnabled("Follow-up Review", false);
   await app.settings.disableAllPlugins();
   await app.settings.close();
 

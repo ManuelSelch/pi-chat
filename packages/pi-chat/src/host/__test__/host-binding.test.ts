@@ -15,20 +15,23 @@ afterEach(() => {
 });
 
 describe("server host binding", () => {
-  it("registers bundled host plugins including Kaneo and the opt-in terminal", async () => {
+  it("registers the bundled host plugins and their opt-in defaults", async () => {
     vi.spyOn(process, "on").mockReturnValue(process);
 
     await import("../index.js");
 
     const options = createServer.mock.calls[0]![0];
     const entries = await Promise.all(options.pluginCatalog.map(async (entry: { load(): Promise<{ createPlugin(services: unknown): unknown }> }) => (await entry.load()).createPlugin({ getSession: vi.fn(), sessionKey: vi.fn(), readMessageImage: vi.fn() }))) as { plugin: { id: string }; rpcContracts: { id: string; version: number }[] }[];
-    expect(entries).toHaveLength(9);
-    expect(options.pluginCatalog.find((entry: { id: string }) => entry.id === "terminal").defaultEnabled).toBe(false);
+    expect(entries).toHaveLength(10);
+    for (const id of ["terminal", "follow-up-review"]) {
+      expect(options.pluginCatalog.find((entry: { id: string }) => entry.id === id).defaultEnabled).toBe(false);
+    }
     expect(entries.map(entry => entry.plugin)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "file-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "folder-opening", host: expect.any(Function) }),
       expect.objectContaining({ id: "diff-viewer", host: expect.any(Function) }),
       expect.objectContaining({ id: "token-usage", host: expect.any(Function) }),
+      expect.objectContaining({ id: "follow-up-review", host: expect.any(Function) }),
       expect.objectContaining({ id: "file-viewer", host: expect.any(Function) }),
       expect.objectContaining({ id: "attachments", host: expect.any(Function) }),
       expect.objectContaining({ id: "worktrees", host: expect.any(Function) }),
@@ -40,6 +43,7 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "folder-opening", version: 1 }),
       expect.objectContaining({ id: "diff-viewer", version: 3 }),
       expect.objectContaining({ id: "token-usage", version: 1 }),
+      expect.objectContaining({ id: "follow-up-review", version: 1 }),
       expect.objectContaining({ id: "file-viewer", version: 1 }),
       expect.objectContaining({ id: "attachments", version: 1 }),
       expect.objectContaining({ id: "worktrees", version: 1 }),

@@ -18,6 +18,13 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'follow-up-review', label: 'Follow-up review', path: '/follow-up-review/', revision: '1', status: 'approved', approvedVariant: 'side-panel',
+    variants: [{ value: 'side-panel', label: 'Pi Chat side panel' }],
+    states: [{ value: 'review', label: 'Drafts ready' }, { value: 'approval', label: 'Approve a batch' },
+      { value: 'empty', label: 'No follow-ups' }, { value: 'error', label: 'Explanation failed' }],
+    toggles: [],
+  },
+  {
     id: 'plugin-rebuild', label: 'Rebuild and reload plugin', path: '/plugin-rebuild/', revision: '3', status: 'approved', approvedVariant: 'settings',
     variants: [{ value: 'settings', label: 'Plugins settings' }],
     states: [{ value: 'normal', label: 'Build succeeds' }, { value: 'build-error', label: 'Build fails' }],

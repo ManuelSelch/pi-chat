@@ -326,7 +326,7 @@ export class BrowserSettingsDriver {
 
   async disableAllPlugins(): Promise<void> {
     const names = await this.panel.getByRole("group", { name: "Plugins", exact: true }).getByRole("switch").evaluateAll(elements => elements.map(element => element.getAttribute("aria-label")!.replace(/^Enable /, "")));
-    expect(names).toEqual(["Folder Opening", "Chimes", "Diff Viewer", "File Viewer", "Browser", "Attachments", "File Opening", "Terminal", "Token Usage", "Worktrees", "Kaneo"]);
+    expect(names).toEqual(["Folder Opening", "Chimes", "Diff Viewer", "File Viewer", "Browser", "Attachments", "File Opening", "Terminal", "Token Usage", "Follow-up Review", "Worktrees", "Kaneo"]);
     for (const name of names) await this.setPluginEnabled(name, false);
   }
 
