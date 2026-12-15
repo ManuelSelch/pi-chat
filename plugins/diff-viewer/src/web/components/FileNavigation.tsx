@@ -12,14 +12,20 @@ interface Props {
 export function FileNavigation({files,selected,onSelect,organization,onOrganizationChange}:Props) {
   const byPath=new Map(files.map(file=>[file.path,file]));
   const maxVolume=Math.max(1,...files.map(file=>file.added+file.removed));
-  function totals(paths:readonly {path:string}[]) {
+  const overall=changeTotals(files);
+  const columnWidth=(value:number)=>Math.max(3,String(value).length+1)+"ch";
+  const columns=columnWidth(overall.added)+" "+columnWidth(overall.removed);
+  function metrics(paths:readonly {path:string}[],status?:ChangedFile["status"]) {
     const total=changeTotals(paths.map(file=>byPath.get(file.path)!));
-    return <><ChangeCounts {...total} className="w-[76px] text-[10px]"/><ChangeVolume {...total} max={maxVolume}/></>;
+    return <span className="inline-flex shrink-0 items-center gap-[5px]">
+      {status && <Text component="span" size="10px" c={status==="A" ? "var(--pi-diff-added)" : status==="D" ? "var(--pi-diff-removed)" : "dimmed"}>{status}</Text>}
+      <ChangeCounts {...total} columns={columns} className="text-[10px]!"/><ChangeVolume {...total} max={maxVolume}/>
+    </span>;
   }
   return <>
     <FileOrganizationControl value={organization} onChange={onOrganizationChange}/>
     <FileExplorer files={files} organization={organization} label="Changed files" selected={selected} onSelect={onSelect}
-      initiallyCollapsedKinds={["Tests","Docs","Config"]} renderTotals={totals}
-      renderSuffix={path=><><Text component="span" size="10px" c={byPath.get(path)!.status==="A" ? "var(--pi-diff-added)" : byPath.get(path)!.status==="D" ? "var(--pi-diff-removed)" : "dimmed"}>{byPath.get(path)!.status}</Text>{totals([{path}])}</>}/>
+      initiallyCollapsedKinds={["Tests","Docs","Config"]} renderTotals={metrics}
+      renderSuffix={path=>metrics([{path}],byPath.get(path)!.status)}/>
   </>;
 }

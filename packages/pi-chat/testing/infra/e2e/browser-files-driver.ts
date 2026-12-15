@@ -90,10 +90,16 @@ export class BrowserFilesDriver {
     await expect(this.tree()).toHaveCSS("scrollbar-width","none");
     for(const path of [".env",".gitignore",".cache","dist","build.log"])
       await expect(this.tree().getByRole("button",{name:path,exact:true})).toHaveCount(0);
-    for(const [path,icon] of [["src","code"],["tests","test-pipe"],["docs","book"]])
+    await expect(this.tree().getByRole("button",{name:"src",exact:true}).locator(".tabler-icon-folder-open")).toBeVisible();
+    for(const [folder,path,icon] of [["tests","tests/main.test.ts","test-pipe"],["docs","docs/review.md","book"]]) {
+      const row=this.tree().getByRole("button",{name:folder,exact:true});
+      await expect(row.locator(".tabler-icon-folder")).toBeVisible();
+      await row.click();
       await expect(this.tree().getByRole("button",{name:path,exact:true}).locator(".tabler-icon-"+icon)).toBeVisible();
+    }
     const row=this.tree().getByRole("button",{name:"src/main.ts",exact:true});
     await expect(row).toHaveAttribute("aria-current","page");
+    await expect(row.locator(".tabler-icon-code")).toBeVisible();
     expect(await row.evaluate(element=>getComputedStyle(element).fontSize)).toBe("12px");
     expect((await row.boundingBox())!.height).toBeLessThanOrEqual(26);
     const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
@@ -290,11 +296,24 @@ export class BrowserFilesDriver {
     await this.tree().getByRole("button",{name:"binary.dat",exact:true}).click();
     await expect(this.page.getByRole("alert").filter({hasText:"Only UTF-8 text"})).toBeVisible();
   }
+  async shouldResizeTreeWithKeyboard() {
+    const divider=this.page.getByRole("separator",{name:"Resize file tree",exact:true});
+    await expect(divider).toBeVisible();
+    await divider.press("Home");
+
+    await expect(divider).toHaveAttribute("aria-valuenow","135");
+    await divider.press("Shift+ArrowRight");
+    await expect(divider).toHaveAttribute("aria-valuenow","167");
+    const id=await divider.getAttribute("aria-controls");
+    await expect.poll(async()=>Math.round((await this.page.locator(`[id=${JSON.stringify(id)}]`).boundingBox())!.width)).toBe(167);
+    await expect(this.source()).toBeVisible();
+  }
   async shouldKeepSourceReadableInCompactView() {
     await this.page.setViewportSize({width:600,height:800});
     await expect(this.page.getByRole("dialog",{name:"Sessions",exact:true})).toBeVisible();
     await this.page.getByRole("button",{name:"Close sessions",exact:true}).click();
     await expect(this.tree()).toBeHidden();
+    await expect(this.page.getByRole("separator",{name:"Resize file tree",exact:true})).toBeHidden();
     await expect(this.source()).toBeVisible();
     const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
     expect((await this.source().boundingBox())!.width).toBeGreaterThan((await viewer.boundingBox())!.width-4);

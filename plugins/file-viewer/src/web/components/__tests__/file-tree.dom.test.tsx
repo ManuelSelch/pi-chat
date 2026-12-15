@@ -37,18 +37,19 @@ it("keeps full paths accessible without folder or file hover tooltips",async()=>
   }
 });
 
-it("distinguishes source, tests and docs with icons as well as color",()=>{
+it("distinguishes folders from each file kind with icons as well as color",()=>{
   render(<MantineProvider><FileTree directories={{"":[
     {name:"src",path:"src",kind:"directory"},
     {name:"tests",path:"tests",kind:"directory"},
     {name:"docs",path:"docs",kind:"directory"},
     {name:"README.md",path:"README.md",kind:"file"},
     {name:"main.test.ts",path:"main.test.ts",kind:"file"},
-  ]}} expanded={[]} selected={null} loading={{}} errors={{}} onSelect={vi.fn()} onToggle={vi.fn()} onRetry={vi.fn()}/></MantineProvider>);
+  ],src:[{name:"main.ts",path:"src/main.ts",kind:"file"}]}} expanded={["src"]} selected={null} loading={{}} errors={{}} onSelect={vi.fn()} onToggle={vi.fn()} onRetry={vi.fn()}/></MantineProvider>);
 
-  expect(screen.getByRole("button",{name:"src"}).querySelector(".tabler-icon-code")).not.toBeNull();
-  expect(screen.getByRole("button",{name:"tests"}).querySelector(".tabler-icon-test-pipe")).not.toBeNull();
-  expect(screen.getByRole("button",{name:"docs"}).querySelector(".tabler-icon-book")).not.toBeNull();
+  expect(screen.getByRole("button",{name:"src"}).querySelector(".tabler-icon-folder-open")).not.toBeNull();
+  expect(screen.getByRole("button",{name:"tests"}).querySelector(".tabler-icon-folder")).not.toBeNull();
+  expect(screen.getByRole("button",{name:"docs"}).querySelector(".tabler-icon-folder")).not.toBeNull();
+  expect(screen.getByRole("button",{name:"src/main.ts"}).querySelector(".tabler-icon-code")).not.toBeNull();
   expect(screen.getByRole("button",{name:"README.md"}).querySelector(".tabler-icon-book")).not.toBeNull();
   expect(screen.getByRole("button",{name:"main.test.ts"}).querySelector(".tabler-icon-test-pipe")).not.toBeNull();
 });

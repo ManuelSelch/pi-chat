@@ -131,7 +131,7 @@ test("Changes switches between folders and categories without losing review draf
   } finally {await app.dispose();}
 });
 
-test("a full changed-files tree does not block the resize grip",async({page})=>{
+test("the full changed-files tree resizes from its divider by drag and keyboard",async({page})=>{
   const app=await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
   try {
     await app.changes.prepareManyChanges();

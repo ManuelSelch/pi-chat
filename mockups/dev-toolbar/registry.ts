@@ -7,6 +7,7 @@ export type MockupPage = {
   revision: string;
   status: 'in-review' | 'approved' | 'superseded';
   approvedVariant?: string;
+  approvedVariants?: string[];
   variants: Choice[];
   states: Choice[];
   options?: { id: string; label: string; choices: Choice[] }[];
@@ -15,6 +16,13 @@ export type MockupPage = {
 
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
+  {
+    id: 'file-tree-sidebar', label: 'File tree sidebar', path: '/file-tree-sidebar/', revision: '1', status: 'approved', approvedVariants: ['changes', 'files'],
+    variants: [{ value: 'changes', label: 'Changes' }, { value: 'files', label: 'Files' }],
+    states: [{ value: 'full', label: 'Overflowing tree' }, { value: 'compact', label: 'Short tree' }],
+    options: [{ id: 'layout', label: 'Panel width', choices: [{ value: 'wide', label: 'Wide' }, { value: 'narrow', label: 'Narrow overlay' }] }],
+    toggles: [],
+  },
   {
     id: 'activity-other-projects', label: 'Activity: Project breakdown', path: '/activity-other-projects/', revision: '2', status: 'approved', approvedVariant: 'individual',
     variants: [{ value: 'individual', label: 'Individual projects' }],

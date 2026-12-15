@@ -240,6 +240,12 @@ export class BrowserDiffDriver {
     await expect(nav.getByText("Checkout.tsx",{exact:true})).toHaveCSS("font-size","12px");
     await expect(nav.getByRole("button",{name:"Folder src/features/checkout",exact:true}).locator("span").first()).toHaveCSS("font-size","12px");
     await expect(nav.getByRole("button",{name:"Source",exact:true}).locator("strong")).toHaveCSS("font-size","11px");
+    const countColumns=async(name:string)=>{
+      const counts=nav.getByRole("button",{name,exact:true}).locator('[aria-label$="lines deleted"] > span');
+      await expect(counts).toHaveCount(2);
+      return counts.evaluateAll(spans=>spans.map(span=>span.getBoundingClientRect().right));
+    };
+    expect(await countColumns("src/styles/global.css")).toEqual(await countColumns("Source"));
     const paths = await nav.locator("[aria-pressed]").evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-label")));
     expect(paths).toHaveLength(9);
     await this.hideTree();
@@ -336,18 +342,31 @@ export class BrowserDiffDriver {
     const nav=this.page.getByRole("navigation",{name:"Changed files"});
     await expect(nav.getByRole("button",{name:"perf-23.ts",exact:true})).toBeVisible();
     await expect.poll(()=>nav.evaluate(element=>element.scrollHeight-element.clientHeight)).toBeGreaterThan(0);
-    const sidebar=nav.locator("xpath=ancestor::div[contains(concat(' ',normalize-space(@class),' '),' resize-x ')][1]");
-    const box=(await sidebar.boundingBox())!;
-    const gripY=box.y+box.height-9;
-    const treeBox=(await nav.boundingBox())!;
-    expect(treeBox.y+treeBox.height,"tree viewport ends above the resize grip").toBeLessThan(gripY);
+    const divider=this.page.getByRole("separator",{name:"Resize file tree",exact:true});
+    await expect(divider).toBeVisible();
+    const id=await divider.getAttribute("aria-controls");
+    const sidebar=this.page.locator(`[id=${JSON.stringify(id)}]`);
+    const panel=(await sidebar.boundingBox())!;
+    const rail=(await divider.boundingBox())!;
+    expect(rail.height).toBeCloseTo(panel.height);
+    const x=rail.x-3;
+    const y=rail.y+rail.height*0.8;
 
-    await this.page.mouse.move(box.x+box.width-9,gripY);
+    await this.page.mouse.move(x,y);
     await this.page.mouse.down();
-    await this.page.mouse.move(box.x+box.width+71,gripY,{steps:5});
+    await this.page.mouse.move(x+80,y,{steps:5});
     await this.page.mouse.up();
 
-    await expect.poll(async()=>(await sidebar.boundingBox())?.width).toBeGreaterThan(box.width+50);
+    await expect.poll(async()=>(await sidebar.boundingBox())?.width).toBeGreaterThan(panel.width+50);
+    const resized=(await sidebar.boundingBox())!.width;
+    await divider.press("ArrowLeft");
+    await expect.poll(async()=>(await sidebar.boundingBox())?.width).toBe(resized-8);
+
+    await divider.press("Home");
+    await expect(divider).toHaveAttribute("aria-valuenow","280");
+    await divider.press("End");
+    await expect(divider).toHaveAttribute("aria-valuenow",(await divider.getAttribute("aria-valuemax"))!);
+    await expect.poll(async()=>Math.round((await sidebar.boundingBox())!.width)).toBe(Number(await divider.getAttribute("aria-valuemax")));
   }
   async shouldDeferOffscreenHighlighting() {
     await this.showTree();
@@ -635,6 +654,7 @@ export class BrowserDiffDriver {
     }).toBeLessThan(4);
     await expect(panel).toHaveAttribute("data-stacked","false");
     expect((await panel.boundingBox())!.width).toBeLessThan(760);
+    await expect(this.page.getByRole("separator",{name:"Resize file tree",exact:true})).toBeHidden();
     await expect(nav).toBeHidden();
     await shouldFillPanel();
 
