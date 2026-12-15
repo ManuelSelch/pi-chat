@@ -7,7 +7,7 @@ const summary = { sessionId: "runtime", title: "Example", projectPath: "/p", pro
 const snapshot = { sessionId: "runtime", throughSequence: 0, projectPath: "/p", messages: [], runtime: { status: "idle" }, steeringMessages: [], settings, commands: [], prompts: [], presentation };
 const inventory = { revision: 0, sessions: [summary] };
 const projects = { revision: 0, catalogue: { projects: [] } };
-const plugins = { revision: 0, plugins: [{ id: "example", name: "Example", description: "Example plugin", enabled: true, status: "active", generation: 1 }] };
+const plugins = { revision: 0, plugins: [{ id: "example", name: "Example", description: "Example plugin", enabled: true, status: "active", generation: 1, rebuildable: true }] };
 const completed = { state: "completed" };
 const accepted = { state: "accepted", operationId: "operation" };
 const opened = { summary, snapshot, theme: themeFixture };
@@ -16,7 +16,7 @@ export const operationExamples: Record<Method, { params: object; result: object;
   "plugin.list": { params: {}, result: plugins },
   "plugin.enable": { params: { pluginId: "example" }, result: plugins },
   "plugin.disable": { params: { pluginId: "example" }, result: plugins },
-  "plugin.restart": { params: { pluginId: "example" }, result: plugins },
+  "plugin.restart": { params: { pluginId: "example", rebuild: true }, result: plugins },
   "plugin.rescan": { params: {}, result: plugins },
   "server.ping": { params: {}, result: completed },
   "server.restart": { params: {}, result: accepted },

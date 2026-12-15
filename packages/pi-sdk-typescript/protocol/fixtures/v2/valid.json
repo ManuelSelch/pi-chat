@@ -57,7 +57,8 @@
                 "description": "Example plugin",
                 "enabled": true,
                 "status": "active",
-                "generation": 1
+                "generation": 1,
+                "rebuildable": true
               }
             ]
           },
@@ -129,7 +130,8 @@
               "description": "Example plugin",
               "enabled": true,
               "status": "active",
-              "generation": 1
+              "generation": 1,
+              "rebuildable": true
             }
           ]
         }
@@ -173,7 +175,8 @@
               "description": "Example plugin",
               "enabled": true,
               "status": "active",
-              "generation": 1
+              "generation": 1,
+              "rebuildable": true
             }
           ]
         }
@@ -217,7 +220,8 @@
               "description": "Example plugin",
               "enabled": true,
               "status": "active",
-              "generation": 1
+              "generation": 1,
+              "rebuildable": true
             }
           ]
         }
@@ -244,7 +248,8 @@
         "requestId": "request-4",
         "method": "plugin.restart",
         "params": {
-          "pluginId": "example"
+          "pluginId": "example",
+          "rebuild": true
         }
       },
       "response": {
@@ -261,7 +266,8 @@
               "description": "Example plugin",
               "enabled": true,
               "status": "active",
-              "generation": 1
+              "generation": 1,
+              "rebuildable": true
             }
           ]
         }
@@ -303,7 +309,8 @@
               "description": "Example plugin",
               "enabled": true,
               "status": "active",
-              "generation": 1
+              "generation": 1,
+              "rebuildable": true
             }
           ]
         }
@@ -1271,7 +1278,8 @@
             "description": "Example plugin",
             "enabled": true,
             "status": "active",
-            "generation": 1
+            "generation": 1,
+            "rebuildable": true
           }
         ]
       }

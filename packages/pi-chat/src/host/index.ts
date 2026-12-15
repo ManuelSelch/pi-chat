@@ -1,4 +1,5 @@
-import { dirname, resolve } from "node:path";
+import { readFile, stat } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { installInstanceRoute } from "./lifecycle/instance-route.js";
@@ -6,6 +7,7 @@ import { bundledPluginIds, pluginCatalog } from "../generated/plugin-catalog-hos
 import { createPiServer, createFileLogger, type HostPluginModule } from "@manuelselch/pi-server";
 import { createPluginBuildLoader } from "./plugins/build-loader.js";
 import { configuredHostPlugins } from "./plugins/local-sources.js";
+import { hasPluginBuildScript, rebuildPlugin } from "./plugins/rebuild.js";
 
 const host = process.env.PI_CHAT_HOST ?? "127.0.0.1";
 const port = Number(process.env.PI_CHAT_PORT ?? 8788);
@@ -14,20 +16,35 @@ const cwd = resolve(process.env.PI_CHAT_CWD ?? process.cwd());
 const isDevelopment = process.env.PI_CHAT_DEV === "1";
 const logger = createFileLogger();
 const builds = createPluginBuildLoader();
-const pluginCatalogWithReload = pluginCatalog.map(entry => {
+const pluginCatalogWithReload = await Promise.all(pluginCatalog.map(async entry => {
   let loaded: HostPluginModule | undefined;
-  return { ...entry, async load(fresh?: boolean) {
-    if (!fresh) return loaded ?? entry.load();
+  function packageDirectory() {
     const filename = fileURLToPath(import.meta.resolve(entry.specifier));
-    const directory = entry.buildEntry.slice(2).split("/").reduce(path => dirname(path), filename);
-    return loaded = await builds.load(directory, entry.buildEntry);
-  } };
-});
+    return entry.buildEntry.slice(2).split("/").reduce(path => dirname(path), filename);
+  }
+  const sourceDirectory = await (async () => {
+    try {
+      const directory = packageDirectory();
+      // Published bundles have the compiled entry, but not the workspace's source or tooling.
+      if (!(await stat(join(directory, "src"))).isDirectory()) return;
+      const manifest: unknown = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
+      if (hasPluginBuildScript(manifest)) return directory;
+    } catch { /* Report missing or invalid builds through the isolated plugin loader. */ }
+  })();
+  return { ...entry,
+    ...(sourceDirectory ? { rebuild: () => rebuildPlugin(sourceDirectory, logger) } : {}),
+    async load(fresh?: boolean) {
+      if (!fresh && loaded) return loaded;
+      if (!fresh && !sourceDirectory) return entry.load();
+      return loaded = await builds.load(sourceDirectory ?? packageDirectory(), entry.buildEntry);
+    },
+  };
+}));
 const configDirectory = resolve(homedir(), ".pi/agent/pi-chat");
 const server = await createPiServer({
   staticDirectory: isDevelopment ? undefined : resolve("dist/web"), logger,
   pluginCatalog: pluginCatalogWithReload,
-  discoverPlugins: configuredHostPlugins(resolve(process.env.PI_CHAT_PLUGIN_SOURCES ?? resolve(configDirectory, "plugin-sources.json")), bundledPluginIds, builds),
+  discoverPlugins: configuredHostPlugins(resolve(process.env.PI_CHAT_PLUGIN_SOURCES ?? resolve(configDirectory, "plugin-sources.json")), bundledPluginIds, builds, logger),
   pluginPreferencesFile: resolve(process.env.PI_CHAT_PLUGIN_PREFERENCES ?? resolve(configDirectory, "plugins.json")),
 }).catch(async error => {
   await builds.close();

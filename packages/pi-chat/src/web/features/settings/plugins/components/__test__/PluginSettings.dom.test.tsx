@@ -30,8 +30,25 @@ it("renders an icon-only rescan and confirms a server-wide reload", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Reload Example" }));
 
   expect(await screen.findByText("This reloads the plugin for every connected client. Chat sessions stay open.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Rebuild & reload" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Reload" }));
   expect(reload).toHaveBeenCalledExactlyOnceWith("example");
+});
+
+it("offers rebuild only inside the reload dialog and can dismiss without rebuilding", async () => {
+  const reload = vi.fn();
+  render(<MantineProvider><PluginSettings plugins={[{ ...plugin, rebuildable: true }]} connected busy={false} onEnable={vi.fn()} onRestart={reload} /></MantineProvider>);
+
+  fireEvent.click(screen.getByRole("button", { name: "Reload Example" }));
+  expect(await screen.findByRole("button", { name: "Rebuild & reload" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(reload).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Reload Example" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Rebuild & reload" }));
+
+  expect(reload).toHaveBeenCalledExactlyOnceWith("example", true);
 });
 
 it("keeps disabled entries discoverable and disables host controls offline", () => {

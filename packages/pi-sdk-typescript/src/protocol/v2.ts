@@ -64,7 +64,7 @@ const openedSchema = z.object({ summary: summarySchema, snapshot: snapshotSchema
 export const pluginStatusSchema = z.enum(["disabled", "starting", "active", "stopping", "failed"]);
 export const pluginSnapshotSchema = z.object({
   revision: counterSchema,
-  plugins: z.array(z.object({ id: idSchema, name: z.string().min(1), description: z.string(), enabled: z.boolean(), status: pluginStatusSchema, generation: counterSchema, error: z.string().min(1).optional(), blockedBy: z.array(idSchema).optional() })),
+  plugins: z.array(z.object({ id: idSchema, name: z.string().min(1), description: z.string(), enabled: z.boolean(), status: pluginStatusSchema, generation: counterSchema, rebuildable: z.literal(true).optional(), error: z.string().min(1).optional(), blockedBy: z.array(idSchema).optional() })),
 });
 export type PluginStatus = z.infer<typeof pluginStatusSchema>;
 export type PluginSnapshot = z.infer<typeof pluginSnapshotSchema>;
@@ -83,7 +83,7 @@ export const operationSchemas = {
   "plugin.rescan": server(empty.strict(), pluginSnapshotSchema, "plugin.rescan"),
   "plugin.enable": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),
   "plugin.disable": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),
-  "plugin.restart": server(z.object({ pluginId: idSchema }), pluginSnapshotSchema, "pluginManagement"),
+  "plugin.restart": server(z.object({ pluginId: idSchema, rebuild: z.boolean().optional() }), pluginSnapshotSchema, "pluginManagement"),
   "plugin.call": server(pluginCallParamsSchema, pluginCallResultSchema, "plugin.call"),
   "server.restart": server(empty, acceptedSchema, "server.restart"),
   "session.create": server(z.object({ projectPath: z.string().min(1).optional() }), openedSchema),

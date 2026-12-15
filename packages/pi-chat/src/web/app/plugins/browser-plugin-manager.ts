@@ -8,6 +8,7 @@ export interface PluginRecord {
   enabled: boolean;
   status: PluginStatus;
   generation: number;
+  rebuildable?: true;
   error?: string;
   blockedBy?: readonly string[];
 }
@@ -62,6 +63,7 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
         return {
           id: entry.id, name: entry.name, description: entry.description, host: entry.host,
           enabled, status, generation: host?.generation ?? local?.generation ?? 0,
+          ...(host?.rebuildable ? { rebuildable: host.rebuildable } : {}),
           ...(local?.error || host?.error ? { error: local?.error ?? host?.error } : {}),
           ...(drafts.has(entry.id) ? { blocker: "Send or discard unsent work before disabling or restarting." } : host?.blockedBy?.length ? { blocker: `Required by ${host.blockedBy.join(", ")}. Disable it first.` } : {}),
         };

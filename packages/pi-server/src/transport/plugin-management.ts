@@ -5,7 +5,7 @@ export interface PluginManagement {
   snapshot(): PluginSnapshot;
   enable(pluginId: string): Promise<PluginSnapshot>;
   disable(pluginId: string): Promise<PluginSnapshot>;
-  restart(pluginId: string): Promise<PluginSnapshot>;
+  restart(pluginId: string, rebuild?: boolean): Promise<PluginSnapshot>;
   rescan?(): Promise<PluginSnapshot>;
   subscribe(listener: (snapshot: PluginSnapshot) => void): () => void;
 }

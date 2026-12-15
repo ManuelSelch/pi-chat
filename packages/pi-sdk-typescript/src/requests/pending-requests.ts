@@ -24,7 +24,7 @@ export class PendingRequests<T> {
   get(id: string): Entry<T> | undefined { return this.entries.get(id); }
   findKey(key: string): Promise<T> | undefined { return [...this.entries.values()].find((entry) => entry.key === key)?.promise; }
 
-  request(id: string, metadata: Metadata, send: () => void, signal?: CancellationSignal): Promise<T> {
+  request(id: string, metadata: Metadata, send: () => void, signal?: CancellationSignal, timeoutMs = this.options.timeoutMs): Promise<T> {
     if (signal?.aborted) return Promise.reject(this.error("cancelled", this.messages.cancelled, "notSent", id));
     if (this.entries.has(id)) return Promise.reject(this.error("invalidRequest", "Duplicate request identifier.", "notSent", id));
     if (this.entries.size >= (this.options.maxPending ?? Infinity) || (this.options.budget && this.options.budget.used >= this.options.budget.limit)) {
@@ -43,8 +43,8 @@ export class PendingRequests<T> {
     } };
     this.entries.set(id, entry);
     if (this.options.budget) this.options.budget.used++;
-    if (this.options.timeoutMs) timer = this.scheduler.setTimeout(() => entry.finish(undefined,
-      this.error("timeout", this.messages.timeout ?? "Stopped waiting for the server; the outcome is unknown. No retry was sent.", entry.sent ? "unknown" : "notSent", id)), this.options.timeoutMs);
+    if (timeoutMs) timer = this.scheduler.setTimeout(() => entry.finish(undefined,
+      this.error("timeout", this.messages.timeout ?? "Stopped waiting for the server; the outcome is unknown. No retry was sent.", entry.sent ? "unknown" : "notSent", id)), timeoutMs);
     signal?.addEventListener("abort", cancel, { once: true });
     if (signal?.aborted) cancel();
     if (!this.entries.has(id)) return promise;

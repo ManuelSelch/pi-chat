@@ -2118,6 +2118,10 @@
                     "minimum": 0,
                     "maximum": 9007199254740991
                   },
+                  "rebuildable": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "error": {
                     "type": "string",
                     "minLength": 1

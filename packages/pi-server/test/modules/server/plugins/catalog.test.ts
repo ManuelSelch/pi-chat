@@ -22,6 +22,53 @@ it("retains the active generation when the replacement build cannot load", async
   await catalog.runtime.dispose();
 });
 
+it("runs the build before loading a fresh generation, and never builds on plain reload", async () => {
+  const plugin = entry("example");
+  const rebuild = vi.fn(async () => {});
+  const catalog = await createCatalogRuntime([{ ...plugin, rebuild }], services);
+  await catalog.runtime.start();
+  expect(catalog.management.snapshot().plugins[0]).toMatchObject({ rebuildable: true, generation: 1 });
+
+  await catalog.management.restart("example");
+
+  expect(rebuild).not.toHaveBeenCalled();
+  vi.mocked(plugin.load).mockClear();
+
+  await catalog.management.restart("example", true);
+
+  expect(rebuild).toHaveBeenCalledOnce();
+  expect(plugin.load).toHaveBeenCalledExactlyOnceWith(true);
+  expect(rebuild.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(plugin.load).mock.invocationCallOrder[0]!);
+  expect(catalog.management.snapshot().plugins[0]).toMatchObject({ status: "active", generation: 3 });
+  await catalog.runtime.dispose();
+});
+
+it("keeps the active generation and reports a safe error if the build fails", async () => {
+  const plugin = entry("example");
+  const rebuild = vi.fn().mockRejectedValue(new Error("/private/build/output"));
+  const catalog = await createCatalogRuntime([{ ...plugin, rebuild }], services);
+  await catalog.runtime.start();
+  const before = catalog.management.snapshot();
+  vi.mocked(plugin.load).mockClear();
+
+  await expect(catalog.management.restart("example", true)).rejects.toThrow("The previous build is still active.");
+
+  expect(catalog.management.snapshot()).toEqual(before);
+  expect(plugin.load).not.toHaveBeenCalled();
+  await catalog.runtime.dispose();
+});
+
+it("rejects rebuild requests for plugins without a build hook and for disabled plugins", async () => {
+  const rebuild = vi.fn(async () => {});
+  const catalog = await createCatalogRuntime([entry("installed"), { ...entry("disabled", false), rebuild }], services);
+  await catalog.runtime.start();
+
+  await expect(catalog.management.restart("installed", true)).rejects.toThrow("does not support rebuilding");
+  await expect(catalog.management.restart("disabled", true)).rejects.toThrow("Enable disabled");
+  expect(rebuild).not.toHaveBeenCalled();
+  await catalog.runtime.dispose();
+});
+
 it("registers new catalog entries as disabled without loading or stopping plugins", async () => {
   const bundled = entry("bundled");
   const local = entry("local");

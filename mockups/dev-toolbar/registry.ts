@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'plugin-rebuild', label: 'Rebuild and reload plugin', path: '/plugin-rebuild/', revision: '3', status: 'approved', approvedVariant: 'settings',
+    variants: [{ value: 'settings', label: 'Plugins settings' }],
+    states: [{ value: 'normal', label: 'Build succeeds' }, { value: 'build-error', label: 'Build fails' }],
+    toggles: [],
+  },
+  {
     id: 'shared-tree-toggle', label: 'Shared tree toggle', path: '/shared-tree-toggle/', revision: '1', status: 'approved', approvedVariants: ['changes', 'files'],
     variants: [{ value: 'changes', label: 'Changes' }, { value: 'files', label: 'Files' }],
     states: [{ value: 'shown', label: 'Wide tree shown' }, { value: 'hidden', label: 'Wide tree hidden' }, { value: 'narrow', label: 'Narrow overlay' }],

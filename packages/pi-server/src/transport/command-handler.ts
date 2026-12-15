@@ -36,7 +36,8 @@ export async function executeOperation(command: Exclude<Request, Request<"server
       case "plugin.restart": {
         if (!pluginManagement) throw new V2OperationError("unsupportedOperation", "Plugin management is disabled.");
         const snapshot = command.method === "plugin.list" ? pluginManagement.snapshot()
-          : await pluginManagement[command.method === "plugin.enable" ? "enable" : command.method === "plugin.disable" ? "disable" : "restart"](command.params.pluginId);
+          : command.method === "plugin.restart" ? await pluginManagement.restart(command.params.pluginId, command.params.rebuild)
+          : await pluginManagement[command.method === "plugin.enable" ? "enable" : "disable"](command.params.pluginId);
         return completed(publicPluginSnapshot(snapshot));
       }
       case "plugin.rescan": {

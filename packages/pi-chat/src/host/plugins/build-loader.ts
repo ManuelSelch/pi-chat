@@ -1,16 +1,21 @@
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { HostPluginModule } from "@manuelselch/pi-server";
 
-async function readBuild(directory: string, prefix = "dist"): Promise<[string, Buffer][]> {
-  const files: [string, Buffer][] = [];
+type BuildFile = [path: string, content: Buffer, mode?: number];
+
+async function readBuild(directory: string, prefix = "dist"): Promise<BuildFile[]> {
+  const files: BuildFile[] = [];
   const entries = await readdir(join(directory, prefix), { withFileTypes: true });
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     const path = join(prefix, entry.name);
     if (entry.isDirectory()) files.push(...await readBuild(directory, path));
-    else if (entry.isFile()) files.push([path, await readFile(join(directory, path))]);
+    else if (entry.isFile()) {
+      const file = join(directory, path);
+      files.push([path, await readFile(file), (await stat(file)).mode & 0o777]);
+    }
     else throw new Error("Plugin builds must contain only regular files and directories.");
   }
   return files;
@@ -22,9 +27,9 @@ export function createPluginBuildLoader() {
   const loaded = new Map<string, Promise<HostPluginModule>>();
 
   async function load(directory: string, entry: string): Promise<HostPluginModule> {
-    const files: [string, Buffer][] = [["package.json", await readFile(join(directory, "package.json"))], ...await readBuild(directory)];
+    const files: BuildFile[] = [["package.json", await readFile(join(directory, "package.json"))], ...await readBuild(directory)];
     const hash = createHash("sha256").update(directory).update("\0").update(entry);
-    for (const [path, content] of files) hash.update(JSON.stringify([path, content.length])).update(content);
+    for (const [path, content, mode] of files) hash.update(JSON.stringify([path, content.length, mode])).update(content);
     const key = hash.digest("hex");
     const existing = loaded.get(key);
     if (existing) return existing;
@@ -37,10 +42,10 @@ export function createPluginBuildLoader() {
       const stage = await mkdtemp(join(cache, "pi-chat-plugin-"));
       copies.add(stage);
       try {
-        for (const [path, content] of files) {
+        for (const [path, content, mode] of files) {
           const output = join(stage, path);
           await mkdir(dirname(output), { recursive: true });
-          await writeFile(output, content);
+          await writeFile(output, content, { mode });
         }
         const module = await import(pathToFileURL(join(stage, entry)).href) as Partial<HostPluginModule>;
         if (typeof module.createPlugin !== "function") throw new Error("Missing host plugin factory.");

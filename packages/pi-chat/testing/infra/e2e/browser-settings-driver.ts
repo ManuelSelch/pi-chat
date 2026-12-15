@@ -306,6 +306,24 @@ export class BrowserSettingsDriver {
     await expect(this.panel.getByText(`${name} reloaded.`, { exact: true })).toBeVisible();
   }
 
+  async rebuildPlugin(name: string): Promise<void> {
+    const row = this.pluginRow(name);
+    await this.reveal(row);
+    await row.getByRole("button", { name: `Reload ${name}`, exact: true }).click();
+    await this.page.getByRole("dialog", { name: `Reload ${name}?`, exact: true })
+      .getByRole("button", { name: "Rebuild & reload", exact: true }).click();
+  }
+
+  async shouldShowPluginRebuilt(name: string): Promise<void> {
+    await this.shouldHavePluginEnabled(name, true);
+    await expect(this.panel.getByText(`${name} rebuilt and reloaded.`, { exact: true })).toBeVisible();
+  }
+
+  async shouldShowPluginBuildFailure(name: string): Promise<void> {
+    await this.shouldHavePluginEnabled(name, true);
+    await expect(this.panel.getByText("Could not rebuild the plugin. Check the server logs. The previous build is still active.", { exact: true })).toBeVisible();
+  }
+
   async disableAllPlugins(): Promise<void> {
     const names = await this.panel.getByRole("group", { name: "Plugins", exact: true }).getByRole("switch").evaluateAll(elements => elements.map(element => element.getAttribute("aria-label")!.replace(/^Enable /, "")));
     expect(names).toEqual(["Folder Opening", "Chimes", "Diff Viewer", "File Viewer", "Browser", "Attachments", "File Opening", "Terminal", "Token Usage", "Worktrees", "Kaneo"]);

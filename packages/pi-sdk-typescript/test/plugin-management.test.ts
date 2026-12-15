@@ -34,6 +34,27 @@ it("projects management responses and revisioned events into immutable public st
   client.dispose();
 });
 
+it("sends rebuild explicitly and waits past the normal request deadline", async () => {
+  const fake = fakeTransport();
+  const client = new PiClient({ endpoint: "ws://example/ws", transport: fake.factory });
+  client.start(); vi.advanceTimersByTime(0);
+  const socket = fake.sockets[0]!; socket.open();
+  const initial = snapshot(1);
+  socket.message({ version: 2, type: "response", requestId: "sdk-1", ok: true, result: {
+    ...initialized(), plugins: { ...initial, plugins: [{ ...initial.plugins[0]!, rebuildable: true }] },
+  } });
+  expect(client.getState().plugins.plugins[0]?.rebuildable).toBe(true);
+
+  const pending = client.restartPlugin("example", { rebuild: true });
+  const request = JSON.parse(socket.sent.at(-1)!);
+  expect(request).toMatchObject({ method: "plugin.restart", params: { pluginId: "example", rebuild: true } });
+  vi.advanceTimersByTime(59_000);
+  socket.message({ version: 2, type: "response", requestId: request.requestId, ok: true, result: snapshot(2) });
+
+  await expect(pending).resolves.toEqual(snapshot(2));
+  client.dispose();
+});
+
 it("does not replay an uncertain plugin mutation and reconnect replaces even lower revisions", async () => {
   const fake = fakeTransport();
   const client = new PiClient({ endpoint: "ws://example/ws", transport: fake.factory });

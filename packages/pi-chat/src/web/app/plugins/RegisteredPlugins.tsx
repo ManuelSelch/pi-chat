@@ -55,10 +55,10 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     update();
     return stop;
   }), [chat.request]);
-  const operate = useCallback((id: string, operation: "enable" | "disable" | "restart") => chat.request(client => {
+  const operate = useCallback((id: string, operation: "enable" | "disable" | "restart" | "rebuild") => chat.request(client => {
     if (operation === "enable") return client.enablePlugin(id);
     if (operation === "disable") return client.disablePlugin(id);
-    return client.restartPlugin(id);
+    return client.restartPlugin(id, { rebuild: operation === "rebuild" });
   }), [chat.request]);
   const rescan = useCallback(() => chat.request(client => client.rescanPlugins()), [chat.request]);
   return <ManagedPlugins catalog={catalog} host={host} endpoint={chat.serverEndpoint.endpoint} connect={connect} operate={operate} rescan={rescan}>{children}</ManagedPlugins>;

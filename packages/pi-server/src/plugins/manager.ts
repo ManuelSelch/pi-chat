@@ -4,8 +4,10 @@ import { createContractClient, createProvider, type Provider } from "./router.js
 export interface PluginMetadata { id: string; name: string; description: string; defaultEnabled: boolean }
 export class PluginDependencyError extends Error {}
 export class PluginReloadError extends Error {
-  constructor(active: boolean, cause: unknown) {
-    super(active ? "Could not load the new build. The previous build is still active." : "Could not load the plugin build.", { cause });
+  constructor(active: boolean, cause: unknown, rebuilding = false) {
+    const message = rebuilding ? "Could not rebuild the plugin. Check the server logs."
+      : active ? "Could not load the new build." : "Could not load the plugin build.";
+    super(active ? `${message} The previous build is still active.` : message, { cause });
   }
 }
 
@@ -26,6 +28,7 @@ export interface PluginManagerOptions {
   metadata?: readonly PluginMetadata[];
   /** Resolve declarations independently of catalog discovery; failures belong to the plugin. */
   load?: (id: string, fresh?: boolean) => Promise<Plugin>;
+  buildFor?: (id: string) => (() => Promise<void>) | undefined;
 }
 export interface PluginManager {
   start(): Promise<void>;
@@ -33,7 +36,7 @@ export interface PluginManager {
   snapshot(): PluginSnapshot;
   enable(id: string): Promise<void>;
   disable(id: string): Promise<void>;
-  restart(id: string): Promise<void>;
+  restart(id: string, rebuild?: boolean): Promise<void>;
   register(entries: readonly PluginMetadata[]): Promise<void>;
   subscribe(listener: () => void): () => void;
   dispose(): Promise<void>;
@@ -256,14 +259,24 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
     });
     return accepted.then(() => completion);
   }
-  function restart(id: string): Promise<void> {
+  let rebuilding = false;
+  function restart(id: string, rebuild = false): Promise<void> {
+    if (rebuild && rebuilding) return Promise.reject(new PluginDependencyError("A plugin rebuild is already in progress."));
+    if (rebuild) rebuilding = true;
     // Wait for earlier lifecycle work and keep later mutations behind preflight and swap.
-    return acceptOperation(() => enqueue(async () => {
+    const result = acceptOperation(() => enqueue(async () => {
       if (closed) throw new Error("Plugin manager is disposed.");
       const record = get(id);
       if (!desired[id]) throw new PluginDependencyError(`Enable ${id} before reloading it.`);
       if (record.poison) throw record.poison;
       assertUnblocked(record);
+      if (rebuild) {
+        const build = options.buildFor?.(id);
+        if (!build) throw new PluginDependencyError(`${id} does not support rebuilding on this server.`);
+        try { await build(); }
+        catch (error) { throw new PluginReloadError(record.view.status === "active", error, true); }
+        if (closed) throw new Error("Plugin manager is disposed.");
+      }
       let plugin: Plugin;
       try {
         plugin = await load(record, true);
@@ -278,6 +291,7 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
       record.view.status = "disabled";
       await activate(record, true);
     }));
+    return rebuild ? result.finally(() => { rebuilding = false; }) : result;
   }
   function register(entries: readonly PluginMetadata[]): Promise<void> {
     return acceptOperation(async () => {

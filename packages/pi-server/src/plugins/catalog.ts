@@ -18,6 +18,8 @@ export interface HostPluginCatalogEntry extends PluginMetadata {
   /** Canonical local directory used only to compare repeated discoveries. */
   source?: string;
   load(fresh?: boolean): Promise<HostPluginModule>;
+  /** Optional build of this operator-configured package before fresh loading. */
+  rebuild?(): Promise<void>;
 }
 
 /** Only pass safe operator-facing messages, never raw filesystem or plugin errors. */
@@ -35,6 +37,10 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
   const definitions = catalog.map(entry => definePlugin({ id: entry.id, host: () => ({ setup() {} }) }));
   const runtime = createPluginManager(definitions, {
     desired, metadata: catalog, persist: preferences ? value => preferences.save(value) : undefined,
+    buildFor: id => {
+      const entry = entries.get(id);
+      return entry?.host && entry.rebuild ? () => entry.rebuild!() : undefined;
+    },
     async load(id, fresh) {
       const entry = entries.get(id)!;
       const module = await entry.load(fresh);
@@ -58,10 +64,16 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
     },
   });
   const management: PluginManagement = {
-    snapshot: () => ({ ...runtime.snapshot(), plugins: [...runtime.list()] }),
+    snapshot: () => {
+      const snapshot = runtime.snapshot();
+      return { revision: snapshot.revision, plugins: snapshot.plugins.map(plugin => {
+        const entry = entries.get(plugin.id);
+        return entry?.host && entry.rebuild ? { ...plugin, rebuildable: true } : plugin;
+      }) };
+    },
     enable: async id => { await runtime.enable(id); return management.snapshot(); },
     disable: async id => { await runtime.disable(id); return management.snapshot(); },
-    restart: async id => { await runtime.restart(id); return management.snapshot(); },
+    restart: async (id, rebuild) => { await runtime.restart(id, rebuild); return management.snapshot(); },
     ...(discover ? { rescan() {
       const scan = scans.then(async () => {
         const discovered = await discover();

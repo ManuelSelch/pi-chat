@@ -67,6 +67,7 @@ sequenceDiagram
 ```
 
 - Discovery validates manifest metadata and declared exports without importing plugin code. Pi Server loads declarations when enabling or preflighting reload and registers RPC exposure only with activation. A failed plugin does not block management.
+- For rebuild-capable entries, the manager runs the embedding's build hook before loading the candidate, under the same lifecycle queue. Chat runs the package's build script from the trusted catalog directory, not the current chat project. The active build stays staged and available if compilation or preflight fails.
 - Saved desired state overrides bundled manifest defaults. The separate `PluginPreferenceStore` JSON file validates reads and merges writes atomically so unknown IDs survive removal and reintroduction. Disabling a plugin withdraws its callable providers.
 - Attachment resolution dispatches through the current activation and rejects results from a stopped generation; no startup resolver is captured. Preferences remain server-instance scoped and affect every connected client.
 

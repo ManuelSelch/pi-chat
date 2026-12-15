@@ -118,8 +118,10 @@ export class PiClient {
       if (this.connectionRequests >= 4095) { this.lost(new SDKError("limitExceeded", "Request identifier budget exhausted; reconnecting before further requests.")); throw new SDKError("notConnected", "Reconnect before sending more requests."); }
       const requestId = this.nextId(); const parsed = requestSchema.safeParse({ version: 2, type: "request", requestId, method, params, ...(sessionId === undefined ? {} : { sessionId }) });
       if (!parsed.success) throw new SDKError("invalidRequest", "Invalid v2 request.", "notSent", requestId);
-      const result = this.pending.request(requestId, { kind: method, sessionId }, () => { ++this.connectionRequests; this.sendFrame(parsed.data); }, options.signal) as Promise<Result<M>>;
-      result.catch((error: unknown) => { if (error instanceof SDKError && error.code === "timeout") this.reportTimeout(error, method, params); });
+      const timeoutMs = parsed.data.method === "plugin.restart" && parsed.data.params.rebuild
+        ? Math.max(this.requestTimeoutMs, 75_000) : this.requestTimeoutMs;
+      const result = this.pending.request(requestId, { kind: method, sessionId }, () => { ++this.connectionRequests; this.sendFrame(parsed.data); }, options.signal, timeoutMs) as Promise<Result<M>>;
+      result.catch((error: unknown) => { if (error instanceof SDKError && error.code === "timeout") this.reportTimeout(error, method, params, timeoutMs); });
       return result;
     } catch (error) { return Promise.reject(error); }
   }
@@ -150,7 +152,9 @@ export class PiClient {
   enablePlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.enable", { pluginId }, undefined, options); }
   disablePlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.disable", { pluginId }, undefined, options); }
   rescanPlugins(options: RequestOptions = {}) { return this.request("plugin.rescan", {}, undefined, options); }
-  restartPlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.restart", { pluginId }, undefined, options); }
+  restartPlugin(pluginId: string, options: RequestOptions & { rebuild?: boolean } = {}) {
+    return this.request("plugin.restart", { pluginId, ...(options.rebuild ? { rebuild: true } : {}) }, undefined, options);
+  }
   restartServer() { return this.request("server.restart", {}); }
   async closeSession(id: string): Promise<void> { await this.request("session.close", {}, id); }
   async openSession(sessionPath: string, options: RequestOptions = {}): Promise<string> { return (await this.request("session.open", { sessionPath }, undefined, options)).snapshot.sessionId; }
@@ -330,10 +334,10 @@ export class PiClient {
   private publish(next: ClientState): void { this.state = freeze(next); this.notify(this.stateListeners, this.state); }
   private notify<T>(listeners: Set<(value: T) => void>, value: T): void { for (const listener of [...listeners]) { if (!listeners.has(listener)) continue; try { listener(value); } catch { this.report(new SDKError("listenerError", "A client subscriber threw an exception.")); } } }
   /** Diagnostics name the operation, never its parameters. */
-  private reportTimeout(error: SDKError, method: Method, params: unknown): void {
+  private reportTimeout(error: SDKError, method: Method, params: unknown, timeoutMs: number): void {
     const plugin = method === "plugin.call" ? params as Params<"plugin.call"> : undefined;
     this.report(new SDKError(error.code, error.message, error.outcome, error.requestId, {
-      method, ...(plugin ? { contractId: plugin.contractId, pluginMethod: plugin.method } : {}), timeoutMs: this.requestTimeoutMs,
+      method, ...(plugin ? { contractId: plugin.contractId, pluginMethod: plugin.method } : {}), timeoutMs,
     }));
   }
   private report(error: SDKError): void { for (const listener of [...this.errorListeners]) { try { listener(error); } catch { /* Diagnostics cannot break cleanup. */ } } }
