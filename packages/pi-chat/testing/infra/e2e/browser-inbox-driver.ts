@@ -13,7 +13,8 @@ export class BrowserInboxDriver {
 
   async shouldUseSidebar(): Promise<void> {
     await expect(this.page.getByRole("banner").getByRole("button", { name: "Sessions", exact: true })).toBeVisible();
-    await expect(this.panel()).toBeVisible();
+    await expect(this.page.getByRole("navigation", { name: "Sessions", exact: true })).toBeVisible();
+    await expect(this.page.getByRole("dialog", { name: "Sessions", exact: true })).toHaveCount(0);
   }
   async shouldHaveHeaderSessionActions(visible: boolean): Promise<void> {
     const header = this.page.getByRole("banner");
