@@ -39,7 +39,8 @@ test.each(["history", "mixed", "empty"])("reattachment suppresses historical rep
     if (read.mock.calls.length === initialReads + 1) return live;
     return new Promise<never>(() => {});
   });
-  const remote = { open: async () => ({ ok: true, value: state }), resize: async () => ({ ok: true, value: state }), read, write };
+  const open = vi.fn(async () => ({ ok: true, value: state }));
+  const remote = { open, resize: async () => ({ ok: true, value: state }), read, write };
   const host: PluginUIHost = { activeSessionId: "one", sessions: [{ sessionId: "one", status: "idle" }], connected: true,
     request: invoke => invoke({ plugin: () => remote } as never),
     createSession: vi.fn(), focusSession: vi.fn(), focusComposer: vi.fn(), openQuickSwitcher: vi.fn(),
@@ -47,13 +48,20 @@ test.each(["history", "mixed", "empty"])("reattachment suppresses historical rep
   };
   let store!: ReturnType<typeof useTerminal>;
   function Probe() { store = useTerminal(); return <TerminalPanel/>; }
-  render(<MantineProvider><TerminalProvider host={host}><Probe/></TerminalProvider></MantineProvider>);
+  const tree = (host: PluginUIHost) => <MantineProvider><TerminalProvider host={host}><Probe/></TerminalProvider></MantineProvider>;
+  const view = render(tree(host));
 
   await waitFor(() => expect(read).toHaveBeenCalledTimes(initialReads + 1));
   expect(read.mock.calls[0]).toEqual([{ sessionId: "one", generation: "first", cursor: 0, wait: false }]);
   expect(read.mock.calls.at(-1)).toEqual([{ sessionId: "one", generation: "first", cursor: endCursor + (mixed ? historicalQuery.length : 0), wait: true }]);
   await act(async () => { await store.entries.get("one")!.output; });
   expect(write).toHaveBeenCalledTimes(mixed ? 1 : 0);
+  expect(store.entries.get("one")!.ready).toBe(true);
+
+  // Publishing unrelated host state must leave the pending live read attached.
+  view.rerender(tree({ ...host, sessions: [{ sessionId: "one", status: "running" }] }));
+  expect(open).toHaveBeenCalledOnce();
+  expect(read).toHaveBeenCalledTimes(initialReads + 1);
   expect(store.entries.get("one")!.ready).toBe(true);
   write.mockClear();
 

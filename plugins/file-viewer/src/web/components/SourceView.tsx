@@ -81,14 +81,15 @@ function HighlightedSource(props:SourceProps) {
       ...(props.file.content.length>128_000 || props.file.content.split("\n").length>2000 ? {lang:"text" as const} : {})},
     annotations:props.comments.map(comment=>({lineNumber:comment.line,metadata:comment})),
   }],[props.file,props.comments]);
+  const {wrap,disabled,onBegin}=props;
   const options=useMemo<CodeViewReactOptions<FileComment,undefined>>(()=>({
-    theme:diffTheme,themeType:"dark",overflow:props.wrap ? "wrap" : "scroll",unsafeCSS:diffCSS,
+    theme:diffTheme,themeType:"dark",overflow:wrap ? "wrap" : "scroll",unsafeCSS:diffCSS,
     tokenizeMaxLength:128_000,tokenizeMaxLineLength:4096,
-    enableLineSelection:true,enableGutterUtility:!props.disabled,disableFileHeader:true,
-    onGutterUtilityClick:range=>props.onBegin(range.start),
+    enableLineSelection:true,enableGutterUtility:!disabled,disableFileHeader:true,
+    onGutterUtilityClick:range=>onBegin(range.start),
     onLineEnter:line=>{(line.lineElement.getRootNode() as ShadowRoot).querySelector("[data-utility-button]")?.setAttribute("aria-label","Add line comment");},
     layout:{paddingTop:0,paddingBottom:8,gap:0},itemMetrics:{lineHeight:24},
-  }),[props.wrap,props.disabled,props.onBegin]);
+  }),[wrap,disabled,onBegin]);
   return <div role="region" aria-label={"Source for "+props.file.path} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"><TargetError error={error}/><CodeView<FileComment> ref={codeView} items={items} options={options} className="h-full min-h-0 overflow-auto overscroll-contain bg-(--mantine-color-body)"
     renderAnnotation={(...args:CodeViewAnnotationArgs<FileComment>)=><Comment comment={args[0].metadata} props={props}/>}/></div>;
 }

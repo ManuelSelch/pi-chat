@@ -40,7 +40,8 @@
   "devDependencies": {
     "@vitest/coverage-v8": "5.0.0",
     "concurrently": "^10.0.5",
-    "vitest": "^5.0.0",
-    "typescript-eslint": "^8.72.1"
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.0.0"
   }
 }

@@ -8,8 +8,7 @@ import { attachSize } from "../stores/attach-size.js";
 
 export function TerminalPanel() {
   const store = useTerminal();
-  const { host } = store;
-  const sessionId = host.activeSessionId;
+  const { host: { activeSessionId: sessionId, connected, request }, notify } = store;
   const mount = useRef<HTMLDivElement>(null);
   const entry = sessionId ? store.get(sessionId) : undefined;
   const revision = entry?.revision;
@@ -47,7 +46,7 @@ export function TerminalPanel() {
         if (entry.terminal.hasSelection()) {
           void navigator.clipboard?.writeText(entry.terminal.getSelection()).catch(() => {
             entry.error = "Clipboard copy failed. Use the browser copy command.";
-            store.notify();
+            notify();
           });
         } else entry.terminal.input("\u0003", true);
       }
@@ -66,16 +65,16 @@ export function TerminalPanel() {
       entry.epoch++;
       entry.element.remove();
     };
-  }, [entry]);
+  }, [entry, notify]);
   useEffect(() => {
-    if (!sessionId || !entry || !host.connected || entry.busy) return;
+    if (!sessionId || !entry || !connected || entry.busy) return;
     const epoch = ++entry.epoch;
     let cancelled = false;
     const current = () => !cancelled && epoch === entry.epoch;
     entry.ready = false;
     const run = async () => {
       try {
-        const state = unwrap(await host.request(client => client.plugin(terminalContract).open({ sessionId })));
+        const state = unwrap(await request(client => client.plugin(terminalContract).open({ sessionId })));
         if (!current()) return;
         await entry.output;
         if (!current()) return;
@@ -87,9 +86,9 @@ export function TerminalPanel() {
         entry.state = state;
         entry.error = null;
         entry.terminal.options.disableStdin = true;
-        store.notify();
+        notify();
         if (state.status === "running") {
-          await attachSize(entry.terminal, async size => unwrap(await host.request(client => client.plugin(terminalContract).resize({ sessionId, generation: state.generation, ...size }))), current);
+          await attachSize(entry.terminal, async size => unwrap(await request(client => client.plugin(terminalContract).resize({ sessionId, generation: state.generation, ...size }))), current);
           if (!current()) return;
         }
         // Snapshot the initial backlog, including multiple bounded reads. Keep
@@ -99,7 +98,7 @@ export function TerminalPanel() {
         // Drain retained history even when the shell has already exited.
         while (current()) {
           const generation: string = entry.state?.generation ?? state.generation;
-          const result: TerminalRead = unwrap(await host.request(client => client.plugin(terminalContract).read({ sessionId, generation, cursor: entry.cursor, wait: restored })));
+          const result: TerminalRead = unwrap(await request(client => client.plugin(terminalContract).read({ sessionId, generation, cursor: entry.cursor, wait: restored })));
           if (!current()) return;
           if (result.state.generation !== generation) return;
           restoreUntil ??= result.endCursor;
@@ -124,7 +123,7 @@ export function TerminalPanel() {
             await entry.output;
           }
           if (!current()) return;
-          store.notify();
+          notify();
           if (result.state.status === "stopped" && !result.data) break;
         }
       } catch (error) {
@@ -132,17 +131,16 @@ export function TerminalPanel() {
         entry.ready = false;
         entry.terminal.options.disableStdin = true;
         entry.error = (error as Error).message;
-        store.notify();
+        notify();
       }
     };
     void run();
     return () => { cancelled = true; entry.ready = false; entry.terminal.options.disableStdin = true; entry.epoch++; };
-    // Store callbacks intentionally read the retained per-session attachment.
-  }, [sessionId, entry, host.connected, revision]);
+  }, [sessionId, entry, connected, revision, request, notify]);
   if (!sessionId || !entry) return null;
-  return <TerminalView sessionId={sessionId} connected={host.connected} busy={entry.busy} ready={entry.ready}
+  return <TerminalView sessionId={sessionId} connected={connected} busy={entry.busy} ready={entry.ready}
     error={entry.error} gap={entry.gap} stopped={entry.state?.status === "stopped"} mount={mount}
-    onRetry={() => { entry.revision++; store.notify(); }} onStart={() => void store.action(sessionId, "start")}/>;
+    onRetry={() => { entry.revision++; notify(); }} onStart={() => void store.action(sessionId, "start")}/>;
 }
 
 export function TerminalHeader() {
@@ -158,12 +156,12 @@ export function TerminalHeader() {
 
 export function TerminalOverlay() {
   const store = useTerminal();
-  const confirmation = store.confirmation;
-  const focus = store.host.useOverlayFocus(confirmation !== null);
-  const close = () => store.setConfirmation(null);
+  const { confirmation, setConfirmation, host } = store;
+  const focus = host.useOverlayFocus(confirmation !== null);
+  const close = () => setConfirmation(null);
   useEffect(() => {
-    if (confirmation && confirmation.sessionId !== store.host.activeSessionId) store.setConfirmation(null);
-  }, [confirmation, store.host.activeSessionId, store.setConfirmation]);
+    if (confirmation && confirmation.sessionId !== host.activeSessionId) setConfirmation(null);
+  }, [confirmation, host.activeSessionId, setConfirmation]);
   return <TerminalConfirmation opened={confirmation !== null} action={confirmation?.action ?? "restart"} connected={store.host.connected}
     onClose={close} onExited={focus.onExitTransitionEnd} onConfirm={() => {
       if (!confirmation) return;

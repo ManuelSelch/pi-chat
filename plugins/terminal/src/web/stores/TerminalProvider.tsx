@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PluginUIHost, PluginUIProviderProps } from "@manuelselch/pi-sdk/plugins";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -52,7 +52,7 @@ function useStore(host: PluginUIHost) {
   const entries = useRef(new Map<string, Attachment>());
   const [, render] = useState(0);
   const [confirmation, setConfirmation] = useState<{ sessionId: string; generation: string; action: "stop" | "restart" } | null>(null);
-  const notify = () => render(value => value + 1);
+  const notify = useCallback(() => render(value => value + 1), []);
   const get = (sessionId: string) => {
     let entry = entries.current.get(sessionId);
     if (entry) return entry;
