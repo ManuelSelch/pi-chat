@@ -23,6 +23,7 @@ const catalog: readonly BrowserPluginEntry[] = (pluginCatalog as readonly Catalo
 /** Catalog metadata is available before any browser activation executes. */
 export function RegisteredPlugins({ children }: { children: ReactNode }) {
   const chat = useAppController(selectPlugins);
+  const { request } = chat;
   const navigation = useWorkspaceNavigation();
   const sessions = useMemo(() => chat.app.tabs.map(({ sessionId, status }) => ({ sessionId, status })), [chat.app.tabs]);
   const host = useMemo<PluginUIHost>(() => ({
@@ -30,14 +31,14 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     activeSessionId: chat.app.activeSessionId || null,
     connected: chat.app.connection === "open",
     projectPath: chat.state.projectPath || undefined,
-    request: chat.request,
+    request,
     createSession: chat.createAndFocusSession,
     focusSession: chat.focusTab,
     focusComposer: () => { focusComposer(); },
     useOverlayFocus: useComposerFocusReturn,
     openQuickSwitcher: (query = "") => navigation.set({ query }),
-  }), [navigation, sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, chat.request, chat.createAndFocusSession, chat.focusTab]);
-  const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean, canRescan: boolean) => void) => chat.request(async client => {
+  }), [navigation, sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, request, chat.createAndFocusSession, chat.focusTab]);
+  const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean, canRescan: boolean) => void) => request(async client => {
     let previous: PluginSnapshot | undefined;
     let wasConnected: boolean | undefined;
     let couldRescan: boolean | undefined;
@@ -54,12 +55,12 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     const stop = client.subscribe(update);
     update();
     return stop;
-  }), [chat.request]);
-  const operate = useCallback((id: string, operation: "enable" | "disable" | "restart" | "rebuild") => chat.request(client => {
+  }), [request]);
+  const operate = useCallback((id: string, operation: "enable" | "disable" | "restart" | "rebuild") => request(client => {
     if (operation === "enable") return client.enablePlugin(id);
     if (operation === "disable") return client.disablePlugin(id);
     return client.restartPlugin(id, { rebuild: operation === "rebuild" });
-  }), [chat.request]);
-  const rescan = useCallback(() => chat.request(client => client.rescanPlugins()), [chat.request]);
+  }), [request]);
+  const rescan = useCallback(() => request(client => client.rescanPlugins()), [request]);
   return <ManagedPlugins catalog={catalog} host={host} endpoint={chat.serverEndpoint.endpoint} connect={connect} operate={operate} rescan={rescan}>{children}</ManagedPlugins>;
 }

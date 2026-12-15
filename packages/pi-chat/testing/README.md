@@ -81,7 +81,7 @@ change in question; historical counts/logs are not current verification.
 ## Run
 
 ```sh
-npm run lint                     # Naming, native tooltips and dependency boundaries
+npm run lint                     # Naming, native tooltips, dependency boundaries and React Hooks
 npm run test:tooling             # Linter rule regression tests
 npm test                         # All tests
 npm test -- __test__              # Colocated module tests

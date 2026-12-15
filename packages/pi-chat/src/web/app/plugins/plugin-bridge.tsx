@@ -33,8 +33,9 @@ export function BridgeOutlet({ bridge, render }: { bridge: Bridge; render: () =>
   const key = useRef({});
   useLayoutEffect(() => {
     if (!target) return;
-    bridge.set(key.current, { target, content: render() });
-    return () => bridge.set(key.current);
+    const requestKey = key.current;
+    bridge.set(requestKey, { target, content: render() });
+    return () => bridge.set(requestKey);
   }, [bridge, target, render]);
   return <span ref={setTarget} style={{ display: "contents" }} />;
 }

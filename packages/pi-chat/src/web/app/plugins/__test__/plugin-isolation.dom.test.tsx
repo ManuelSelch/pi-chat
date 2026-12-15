@@ -10,7 +10,7 @@ import { host } from "./plugin-fixture.js";
 afterEach(cleanup);
 const render = (node: ReactNode) => renderUI(node, { wrapper: ({ children }) => <MantineProvider>{children}</MantineProvider> });
 const State = createContext<{ draft: boolean; edit(): void } | null>(null);
-function state() {
+function useStateFixture() {
   const value = useContext(State);
   if (!value) throw new Error("Missing isolated provider");
   return value;
@@ -20,16 +20,16 @@ const ui: PluginUI<ReactNode> = {
     const [draft, setDraft] = useState(false);
     return <State.Provider value={{ draft, edit: () => setDraft(true) }}>{children}</State.Provider>;
   },
-  commands: [{ id: "draft.edit", name: "edit", description: "edit", placements: ["menus"], useAction: () => ({ run: state().edit }) }],
-  useDraftPresence: id => state().draft && id === "background",
+  commands: [{ id: "draft.edit", name: "edit", description: "edit", placements: ["menus"], useAction: () => ({ run: useStateFixture().edit }) }],
+  useDraftPresence: id => useStateFixture().draft && id === "background",
   useComposer() {
-    const value = state();
+    const value = useStateFixture();
     return { references: [], hasParts: value.draft, blocked: false, actions: <Action />, attachments: null, acceptFiles: () => false, delivered() {} };
   },
   contributions: [{ id: "draft.settings", placement: "settings.feature-toggles", Component() { return <Action />; } }],
-  MessageImages() { return <span>images {String(state().draft)}</span>; },
+  MessageImages() { return <span>images {String(useStateFixture().draft)}</span>; },
 };
-function Action() { const value = state(); return <button onClick={value.edit}>draft {String(value.draft)}</button>; }
+function Action() { const value = useStateFixture(); return <button onClick={value.edit}>draft {String(value.draft)}</button>; }
 function Shell() {
   const commands = usePluginCommands("menus");
   return <><output>{JSON.stringify({ ids: usePluginDraftIds(), active: usePluginDraftPresence(), commands: commands.length })}</output><PluginUIOutlet placement="settings.feature-toggles" /><PluginOverlayOutlet /></>;

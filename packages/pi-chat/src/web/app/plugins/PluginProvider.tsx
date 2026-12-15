@@ -264,7 +264,8 @@ export function PluginComposerProvider({ context, children }: { context: PluginC
   const { available } = usePlugins();
   const [channel] = useState(() => new Channel<ReadonlyMap<Activation, PluginComposerContribution<ReactNode>>>(new Map()));
   const values = useChannel(channel);
-  const stableContext = useMemo(() => context, [context.sessionId, context.draftKey, context.enabled]);
+  const { sessionId, draftKey, enabled } = context;
+  const stableContext = useMemo(() => ({ sessionId, draftKey, enabled }), [sessionId, draftKey, enabled]);
   return <ComposerContext.Provider value={available.flatMap(slot => { const value = values.get(slot.activation); return value ? [value] : []; })}>
     {available.filter(slot => slot.activation.plugin.ui.useComposer).map(({ activation }) => <ComposerRequest key={activation.plugin.id} activation={activation} context={stableContext} channel={channel} />)}
     {children}
@@ -276,13 +277,14 @@ function ComposerRequest({ activation, context, channel }: { activation: Activat
 }
 function ComposerBinding({ activation, context, channel }: { activation: Activation; context: PluginComposerContext; channel: Channel<ReadonlyMap<Activation, PluginComposerContribution<ReactNode>>> }) {
   const contribution = activation.plugin.ui.useComposer!(context);
-  const channels = useMemo(() => ({ actions: new Channel<ReactNode>(null), attachments: new Channel<ReactNode>(null) }), [activation]);
-  const views = useMemo(() => ({
-    actions: activation.bind(() => <LiveContribution channel={channels.actions}/>),
-    attachments: activation.bind(() => <LiveContribution channel={channels.attachments}/>),
-  }), [activation, channels]);
-  const Actions = views.actions;
-  const Attachments = views.attachments;
+  const { channels, actions: Actions, attachments: Attachments } = useMemo(() => {
+    const channels = { actions: new Channel<ReactNode>(null), attachments: new Channel<ReactNode>(null) };
+    return {
+      channels,
+      actions: activation.bind(() => <LiveContribution channel={channels.actions}/>),
+      attachments: activation.bind(() => <LiveContribution channel={channels.attachments}/>),
+    };
+  }, [activation]);
   useLayoutEffect(() => {
     channels.actions.set(contribution.actions);
     channels.attachments.set(contribution.attachments);
