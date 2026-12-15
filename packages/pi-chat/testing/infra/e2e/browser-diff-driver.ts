@@ -10,7 +10,7 @@ export class BrowserDiffDriver {
   constructor(private readonly page:Page,private readonly projectPath:string) { page.on("worker",worker=>this.workers.push(worker.url())); }
   private diff(path:string) { return this.page.locator("diffs-container").filter({has:this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`)}); }
   private async showTree() {
-    const toggle=this.page.getByRole("button",{name:"Toggle file tree",exact:true});
+    const toggle=this.page.getByRole("button",{name:/^(Show|Hide) file tree$/});
     const nav=this.page.getByRole("navigation",{name:"Changed files",includeHidden:true});
     await expect(nav).toHaveCount(1);
     if(await toggle.isVisible() && await toggle.getAttribute("aria-expanded")==="false") await toggle.click();
@@ -368,6 +368,43 @@ export class BrowserDiffDriver {
     await expect(divider).toHaveAttribute("aria-valuenow",(await divider.getAttribute("aria-valuemax"))!);
     await expect.poll(async()=>Math.round((await sidebar.boundingBox())!.width)).toBe(Number(await divider.getAttribute("aria-valuemax")));
   }
+  async shouldHideTreeWithoutLosingFilter() {
+    const browser=this.page.getByRole("group",{name:"File browser",exact:true});
+    const nav=this.page.getByRole("navigation",{name:"Changed files",exact:true});
+    const divider=this.page.getByRole("separator",{name:"Resize file tree",exact:true});
+    const stream=this.page.getByRole("region",{name:"All file diffs",exact:true});
+    const filter=this.page.getByRole("textbox",{name:"Filter files by path"});
+    await filter.fill("perf-00");
+    await this.chooseFile("perf-00.ts");
+    const width=await divider.getAttribute("aria-valuenow");
+    const toolbar=this.page.getByRole("group",{name:"Comparison controls",exact:true});
+    const hide=toolbar.getByRole("button",{name:"Hide file tree",exact:true});
+    await expect(hide.locator(".tabler-icon-list-tree")).toBeVisible();
+    await expect(browser.getByRole("button",{name:"Hide file tree",exact:true})).toHaveCount(0);
+
+    await hide.click();
+
+    await expect(nav).toBeHidden();
+    await expect(divider).toBeHidden();
+    await expect(this.page.getByText("Filter: perf-00",{exact:true})).toBeVisible();
+    await expect(this.diff("perf-00.ts")).toBeVisible();
+    await expect(this.diff("one.ts")).toHaveCount(0);
+    expect((await stream.boundingBox())!.width).toBeCloseTo((await browser.boundingBox())!.width);
+
+    await this.page.getByRole("button",{name:"Show file tree",exact:true}).click();
+
+    await expect(divider).toHaveAttribute("aria-valuenow",width!);
+    await expect(filter).toHaveValue("perf-00");
+    await this.shouldKeepSelected("perf-00.ts");
+
+    await hide.click();
+    await this.page.getByRole("button",{name:"Clear file filter",exact:true}).click();
+
+    await expect(this.page.getByText("Filter: perf-00",{exact:true})).toBeHidden();
+    await expect(nav).toBeHidden();
+    await this.page.getByRole("button",{name:"Show file tree",exact:true}).click();
+    await expect(filter).toHaveValue("");
+  }
   async shouldDeferOffscreenHighlighting() {
     await this.showTree();
     await expect(this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"perf-23.ts",exact:true})).toBeVisible();
@@ -665,7 +702,7 @@ export class BrowserDiffDriver {
     await this.showTree();
     await this.page.getByRole("textbox",{name:"Filter files by path"}).press("Escape");
     await expect(nav).toBeHidden();
-    await expect(this.page.getByRole("button",{name:"Toggle file tree",exact:true})).toBeFocused();
+    await expect(this.page.getByRole("button",{name:"Show file tree",exact:true})).toBeFocused();
     await this.page.setViewportSize({width:820,height:900});
     await expect(nav).toBeHidden();
     await shouldFillPanel();
@@ -673,7 +710,7 @@ export class BrowserDiffDriver {
     await this.page.setViewportSize({width:2000,height:1000});
 
     await expect(nav).toBeVisible();
-    await expect(this.page.getByRole("button",{name:"Toggle file tree",exact:true})).toBeHidden();
+    await expect(this.page.getByRole("button",{name:"Hide file tree",exact:true})).toBeVisible();
     await expect(nav.getByRole("button",{name:"two.ts",exact:true})).toHaveAttribute("aria-current","page");
     const width=(await panel.boundingBox())!.width;
     expect(width).toBeGreaterThan(760);
@@ -681,6 +718,15 @@ export class BrowserDiffDriver {
     await expect(nav.locator("[data-change-volume]").first()).toBeHidden();
     await expect(nav.getByRole("button",{name:"two.ts",exact:true}).getByText("+1",{exact:true})).toBeVisible();
 
+    await this.page.getByRole("button",{name:"Hide file tree",exact:true}).click();
+    await this.page.setViewportSize({width:820,height:900});
+    await this.showTree();
+    await this.hideTree();
+    await this.page.setViewportSize({width:2000,height:1000});
+
+    await expect(nav).toBeHidden();
+    await this.showTree();
+    await expect(nav.getByRole("button",{name:"two.ts",exact:true})).toHaveAttribute("aria-current","page");
     await this.page.getByRole("button",{name:"Expand side panel",exact:true}).click();
 
     expect((await panel.boundingBox())!.width).toBeGreaterThan(1100);

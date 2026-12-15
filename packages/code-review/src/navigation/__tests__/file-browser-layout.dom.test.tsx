@@ -10,7 +10,7 @@ it("opens navigation, closes on selection or Escape and returns keyboard focus",
   render(<MantineProvider><FileBrowserLayout navigation={close=><button onClick={close}>Choose file</button>}>
     {toggle=><>{toggle}<p>Source stays mounted</p></>}
   </FileBrowserLayout></MantineProvider>);
-  const toggle=screen.getByRole("button",{name:"Toggle file tree"});
+  const toggle=screen.getByRole("button",{name:"Show file tree"});
   const source=screen.getByText("Source stays mounted");
 
   fireEvent.click(toggle);
@@ -31,7 +31,7 @@ it("opens navigation, closes on selection or Escape and returns keyboard focus",
 
 it("keeps Changes overlay dismissal and focus behavior independent of Files",()=>{
   render(<MantineProvider><FileBrowserLayout variant="changes" navigation={close=><button onClick={close}>Choose change</button>}>{toggle=><>{toggle}<p>Diff stays mounted</p></>}</FileBrowserLayout></MantineProvider>);
-  const toggle=screen.getByRole("button",{name:"Toggle file tree"});
+  const toggle=screen.getByRole("button",{name:"Show file tree"});
   const source=screen.getByText("Diff stays mounted");
 
   fireEvent.click(toggle);
@@ -46,7 +46,7 @@ it("keeps Changes overlay dismissal and focus behavior independent of Files",()=
 
 it("dismisses navigation from the backdrop",()=>{
   render(<MantineProvider><FileBrowserLayout navigation={()=><button>File</button>}>{toggle=>toggle}</FileBrowserLayout></MantineProvider>);
-  const toggle=screen.getByRole("button",{name:"Toggle file tree"});
+  const toggle=screen.getByRole("button",{name:"Show file tree"});
 
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button",{name:"Close file tree"}));

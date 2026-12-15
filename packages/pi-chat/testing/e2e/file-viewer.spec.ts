@@ -160,6 +160,7 @@ test("Files expands and gives source full width with overlay navigation on narro
     await app.panel.expand();
     await app.panel.shouldBeExpanded();
     await app.files.shouldResizeTreeWithKeyboard();
+    await app.files.shouldHideAndRestoreWideTree();
     await app.panel.restore();
     await app.panel.shouldBeSplit();
     await app.files.shouldKeepSourceReadableInCompactView();

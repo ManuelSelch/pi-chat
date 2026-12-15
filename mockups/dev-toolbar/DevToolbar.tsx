@@ -15,6 +15,7 @@ export function DevToolbar({ selection, opened, onToggle, onPage, onChange }: {
 }) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const page = mockupPages.find(item => item.id === selection.page)!;
+  const approvedOptionsMatch = Object.entries(page.approvedOptions ?? {}).every(([id, value]) => selection.options[id] === value);
   const isOpen = (id: Panel) => opened && panel === id;
   const togglePanel = (id: Panel) => (open: boolean) => setPanel(open ? id : null);
   const selected = (value: string, current: string) => value === current ? <IconCheck size={13}/> : null;
@@ -27,7 +28,7 @@ export function DevToolbar({ selection, opened, onToggle, onPage, onChange }: {
         </MenuAction>
         <MenuAction label="Variants" icon={<IconLayout size={18}/>} opened={isOpen('variants')} onChange={togglePanel('variants')}>
           <Menu.Label>Variants / r{page.revision}</Menu.Label>
-          {page.variants.map(variant => <Menu.Item key={variant.value} rightSection={selected(variant.value, selection.variant)} onClick={() => onChange({ ...selection, variant: variant.value })}><div className="dev-variant-label"><span>{variant.label}</span>{page.status === 'approved' && (page.approvedVariant === variant.value || page.approvedVariants?.includes(variant.value)) && <Badge size="xs" color="teal" variant="light">Approved</Badge>}</div></Menu.Item>)}
+          {page.variants.map(variant => <Menu.Item key={variant.value} rightSection={selected(variant.value, selection.variant)} onClick={() => onChange({ ...selection, variant: variant.value })}><div className="dev-variant-label"><span>{variant.label}</span>{page.status === 'approved' && approvedOptionsMatch && (page.approvedVariant === variant.value || page.approvedVariants?.includes(variant.value)) && <Badge size="xs" color="teal" variant="light">Approved</Badge>}</div></Menu.Item>)}
         </MenuAction>
         <MenuAction label="States" icon={<IconPlayerPlay size={18}/>} opened={isOpen('states')} onChange={togglePanel('states')}>
           <Menu.Label>States</Menu.Label>

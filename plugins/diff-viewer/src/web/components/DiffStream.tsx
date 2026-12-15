@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodeView, WorkerPoolContextProvider, type CodeViewHandle, type CodeViewItem, type CodeViewReactOptions, type CodeViewAnnotationArgs } from "@pierre/diffs/react";
 import type { ChangedFile } from "../../contract.js";
 import { FileBrowserLayout, type FileOrganization } from "@manuelselch/pi-code-review/navigation";
-import { Text, TextInput } from "@mantine/core";
-import { IconSearch } from "@tabler/icons-react";
+import { ActionIcon, Portal, Text, TextInput } from "@mantine/core";
+import { IconSearch, IconX } from "@tabler/icons-react";
 import { groupFiles } from "../../domain/file-navigation.js";
 import { DiffSummary } from "./DiffSummary.js";
 import type { ReviewComment as Comment } from "../../domain/review.js";
@@ -17,11 +17,11 @@ import { DiffRendererBoundary } from "./DiffRendererBoundary.js";
 import { DocumentPreviewContainer } from "./DocumentPreviewContainer.js";
 import type { LoadDocument } from "./DocumentPreview.js";
 
-interface Props {organization:FileOrganization;onOrganizationChange(value:FileOrganization):void;files:ChangedFile[];wrap?:boolean;review?:ReviewActions;loadDocument?:LoadDocument;onPreviewingChange?(previewing:boolean):void}
+interface Props {organization:FileOrganization;onOrganizationChange(value:FileOrganization):void;files:ChangedFile[];wrap?:boolean;review?:ReviewActions;loadDocument?:LoadDocument;onPreviewingChange?(previewing:boolean):void;treeToolbar?:HTMLElement|null}
 export function DiffStream(props:Props) {
   return <DiffRendererBoundary files={props.files}><WorkerPoolContextProvider poolOptions={poolOptions} highlighterOptions={highlighterOptions}><DiffStreamContent {...props}/></WorkerPoolContextProvider></DiffRendererBoundary>;
 }
-function DiffStreamContent({files,wrap=true,review,organization,onOrganizationChange,loadDocument,onPreviewingChange}:Props) {
+function DiffStreamContent({files,wrap=true,review,organization,onOrganizationChange,loadDocument,onPreviewingChange,treeToolbar}:Props) {
   const viewer = useRef<CodeViewHandle<Comment,undefined>>(null);
   const clicked = useRef(false);
   const surface=useRef<HTMLDivElement>(null);
@@ -68,13 +68,24 @@ function DiffStreamContent({files,wrap=true,review,organization,onOrganizationCh
     header?.querySelector<HTMLInputElement>('input[value="diff"]')?.focus();
     returnFocus.current=null;
   },[mode]);
+  function filterFiles(value:string) {
+    clicked.current=false;
+    setQuery(value);
+    viewer.current?.scrollTo({type:"position",position:0,behavior:"instant"});
+  }
   return <>
   <FileBrowserLayout variant="changes" navigation={close=><>
-      <TextInput aria-label="Filter files by path" placeholder="Filter files…" size="xs" leftSection={<IconSearch size={13}/>} value={query} onChange={event=>{clicked.current=false;setQuery(event.currentTarget.value);viewer.current?.scrollTo({type:"position",position:0,behavior:"instant"});}} className="shrink-0 px-2.5 py-2.5"/>
+      <TextInput aria-label="Filter files by path" placeholder="Filter files…" size="xs" leftSection={<IconSearch size={13}/>} value={query} onChange={event=>filterFiles(event.currentTarget.value)} className="shrink-0 px-2.5 py-2.5"/>
       <FileNavigation organization={organization} onOrganizationChange={onOrganizationChange} files={visibleFiles} selected={active} onSelect={path=>{clicked.current=true;setSelected(path);if(!/\.(?:md|markdown)$/i.test(path)) setMode("diff");viewer.current?.scrollTo({type:"item",id:path,align:"start",behavior:"instant"});close();}}/>
     </>}>
-    {toggle=><>
-    <div className="hidden shrink-0 items-center gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-1 @max-[760px]/file-browser:flex">{toggle}<Text size="xs" c="dimmed">Changed files</Text></div>
+    {(toggle,treeVisible)=><>
+    {treeToolbar && <Portal target={treeToolbar}>{toggle}
+      {!treeVisible && query && <div className="order-last ml-auto flex min-w-0 max-w-[32%] shrink-0 items-center gap-1 self-center rounded-sm bg-(--mantine-color-default) pl-1.5">
+        <Text component="span" size="xs" className="min-w-0 truncate">Filter: {query}</Text>
+        <ActionIcon size="xs" color="gray" variant="subtle" aria-label="Clear file filter" className="shrink-0"
+          onClick={()=>{treeToolbar.querySelector<HTMLButtonElement>("button")?.focus();filterFiles("");}}><IconX size={12}/></ActionIcon>
+      </div>}
+    </Portal>}
     <div ref={surface} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
     {preview && <DocumentPreviewContainer file={previewFile} loadDocument={loadDocument} onDiff={showDiff}/>}
     <div role="region" aria-label="All file diffs" aria-hidden={!!preview} inert={!!preview} className={preview ? "invisible absolute inset-0 overflow-hidden" : "min-h-0 min-w-0 flex-1 overflow-hidden"}

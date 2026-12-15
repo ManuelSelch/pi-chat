@@ -5,11 +5,10 @@ interface Props {
   width:number;
   min:number;
   max:number;
-  className:string;
   onResize(width:number):void;
 }
 
-export function FileTreeSeparator({controls,width,min,max,className,onResize}:Props) {
+export function FileTreeSeparator({controls,width,min,max,onResize}:Props) {
   const drag=useRef<{pointer:number;x:number;width:number}|null>(null);
   const [dragging,setDragging]=useState(false);
   const resize=(value:number)=>onResize(Math.min(max,Math.max(min,value)));
@@ -29,7 +28,7 @@ export function FileTreeSeparator({controls,width,min,max,className,onResize}:Pr
   return <div role="separator" aria-label="Resize file tree" aria-orientation="vertical" aria-controls={controls}
     aria-valuemin={min} aria-valuemax={max} aria-valuenow={width} aria-valuetext={width+" pixels"} tabIndex={0}
     data-dragging={dragging}
-    className={"relative z-10 w-px shrink-0 cursor-col-resize touch-none bg-(--mantine-color-default-border) before:absolute before:inset-y-0 before:-inset-x-1 after:pointer-events-none after:absolute after:inset-y-0 after:-inset-x-px hover:after:bg-(--mantine-color-anchor) focus-visible:after:bg-(--mantine-color-anchor) data-[dragging=true]:after:bg-(--mantine-color-anchor) "+className}
+    className="relative z-10 w-px shrink-0 cursor-col-resize touch-none bg-(--mantine-color-default-border) before:absolute before:inset-y-0 before:-inset-x-1 after:pointer-events-none after:absolute after:inset-y-0 after:-inset-x-px hover:after:bg-(--mantine-color-anchor) focus-visible:after:bg-(--mantine-color-anchor) data-[dragging=true]:after:bg-(--mantine-color-anchor)"
     onKeyDown={onKeyDown}
     onPointerDown={event=>{
       if(event.button!==0 || drag.current) return;

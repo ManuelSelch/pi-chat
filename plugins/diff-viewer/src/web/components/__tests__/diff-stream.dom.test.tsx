@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { afterEach, expect, it, vi } from "vitest";
@@ -31,13 +31,19 @@ it("uses the multi-file virtualized surface and navigates without replacing its 
   expect(props.options?.overflow).toBe("wrap");
 });
 it("shows each filename only in its diff header outside the file tree",()=>{
-  const {container}=render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files}/></MantineProvider>);
+  function ViewerWithToolbar() {
+    const [toolbar,setToolbar]=useState<HTMLDivElement|null>(null);
+    return <><div role="group" aria-label="Comparison controls" ref={setToolbar}/>
+      <DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files} treeToolbar={toolbar}/>
+    </>;
+  }
+  const {container}=render(<MantineProvider><ViewerWithToolbar/></MantineProvider>);
   const navigation=screen.getByRole("navigation",{name:"Changed files"});
   const filenames=screen.getAllByText("first.ts").filter(node=>!navigation.contains(node));
 
   expect(filenames).toHaveLength(1);
   expect(container.querySelector("[data-diff-file='first.ts']")?.contains(filenames[0]!)).toBe(true);
-  const toggle=screen.getByRole("button",{name:"Toggle file tree"});
+  const toggle=within(screen.getByRole("group",{name:"Comparison controls"})).getByRole("button",{name:"Show file tree"});
   fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
 

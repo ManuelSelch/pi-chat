@@ -13,7 +13,7 @@ export class BrowserFilesDriver {
   private preview(path:string) {return this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});}
   private markdownView() {return this.page.getByRole("region",{name:"File viewer",exact:true}).getByRole("radiogroup",{name:"Markdown view",exact:true});}
   private async showTree() {
-    const toggle=this.page.getByRole("button",{name:"Toggle file tree",exact:true});
+    const toggle=this.page.getByRole("button",{name:/^(Show|Hide) file tree$/});
     if(await toggle.isVisible() && await toggle.getAttribute("aria-expanded")==="false") await toggle.click();
     await expect(this.tree()).toBeVisible();
   }
@@ -308,6 +308,24 @@ export class BrowserFilesDriver {
     await expect.poll(async()=>Math.round((await this.page.locator(`[id=${JSON.stringify(id)}]`).boundingBox())!.width)).toBe(167);
     await expect(this.source()).toBeVisible();
   }
+  async shouldHideAndRestoreWideTree() {
+    const divider=this.page.getByRole("separator",{name:"Resize file tree",exact:true});
+    const width=await divider.getAttribute("aria-valuenow");
+    const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
+    const source=await this.source().elementHandle();
+    await viewer.getByRole("button",{name:"Hide file tree",exact:true}).click();
+
+    await expect(this.tree()).toBeHidden();
+    await expect(divider).toBeHidden();
+    expect((await viewer.boundingBox())!.width).toBeCloseTo((await this.page.getByRole("group",{name:"File browser",exact:true}).boundingBox())!.width);
+
+    await viewer.getByRole("button",{name:"Show file tree",exact:true}).click();
+
+    await expect(divider).toHaveAttribute("aria-valuenow",width!);
+    await expect(this.tree().getByRole("button",{name:"src/main.ts",exact:true})).toHaveAttribute("aria-current","page");
+    expect(await this.source().evaluate((current,previous)=>current===previous,source!)).toBe(true);
+    await source?.dispose();
+  }
   async shouldKeepSourceReadableInCompactView() {
     await this.page.setViewportSize({width:600,height:800});
     await expect(this.page.getByRole("dialog",{name:"Sessions",exact:true})).toBeVisible();
@@ -328,6 +346,6 @@ export class BrowserFilesDriver {
     await this.showTree();
     await this.page.getByRole("button",{name:"README.md",exact:true}).press("Escape");
     await expect(this.tree()).toBeHidden();
-    await expect(this.page.getByRole("button",{name:"Toggle file tree",exact:true})).toBeFocused();
+    await expect(this.page.getByRole("button",{name:"Show file tree",exact:true})).toBeFocused();
   }
 }
