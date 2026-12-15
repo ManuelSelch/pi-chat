@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { existsSync, realpathSync } from "node:fs";
+import { canonicalSessionPath } from "../projects/session-path.js";
 import { validateProjectPath } from "../projects/project-path.js";
 import type { ImageContent, UiPromptResult, WebFeature } from "@manuelselch/pi-sdk/protocol";
 import type { RuntimeAdapter, RuntimeAdapterFactory, RuntimeEvent, RuntimeSnapshot } from "../runtime/contracts.js";
@@ -304,7 +305,7 @@ export class ChatApplicationService {
       this.assertMutable(open.sessionId);
       return open.sessionId;
     }
-    const key = (() => { try { return realpathSync(path); } catch { return resolve(path); } })();
+    const key = canonicalSessionPath(resolve(path));
     const pending = this.openingPaths.get(key);
     if (pending) return pending;
     const opening = this.openTab(() => this.factory.openSession(path));

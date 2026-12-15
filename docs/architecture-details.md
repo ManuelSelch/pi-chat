@@ -97,7 +97,8 @@ Folder paths are hidden in search presentation (still searchable); archived hist
 excluded. The three retired browser preferences are ignored, not migrated.
 
 Inbox and Quick Switcher share a projection of saved, unarchived history and
-runtime inventory, deduplicated by session path. Live rows use runtime titles
+runtime inventory, deduplicated by session path. The server resolves live paths
+to the same filesystem spelling as saved history. Live rows use runtime titles
 and status, including sessions not yet in the catalogue; selecting one focuses
 its runtime ID. Saved-only rows are opened by path. Inbox Blocked derives from blocked status; working sessions appear in the
 project-grouped sidebar and a collapsed Home section. Ready contains other idle conversations

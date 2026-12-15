@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
+import { canonicalSessionPath } from "../projects/session-path.js";
 import { firstUserMessage, sessionTitle } from "../projects/session-title.js";
 import { VERSION, snapshotSchema, promptSchema, type Event, type SessionSnapshot, type OpenSessionSummary, type ProtocolError, type Result } from "@manuelselch/pi-sdk/protocol";
 import type { RuntimeEvent, RuntimeSnapshot } from "../runtime/contracts.js";
@@ -48,7 +49,7 @@ export class ServerPublisher {
     const runtime = { status: entry.closing ? "closing" as const : snapshot.isStreaming ? "running" as const : "idle" as const,
       ...(entry.runtime?.runId ? { runId: entry.runtime.runId } : {}), ...(snapshot.lastError || entry.runtime?.lastError ? { lastError: snapshot.lastError ?? entry.runtime?.lastError } : {}) };
     return snapshotSchema.parse({ sessionId: id, throughSequence: entry.sequence, projectPath: snapshot.projectPath,
-      sessionPath: snapshot.sessionPath, sessionName: snapshot.sessionName, messages: snapshot.messages,
+      sessionPath: snapshot.sessionPath ? canonicalSessionPath(snapshot.sessionPath) : undefined, sessionName: snapshot.sessionName, messages: snapshot.messages,
       runtime, steeringMessages: snapshot.steeringMessages ?? [], settings: this.settings(snapshot), commands: snapshot.actions.commands, prompts: snapshot.prompts,
       presentation: { revision: entry.presentationRevision, ...presentation },
     });
@@ -57,7 +58,7 @@ export class ServerPublisher {
     const sessions: OpenSessionSummary[] = this.chat.openSessionSnapshots().map(state => {
       const raw = state.sessionId; const runtime = this.sessions.get(raw); const projectName = basename(state.projectPath) || state.projectPath;
       const status = runtime?.closing ? "closing" : state.prompts.length ? "blocked" : state.isStreaming ? "running" : "idle";
-      return { sessionId: this.wireId(raw), ...(state.sessionPath ? { sessionPath: state.sessionPath } : {}), title: sessionTitle(state.sessionName, firstUserMessage(state.messages)), projectPath: state.projectPath, projectName, status };
+      return { sessionId: this.wireId(raw), ...(state.sessionPath ? { sessionPath: canonicalSessionPath(state.sessionPath) } : {}), title: sessionTitle(state.sessionName, firstUserMessage(state.messages)), projectPath: state.projectPath, projectName, status };
     });
     return { revision: this.inventoryRevision, sessions };
   }
