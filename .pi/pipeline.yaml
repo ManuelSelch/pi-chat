@@ -13,6 +13,11 @@ suites:
     cwd: .
     timeoutSeconds: 300
     auto: after-agent
+  architecture:
+    command: [npm, run, verify:architecture]
+    cwd: .
+    timeoutSeconds: 60
+    auto: after-agent
   tooling:
     command: [npm, run, test:tooling]
     cwd: .

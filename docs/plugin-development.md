@@ -2,6 +2,7 @@
 
 - Each `plugins/<name>` directory with a `package.json` is an npm workspace via `plugins/*`. Keep its identity, exports, dependencies and standard scripts local; discovery derives catalog metadata from the manifest rather than a central registration list.
 - [Shared configuration](../config/plugins/) owns TypeScript, test-typecheck, Vitest and ESLint defaults. Plugin configs extend/import them; UI plugins retain their React types and DOM test setup.
+- Plugin web and browser activity modules use the [same two React Hooks lint rules as Chat](../config/react-hooks.mjs). Host and contract modules keep the standard TypeScript checks.
 - TypeScript `${configDir}` keeps source/output paths local to the consuming plugin. Production builds exclude colocated tests; test typechecks include them without emitting files.
 - [Shared cleanup](../scripts/clean-dist.mjs) removes only the invoking workspace's `dist/`. Local package scripts still run from their workspace directory.
 - [Artifact verification](../scripts/verify-plugin-package.mjs) checks every declared export/type/condition against `npm pack` contents and rejects source/test leakage. Local verification scripts retain feature-specific assertions and runtime entry checks.

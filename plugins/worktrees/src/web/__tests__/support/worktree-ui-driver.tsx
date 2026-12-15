@@ -15,6 +15,32 @@ interface Target { branch: string; base?: string }
 interface Call { method: "context" | "inspect" | "inspect-push" | "push" | "create" | "move" | "retry" | "freshSession" | "merge" | "remove"; input: Record<string, unknown> }
 interface LifecycleContext { targetBranch?: string; commits?: number; files?: number; sessions?: number; dirty?: "source" | "primary"; merged?: boolean; busySibling?: boolean; primary?: boolean }
 
+function Shell({ bind }: { bind(showSearch: (query: string) => void, refreshCommands: () => void): void }) {
+  const [query, setQuery] = useState<string>();
+  const input = useRef<HTMLInputElement>(null);
+  const workspace = worktreesUI.useWorkspace!();
+  const refreshCommands = worktreesUI.useRefreshCommands!();
+  useLayoutEffect(() => { bind(setQuery, refreshCommands); }, [bind, refreshCommands]);
+  useLayoutEffect(() => { if (query !== undefined) input.current?.focus(); }, [query]);
+  return <>
+    {query !== undefined && <section aria-label="Worktree search" onKeyDown={event => { if (event.key === "Escape") setQuery(undefined); }}>
+      <input ref={input} aria-label="Search commands" value={query} onChange={event => setQuery(event.target.value)} />
+      <div role="listbox" aria-label="Worktree commands">{worktreesUI.commands!.map(command => <Command key={command.id} command={command} onRun={() => setQuery(undefined)} />)}</div>
+    </section>}
+    <Modal opened={Boolean(workspace)} title={workspace?.title} onClose={() => workspace?.onClose()} closeButtonProps={{ "aria-label": "Close" }} returnFocus={false} transitionProps={{ duration: 0 }}>
+      <button aria-label="Back" onClick={() => { workspace?.onClose(); setQuery("/ worktree"); }}>Back</button>
+      {workspace && createElement(worktreesUI.Workspace!)}
+    </Modal>
+  </>;
+}
+
+function Command({ command, onRun }: { command: NonNullable<typeof worktreesUI.commands>[number]; onRun(): void }) {
+  const action = command.useAction();
+  return <button role="option" aria-label={command.name} aria-disabled={Boolean(action.disabled)} disabled={Boolean(action.disabled)} onClick={() => { onRun(); action.run(); }}>
+    {command.name}{action.context?.detail && <span>{action.context.detail}</span>}
+  </button>;
+}
+
 /** Real plugin/Mantine components with controlled host replies; no Chat imports. */
 export class WorktreeUiDriver {
   private connected = true;
@@ -91,36 +117,15 @@ export class WorktreeUiDriver {
     return <MantineProvider theme={{ components: { Popover: Popover.extend({ defaultProps: { hideDetached: false } }) } }}>
       <worktreesUI.Provider host={this.hostValue!}>
         {createElement(context.Component)}
-        <this.Shell />
+        <Shell bind={this.bindShell} />
         <textarea aria-label="Test composer" />
       </worktreesUI.Provider>
     </MantineProvider>;
   }
 
-  private Shell = () => {
-    const [query, setQuery] = useState<string>();
-    const input = useRef<HTMLInputElement>(null);
-    this.showSearch = setQuery;
-    const workspace = worktreesUI.useWorkspace!();
-    this.refreshCommands = worktreesUI.useRefreshCommands!();
-    useLayoutEffect(() => { if (query !== undefined) input.current?.focus(); }, [query]);
-    return <>
-      {query !== undefined && <section aria-label="Worktree search" onKeyDown={event => { if (event.key === "Escape") setQuery(undefined); }}>
-        <input ref={input} aria-label="Search commands" value={query} onChange={event => setQuery(event.target.value)} />
-        <div role="listbox" aria-label="Worktree commands">{worktreesUI.commands!.map(command => <this.Command key={command.id} command={command} onRun={() => setQuery(undefined)} />)}</div>
-      </section>}
-      <Modal opened={Boolean(workspace)} title={workspace?.title} onClose={() => workspace?.onClose()} closeButtonProps={{ "aria-label": "Close" }} returnFocus={false} transitionProps={{ duration: 0 }}>
-        <button aria-label="Back" onClick={() => { workspace?.onClose(); setQuery("/ worktree"); }}>Back</button>
-        {workspace && createElement(worktreesUI.Workspace!)}
-      </Modal>
-    </>;
-  };
-
-  private Command = ({ command, onRun }: { command: NonNullable<typeof worktreesUI.commands>[number]; onRun(): void }) => {
-    const action = command.useAction();
-    return <button role="option" aria-label={command.name} aria-disabled={Boolean(action.disabled)} disabled={Boolean(action.disabled)} onClick={() => { onRun(); action.run(); }}>
-      {command.name}{action.context?.detail && <span>{action.context.detail}</span>}
-    </button>;
+  private bindShell = (showSearch: (query: string) => void, refreshCommands: () => void) => {
+    this.showSearch = showSearch;
+    this.refreshCommands = refreshCommands;
   };
 
   private renderView(): void {

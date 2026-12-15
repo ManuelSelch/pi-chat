@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { UiPrompt, UiPromptResult } from "../../../../types/view-types.js";
 import { createPromptDraft, promptDraftKey, reconcilePromptDrafts, type PromptDraft } from "../utils/prompt-drafts.js";
 
@@ -17,7 +17,8 @@ export function usePromptPresentation(input: Input) {
   const server = input.serverInstanceId ?? "";
   const prompt = input.sessions[input.activeSessionId]?.prompts.at(-1);
   const key = prompt ? promptDraftKey(server, input.activeSessionId, prompt.id) : undefined;
-  const draft = useMemo(() => prompt && key ? drafts[key] ?? createPromptDraft(prompt) : undefined, [prompt, key, drafts]);
+  const savedDraft = key ? drafts[key] : undefined;
+  const draft = useMemo(() => prompt && key ? savedDraft ?? createPromptDraft(prompt) : undefined, [prompt, key, savedDraft]);
   const lastTop = useRef<{ key: string; server: string; session: string; prompt: UiPrompt; draft: PromptDraft } | undefined>(undefined);
   const latest = useRef(input);
   latest.current = input;
@@ -33,7 +34,7 @@ export function usePromptPresentation(input: Input) {
   useEffect(() => {
     if (!prompt || !key || !draft) return;
     const previous = lastTop.current;
-    if (previous && previous.key !== key && previous.server === server && previous.session === input.activeSessionId && !drafts[key]
+    if (previous && previous.key !== key && previous.server === server && previous.session === input.activeSessionId && !savedDraft
       && previous.prompt.kind === "select" && prompt.kind === "select" && previous.prompt.submission === "immediate" && prompt.submission === "immediate"
       && !previous.prompt.modelScope && !prompt.modelScope
       && previous.prompt.options?.length === prompt.options?.length
@@ -41,13 +42,13 @@ export function usePromptPresentation(input: Input) {
       setDrafts(current => current[key] ? current : { ...current, [key]: { ...draft, query: previous.draft.query, activeOption: previous.draft.activeOption } });
     }
     lastTop.current = { key, server, session: input.activeSessionId, prompt, draft };
-  }, [key, prompt, draft, server, input.activeSessionId]);
+  }, [key, prompt, draft, savedDraft, server, input.activeSessionId]);
 
-  function update(patch: Partial<PromptDraft>): void {
+  const update = useCallback((patch: Partial<PromptDraft>): void => {
     if (!key || !prompt) return;
     setDrafts(current => ({ ...current, [key]: { ...(current[key] ?? createPromptDraft(prompt)), ...patch } }));
-  }
-  function respond(promptId: string, result: UiPromptResult): void {
+  }, [key, prompt]);
+  const respond = useCallback((promptId: string, result: UiPromptResult): void => {
     const now = latest.current;
     if (!key || !prompt || prompt.id !== promptId || now.connection !== "open" || inFlight.current.has(key)
       || now.serverInstanceId !== input.serverInstanceId || now.activeSessionId !== input.activeSessionId
@@ -61,7 +62,7 @@ export function usePromptPresentation(input: Input) {
       if (now.serverInstanceId !== input.serverInstanceId || !now.sessions[owner]?.prompts.some(p => p.id === promptId)) return;
       setDrafts(current => current[key] ? { ...current, [key]: { ...current[key], submitting: false } } : current);
     });
-  }
+  }, [key, prompt, input, update]);
   return useMemo(() => ({ prompt, draft, update, respond, disabled: input.connection !== "open" || Boolean(draft?.submitting),
-    minimized: Boolean(draft?.minimized), minimize: () => update({ minimized: true }), reopen: () => update({ minimized: false }) }), [input, prompt, key, draft]);
+    minimized: Boolean(draft?.minimized), minimize: () => update({ minimized: true }), reopen: () => update({ minimized: false }) }), [input.connection, prompt, draft, update, respond]);
 }

@@ -11,8 +11,8 @@ import type { FileLogger } from "../logging/file-logger.js";
 import { DEFAULT_SLOW_REQUEST_MS } from "../logging/diagnostics.js";
 import type { AttachmentResolver } from "../runtime/contracts.js";
 import type { PluginRpc } from "./plugin-rpc.js";
-import { publicPluginSnapshot, type PluginManagement } from "./plugin-management.js";
-export type { PluginManagement } from "./plugin-management.js";
+import type { PluginManagement } from "../plugins/catalog.js";
+import { publicPluginSnapshot } from "./plugin-management.js";
 
 type ExecutableRequest = Exclude<Request, Request<"server.initialize">>;
 const MAX_FRAME_BYTES = 16_777_216;

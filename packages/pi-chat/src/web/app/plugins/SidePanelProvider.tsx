@@ -18,20 +18,22 @@ export function SidePanelProvider({children,view}:{children:ReactNode; view:Plug
   const key = view === "home" ? null : sessionId;
   const [selections,setSelections] = useState(() => new Map<string | null, Selection>());
   const {mode,active} = selections.get(key) ?? initialSelection;
-  function updateSelection(update: (selection: Selection) => Selection) {
+  const updateSelection = useCallback((update: (selection: Selection) => Selection) => {
     setSelections(previous => {
       const current = previous.get(key) ?? initialSelection;
       const next = update(current);
       if (next.mode === current.mode && next.active === current.active) return previous;
       return new Map(previous).set(key, next);
     });
-  }
-  const setMode = (value: PanelMode | ((mode: PanelMode) => PanelMode)) => updateSelection(current => ({ ...current, mode: typeof value === "function" ? value(current.mode) : value }));
-  const setActive = (value: string | null) => updateSelection(current => ({ ...current, active: value }));
+  }, [key]);
+  const setMode = useCallback((value: PanelMode | ((mode: PanelMode) => PanelMode)) =>
+    updateSelection(current => ({ ...current, mode: typeof value === "function" ? value(current.mode) : value })), [updateSelection]);
+  const setActive = useCallback((value: string | null) =>
+    updateSelection(current => ({ ...current, active: value })), [updateSelection]);
   useEffect(()=>{
     if (!panels.length) setMode("closed");
     if (active && !panels.some(panel=>panel.id===active)) setActive(panels[0]?.id ?? null);
-  },[panels,active,key]);
+  },[panels,active,setActive,setMode]);
   return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,active,select:setActive,
     openPanel:id=>{
       if (!panels.some(panel=>panel.id===id)) return false;

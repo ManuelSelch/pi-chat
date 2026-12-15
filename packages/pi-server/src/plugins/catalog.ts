@@ -1,9 +1,18 @@
 import { definePlugin, type Plugin, type RemoteContract } from "@manuelselch/pi-sdk/plugins";
+import type { PluginSnapshot } from "@manuelselch/pi-sdk/protocol";
 import type { ServerPluginServices } from "../index.js";
 import type { AttachmentResolver } from "../runtime/contracts.js";
 import { createPluginManager, type PluginMetadata } from "./manager.js";
 import { PluginPreferenceStore } from "./preferences.js";
-import type { PluginManagement } from "../transport/plugin-management.js";
+
+export interface PluginManagement {
+  snapshot(): PluginSnapshot;
+  enable(pluginId: string): Promise<PluginSnapshot>;
+  disable(pluginId: string): Promise<PluginSnapshot>;
+  restart(pluginId: string, rebuild?: boolean): Promise<PluginSnapshot>;
+  rescan?(): Promise<PluginSnapshot>;
+  subscribe(listener: (snapshot: PluginSnapshot) => void): () => void;
+}
 
 export interface HostPluginModule {
   createPlugin(services: ServerPluginServices): {

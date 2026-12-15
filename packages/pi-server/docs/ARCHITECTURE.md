@@ -69,7 +69,7 @@ From this package directory, check the current working tree with:
 npm run test:arch
 ```
 
-The script runs pinned pi-verify 0.2.7 through npx; its first run requires registry access unless already cached.
+The script runs the workspace’s lockfile-pinned pi-verify. From the repository root, `npm run verify:architecture` runs the same check as the local Pi pipeline and GitHub Actions.
 This is a static TypeScript import check, not runtime, security or behavioral verification.
 It excludes root-level source files, external package imports and recognized tests/declarations; nested folders are grouped into their top-level slice.
 The small `testing` source helper slice is included. No runtime code or dependency is added to the server by this configuration.

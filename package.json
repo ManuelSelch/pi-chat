@@ -31,6 +31,7 @@
     "test:packages": "npm test -w @manuelselch/pi-sdk && node scripts/run-plugins.mjs test && npm test -w @manuelselch/pi-server && npm test -w @manuelselch/pi-code-review",
     "verify:packages": "npm run verify:package -w @manuelselch/pi-sdk && node scripts/run-plugins.mjs verify:package && npm run verify:package -w @manuelselch/pi-server && npm run verify:package -w @manuelselch/pi-code-review",
     "verify:protocol": "node scripts/verify-protocol.mjs",
+    "verify:architecture": "npm run test:arch -w @manuelselch/pi-server",
     "test:e2e": "npm run test:e2e -w pi-chat",
     "test:production-smoke": "npm run test:production-smoke -w pi-chat",
     "capture:readme": "npm run capture:readme -w pi-chat --",
@@ -39,7 +40,8 @@
   "devDependencies": {
     "@vitest/coverage-v8": "5.0.0",
     "concurrently": "^10.0.5",
-    "vitest": "^5.0.0",
-    "typescript-eslint": "^8.72.1"
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.0.0"
   }
 }

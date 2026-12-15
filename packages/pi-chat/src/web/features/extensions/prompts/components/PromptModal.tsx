@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ActionIcon, Button, Group, Modal, Radio, ScrollArea, SegmentedControl, Stack, Text, Textarea, TextInput, UnstyledButton } from "@mantine/core";
 import { IconMinus } from "@tabler/icons-react";
 import { Markdown } from "../../../chat/markdown/components/MarkdownLazy.js";
@@ -70,21 +70,24 @@ export function PromptModal({ prompt, onRespond, draft: controlledDraft, onDraft
   const active = Math.min(activeOption, Math.max(options.length - 1, 0));
   const focusRef = usePromptFocus<HTMLElement>(shown?.id, visible && !waiting && (shown?.kind !== "select" || searchable));
 
+  const getHandoverDelay = useEffectEvent(() => shown?.submission === "explicit" || shown?.body ? 0 : HANDOVER_MS);
   useEffect(() => {
     if (prompt) { setShown(prompt); setClosing(false); return; }
     if (minimized || wasMinimized.current) { setShown(undefined); return; }
-    const timer = setTimeout(() => setClosing(true), shown?.submission === "explicit" || shown?.body ? 0 : HANDOVER_MS);
+    const timer = setTimeout(() => setClosing(true), getHandoverDelay());
     return () => clearTimeout(timer);
   }, [prompt, minimized]);
   useEffect(() => { wasMinimized.current = minimized; }, [minimized]);
 
-  useEffect(() => {
+  // A new prompt identity resets local input; rendering the same prompt again does not.
+  const syncLocalDraft = useEffectEvent(() => {
     if (!prompt) return;
     const carry = previous.current !== undefined && isSameMenu(previous.current, prompt);
     previous.current = prompt;
     if (onDraftChange) return;
     setLocalDraft(current => ({ ...createPromptDraft(prompt), ...(carry ? { query: current.query, activeOption: current.activeOption } : {}) }));
-  }, [prompt?.id]);
+  });
+  useEffect(() => { syncLocalDraft(); }, [prompt?.id]);
   useEffect(() => { if (prompt) lastDraft.current = draft; });
 
   useEffect(() => {

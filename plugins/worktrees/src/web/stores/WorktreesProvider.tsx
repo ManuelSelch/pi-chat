@@ -186,7 +186,7 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
       setFailure({ code: "session-initialization", message: reason(error) });
       setRecovery(true);
     } finally { setSubmitting(false); }
-  }, [mode, branch, base, busy, submitting, host, sessionId]);
+  }, [mode, branch, base, busy, submitting, host, sessionId, focusComposerSoon]);
 
   const retry = useCallback(async () => {
     if (!recovery || !mode || submitting) return;

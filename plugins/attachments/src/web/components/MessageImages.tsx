@@ -5,20 +5,20 @@ import { attachmentsContract } from "../../contract.js";
 import { useAttachments } from "../stores/AttachmentsProvider.js";
 
 function MessageImage({ sessionId, messageId, index }: { sessionId: string; messageId: string; index: number }) {
-  const { host } = useAttachments();
+  const { request } = useAttachments().host;
   const [source, setSource] = useState("");
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     setSource(""); setError(false);
-    void host.request(client => client.plugin(attachmentsContract).read({ sessionId, messageId, index })).then(result => {
+    void request(client => client.plugin(attachmentsContract).read({ sessionId, messageId, index })).then(result => {
       if (!active) return;
       if (result.ok) setSource(`data:${result.value.mimeType};base64,${result.value.data}`);
       else setError(true);
     }, () => { if (active) setError(true); });
     return () => { active = false; };
-  }, [host.request, sessionId, messageId, index, attempt]);
+  }, [request, sessionId, messageId, index, attempt]);
   if (error) return <Button size="compact-xs" variant="subtle" color="gray" onClick={() => setAttempt(value => value + 1)}>Retry image</Button>;
   if (!source) return <Loader size="xs" aria-label="Loading attached image" />;
   return <img src={source} alt={`Attached image ${index + 1}`} loading="lazy" style={{ maxWidth: "min(240px, 100%)", maxHeight: 180, objectFit: "contain", borderRadius: 8 }} />;

@@ -1,7 +1,18 @@
 import tseslint from 'typescript-eslint';
+import { reactHookRules } from '../../config/react-hooks.mjs';
+import { dependencyBoundaries } from './config/dependency-boundaries.mjs';
 
 export default [
   { ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'coverage-e2e/**', 'test-results/**', 'mockups/**', 'vendor/**', 'packages/**'] },
+  {
+    files: ['**/*.{ts,tsx,js,mjs,cjs}'],
+    plugins: { 'pi-chat': { rules: { 'dependency-boundaries': dependencyBoundaries } } },
+    rules: { 'pi-chat/dependency-boundaries': 'error' },
+  },
+  {
+    files: ['src/web/**/*.{ts,tsx}'],
+    ...reactHookRules,
+  },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parser: tseslint.parser },

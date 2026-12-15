@@ -12,7 +12,8 @@
 
 ## Verification
 
-- Run the root Pi pipeline for lint, tooling, build, Chat tests, SDK/plugin/Server typing/tests, isolated tarball consumers, protocol drift, browser tests and production restart smoke.
+- Run the root Pi pipeline for lint, architecture, tooling, build, Chat tests, SDK/plugin/Server typing/tests, isolated tarball consumers, protocol drift, browser tests and production restart smoke.
+- `npm run verify:architecture` runs the [Server diagram contract](../packages/pi-server/docs/ARCHITECTURE.md#diagram-contract-and-verification), also checked in CI. It needs no build.
 - Build once with `npm run build` before running individual verification suites; repeat only when inputs change. Focused commands: `npm test -- <filter>`, `npm run test:packages`, `npm run verify:packages`, `npm run verify:protocol`, `npm run test:e2e`, `npm run test:production-smoke`.
 - After installing dependencies, run `./node_modules/.bin/playwright install chromium` from the root to install Chromium for browser tests.
 - Browser failure screenshots (including trace screenshots) are opt-in: set `PI_CHAT_TEST_SCREENSHOTS=1` only when capture is requested; default traces retain DOM diagnostics without images.

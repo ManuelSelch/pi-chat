@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AppState } from "../../../../app/stores/app-state.js";
 import { hasSavedSession, historyRows, reconcileLater, type LaterEntry } from "../utils/inbox-model.js";
 import { loadLater, saveLater } from "../lib/later-storage.js";
@@ -30,12 +30,12 @@ export function useInboxLifecycle(app: Pick<AppState, "connection" | "tabsKnown"
   const latest = useRef({ app, operations });
   latest.current = { app, operations };
 
-  function persist(next: LaterEntry[]) {
+  const persist = useCallback((next: LaterEntry[]) => {
     if (!initial.readable) throw new Error(initial.error);
     saveLater(endpoint, next);
     entriesRef.current = next;
     setEntries(next);
-  }
+  }, [initial, endpoint]);
   // Do not reconcile a command against inventory from before its result. New
   // authoritative inventory/catalogue/connection updates resolve uncertainty.
   useEffect(() => {
@@ -48,13 +48,13 @@ export function useInboxLifecycle(app: Pick<AppState, "connection" | "tabsKnown"
     if (JSON.stringify(next) === JSON.stringify(entriesRef.current)) return;
     try { persist(next); uncertain.current = false; }
     catch (cause) { setError(errorText(cause)); }
-  }, [app.closingRuntimePaths, app.tabs, app.catalogue, app.connection, app.tabsKnown, app.catalogueKnown, pending]);
+  }, [app.closingRuntimePaths, app.tabs, app.catalogue, app.connection, app.tabsKnown, app.catalogueKnown, pending, initial.readable, persist]);
 
   useEffect(() => {
     setArchivingPaths(paths => paths.filter(path => hasSavedSession(app.catalogue, path) || app.tabs.some(tab => sameSessionPath(tab.sessionPath, path))));
   }, [app.catalogue, app.tabs]);
 
-  async function run(operation: () => Promise<void>) {
+  const run = useCallback(async (operation: () => Promise<void>) => {
     if (locked.current || uncertain.current || latest.current.app.connection !== "open") return;
     locked.current = true; setPending(true); setError(undefined);
     try { await operation(); }
@@ -62,17 +62,17 @@ export function useInboxLifecycle(app: Pick<AppState, "connection" | "tabsKnown"
       setError(unknownOutcome(cause) ? `${errorText(cause)} The server outcome is unknown; reload to reconcile. No retry was sent.` : errorText(cause));
     }
     finally { locked.current = false; setPending(false); }
-  }
+  }, []);
 
-  const select = (path: string) => run(async () => {
+  const select = useCallback((path: string) => run(async () => {
     const tab = latest.current.app.tabs.find(tab => sameSessionPath(tab.sessionPath, path));
     if (tab) { latest.current.operations.focus(tab.sessionId); return; }
     if (!hasSavedSession(latest.current.app.catalogue, path)) return;
     const id = await latest.current.operations.open(path);
     latest.current.operations.focus(id);
-  });
+  }), [run]);
 
-  const park = (target: string) => run(async () => {
+  const park = useCallback((target: string) => run(async () => {
     const tab = latest.current.app.tabs.find(tab => tab.sessionId === target || sameSessionPath(tab.sessionPath, target));
     const path = tab?.sessionPath ?? target;
     if ((tab && tab.status !== "idle") || !hasSavedSession(latest.current.app.catalogue, path)) return;
@@ -91,16 +91,16 @@ export function useInboxLifecycle(app: Pick<AppState, "connection" | "tabsKnown"
     }
     // If this write fails, the persisted pending intent is still recoverable.
     persist(entriesRef.current.map(entry => sameSessionPath(entry.path, path) ? { path, phase: "parked" } : entry));
-  });
+  }), [run, persist]);
 
-  const resume = (path: string) => run(async () => {
+  const resume = useCallback((path: string) => run(async () => {
     if (!entriesRef.current.some(entry => sameSessionPath(entry.path, path))) return;
     const id = await latest.current.operations.open(path);
     persist(entriesRef.current.filter(entry => !sameSessionPath(entry.path, path)));
     latest.current.operations.focus(id);
-  });
+  }), [run, persist]);
 
-  const archive = (path: string) => run(async () => {
+  const archive = useCallback((path: string) => run(async () => {
     const tab = latest.current.app.tabs.find(tab => sameSessionPath(tab.sessionPath, path));
     if (tab && tab.status !== "idle") return;
     setArchivingPaths(paths => [...paths, path]);
@@ -110,7 +110,7 @@ export function useInboxLifecycle(app: Pick<AppState, "connection" | "tabsKnown"
       throw cause;
     }
     persist(entriesRef.current.filter(entry => !sameSessionPath(entry.path, path)));
-  });
+  }), [run, persist]);
 
   const later = useMemo(() => {
     const saved = new Set(entries.map(entry => entry.path));
@@ -121,5 +121,5 @@ export function useInboxLifecycle(app: Pick<AppState, "connection" | "tabsKnown"
     later, archivingPaths,
     pending: busy, error,
     select, park, resume, archive, dismissError: () => setError(undefined),
-  }), [later, archivingPaths, busy, error]);
+  }), [later, archivingPaths, busy, error, select, park, resume, archive]);
 }

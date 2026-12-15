@@ -30,7 +30,7 @@
     "capture:readme": "tsx scripts/capture-readme.ts",
     "pretest:watch": "npm --prefix ../.. run generate:plugins",
     "test:watch": "vitest",
-    "lint": "eslint src testing extension vite.config.ts --max-warnings 0",
+    "lint": "eslint src testing extension scripts vite.config.ts --max-warnings 0",
     "test:tooling": "node --test testing/tooling/*.check.mjs"
   },
   "engines": {

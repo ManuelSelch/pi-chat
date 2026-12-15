@@ -23,6 +23,21 @@ test('workspace verification builds dependencies and Chat once, then consumes ar
   assert.equal(server.scripts['verify:package'], 'node scripts/verify-package.mjs');
 });
 
+test('local and CI verification run the same lockfile-pinned architecture check', async () => {
+  const root = await manifest('../../package.json');
+  const server = await manifest('../../packages/pi-server/package.json');
+  const lock = await manifest('../../package-lock.json');
+  const pipeline = await readFile(new URL('../../.pi/pipeline.yaml', import.meta.url), 'utf8');
+  const workflow = await readFile(new URL('../../.github/workflows/tests.yml', import.meta.url), 'utf8');
+
+  assert.equal(root.scripts['verify:architecture'], 'npm run test:arch -w @manuelselch/pi-server');
+  assert.equal(server.scripts['test:arch'], 'pi-verify architecture');
+  assert.match(server.devDependencies['@manuelselch/pi-verify'], /^\d+\.\d+\.\d+$/);
+  assert.equal(lock.packages['packages/pi-server'].devDependencies['@manuelselch/pi-verify'], server.devDependencies['@manuelselch/pi-verify']);
+  assert.match(pipeline, /\n  architecture:\n    command: \[npm, run, verify:architecture\]\n    cwd: \.[\s\S]*?\n    auto: after-agent\n/);
+  assert.match(workflow, /\n      - run: npm run verify:architecture\n/);
+});
+
 test('SDK artifact verification packs existing output without invoking prepack builds', async () => {
   const source = await readFile(new URL('../../packages/pi-sdk-typescript/scripts/verify-package.mjs', import.meta.url), 'utf8');
 

@@ -7,7 +7,7 @@ import { PiClient, createWebSocketTransport, type PluginSnapshot } from "@manuel
 import { ChatApplicationService } from "../../src/application/chat-application-service.js";
 import { ProjectSessionService } from "../../src/projects/project-session-service.js";
 import { WebSocketTransport } from "../../src/transport/websocket-transport.js";
-import type { PluginManagement } from "../../src/transport/plugin-management.js";
+import type { PluginManagement } from "../../src/plugins/catalog.js";
 import { PluginPreferenceStore } from "../../src/plugins/preferences.js";
 
 /** A structural manager double: transport integration does not depend on bootstrap wiring. */
