@@ -331,6 +331,24 @@ export class BrowserDiffDriver {
     )));
     await writeFile(join(this.projectPath,"zz-generated.ts"),Array.from({length:2200},(_,line)=>"export const generated"+line+" = "+line+";").join("\n")+"\n");
   }
+  async shouldResizeFullTree() {
+    await this.page.setViewportSize({width:1280,height:500});
+    const nav=this.page.getByRole("navigation",{name:"Changed files"});
+    await expect(nav.getByRole("button",{name:"perf-23.ts",exact:true})).toBeVisible();
+    await expect.poll(()=>nav.evaluate(element=>element.scrollHeight-element.clientHeight)).toBeGreaterThan(0);
+    const sidebar=nav.locator("xpath=ancestor::div[contains(concat(' ',normalize-space(@class),' '),' resize-x ')][1]");
+    const box=(await sidebar.boundingBox())!;
+    const gripY=box.y+box.height-9;
+    const treeBox=(await nav.boundingBox())!;
+    expect(treeBox.y+treeBox.height,"tree viewport ends above the resize grip").toBeLessThan(gripY);
+
+    await this.page.mouse.move(box.x+box.width-9,gripY);
+    await this.page.mouse.down();
+    await this.page.mouse.move(box.x+box.width+71,gripY,{steps:5});
+    await this.page.mouse.up();
+
+    await expect.poll(async()=>(await sidebar.boundingBox())?.width).toBeGreaterThan(box.width+50);
+  }
   async shouldDeferOffscreenHighlighting() {
     await this.showTree();
     await expect(this.page.getByRole("navigation",{name:"Changed files"}).getByRole("button",{name:"perf-23.ts",exact:true})).toBeVisible();

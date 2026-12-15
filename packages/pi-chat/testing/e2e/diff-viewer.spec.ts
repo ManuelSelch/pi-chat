@@ -131,6 +131,18 @@ test("Changes switches between folders and categories without losing review draf
   } finally {await app.dispose();}
 });
 
+test("a full changed-files tree does not block the resize grip",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
+  try {
+    await app.changes.prepareManyChanges();
+    await app.sessions.create({responses:[]});
+    await app.changes.open();
+    await app.panel.expand();
+
+    await app.changes.shouldResizeFullTree();
+  } finally {await app.dispose();}
+});
+
 test("large comparisons highlight on demand and keep generated files responsive",async({page})=>{
   const app = await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
   try {
