@@ -1,7 +1,13 @@
 import tseslint from 'typescript-eslint';
+import { dependencyBoundaries } from './config/dependency-boundaries.mjs';
 
 export default [
   { ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'coverage-e2e/**', 'test-results/**', 'mockups/**', 'vendor/**', 'packages/**'] },
+  {
+    files: ['**/*.{ts,tsx,js,mjs,cjs}'],
+    plugins: { 'pi-chat': { rules: { 'dependency-boundaries': dependencyBoundaries } } },
+    rules: { 'pi-chat/dependency-boundaries': 'error' },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parser: tseslint.parser },

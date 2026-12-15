@@ -57,7 +57,7 @@
     "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run test:unit && npm run test:package",
-    "test:arch": "npx --yes @manuelselch/pi-verify@0.2.7 architecture",
+    "test:arch": "pi-verify architecture",
     "test:unit": "vitest run",
     "test:package": "node --test --test-concurrency=2 test/*.test.mjs",
     "measure:server-memory": "npm run build && node scripts/compare-server-memory.mjs",
@@ -80,8 +80,9 @@
     "zod": "^4.6.4"
   },
   "devDependencies": {
-    "@manuelselch/pi-plugin-folder-opening": "0.1.0",
     "@manuelselch/pi-plugin-file-opening": "0.1.0",
+    "@manuelselch/pi-plugin-folder-opening": "0.1.0",
+    "@manuelselch/pi-verify": "0.2.7",
     "@types/express": "^5.0.6",
     "@types/node": "^26.5.1",
     "@types/ws": "^8.18.1",

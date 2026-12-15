@@ -22,6 +22,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npm run verify:architecture
       - run: npm run lint && npm run test:tooling
 
   build:

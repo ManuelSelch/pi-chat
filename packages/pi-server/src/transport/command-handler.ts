@@ -8,7 +8,8 @@ import { ProjectPathError } from "../projects/project-path.js";
 import { V2OperationError, type V2Execution } from "./v2-connection.js";
 import { ImagePromptError, type AttachmentResolver } from "../runtime/contracts.js";
 import type { PluginRpc } from "./plugin-rpc.js";
-import { publicPluginSnapshot, type PluginManagement } from "./plugin-management.js";
+import type { PluginManagement } from "../plugins/catalog.js";
+import { publicPluginSnapshot } from "./plugin-management.js";
 
 /** Validates/admit synchronously; no admitted work runs before its receipt. */
 export async function executeOperation(command: Exclude<Request, Request<"server.initialize">>, chat: ChatApplicationService, publisher: ServerPublisher, pluginRpc?: PluginRpc, resolveAttachments?: AttachmentResolver, pluginManagement?: PluginManagement): Promise<V2Execution> {
