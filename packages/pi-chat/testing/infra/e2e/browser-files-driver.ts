@@ -336,6 +336,31 @@ export class BrowserFilesDriver {
     expect(await this.source().evaluate((current,previous)=>current===previous,source!)).toBe(true);
     await source?.dispose();
   }
+  async shouldUseOverlayAtMediumWidth() {
+    const viewport=this.page.viewportSize()!;
+    const browser=this.page.getByRole("group",{name:"File browser",exact:true});
+    const divider=this.page.getByRole("separator",{name:"Resize file tree",exact:true});
+    const width=()=>browser.evaluate(element=>element.getBoundingClientRect().width);
+    await this.page.setViewportSize({width:700,height:viewport.height});
+    const inset=700-Math.round(await width());
+    if(inset>1) await this.page.setViewportSize({width:700+inset,height:viewport.height});
+    await expect.poll(width).toBeGreaterThan(620);
+    expect(await width()).toBeLessThan(760);
+
+    await expect(this.tree()).toBeHidden();
+    await expect(divider).toBeHidden();
+    await this.showTree();
+
+    await expect(this.page.getByRole("button",{name:"Close file tree",exact:true})).toBeVisible();
+    const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
+    expect((await viewer.boundingBox())!.width).toBeCloseTo(await width(),0);
+    await this.hideTree();
+
+    await expect(this.tree()).toBeHidden();
+    await this.page.setViewportSize(viewport);
+    await expect(divider).toBeVisible();
+    await expect(this.tree().getByRole("button",{name:"src/main.ts",exact:true})).toHaveAttribute("aria-current","page");
+  }
   async shouldKeepSourceReadableInCompactView() {
     await this.page.setViewportSize({width:600,height:800});
     await expect(this.page.getByRole("dialog",{name:"Sessions",exact:true})).toBeVisible();

@@ -21,7 +21,7 @@ export function FileBrowserLayout({navigation,children,treeToolbar,variant="file
   const toggleRef=useRef<HTMLButtonElement>(null);
   const navigationRef=useRef<HTMLDivElement>(null);
   const changes=variant==="changes";
-  const overlay=measured.browser<(changes ? 760 : 620);
+  const overlay=measured.browser<760;
   const overlayVisible=overlay && overlayOpen;
   const treeVisible=overlay ? overlayOpen : wideOpen;
   useLayoutEffect(()=>{
@@ -58,9 +58,11 @@ export function FileBrowserLayout({navigation,children,treeToolbar,variant="file
   const max=Math.max(min,Math.floor(measured.browser*(changes ? .45 : .4)));
   const width=Math.min(max,Math.max(min,preferredWidth ?? measured.navigation));
   const navigationWidth=preferredWidth===undefined ? undefined : {"--file-tree-width":preferredWidth+"px"} as CSSProperties;
-  const navigationClass=changes
-    ? "w-[var(--file-tree-width,390px)] min-w-[280px] max-w-[45%] @max-[1100px]/file-browser:w-[var(--file-tree-width,310px)] @max-[760px]/file-browser:absolute @max-[760px]/file-browser:inset-y-0 @max-[760px]/file-browser:left-0 @max-[760px]/file-browser:z-30 @max-[760px]/file-browser:w-[350px] @max-[760px]/file-browser:min-w-0 @max-[760px]/file-browser:max-w-[94%] @max-[760px]/file-browser:shadow-xl "
-    : "w-[var(--file-tree-width,160px)] min-w-[135px] max-w-[40%] min-[1400px]:w-[var(--file-tree-width,180px)] @max-[620px]/file-browser:absolute @max-[620px]/file-browser:inset-y-0 @max-[620px]/file-browser:left-0 @max-[620px]/file-browser:z-30 @max-[620px]/file-browser:w-[210px] @max-[620px]/file-browser:max-w-[80%] @max-[620px]/file-browser:shadow-xl ";
+  const dockedClass=changes
+    ? "w-[var(--file-tree-width,390px)] min-w-[280px] max-w-[45%] @max-[1100px]/file-browser:w-[var(--file-tree-width,310px)]"
+    : "w-[var(--file-tree-width,160px)] min-w-[135px] max-w-[40%] min-[1400px]:w-[var(--file-tree-width,180px)]";
+  const overlayClass="absolute inset-y-0 left-0 z-30 shadow-xl "+(changes ? "w-[350px] max-w-[94%]" : "w-[210px] max-w-[80%]");
+  const navigationClass=overlay ? overlayClass : dockedClass;
   return <div ref={browserRef} role="group" aria-label="File browser" className="@container/file-browser relative flex min-h-0 min-w-0 flex-1 has-[[data-dragging=true]]:select-none"
     onKeyDown={event=>{if(event.key!=="Escape" || !overlayVisible) return;event.stopPropagation();close();}}>
     {treeToolbar && <Portal target={treeToolbar}>
