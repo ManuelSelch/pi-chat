@@ -1,0 +1,8 @@
+{
+  "testRunner": "vitest",
+  "coverageAnalysis": "perTest",
+  "mutate": ["packages/pi-chat/src/web/features/sessions/inbox/utils/inbox-model.ts"],
+  "testFiles": ["packages/pi-chat/src/web/features/sessions/inbox/__test__/inbox-model.test.ts"],
+  "reporters": ["clear-text", "html"],
+  "concurrency": 2
+}

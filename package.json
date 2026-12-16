@@ -22,6 +22,7 @@
     "build": "npm run build:packages && npm run build:harness -w pi-chat && npm run build:app -w pi-chat",
     "start": "npm start -w pi-chat",
     "test": "npm test -w pi-chat --",
+    "test:mutation": "stryker run",
     "test:coverage": "node scripts/report-package-coverage.mjs unit",
     "test:packages:coverage": "node scripts/report-package-coverage.mjs packages",
     "test:e2e:coverage": "node scripts/report-package-coverage.mjs e2e",
@@ -38,6 +39,8 @@
     "dev:plugins": "node scripts/run-plugins.mjs watch"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@vitest/coverage-v8": "5.0.0",
     "concurrently": "^10.0.5",
     "eslint-plugin-react-hooks": "7.1.1",

@@ -22,6 +22,12 @@
 - Run suites serially when they share compiled assets; production restart smoke intentionally rebuilds them.
 - [Journey performance diagnostics and baseline](performance/README.md) measure production assets; local-history modes are opt-in and read-only.
 
+## Mutation testing
+
+- From the root, run `npm run test:mutation` after installing dependencies, or run the manual `mutation` Pi suite. No build or browser is needed.
+- The [Stryker config](../stryker.config.json) mutates only the inbox model and runs its existing Vitest unit tests. It does not enforce a minimum score or run in CI.
+- Open `reports/mutation/mutation.html`. Use meaningful survivors to find missing assertions; a survivor can also be behaviorally equivalent.
+
 ## CI and static analysis
 
 - The root [workflow](../.github/workflows/tests.yml) shares the compiled workspace, test harness, generated plugin catalogs and Linux terminal binding with unit, package and E2E jobs. Production smoke deliberately rebuilds as part of restart verification.
