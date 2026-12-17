@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
 import { snapshotSchema, operationSchemas, type Capability, type ServerMessage, type Event, type Request } from "@manuelselch/pi-sdk/protocol";
 import type { ScopedSession, SessionScope } from "../application/session-scope.js";
+import { resolveWorktreeSessionTarget } from "../projects/worktree-session-target.js";
 import { ChatApplicationService } from "../application/chat-application-service.js";
 import { ServerPublisher } from "./server-publisher.js";
 import { executeOperation } from "./command-handler.js";
@@ -77,6 +78,26 @@ export class WebSocketTransport {
     this.publisher.inventoryChanged();
     // SDKs accept snapshots only after inventory introduces the public id.
     await this.publisher.sendSnapshot(raw);
+    return id;
+  }
+  async startWorktreeSession(sourceId: string, target: string, kickoff: string): Promise<string> {
+    const projectPath = await resolveWorktreeSessionTarget(this.chat.getSession(sourceId).projectPath, target);
+    if (projectPath !== target) throw new Error("The confirmed worktree path has changed.");
+    const id = await this.createPluginSession(projectPath);
+    const raw = this.publisher.rawId(id);
+    // Do not wait for the review to finish (it may ask questions in its own session).
+    void this.chat.prompt(raw, kickoff).catch(error => {
+      if (this.chat.openSessionIds().includes(sourceId)) this.publisher.publish(sourceId, {
+        type: "notification", level: "error", message: `Worktree session opened, but its kickoff failed: ${error instanceof Error ? error.message : String(error)}`,
+      });
+    }).finally(async () => {
+      if (this.chat.openSessionIds().includes(raw)) {
+        this.publisher.settingsChanged(raw);
+        await this.publisher.sendSnapshot(raw);
+      }
+      this.publisher.inventoryChanged();
+      await this.publisher.refreshProjects();
+    }).catch(() => undefined);
     return id;
   }
   async relocatePluginSession(sessionId: string, projectPath: string): Promise<string> {

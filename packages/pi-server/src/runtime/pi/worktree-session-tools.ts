@@ -1,0 +1,56 @@
+import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+
+interface WorktreeSessionActions {
+  resolveTarget(cwd: string, path: string): Promise<string>;
+  move(sessionId: string, path: string): void;
+  start(sessionId: string, path: string, kickoff: string): Promise<string>;
+}
+
+const path = Type.String({ minLength: 1, maxLength: 4096, description: "Path to the root of an existing linked worktree (absolute or relative to this session)." });
+const text = (value: string) => [{ type: "text" as const, text: value }];
+
+export function createWorktreeSessionTools(actions: WorktreeSessionActions): ExtensionFactory {
+  return pi => {
+    let pendingMove: { sessionId: string; path: string } | undefined;
+    pi.on("session_shutdown", () => { pendingMove = undefined; });
+    pi.on("agent_settled", ({ aborted }) => {
+      const move = pendingMove;
+      pendingMove = undefined;
+      if (move && !aborted) actions.move(move.sessionId, move.path);
+    });
+
+    pi.registerTool({
+      name: "worktree_move_session",
+      label: "Move session to worktree",
+      description: "Continue this conversation in an existing linked worktree of the same repository. Use only at the user's request, after creating or locating the worktree. Requires confirmation. Make it your final tool call: the session stays in the source checkout until this turn settles.",
+      parameters: Type.Object({ path }),
+      executionMode: "sequential",
+      async execute(_id, input, signal, _update, ctx) {
+        if (pendingMove) throw new Error("This turn already has a pending session move.");
+        const target = await actions.resolveTarget(ctx.cwd, input.path);
+        if (signal?.aborted || !ctx.hasUI || !await ctx.ui.confirm("Move this conversation?", `Continue this conversation in:\n${target}\n\nThe original transcript stays saved.`) || signal?.aborted)
+          return { content: text("Move cancelled."), details: undefined };
+        pendingMove = { sessionId: ctx.sessionManager.getSessionId(), path: target };
+        return { content: text(`Move approved for ${target}. It will be attempted after this turn settles; do not make more changes in the source checkout.`), details: undefined, terminate: true };
+      },
+    });
+
+    pi.registerTool({
+      name: "worktree_start_session",
+      label: "Start session in worktree",
+      description: "Start a separate, fresh Pi Chat session in an existing linked worktree of the same repository and submit the kickoff. Use only at the user's request, e.g. after checking out a PR to run its review workflow. Requires confirmation; does not switch the current view.",
+      parameters: Type.Object({ path, kickoff: Type.String({ minLength: 1, maxLength: 16000, description: "Self-contained first message or the requested Pi review slash command. Shell input is not allowed." }) }),
+      executionMode: "sequential",
+      async execute(_id, input, signal, _update, ctx) {
+        const kickoff = input.kickoff.trim();
+        if (!kickoff || kickoff.startsWith("!")) throw new Error("Supply a kickoff message or Pi slash command, not shell input.");
+        const target = await actions.resolveTarget(ctx.cwd, input.path);
+        if (signal?.aborted || !ctx.hasUI || !await ctx.ui.confirm("Start a separate worktree session?", `Worktree: ${target}\n\nPi will load the target checkout's project configuration and extensions.\n\nFirst input:\n${kickoff}`) || signal?.aborted)
+          return { content: text("Session start cancelled."), details: undefined };
+        const sessionId = await actions.start(ctx.sessionManager.getSessionId(), target, kickoff);
+        return { content: text(`Started a separate session in ${target} (${sessionId}) and submitted the kickoff. It is available in Pi Chat's session list.`), details: { sessionId, projectPath: target } };
+      },
+    });
+  };
+}

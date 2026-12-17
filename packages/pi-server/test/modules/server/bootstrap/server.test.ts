@@ -22,7 +22,7 @@ beforeEach(() => { captured.factories.length = 0; vi.clearAllMocks(); });
 
 describe("server runtime factory defaults", () => {
   it.each(["omitted", "undefined"])("lazily delegates all default factory methods when %s", async (argument) => {
-    const server = argument === "omitted" ? await createPiServer({  }) : await createPiServer({  });
+    const server = argument === "omitted" ? await createPiServer() : await createPiServer({ runtimeFactory: undefined });
     try {
       expect(PiRuntimeAdapter.create).not.toHaveBeenCalled();
       expect(PiRuntimeAdapter.openSession).not.toHaveBeenCalled();
@@ -35,9 +35,9 @@ describe("server runtime factory defaults", () => {
       await expect(factory.continueProject("/project")).resolves.toBe(adapter);
       await expect(factory.openSession("/session.jsonl")).resolves.toBe(adapter);
       await expect(factory.newSession("/new-project")).resolves.toBe(adapter);
-      expect(PiRuntimeAdapter.create).toHaveBeenCalledExactlyOnceWith("/project");
-      expect(PiRuntimeAdapter.openSession).toHaveBeenCalledExactlyOnceWith("/session.jsonl");
-      expect(PiRuntimeAdapter.newSession).toHaveBeenCalledExactlyOnceWith("/new-project");
+      expect(PiRuntimeAdapter.create).toHaveBeenCalledExactlyOnceWith("/project", undefined);
+      expect(PiRuntimeAdapter.openSession).toHaveBeenCalledExactlyOnceWith("/session.jsonl", undefined);
+      expect(PiRuntimeAdapter.newSession).toHaveBeenCalledExactlyOnceWith("/new-project", undefined);
     } finally { await server.close(); }
   });
 

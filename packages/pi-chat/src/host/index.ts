@@ -44,6 +44,7 @@ const configDirectory = resolve(homedir(), ".pi/agent/pi-chat");
 const server = await createPiServer({
   staticDirectory: isDevelopment ? undefined : resolve("dist/web"), logger,
   pluginCatalog: pluginCatalogWithReload,
+  worktreeSessionTools: true,
   discoverPlugins: configuredHostPlugins(resolve(process.env.PI_CHAT_PLUGIN_SOURCES ?? resolve(configDirectory, "plugin-sources.json")), bundledPluginIds, builds, logger),
   pluginPreferencesFile: resolve(process.env.PI_CHAT_PLUGIN_PREFERENCES ?? resolve(configDirectory, "plugins.json")),
 }).catch(async error => {

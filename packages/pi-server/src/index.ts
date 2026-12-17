@@ -9,6 +9,8 @@ import { resolve } from "node:path";
 import type { AgentSessionRuntime } from "@earendil-works/pi-coding-agent";
 import { ChatApplicationService } from "./application/chat-application-service.js";
 import { PiRuntimeAdapter } from "./runtime/pi/pi-runtime-adapter.js";
+import { createWorktreeSessionTools } from "./runtime/pi/worktree-session-tools.js";
+import { resolveWorktreeSessionTarget } from "./projects/worktree-session-target.js";
 import { ProjectSessionService } from "./projects/project-session-service.js";
 import { ProjectMetadataStore } from "./projects/project-metadata-store.js";
 import type { ProjectSessionLister } from "./projects/catalogue-types.js";
@@ -69,6 +71,8 @@ export interface PiServerOptions {
   resolveAttachments?: AttachmentResolver;
   runtime?: RuntimeAdapter;
   runtimeFactory?: RuntimeAdapterFactory;
+  /** Expose confirmed worktree session operations to agents using the default Pi runtime. */
+  worktreeSessionTools?: boolean;
   staticDirectory?: string;
   restart?: RestartService;
   logger?: FileLogger;
@@ -182,10 +186,18 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     const projects = new ProjectSessionService(catalogue.lister, catalogue.sessionsDirectory, catalogue.discovery,
       catalogue.metadataFile ? new ProjectMetadataStore(catalogue.metadataFile) : undefined,
       catalogue.homeDirectory);
+    const worktreeSessionTools = options.worktreeSessionTools ? createWorktreeSessionTools({
+      resolveTarget: resolveWorktreeSessionTarget,
+      move: (id, path) => resources.application?.queueWorktreeMove(id, path),
+      start: (id, path, kickoff) => {
+        if (!resources.transport) throw new Error("Server application is not ready.");
+        return resources.transport.startWorktreeSession(id, path, kickoff);
+      },
+    }) : undefined;
     const factory = options.runtimeFactory ?? {
-      continueProject: (path: string) => PiRuntimeAdapter.create(path),
-      openSession: (path: string) => PiRuntimeAdapter.openSession(path),
-      newSession: (path: string) => PiRuntimeAdapter.newSession(path),
+      continueProject: (path: string) => PiRuntimeAdapter.create(path, worktreeSessionTools),
+      openSession: (path: string) => PiRuntimeAdapter.openSession(path, worktreeSessionTools),
+      newSession: (path: string) => PiRuntimeAdapter.newSession(path, worktreeSessionTools),
     };
     const httpServer = createHttpServer(options.staticDirectory, options.logger);
     teardown.unshift(async () => {

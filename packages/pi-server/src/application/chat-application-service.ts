@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { existsSync, realpathSync } from "node:fs";
 import { canonicalSessionPath } from "../projects/session-path.js";
 import { validateProjectPath } from "../projects/project-path.js";
+import { resolveWorktreeSessionTarget } from "../projects/worktree-session-target.js";
 import type { ImageContent, UiPromptResult, WebFeature } from "@manuelselch/pi-sdk/protocol";
 import type { RuntimeAdapter, RuntimeAdapterFactory, RuntimeEvent, RuntimeSnapshot } from "../runtime/contracts.js";
 import { ProjectSessionService } from "../projects/project-session-service.js";
@@ -39,6 +40,7 @@ export class ChatApplicationService {
   }
   private readonly sessionMutations = new Set<string>();
   private readonly pendingWork = new Map<string, number>();
+  private readonly worktreeMoves = new Map<string, string>();
   private readonly openingPaths = new Map<string, Promise<string>>();
   private readonly reservedPaths = new Set<string>();
   private readonly enteringPaths = new Map<string, number>();
@@ -114,6 +116,7 @@ export class ChatApplicationService {
     private readonly restartService?: RestartService,
   ) {
     this.sessions = new SessionRegistry((sessionId, event) => this.emit(sessionId, event), sessionId => {
+      this.worktreeMoves.delete(sessionId);
       for (const listener of this.endedListeners) listener(sessionId);
     });
     if (initialRuntime) this.sessions.add(initialRuntime);
@@ -217,9 +220,40 @@ export class ChatApplicationService {
       if (path && !message.trim().startsWith("/")) await this.projectSessions.restoreIfArchived?.(path);
       return nextSessionId;
     } finally {
-      const count = (this.pendingWork.get(sessionId) ?? 1) - 1;
-      if (count) this.pendingWork.set(sessionId, count);
-      else this.pendingWork.delete(sessionId);
+      this.finishPendingWork(sessionId);
+    }
+  }
+
+  /** Record from Pi's settled hook; never replace the runtime from inside that hook. */
+  queueWorktreeMove(sessionId: string, target: string): void {
+    this.worktreeMoves.set(sessionId, target);
+    setImmediate(() => void this.applyWorktreeMove(sessionId));
+  }
+
+  private finishPendingWork(sessionId: string): void {
+    const count = (this.pendingWork.get(sessionId) ?? 1) - 1;
+    if (count) {
+      this.pendingWork.set(sessionId, count);
+      return;
+    }
+    this.pendingWork.delete(sessionId);
+    if (this.worktreeMoves.has(sessionId)) setImmediate(() => void this.applyWorktreeMove(sessionId));
+  }
+
+  private async applyWorktreeMove(sessionId: string): Promise<void> {
+    const target = this.worktreeMoves.get(sessionId);
+    if (!target || this.pendingWork.has(sessionId)) return;
+    this.worktreeMoves.delete(sessionId);
+    if (!this.sessions.has(sessionId)) return;
+    try {
+      const current = this.getSession(sessionId);
+      const projectPath = await resolveWorktreeSessionTarget(current.projectPath, target);
+      if (projectPath !== target) throw new Error("The confirmed worktree path has changed.");
+      await this.relocateSession(sessionId, projectPath);
+    } catch (error) {
+      if (this.sessions.has(sessionId)) this.emit(sessionId, {
+        type: "notification", level: "error", message: `Could not move to ${target}: ${error instanceof Error ? error.message : String(error)}`,
+      });
     }
   }
 
@@ -372,9 +406,7 @@ export class ChatApplicationService {
         await this.projectSessions.restoreIfArchived?.(path);
       }
     } finally {
-      const count = (this.pendingWork.get(sessionId) ?? 1) - 1;
-      if (count) this.pendingWork.set(sessionId, count);
-      else this.pendingWork.delete(sessionId);
+      this.finishPendingWork(sessionId);
     }
   }
 

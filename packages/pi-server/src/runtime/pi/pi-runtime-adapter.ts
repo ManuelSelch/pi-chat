@@ -1,9 +1,10 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, rmSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   SessionManager,
   type AgentSessionRuntime,
   type ExtensionUIContext,
+  type ExtensionFactory,
 } from "@earendil-works/pi-coding-agent";
 import { resolveHeadlessTheme, type HeadlessTheme } from "./infra/headless-theme.js";
 import { parseBashInput } from "./bash-input.js";
@@ -155,21 +156,21 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
     return new PiRuntimeAdapter(runtime);
   }
 
-  static async create(cwd: string): Promise<PiRuntimeAdapter> {
-    return PiRuntimeAdapter.fromSessionManager(cwd, SessionManager.continueRecent(cwd));
+  static async create(cwd: string, worktreeSessionTools?: ExtensionFactory): Promise<PiRuntimeAdapter> {
+    return PiRuntimeAdapter.fromSessionManager(cwd, SessionManager.continueRecent(cwd), worktreeSessionTools);
   }
 
-  static async openSession(path: string): Promise<PiRuntimeAdapter> {
+  static async openSession(path: string, worktreeSessionTools?: ExtensionFactory): Promise<PiRuntimeAdapter> {
     const sessionManager = SessionManager.open(path);
-    return PiRuntimeAdapter.fromSessionManager(sessionManager.getCwd(), sessionManager);
+    return PiRuntimeAdapter.fromSessionManager(sessionManager.getCwd(), sessionManager, worktreeSessionTools);
   }
 
-  static async newSession(cwd: string): Promise<PiRuntimeAdapter> {
-    return PiRuntimeAdapter.fromSessionManager(cwd, SessionManager.create(cwd));
+  static async newSession(cwd: string, worktreeSessionTools?: ExtensionFactory): Promise<PiRuntimeAdapter> {
+    return PiRuntimeAdapter.fromSessionManager(cwd, SessionManager.create(cwd), worktreeSessionTools);
   }
 
-  private static async fromSessionManager(cwd: string, sessionManager: SessionManager): Promise<PiRuntimeAdapter> {
-    const runtime = await createPiRuntime(cwd, sessionManager);
+  private static async fromSessionManager(cwd: string, sessionManager: SessionManager, worktreeSessionTools?: ExtensionFactory): Promise<PiRuntimeAdapter> {
+    const runtime = await createPiRuntime(cwd, sessionManager, worktreeSessionTools);
     // session_start can register providers or change defaults: resolve afterwards.
     const adapter = new PiRuntimeAdapter(runtime);
     await adapter.startExtensions();
@@ -276,16 +277,17 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
     const target = resolve(projectPath);
     assertProjectDirectory(target);
     const sourcePath = this.runtime.session.sessionFile;
-    const sessionDir = this.runtime.session.sessionManager.getSessionDir() || undefined;
-    if (sourcePath && existsSync(sourcePath)) {
-      const forked = SessionManager.forkFrom(sourcePath, target, sessionDir).getSessionFile();
-      if (!forked) throw new Error("Forked session has no file.");
-      await this.runtime.switchSession(forked, { cwdOverride: target });
-      return;
+    const sessionDir = this.runtime.session.sessionManager.getCustomSessionDir();
+    const destination = sourcePath && existsSync(sourcePath)
+      ? SessionManager.forkFrom(sourcePath, target, sessionDir)
+      : SessionManager.create(target, sessionDir);
+    const file = destination.getSessionFile();
+    if (!file) throw new Error("Worktree session has no file.");
+    const result = await this.runtime.switchSession(file, { cwdOverride: target });
+    if (result.cancelled) {
+      rmSync(file, { force: true });
+      throw new Error("A Pi extension cancelled the session move.");
     }
-    const fresh = SessionManager.create(target, sessionDir).getSessionFile();
-    if (!fresh) throw new Error("New session has no file.");
-    await this.runtime.switchSession(fresh, { cwdOverride: target });
   }
 
   private async compactSession(): Promise<void> {

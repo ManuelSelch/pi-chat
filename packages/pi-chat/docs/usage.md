@@ -32,6 +32,12 @@
 - **Preferences** retains chimes, Agentation feedback and Compact transcript. Sidebar navigation, hidden paths and hidden archived history are fixed behavior; old stored preferences are ignored.
 - Compact tool groups list normal tool names and one humanized name per MCP server (for example, `sonar_personal` becomes `Sonar Personal`), in first-use order. Call counts and expanded tool names/details are unchanged.
 
+## Worktree handoffs
+
+- **Continue planning in a feature worktree:** Ask the agent to create or locate the worktree and move this session there. Confirm the destination. After the current turn settles, Pi Chat follows the replacement session with the existing conversation and tools rooted at the worktree. The original saved transcript remains available.
+- **Review a PR separately:** Ask the agent to check out the PR into a worktree and start a fresh review session with your review prompt or Pi slash command. Confirm the destination and first input. The review starts there and appears in Sessions and Quick Switcher without changing your current view.
+- The session tools require an existing linked worktree of the same repository. They do not fetch, create, merge or delete checkouts. Only approve a checkout and kickoff you trust; Pi runs with the host user's permissions.
+
 ## Screenshot attachments
 
 - Paste an image, drop it onto the composer, or use the paperclip. On macOS, ⌃⇧⌘4 captures a selected area to the clipboard; then paste with ⌘V.

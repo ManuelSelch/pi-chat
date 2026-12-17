@@ -161,6 +161,11 @@ discovery. The inbox header uses the catalogue's `quickChats` marker to label
 home-folder sessions “Quick Chat”; other header project names retain their runtime
 labels. This presentation does not modify runtime inventory. Row actions continue using original identities. The panel has no search field; empty project groups, Inbox status groups and an empty Later shelf are omitted entirely.
 
+### Agent worktree handoffs
+
+- Pi Chat installs [two Pi tools](../packages/pi-server/src/runtime/pi/worktree-session-tools.ts) in its default embedded runtimes. They resolve a linked checkout of the current repository and ask for confirmation through Pi's existing session-scoped prompts.
+- Move waits for Pi to settle and for the source prompt to finish, then uses the existing runtime relocation and `session.replaced` path. Start creates and publishes a new live runtime before submitting the kickoff there. Browser focus changes only for the existing replacement flow; no new wire operations are involved.
+
 ### Transcript streaming and scrolling
 
 - [Transcript presentation](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-streaming-transcript.ts) throttles intermediate text/reasoning to one update per 50 ms. The SDK still consumes all events immediately; the first chunk, run changes and finalization normally appear immediately.
