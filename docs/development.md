@@ -24,10 +24,11 @@
 
 ## Mutation testing
 
-- Run from the root after installing dependencies. Both suites are manual, outside CI, and need no build or browser.
-- **Chat inbox** ([config](../stryker.config.json)): `npm run test:mutation` or the Pi `mutation` suite. Fails below 80%; writes `reports/mutation/mutation.html`.
-- **SDK session state** ([config](../stryker.sdk.config.json)): `npm run test:mutation:sdk` or the Pi `mutation-sdk` suite. Reports the score without a minimum; writes `reports/mutation/sdk-session-state.html`.
-- Add tests for survivors that change expected behavior. Equivalent mutants and code only exercised outside a suite do not justify adding assertions on their own.
+- Run from the root after installing dependencies. Mutation runs are on demand, outside the Pi pipeline and CI. The registered scopes need no build or browser.
+- List scopes with `npm run test:mutation -- --list`. Run one with `npm run test:mutation -- inbox`, a package with `npm run test:mutation -- --package pi-sdk-typescript`, or all registered scopes with `npm run test:mutation -- --all`.
+- Add modules to the [inventory](../config/mutation-modules.json) with explicit source and test paths. Each scope runs separately and writes its own HTML and JSON to `reports/mutation/<module>.*`.
+- An optional `minimumScore` gates that scope only. Inbox fails below 80%; SDK session state is report-only. Batches run serially and exit nonzero if any scope fails.
+- Use the JSON report to identify survivors that change expected behavior. Verify that new tests kill those specific mutants; do not add assertions solely to improve the score.
 
 ## CI and static analysis
 

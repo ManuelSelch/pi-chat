@@ -1,9 +1,0 @@
-{
-  "testRunner": "vitest",
-  "coverageAnalysis": "perTest",
-  "mutate": ["packages/pi-sdk-typescript/src/session-state.ts"],
-  "testFiles": ["packages/pi-sdk-typescript/test/session-state.test.ts"],
-  "reporters": ["clear-text", "html"],
-  "htmlReporter": { "fileName": "reports/mutation/sdk-session-state.html" },
-  "concurrency": 2
-}
