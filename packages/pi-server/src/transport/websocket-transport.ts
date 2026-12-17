@@ -97,14 +97,7 @@ export class WebSocketTransport {
       if (this.chat.openSessionIds().includes(sourceId)) this.publisher.publish(sourceId, {
         type: "notification", level: "error", message: `New session opened, but its kickoff failed: ${error instanceof Error ? error.message : String(error)}`,
       });
-    }).finally(async () => {
-      if (this.chat.openSessionIds().includes(raw)) {
-        this.publisher.settingsChanged(raw);
-        await this.publisher.sendSnapshot(raw);
-      }
-      this.publisher.inventoryChanged();
-      await this.publisher.refreshProjects();
-    }).catch(() => undefined);
+    }).finally(() => this.publisher.refreshAfterSessionWork(raw)).catch(() => undefined);
     return id;
   }
   async relocatePluginSession(sessionId: string, projectPath: string): Promise<string> {

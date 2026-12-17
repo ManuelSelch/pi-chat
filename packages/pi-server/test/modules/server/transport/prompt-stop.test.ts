@@ -9,13 +9,17 @@ it.each([
   { isStreaming: true, pending: false, accepted: true },
 ])("Stop admits work for an active turn or a pending dialog (%j)", async ({ isStreaming, pending, accepted }) => {
   const abort = vi.fn(async () => {});
-  const chat = { captureSnapshot: () => ({ isStreaming, prompts: pending ? [{ id: "question" }] : [] }), abort, openSessionIds: () => [] } as unknown as ChatApplicationService;
-  const publisher = { rawId: () => "runtime", inventoryChanged() {}, async refreshProjects() {} } as unknown as ServerPublisher;
+  const refreshAfterSessionWork = vi.fn(async () => {});
+  const chat = { captureSnapshot: () => ({ isStreaming, prompts: pending ? [{ id: "question" }] : [] }), abort } as unknown as ChatApplicationService;
+  const publisher = { rawId: () => "runtime", refreshAfterSessionWork } as unknown as ServerPublisher;
   const execution = await executeOperation({ version: 2, type: "request", requestId: "stop", method: "run.abort", sessionId: "wire-runtime", params: {} }, chat, publisher);
   expect(execution.kind).toBe(accepted ? "accepted" : "completed");
   expect(abort).not.toHaveBeenCalled();
+  expect(refreshAfterSessionWork).not.toHaveBeenCalled();
   if (execution.kind === "accepted") {
     await execution.run();
     expect(abort).toHaveBeenCalledExactlyOnceWith("runtime");
+    expect(refreshAfterSessionWork).toHaveBeenCalledExactlyOnceWith("runtime");
+    expect(abort).toHaveBeenCalledBefore(refreshAfterSessionWork);
   }
 });

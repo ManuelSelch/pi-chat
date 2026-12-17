@@ -151,6 +151,16 @@ export class ServerPublisher {
     for (const raw of [...this.sessions.keys()]) if (!open.includes(raw)) this.closed(raw, "archived");
     ++this.inventoryRevision; this.global("session.list.changed", this.inventory());
   }
+  async refreshAfterSessionWork(raw: string): Promise<void> {
+    try {
+      if (this.chat.openSessionIds().includes(raw)) {
+        this.settingsChanged(raw);
+        await this.sendSnapshot(raw);
+      }
+      this.inventoryChanged();
+      await this.refreshProjects();
+    } catch { /* Publication is best-effort and must not change the work's outcome. */ }
+  }
   closing(raw: string): void { this.sessions.get(raw)!.closing = true; this.core(raw, "runtime.status", { status: "closing" }); this.inventoryChanged(); }
   closed(raw: string, reason: "requested" | "archived" | "replaced" | "shutdown"): void {
     if (!this.sessions.has(raw)) return;

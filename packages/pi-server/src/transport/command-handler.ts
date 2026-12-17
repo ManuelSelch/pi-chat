@@ -21,10 +21,7 @@ export async function executeOperation(command: Exclude<Request, Request<"server
   const refresh = async (metadataOnly = false) => { publisher.inventoryChanged(); await publisher.refreshProjects(metadataOnly); };
   const finishWork = async (run: () => Promise<unknown>) => {
     await run();
-    try {
-      if (raw && chat.openSessionIds().includes(raw)) { publisher.settingsChanged(raw); await publisher.sendSnapshot(raw); }
-      await refresh();
-    } catch { /* Work succeeded; failed nonessential publication cannot reject it. */ }
+    await publisher.refreshAfterSessionWork(raw!);
   };
   try {
     if (raw && !["session.snapshot", "prompt.answer", "run.abort", "command.complete"].includes(command.method)) chat.assertMutable(raw);

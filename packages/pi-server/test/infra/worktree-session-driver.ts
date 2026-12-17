@@ -153,9 +153,9 @@ export class WorktreeSessionDriver {
   async shouldRunSeparatePrReview() {
     const event = await this.wire.wait(frame => frame.type === "event" && frame.event === "message.finalized" && frame.sessionId !== this.origin.snapshot.sessionId && frame.data.message.role === "user" && frame.data.message.text.trim() === "Review fixture PR 42 only.");
     if (event.type !== "event" || event.event !== "message.finalized") throw new Error("Expected a review prompt");
-    this.wire.send("session.snapshot", "review-snapshot", {}, event.sessionId);
-    const snapshot = await this.wire.response("review-snapshot");
-    expect(snapshot).toMatchObject({ ok: true, result: { projectPath: this.target } });
+    const snapshot = await this.wire.wait(frame => frame.type === "event" && frame.event === "session.snapshot" && frame.sessionId === event.sessionId
+      && frame.data.runtime.status === "idle" && frame.data.messages.some(message => message.role === "assistant"));
+    expect(snapshot).toMatchObject({ data: { projectPath: this.target } });
     expect(JSON.stringify(snapshot)).not.toContain("Planning detail to preserve");
     this.wire.send("session.list", "inventory");
     expect(await this.wire.response("inventory")).toMatchObject({ ok: true, result: { sessions: expect.arrayContaining([expect.objectContaining({ sessionId: this.origin.snapshot.sessionId }), expect.objectContaining({ sessionId: event.sessionId })]) } });
