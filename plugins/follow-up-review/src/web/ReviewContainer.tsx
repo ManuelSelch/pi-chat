@@ -23,8 +23,10 @@ export function ReviewContainer({ host, sessionId, toolbar }: Props) {
   const epoch = useRef(0);
 
   useEffect(() => {
+    // Invalidate scans from an earlier effect lifetime before accepting responses again.
+    epoch.current++;
     mounted.current = true;
-    return () => { mounted.current = false; epoch.current++; };
+    return () => { mounted.current = false; };
   }, []);
 
   useEffect(() => {
