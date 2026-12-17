@@ -1,0 +1,13 @@
+{
+  "inbox": {
+    "package": "pi-chat",
+    "mutate": ["packages/pi-chat/src/web/features/sessions/inbox/utils/inbox-model.ts"],
+    "testFiles": ["packages/pi-chat/src/web/features/sessions/inbox/__test__/inbox-model.test.ts"],
+    "minimumScore": 80
+  },
+  "sdk-session-state": {
+    "package": "pi-sdk-typescript",
+    "mutate": ["packages/pi-sdk-typescript/src/session-state.ts"],
+    "testFiles": ["packages/pi-sdk-typescript/test/session-state.test.ts"]
+  }
+}

@@ -6,6 +6,8 @@ playwright-report/
 coverage/
 coverage-e2e/
 /coverage-packages/
+/.stryker-tmp/
+/reports/mutation/
 .scannerwork/
 /packages/pi-chat/src/generated/plugin-catalog-host.ts
 /packages/pi-chat/src/generated/plugin-catalog-web.ts

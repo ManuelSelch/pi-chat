@@ -22,6 +22,14 @@
 - Run suites serially when they share compiled assets; production restart smoke intentionally rebuilds them.
 - [Journey performance diagnostics and baseline](performance/README.md) measure production assets; local-history modes are opt-in and read-only.
 
+## Mutation testing
+
+- Run from the root after installing dependencies. Mutation runs are on demand, outside the Pi pipeline and CI. The registered scopes need no build or browser.
+- List scopes with `npm run test:mutation -- --list`. Run one with `npm run test:mutation -- inbox`, a package with `npm run test:mutation -- --package pi-sdk-typescript`, or all registered scopes with `npm run test:mutation -- --all`.
+- Add modules to the [inventory](../config/mutation-modules.json) with explicit source and test paths. Each scope runs separately and writes its own HTML and JSON to `reports/mutation/<module>.*`.
+- An optional `minimumScore` gates that scope only. Inbox fails below 80%; SDK session state is report-only. Batches run serially and exit nonzero if any scope fails.
+- Use the JSON report to identify survivors that change expected behavior. Verify that new tests kill those specific mutants; do not add assertions solely to improve the score.
+
 ## CI and static analysis
 
 - The root [workflow](../.github/workflows/tests.yml) shares the compiled workspace, test harness, generated plugin catalogs and Linux terminal binding with unit, package and E2E jobs. Production smoke deliberately rebuilds as part of restart verification.

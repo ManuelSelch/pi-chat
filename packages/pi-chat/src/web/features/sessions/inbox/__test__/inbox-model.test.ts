@@ -94,6 +94,23 @@ it("shows every unarchived saved conversation after restart without reopening ru
   ]);
 });
 
+it("puts unsaved conversations first, then sorts live and unloaded history by recency", () => {
+  const olderLive = { ...tab, sessionPath: "/b" };
+  const unsaved = { ...tab, sessionId: "unsaved", sessionPath: undefined };
+
+  const rows = inboxRows([olderLive, unsaved], catalogue, new Set());
+
+  expect(rows.map(row => row.key)).toEqual(["unsaved", "/a", "runtime"]);
+});
+
+it("hides an exact live match while it is being moved out of Ready", () => {
+  const other = { ...tab, sessionId: "other", sessionPath: "/A" };
+
+  const rows = inboxRows([tab, other], catalogue, new Set(["/a"]));
+
+  expect(rows.map(row => row.key)).toEqual(["other", "/b"]);
+});
+
 it("deduplicates history against live status and excludes parked and archived history", () => {
   const archived = { ...catalogue, projects: catalogue.projects.map(project => ({ ...project, sessions: [...project.sessions, { ...project.sessions[0]!, path: "/archived", archivedAt: 20 }] })) };
   const unsaved = { ...tab, sessionId: "unsaved", sessionPath: "/future", title: "Unsaved" };
@@ -143,6 +160,19 @@ it("counts unsaved live siblings for Ready and Later labels, without counting ar
   expect(historyRows(linked, [unsaved])[0]?.secondaryLabel).toBe("Saved A");
   expect(inboxRows([unsaved], linked, new Set(["/a"]))[0]?.secondaryLabel).toBe("Unsaved");
   expect(inboxRows([tab, unsaved], linked, new Set()).map(row => row.secondaryLabel)).toEqual(expect.arrayContaining(["Open A", "Unsaved"]));
+});
+
+it("does not add a worktree subtitle when the only sibling runtime is archived", () => {
+  const linked = { projects: catalogue.projects.map(project => ({
+    ...project, sessions: project.sessions.map(session => session.path === "/b" ? { ...session, archivedAt: 20 } : session),
+    worktree: { primary: false, detached: false, branch: "feat/worktree" },
+  })) };
+  const archived = { ...tab, sessionId: "archived", sessionPath: "/b" };
+
+  const rows = inboxRows([tab, archived], linked, new Set());
+
+  expect(rows).toMatchObject([{ sessionId: "runtime", primaryLabel: "feat/worktree" }]);
+  expect(rows[0]?.secondaryLabel).toBeUndefined();
 });
 
 it("never exposes the untitled placeholder as a subtitle when live worktree sessions share a checkout", () => {
