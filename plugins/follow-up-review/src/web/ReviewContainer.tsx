@@ -24,7 +24,10 @@ export function ReviewContainer({ host, sessionId, toolbar }: Props) {
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; epoch.current++; };
+    return () => {
+      mounted.current = false;
+      epoch.current = epoch.current + 1;
+    };
   }, []);
 
   useEffect(() => {
