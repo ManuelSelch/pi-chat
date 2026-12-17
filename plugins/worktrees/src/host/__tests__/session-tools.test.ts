@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createWorktreeSessionTools } from "../../../../../src/runtime/pi/worktree-session-tools.js";
+import { createWorktreeSessionTools } from "../session-tools.js";
 
 type Tool = { execute(id: string, params: Record<string, string>, signal: AbortSignal | undefined, update: undefined, ctx: ExtensionContext): Promise<unknown> };
 
@@ -12,12 +12,13 @@ function setup(approved = true) {
   const start = vi.fn(async () => "review-id");
   const confirm = vi.fn(async () => approved);
   const ctx = { cwd: "/repo", sessionManager: { getSessionId: () => "source-id" }, hasUI: true, ui: { confirm } } as unknown as ExtensionContext;
-  createWorktreeSessionTools({ resolveTarget, move, start })({
+  const activation = new AbortController();
+  createWorktreeSessionTools(resolveTarget)({
     on: (event: string, handler: never) => { handlers.set(event, handler); },
     registerTool: (tool: Tool & { name: string }) => { tools.set(tool.name, tool); },
-  } as unknown as ExtensionAPI);
+  } as unknown as ExtensionAPI, { signal: activation.signal, relocateWhenIdle: move, startSession: start });
   return {
-    resolveTarget, move, start, confirm,
+    resolveTarget, move, start, confirm, disable: () => activation.abort(),
     call: (tool: string, params: Record<string, string>) => tools.get(tool)!.execute("call", params, undefined, undefined, ctx),
     settle: (aborted = false) => handlers.get("agent_settled")!({ aborted }, ctx),
   };
@@ -36,7 +37,9 @@ describe("agent worktree session tools", () => {
     driver.settle();
     driver.settle();
 
-    expect(driver.move).toHaveBeenCalledExactlyOnceWith("source-id", "/repo-feature");
+    expect(driver.move).toHaveBeenCalledExactlyOnceWith("source-id", expect.any(Function));
+    await expect(driver.move.mock.calls[0]![1]()).resolves.toBe("/repo-feature");
+    expect(driver.resolveTarget).toHaveBeenLastCalledWith("/repo", "/repo-feature");
   });
 
   it("drops an approved move when the run is aborted", async () => {
@@ -44,6 +47,16 @@ describe("agent worktree session tools", () => {
     await driver.call("worktree_move_session", { path: "../repo-feature" });
 
     driver.settle(true);
+    driver.settle();
+
+    expect(driver.move).not.toHaveBeenCalled();
+  });
+
+  it("drops a confirmed move when the activation ends before settlement", async () => {
+    const driver = setup();
+    await driver.call("worktree_move_session", { path: "../repo-feature" });
+
+    driver.disable();
     driver.settle();
 
     expect(driver.move).not.toHaveBeenCalled();

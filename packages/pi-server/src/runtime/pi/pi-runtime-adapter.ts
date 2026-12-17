@@ -156,21 +156,21 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
     return new PiRuntimeAdapter(runtime);
   }
 
-  static async create(cwd: string, worktreeSessionTools?: ExtensionFactory): Promise<PiRuntimeAdapter> {
-    return PiRuntimeAdapter.fromSessionManager(cwd, SessionManager.continueRecent(cwd), worktreeSessionTools);
+  static async create(cwd: string, sessionExtension?: ExtensionFactory): Promise<PiRuntimeAdapter> {
+    return PiRuntimeAdapter.fromSessionManager(cwd, SessionManager.continueRecent(cwd), sessionExtension);
   }
 
-  static async openSession(path: string, worktreeSessionTools?: ExtensionFactory): Promise<PiRuntimeAdapter> {
+  static async openSession(path: string, sessionExtension?: ExtensionFactory): Promise<PiRuntimeAdapter> {
     const sessionManager = SessionManager.open(path);
-    return PiRuntimeAdapter.fromSessionManager(sessionManager.getCwd(), sessionManager, worktreeSessionTools);
+    return PiRuntimeAdapter.fromSessionManager(sessionManager.getCwd(), sessionManager, sessionExtension);
   }
 
-  static async newSession(cwd: string, worktreeSessionTools?: ExtensionFactory): Promise<PiRuntimeAdapter> {
-    return PiRuntimeAdapter.fromSessionManager(cwd, SessionManager.create(cwd), worktreeSessionTools);
+  static async newSession(cwd: string, sessionExtension?: ExtensionFactory): Promise<PiRuntimeAdapter> {
+    return PiRuntimeAdapter.fromSessionManager(cwd, SessionManager.create(cwd), sessionExtension);
   }
 
-  private static async fromSessionManager(cwd: string, sessionManager: SessionManager, worktreeSessionTools?: ExtensionFactory): Promise<PiRuntimeAdapter> {
-    const runtime = await createPiRuntime(cwd, sessionManager, worktreeSessionTools);
+  private static async fromSessionManager(cwd: string, sessionManager: SessionManager, sessionExtension?: ExtensionFactory): Promise<PiRuntimeAdapter> {
+    const runtime = await createPiRuntime(cwd, sessionManager, sessionExtension);
     // session_start can register providers or change defaults: resolve afterwards.
     const adapter = new PiRuntimeAdapter(runtime);
     await adapter.startExtensions();

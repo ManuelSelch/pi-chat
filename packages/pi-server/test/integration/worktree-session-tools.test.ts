@@ -27,3 +27,25 @@ it("rejects a folder that is not a linked worktree before asking for approval", 
 
   driver.shouldRejectNonWorktreeDestination();
 });
+
+it("withdraws a move even while its confirmation is open", async () => {
+  await driver.disableWorktreesDuringMove();
+
+  await driver.shouldStayInPlanningSession();
+});
+
+it("rejects stale agent calls immediately and refreshes the tool list on session reload", async () => {
+  driver.shouldOfferWorktreeTools(true);
+
+  await driver.setWorktreesEnabled(false);
+  await driver.callStaleMoveTool();
+
+  await driver.shouldRejectMove("Plugin worktrees is no longer active.");
+  await driver.shouldStayInPlanningSession();
+  await driver.reloadPlanningSession("reload-disabled");
+  driver.shouldOfferWorktreeTools(false);
+
+  await driver.setWorktreesEnabled(true);
+  await driver.reloadPlanningSession("reload-enabled");
+  driver.shouldOfferWorktreeTools(true);
+});

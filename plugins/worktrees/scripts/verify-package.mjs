@@ -16,6 +16,7 @@ assert.equal("createWorktreesPlugin" in (await import("@manuelselch/pi-plugin-wo
 const { createPlugin } = await import("@manuelselch/pi-plugin-worktrees/catalog/host");
 assert.equal(createPlugin(services).plugin.id, "worktrees");
 assert.equal(createPlugin(services).rpcContracts.length, 1);
+assert.equal(typeof createPlugin(services).sessionTools, "function");
 execFileSync(process.execPath, ["--conditions=browser", "--input-type=module", "-e", `
 import assert from "node:assert/strict";
 import { worktreesPlugin, worktreesUI } from "@manuelselch/pi-plugin-worktrees";

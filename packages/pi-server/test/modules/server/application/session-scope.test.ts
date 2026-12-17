@@ -102,6 +102,27 @@ describe("scoped session lifecycle", () => {
     moveGate.resolve(); await moving;
   });
 
+  it("does not apply an approved relocation if its plugin stops during destination validation", async () => {
+    const { chat, runtime, other } = await setup();
+    const activation = new AbortController();
+    const entered = deferred();
+    const validation = deferred();
+    const move = vi.spyOn(runtime, "moveToProject");
+    chat.queueSessionRelocation("one", async () => {
+      entered.resolve();
+      await validation.promise;
+      return other;
+    }, activation.signal);
+    await entered.promise;
+
+    activation.abort();
+    validation.resolve();
+    await new Promise<void>(resolve => setImmediate(resolve));
+
+    expect(move).not.toHaveBeenCalled();
+    expect(chat.openSessionIds()).toEqual(["one"]);
+  });
+
   it("archives saved history before action and closes only after success", async () => {
     const { chat, project, metadata, path } = await setup(true);
     const result = await chat.withSessionScope([project], scope => scope.archiveAndClose(["one"], async () => {

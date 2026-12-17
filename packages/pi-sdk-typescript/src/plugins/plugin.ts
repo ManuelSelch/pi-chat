@@ -4,6 +4,14 @@ import { assertIdentifier, type RemoteContract, type RemoteContractImplementatio
 
 export type PluginCleanup = () => void | Promise<void>;
 
+/** Agent-side session control, scoped to a managed plugin activation.
+ * Input IDs come from the native Pi tool context, not the WebSocket protocol. */
+export interface PluginAgentSessions {
+  readonly signal: CancellationSignal;
+  relocateWhenIdle(sessionId: string, resolveProjectPath: () => Promise<string>): void;
+  startSession(sourceSessionId: string, projectPath: string, kickoff: string): Promise<string>;
+}
+
 export interface HostPluginContext {
   readonly signal: CancellationSignal;
   provide<C extends RemoteContract>(contract: C, implementation: RemoteContractImplementation<C>): void;

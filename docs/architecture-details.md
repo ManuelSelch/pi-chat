@@ -163,8 +163,8 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 
 ### Agent worktree handoffs
 
-- Pi Chat installs [two Pi tools](../packages/pi-server/src/runtime/pi/worktree-session-tools.ts) in its default embedded runtimes. They resolve a linked checkout of the current repository and ask for confirmation through Pi's existing session-scoped prompts.
-- Move waits for Pi to settle and for the source prompt to finish, then uses the existing runtime relocation and `session.replaced` path. Start creates and publishes a new live runtime before submitting the kickoff there. Browser focus changes only for the existing replacement flow; no new wire operations are involved.
+- The Worktrees plugin contributes [two native Pi tools](../plugins/worktrees/src/host/session-tools.ts). The plugin validates the linked checkout and asks for confirmation. See [plugin session tools](plugin-runtime.md#native-pi-session-tools) for how Pi Server loads and withdraws contributions.
+- Move waits for Pi to settle and for the source prompt to finish, then uses the existing runtime relocation and `session.replaced` path. Start publishes a new live runtime before submitting its kickoff. Only replacement changes browser focus; neither tool adds a wire operation.
 
 ### Transcript streaming and scrolling
 

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { existsSync, realpathSync } from "node:fs";
 import { canonicalSessionPath } from "../projects/session-path.js";
 import { validateProjectPath } from "../projects/project-path.js";
-import { resolveWorktreeSessionTarget } from "../projects/worktree-session-target.js";
+import type { CancellationSignal } from "@manuelselch/pi-sdk";
 import type { ImageContent, UiPromptResult, WebFeature } from "@manuelselch/pi-sdk/protocol";
 import type { RuntimeAdapter, RuntimeAdapterFactory, RuntimeEvent, RuntimeSnapshot } from "../runtime/contracts.js";
 import { ProjectSessionService } from "../projects/project-session-service.js";
@@ -40,7 +40,7 @@ export class ChatApplicationService {
   }
   private readonly sessionMutations = new Set<string>();
   private readonly pendingWork = new Map<string, number>();
-  private readonly worktreeMoves = new Map<string, string>();
+  private readonly deferredRelocations = new Map<string, { resolveProjectPath: () => Promise<string>; signal: CancellationSignal }>();
   private readonly openingPaths = new Map<string, Promise<string>>();
   private readonly reservedPaths = new Set<string>();
   private readonly enteringPaths = new Map<string, number>();
@@ -116,7 +116,7 @@ export class ChatApplicationService {
     private readonly restartService?: RestartService,
   ) {
     this.sessions = new SessionRegistry((sessionId, event) => this.emit(sessionId, event), sessionId => {
-      this.worktreeMoves.delete(sessionId);
+      this.deferredRelocations.delete(sessionId);
       for (const listener of this.endedListeners) listener(sessionId);
     });
     if (initialRuntime) this.sessions.add(initialRuntime);
@@ -225,9 +225,10 @@ export class ChatApplicationService {
   }
 
   /** Record from Pi's settled hook; never replace the runtime from inside that hook. */
-  queueWorktreeMove(sessionId: string, target: string): void {
-    this.worktreeMoves.set(sessionId, target);
-    setImmediate(() => void this.applyWorktreeMove(sessionId));
+  queueSessionRelocation(sessionId: string, resolveProjectPath: () => Promise<string>, signal: CancellationSignal): void {
+    if (signal.aborted || !this.sessions.has(sessionId)) return;
+    this.deferredRelocations.set(sessionId, { resolveProjectPath, signal });
+    setImmediate(() => void this.applyDeferredRelocation(sessionId));
   }
 
   private finishPendingWork(sessionId: string): void {
@@ -237,22 +238,21 @@ export class ChatApplicationService {
       return;
     }
     this.pendingWork.delete(sessionId);
-    if (this.worktreeMoves.has(sessionId)) setImmediate(() => void this.applyWorktreeMove(sessionId));
+    if (this.deferredRelocations.has(sessionId)) setImmediate(() => void this.applyDeferredRelocation(sessionId));
   }
 
-  private async applyWorktreeMove(sessionId: string): Promise<void> {
-    const target = this.worktreeMoves.get(sessionId);
-    if (!target || this.pendingWork.has(sessionId)) return;
-    this.worktreeMoves.delete(sessionId);
-    if (!this.sessions.has(sessionId)) return;
+  private async applyDeferredRelocation(sessionId: string): Promise<void> {
+    const pending = this.deferredRelocations.get(sessionId);
+    if (!pending || this.pendingWork.has(sessionId)) return;
+    this.deferredRelocations.delete(sessionId);
+    const { resolveProjectPath, signal } = pending;
+    if (signal.aborted || !this.sessions.has(sessionId)) return;
     try {
-      const current = this.getSession(sessionId);
-      const projectPath = await resolveWorktreeSessionTarget(current.projectPath, target);
-      if (projectPath !== target) throw new Error("The confirmed worktree path has changed.");
-      await this.relocateSession(sessionId, projectPath);
+      const projectPath = await resolveProjectPath();
+      if (!signal.aborted && this.sessions.has(sessionId)) await this.relocateSession(sessionId, projectPath);
     } catch (error) {
-      if (this.sessions.has(sessionId)) this.emit(sessionId, {
-        type: "notification", level: "error", message: `Could not move to ${target}: ${error instanceof Error ? error.message : String(error)}`,
+      if (!signal.aborted && this.sessions.has(sessionId)) this.emit(sessionId, {
+        type: "notification", level: "error", message: `Could not move session: ${error instanceof Error ? error.message : String(error)}`,
       });
     }
   }

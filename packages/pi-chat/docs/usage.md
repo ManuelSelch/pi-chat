@@ -25,7 +25,7 @@
 
 - **Continue a feature:** Ask the agent to create a worktree and move this chat there. Confirm the destination; the conversation follows when the turn ends.
 - **Review a PR:** Ask the agent to check out the PR in a worktree and start a separate session with your review prompt or slash command. Confirm the checkout and first input. Find the running review in **Sessions**.
-- Both handoffs use an existing linked checkout of the same repository. Only approve checkouts and commands you trust.
+- Handoffs require the **Worktrees** plugin and a linked checkout of the same repository. If you just enabled the plugin, reopen or reload the session. Only approve checkouts and commands you trust.
 
 ## Side panel
 

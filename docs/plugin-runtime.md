@@ -71,6 +71,12 @@ sequenceDiagram
 - Saved desired state overrides bundled manifest defaults. The separate `PluginPreferenceStore` JSON file validates reads and merges writes atomically so unknown IDs survive removal and reintroduction. Disabling a plugin withdraws its callable providers.
 - Attachment resolution dispatches through the current activation and rejects results from a stopped generation; no startup resolver is captured. Preferences remain server-instance scoped and affect every connected client.
 
+## Native Pi session tools
+
+- Managed host modules can return `sessionTools` from `createPlugin`. The [Server bridge](../packages/pi-server/src/plugins/session-tools.ts) passes Pi's native `registerTool` and `on` methods when the default Pi runtime loads or reloads its resources. Register tools during that callback and use unique names. No browser contribution or new RPC is required.
+- The [activation-scoped session services](../packages/pi-sdk-typescript/src/plugins/plugin.ts) let tools queue relocation after the source work settles or start a fresh session with a kickoff. Plugins own target validation and confirmation; use the activation signal to abandon delayed work.
+- Disable or host-plugin reload revokes old tool calls and pending session actions that have not started. Existing tool names refresh on session reload without interrupting an active turn. Running sessions and applied changes are not undone.
+
 ## Integration details
 
 - [Chat backend](../packages/pi-chat/src/host/index.ts) awaits `createPiServer` before installing routes or listening.

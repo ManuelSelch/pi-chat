@@ -3,7 +3,8 @@ import { inspectPush, push } from "./git-push.js";
 import type { WorktreePushIdentity, WorktreePushInspection, WorktreePushValue } from "../contract.js";
 import { access, mkdir, realpath } from "node:fs/promises";
 import type { WorktreeIdentity, WorktreeInspection, WorktreeErrorCode } from "../contract.js";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { homedir } from "node:os";
 
 export class GitFailure extends Error {
   constructor(message: string, readonly kind: WorktreeErrorCode) {
@@ -11,9 +12,9 @@ export class GitFailure extends Error {
   }
 }
 
-function run(cwd: string, args: readonly string[]): Promise<string> {
+function run(cwd: string, args: readonly string[], timeout?: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile("/usr/bin/git", ["-C", cwd, ...args], { encoding: "utf8" }, (error, stdout, stderr) => {
+    execFile("/usr/bin/git", ["-C", cwd, ...args], { encoding: "utf8", timeout }, (error, stdout, stderr) => {
       if (error) reject(Object.assign(error, { stderr: String(stderr) }));
       else resolve(String(stdout));
     });
@@ -87,6 +88,26 @@ async function primaryCheckout(projectPath: string): Promise<string> {
     if (!first?.startsWith("worktree ") || fields.slice(1, fields.indexOf("")).includes("bare")) throw new GitFailure("The primary checkout is unavailable.", "workspace-unavailable");
     return await realpath(first.slice("worktree ".length));
   } catch (error) { throw classify(error); }
+}
+
+/** Validate the actual checkout, not just a path still listed in Git's metadata. */
+export async function resolveWorktreeSessionTarget(cwd: string, path: string): Promise<string> {
+  const input = path.trim().replace(/^@/, "");
+  if (!input) throw new Error("Specify an existing worktree path.");
+  const invalid = () => new Error("Choose the root of an existing linked worktree of this repository.");
+  try {
+    const target = await realpath(input.startsWith("~/") ? resolve(homedir(), input.slice(2)) : resolve(cwd, input));
+    const describe = (directory: string) => run(directory, ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"], 2_000);
+    const [sourceInfo, destinationInfo, listing] = await Promise.all([
+      describe(cwd), describe(target), run(cwd, ["worktree", "list", "--porcelain", "-z"], 2_000),
+    ]);
+    const [sourceRoot, sourceRepository] = sourceInfo.trimEnd().split("\n");
+    const [targetRoot, targetRepository] = destinationInfo.trimEnd().split("\n");
+    const registered = listing.split("\0").filter(field => field.startsWith("worktree "));
+    if (sourceRoot === targetRoot || targetRoot !== target || !sourceRepository || sourceRepository !== targetRepository
+      || !registered.slice(1).includes(`worktree ${target}`)) throw invalid();
+    return target;
+  } catch { throw invalid(); }
 }
 
 export function createWorktreesGit(): WorktreesGit {

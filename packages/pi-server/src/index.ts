@@ -9,8 +9,7 @@ import { resolve } from "node:path";
 import type { AgentSessionRuntime } from "@earendil-works/pi-coding-agent";
 import { ChatApplicationService } from "./application/chat-application-service.js";
 import { PiRuntimeAdapter } from "./runtime/pi/pi-runtime-adapter.js";
-import { createWorktreeSessionTools } from "./runtime/pi/worktree-session-tools.js";
-import { resolveWorktreeSessionTarget } from "./projects/worktree-session-target.js";
+import { pluginSessionExtension } from "./plugins/session-tools.js";
 import { ProjectSessionService } from "./projects/project-session-service.js";
 import { ProjectMetadataStore } from "./projects/project-metadata-store.js";
 import type { ProjectSessionLister } from "./projects/catalogue-types.js";
@@ -58,6 +57,7 @@ export interface ServerPluginServices {
 }
 export { PluginDiscoveryError } from "./plugins/catalog.js";
 export type { DiscoverHostPlugins, HostPluginCatalogEntry, HostPluginModule } from "./plugins/catalog.js";
+export type { PluginSessionTools } from "./plugins/session-tools.js";
 
 export interface PiServerOptions {
   /** Trusted bundled catalog; discovery remains the embedding application's responsibility. */
@@ -71,8 +71,6 @@ export interface PiServerOptions {
   resolveAttachments?: AttachmentResolver;
   runtime?: RuntimeAdapter;
   runtimeFactory?: RuntimeAdapterFactory;
-  /** Expose confirmed worktree session operations to agents using the default Pi runtime. */
-  worktreeSessionTools?: boolean;
   staticDirectory?: string;
   restart?: RestartService;
   logger?: FileLogger;
@@ -186,18 +184,21 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     const projects = new ProjectSessionService(catalogue.lister, catalogue.sessionsDirectory, catalogue.discovery,
       catalogue.metadataFile ? new ProjectMetadataStore(catalogue.metadataFile) : undefined,
       catalogue.homeDirectory);
-    const worktreeSessionTools = options.worktreeSessionTools ? createWorktreeSessionTools({
-      resolveTarget: resolveWorktreeSessionTarget,
-      move: (id, path) => resources.application?.queueWorktreeMove(id, path),
-      start: (id, path, kickoff) => {
-        if (!resources.transport) throw new Error("Server application is not ready.");
-        return resources.transport.startWorktreeSession(id, path, kickoff);
+    const sessionExtension = catalog && pluginSessionExtension(catalog.sessionTools, signal => ({
+      signal,
+      relocateWhenIdle: (id, resolvePath) => {
+        if (!resources.application) throw new Error("Server application is not ready.");
+        resources.application.queueSessionRelocation(id, resolvePath, signal);
       },
-    }) : undefined;
+      startSession: (id, path, kickoff) => {
+        if (!resources.transport) throw new Error("Server application is not ready.");
+        return resources.transport.startPluginAgentSession(id, path, kickoff, signal);
+      },
+    }), (pluginId, error) => options.logger?.warn("plugin.session_tools_failed", { pluginId, message: error instanceof Error ? error.message : "Tool registration failed." }));
     const factory = options.runtimeFactory ?? {
-      continueProject: (path: string) => PiRuntimeAdapter.create(path, worktreeSessionTools),
-      openSession: (path: string) => PiRuntimeAdapter.openSession(path, worktreeSessionTools),
-      newSession: (path: string) => PiRuntimeAdapter.newSession(path, worktreeSessionTools),
+      continueProject: (path: string) => PiRuntimeAdapter.create(path, sessionExtension),
+      openSession: (path: string) => PiRuntimeAdapter.openSession(path, sessionExtension),
+      newSession: (path: string) => PiRuntimeAdapter.newSession(path, sessionExtension),
     };
     const httpServer = createHttpServer(options.staticDirectory, options.logger);
     teardown.unshift(async () => {

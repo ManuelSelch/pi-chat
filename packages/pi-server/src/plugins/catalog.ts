@@ -4,6 +4,7 @@ import type { ServerPluginServices } from "../index.js";
 import type { AttachmentResolver } from "../runtime/contracts.js";
 import { createPluginManager, type PluginMetadata } from "./manager.js";
 import { PluginPreferenceStore } from "./preferences.js";
+import type { PluginSessionTools, SessionToolContribution } from "./session-tools.js";
 
 export interface PluginManagement {
   snapshot(): PluginSnapshot;
@@ -19,6 +20,8 @@ export interface HostPluginModule {
     plugin: Plugin;
     rpcContracts: readonly RemoteContract[];
     resolveAttachments?: AttachmentResolver;
+    /** Native Pi tools contributed to sessions by this managed activation. */
+    sessionTools?: PluginSessionTools;
   };
 }
 export interface HostPluginCatalogEntry extends PluginMetadata {
@@ -43,6 +46,7 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
   let scans = Promise.resolve<unknown>(undefined);
   const exposure = new Map<string, readonly RemoteContract[]>();
   const resolvers = new Map<string, AttachmentResolver>();
+  const sessionTools = new Map<string, SessionToolContribution>();
   const definitions = catalog.map(entry => definePlugin({ id: entry.id, host: () => ({ setup() {} }) }));
   const runtime = createPluginManager(definitions, {
     desired, metadata: catalog, persist: preferences ? value => preferences.save(value) : undefined,
@@ -66,6 +70,10 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
           if (resolvers.size) throw new Error("Duplicate attachment resolver.");
           resolvers.set(entry.id, declaration.resolveAttachments);
           context.onCleanup(() => { resolvers.delete(entry.id); });
+        }
+        if (declaration.sessionTools) {
+          sessionTools.set(id, { pluginId: id, signal: context.signal, register: declaration.sessionTools });
+          context.onCleanup(() => { sessionTools.delete(id); });
         }
         const host = await declaration.plugin.host?.();
         if (host) await host.setup(context);
@@ -116,5 +124,11 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
     if (current?.status !== "active" || current.generation !== available.generation || resolvers.get(available.id) !== resolver) throw new Error("Attachment activation ended.");
     return result;
   };
-  return { runtime, management, rpcContracts: () => [...exposure.values()].flat(), resolveAttachments };
+  return {
+    runtime, management, rpcContracts: () => [...exposure.values()].flat(), resolveAttachments,
+    sessionTools: () => runtime.list().flatMap(plugin => {
+      const contribution = sessionTools.get(plugin.id);
+      return contribution && plugin.status === "active" && !contribution.signal.aborted ? [contribution] : [];
+    }),
+  };
 }

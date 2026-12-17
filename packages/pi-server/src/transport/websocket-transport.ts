@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
 import { snapshotSchema, operationSchemas, type Capability, type ServerMessage, type Event, type Request } from "@manuelselch/pi-sdk/protocol";
 import type { ScopedSession, SessionScope } from "../application/session-scope.js";
-import { resolveWorktreeSessionTarget } from "../projects/worktree-session-target.js";
+import type { CancellationSignal } from "@manuelselch/pi-sdk";
 import { ChatApplicationService } from "../application/chat-application-service.js";
 import { ServerPublisher } from "./server-publisher.js";
 import { executeOperation } from "./command-handler.js";
@@ -72,7 +72,9 @@ export class WebSocketTransport {
   }
   /** Generic plugin transitions return public IDs; the publisher owns the mapping. */
   async createPluginSession(projectPath: string): Promise<string> {
-    const raw = await this.chat.newSession(projectPath);
+    return this.publishPluginSession(await this.chat.newSession(projectPath));
+  }
+  private async publishPluginSession(raw: string): Promise<string> {
     const id = this.publisher.wireId(raw);
     await this.publisher.opened(raw);
     this.publisher.inventoryChanged();
@@ -80,15 +82,20 @@ export class WebSocketTransport {
     await this.publisher.sendSnapshot(raw);
     return id;
   }
-  async startWorktreeSession(sourceId: string, target: string, kickoff: string): Promise<string> {
-    const projectPath = await resolveWorktreeSessionTarget(this.chat.getSession(sourceId).projectPath, target);
-    if (projectPath !== target) throw new Error("The confirmed worktree path has changed.");
-    const id = await this.createPluginSession(projectPath);
-    const raw = this.publisher.rawId(id);
-    // Do not wait for the review to finish (it may ask questions in its own session).
+  async startPluginAgentSession(sourceId: string, projectPath: string, kickoff: string, signal: CancellationSignal): Promise<string> {
+    const active = () => !signal.aborted && this.chat.openSessionIds().includes(sourceId);
+    if (!active()) throw new Error("Plugin or source session is no longer active.");
+    const raw = await this.chat.newSession(projectPath);
+    const id = active() ? await this.publishPluginSession(raw) : undefined;
+    if (!id || !active()) {
+      await this.chat.closeTab(raw);
+      this.publisher.inventoryChanged();
+      throw new Error("Session start cancelled: plugin or source session is no longer active.");
+    }
+    // Do not wait for the new run to finish; it may ask its own questions.
     void this.chat.prompt(raw, kickoff).catch(error => {
       if (this.chat.openSessionIds().includes(sourceId)) this.publisher.publish(sourceId, {
-        type: "notification", level: "error", message: `Worktree session opened, but its kickoff failed: ${error instanceof Error ? error.message : String(error)}`,
+        type: "notification", level: "error", message: `New session opened, but its kickoff failed: ${error instanceof Error ? error.message : String(error)}`,
       });
     }).finally(async () => {
       if (this.chat.openSessionIds().includes(raw)) {
