@@ -43,3 +43,39 @@ it("revisions optional presentation independently from core sequences", () => {
   const state = reduce(undefined, { ...event("presentation.changed", presentation), sessionId: "s" }); expect(state.sequence).toBe(0); expect(state.widgets).toEqual(presentation.widgets);
   expect(reduce(state, { ...event("presentation.changed", { ...presentation, revision: 9, widgets: [] }), sessionId: "s" })).toBe(state);
 });
+
+it("does not let stale or duplicate events overwrite the steering queue", () => {
+  const state = reduce(undefined, event("steering.queue.changed", { messages: ["Keep this"] }, 3));
+
+  const duplicate = reduce(state, event("steering.queue.changed", { messages: [] }, 3));
+  const stale = reduce(state, event("steering.queue.changed", { messages: [] }, 2));
+  const cleared = reduce(state, event("steering.queue.changed", { messages: [] }, 4));
+
+  expect(state.steeringMessages).toEqual(["Keep this"]);
+  expect(duplicate.steeringMessages).toEqual(["Keep this"]);
+  expect(stale.steeringMessages).toEqual(["Keep this"]);
+  expect(cleared).toMatchObject({ sequence: 4, steeringMessages: [] });
+});
+
+it("accumulates answer and thinking deltas separately and resets both for a new run", () => {
+  const partial = reduce(undefined, event("message.delta", { runId: "r", delta: "Part " }, 1));
+  const thought = reduce(partial, event("message.thinking.delta", { runId: "r", delta: "First, " }, 2));
+  const answer = reduce(thought, event("message.delta", { runId: "r", delta: "one" }, 3));
+  const complete = reduce(answer, event("message.thinking.delta", { runId: "r", delta: "check" }, 4));
+  const next = reduce(complete, event("message.delta", { runId: "next", delta: "New answer" }, 5));
+
+  expect(complete.draft).toEqual({ runId: "r", text: "Part one", thinking: "First, check" });
+  expect(next.draft).toEqual({ runId: "next", text: "New answer", thinking: "" });
+});
+
+it("keeps the last runtime error while idle and clears it when a new run starts", () => {
+  const failed = reduce(undefined, event("runtime.status", { status: "idle", lastError: "Provider failed" }, 1));
+
+  const idle = reduce(failed, event("runtime.status", { status: "idle" }, 2));
+  const retry = reduce(idle, event("runtime.status", { status: "running", runId: "retry" }, 3));
+
+  expect(failed.error).toBe("Provider failed");
+  expect(idle.error).toBe("Provider failed");
+  expect(retry.status).toBe("running");
+  expect(retry.error).toBeUndefined();
+});

@@ -24,9 +24,10 @@
 
 ## Mutation testing
 
-- From the root, run `npm run test:mutation` after installing dependencies, or run the manual `mutation` Pi suite. No build or browser is needed.
-- The [Stryker config](../stryker.config.json) mutates only the inbox model and runs its existing Vitest unit tests. The command and manual suite fail below an 80% mutation score. Neither runs automatically or in CI.
-- Open `reports/mutation/mutation.html`. Add tests for survivors that change expected behavior. Equivalent mutants and code only exercised outside this pilot do not justify adding assertions on their own.
+- Run from the root after installing dependencies. Both suites are manual, outside CI, and need no build or browser.
+- **Chat inbox** ([config](../stryker.config.json)): `npm run test:mutation` or the Pi `mutation` suite. Fails below 80%; writes `reports/mutation/mutation.html`.
+- **SDK session state** ([config](../stryker.sdk.config.json)): `npm run test:mutation:sdk` or the Pi `mutation-sdk` suite. Reports the score without a minimum; writes `reports/mutation/sdk-session-state.html`.
+- Add tests for survivors that change expected behavior. Equivalent mutants and code only exercised outside a suite do not justify adding assertions on their own.
 
 ## CI and static analysis
 

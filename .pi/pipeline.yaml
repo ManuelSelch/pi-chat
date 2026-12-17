@@ -46,6 +46,11 @@ suites:
     cwd: .
     timeoutSeconds: 120
     auto: manual
+  mutation-sdk:
+    command: [npm, run, test:mutation:sdk]
+    cwd: .
+    timeoutSeconds: 120
+    auto: manual
   e2e:
     command: [npm, run, test:e2e]
     cwd: .
