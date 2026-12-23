@@ -7,14 +7,16 @@ import WebKit
     private let web: WKWebView
     private let stack = NSStackView()
     private let banner = NSStackView()
+    private let stopped = NSView()
+    private var startServer: (() -> Void)?
     private let message = NSTextField(labelWithString: "")
     private var alertLog: (() -> Void)?
 
-    init(origin: URL) {
+    init(origin: URL, diagnostics: @escaping @MainActor () async -> [String: String]) {
         self.origin = origin
         let config = WKWebViewConfiguration()
-        config.userContentController.addUserScript(WKUserScript(
-            source: "window.__piChatDesktop = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.addScriptMessageHandler(DiagnosticsBridge(origin: origin, read: diagnostics),
+                                                             contentWorld: .page, name: "piChatDiagnostics")
         web = WKWebView(frame: .zero, configuration: config)
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 760),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
@@ -35,8 +37,19 @@ import WebKit
         banner.addArrangedSubview(message)
         banner.isHidden = true
         stack.addArrangedSubview(web)
+        let stopContent = NSStackView(views: [NSTextField(labelWithString: "Server stopped"),
+            NSButton(title: "Start Server", target: self, action: #selector(startFromWindow))])
+        stopContent.orientation = .vertical
+        stopContent.spacing = 12
+        stopContent.translatesAutoresizingMaskIntoConstraints = false
+        stopped.addSubview(stopContent)
+        NSLayoutConstraint.activate([stopContent.centerXAnchor.constraint(equalTo: stopped.centerXAnchor),
+                                     stopContent.centerYAnchor.constraint(equalTo: stopped.centerYAnchor)])
+        stopped.isHidden = true
+        stack.addArrangedSubview(stopped)
         stack.addArrangedSubview(banner)
         window.contentView = stack
+        installScripts()
     }
 
     func show() {
@@ -44,9 +57,38 @@ import WebKit
         NSApp.activate()
     }
 
-    func open() {
+    func open(resuming path: String? = nil) {
+        installScripts(resuming: path)
+        stopped.isHidden = true
+        web.isHidden = false
         web.load(URLRequest(url: origin, cachePolicy: .reloadIgnoringLocalCacheData))
     }
+
+    func showStopped(start: @escaping () -> Void) {
+        startServer = start
+        web.isHidden = true
+        stopped.isHidden = false
+        status(nil)
+    }
+
+    @objc private func startFromWindow() { startServer?() }
+
+    func openSettings() {
+        guard let url = web.url, isLocal(url) else { return }
+        web.evaluateJavaScript("window.dispatchEvent(new Event('pi-chat:open-settings'));")
+    }
+
+    private func installScripts(resuming path: String? = nil) {
+        let controller = web.configuration.userContentController
+        controller.removeAllUserScripts()
+        var source = "window.__piChatDesktop = true;"
+        if let path, let data = try? JSONEncoder().encode(path), let literal = String(data: data, encoding: .utf8) {
+            source += "try { sessionStorage.setItem('pi-chat:desktopResume', \(literal)); } catch {}"
+        }
+        controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { installScripts() }
 
     func status(_ text: String?, log: (() -> Void)? = nil) {
         banner.isHidden = text == nil
@@ -75,7 +117,7 @@ import WebKit
         alert.messageText = "Pi Chat couldn’t start"
         alert.informativeText = error.localizedDescription
         alert.buttons.first?.title = "Retry"
-        alert.addButton(withTitle: "Show Logs")
+        alert.addButton(withTitle: "Open Log File")
         alert.addButton(withTitle: "Close")
         switch await present(alert) {
         case .alertFirstButtonReturn: return true
@@ -97,13 +139,6 @@ import WebKit
         return (result["path"] as? String, result["busy"] as? Bool ?? true)
     }
 
-    func saveForReload(_ path: String?) async throws {
-        guard let path else { return }
-        guard let url = web.url, isLocal(url) else { throw DesktopFailure("The workspace is unavailable.") }
-        _ = try await web.callAsyncJavaScript("sessionStorage.setItem('pi-chat:desktopResume', path);",
-                                               arguments: ["path": path], in: nil, contentWorld: .page)
-    }
-
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
         if isLocal(url) || action.targetFrame?.isMainFrame == false { return .allow }
@@ -121,5 +156,24 @@ import WebKit
 
     private func isLocal(_ url: URL) -> Bool {
         url.scheme == origin.scheme && url.host == origin.host && url.port == origin.port && url.user == nil
+    }
+}
+
+@MainActor private final class DiagnosticsBridge: NSObject, WKScriptMessageHandlerWithReply {
+    let origin: URL
+    let read: @MainActor () async -> [String: String]
+
+    init(origin: URL, read: @escaping @MainActor () async -> [String: String]) {
+        self.origin = origin
+        self.read = read
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        let sender = message.frameInfo.securityOrigin
+        guard message.frameInfo.isMainFrame, sender.protocol == origin.scheme,
+              sender.host == origin.host, sender.port == origin.port else {
+            return (nil, "Server logs are available only in the local workspace.")
+        }
+        return (await read(), nil)
     }
 }

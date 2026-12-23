@@ -66,7 +66,7 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
     this.shouldSucceed();
     this.originalPid = readRunning(this.state)!.pid;
   }
-  async run(action: "start" | "stop" | "restart") {
+  async run(action: "start" | "stop" | "restart" | "replace") {
     this.operation = await requestOperation(this.state, action, this.config, this.npm);
     await this.until(() => {
       const operation = readOperation(this.state);
@@ -78,6 +78,8 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
     process.kill(pid, "SIGKILL");
     await this.until(() => { try { process.kill(pid, 0); return false; } catch { return true; } });
   }
+  usePrebuilt() { this.config = { ...this.config, prebuilt: true }; }
+  shouldNotBuild() { expect(existsSync(join(this.config.home, "stages"))).toBe(false); }
   failBuild() { writeFileSync(join(this.config.home, "fail-build"), "1"); }
   failInstall() { writeFileSync(join(this.config.home, "fail-install"), "1"); }
   failStartup() { writeFileSync(join(this.config.home, "fail-start"), "1"); }
@@ -146,6 +148,7 @@ process.exit(0);`;
     expect(running).toBeDefined();
     expect(running!.pid).not.toBe(this.originalPid);
   }
+  shouldRememberExplicitStop(stopped: boolean) { expect(existsSync(join(this.state, "stopped.json"))).toBe(stopped); }
   shouldRetainLaunchIntent() { expect(readConfig(this.state)).toBeDefined(); }
   shouldLog(message: string, file = "operation.log") { expect(readFileSync(join(this.state, file), "utf8")).toContain(message); }
   shouldHaveInstalledThenBuilt() {
