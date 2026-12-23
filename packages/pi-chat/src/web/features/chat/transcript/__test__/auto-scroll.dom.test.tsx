@@ -189,6 +189,58 @@ describe("useAutoScroll", () => {
     expect(distanceFromBottom()).toBe(70);
   });
 
+  it("keeps following when a downward scroll event arrives after the next prompt grows the page", async () => {
+    const { rerender } = render(<Harness followKey="1" />);
+    await flushFrame();
+    viewport.scrollY -= 2;
+    fireEvent.scroll(window);
+    atBottom();
+
+    viewport.scrollHeight += 180;
+    rerender(<Harness followKey="2" />);
+    fireEvent.scroll(window);
+    await flushFrame();
+
+    expect(distanceFromBottom()).toBe(0);
+  });
+
+  it("keeps following when the viewport shrinks", async () => {
+    render(<Harness followKey="1" />);
+    await flushFrame();
+
+    viewport.innerHeight -= 200;
+    fireEvent.resize(window);
+    await flushFrame();
+
+    expect(distanceFromBottom()).toBe(0);
+  });
+
+  it("does not follow after dragging the scrollbar up away from the latest reply", async () => {
+    const { rerender } = render(<Harness followKey="1" />);
+    await flushFrame();
+
+    viewport.scrollY -= 200;
+    fireEvent.scroll(window);
+    viewport.scrollHeight += 100;
+    rerender(<Harness followKey="2" />);
+    await flushFrame();
+
+    expect(distanceFromBottom()).toBe(300);
+  });
+
+  it("keeps following while the reader uses ArrowUp in the composer", async () => {
+    const view = (followKey: string) => <><Harness followKey={followKey} /><textarea aria-label="Prompt" /></>;
+    const { rerender, getByRole } = render(view("1"));
+    await flushFrame();
+
+    fireEvent.keyDown(getByRole("textbox"), { key: "ArrowUp" });
+    viewport.scrollHeight += 150;
+    rerender(view("2"));
+    await flushFrame();
+
+    expect(distanceFromBottom()).toBe(0);
+  });
+
   it("resumes following once the reader returns to the bottom", async () => {
     const { rerender } = render(<Harness followKey="1" />);
     await flushFrame();
