@@ -4,15 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-test('macOS Edit shortcuts target the focused responder', { skip: process.platform !== 'darwin' }, () => {
-  const temp = mkdtempSync(join(tmpdir(), 'pi-chat-edit-menu-'));
+test('macOS window and editing shortcuts use the responder chain', { skip: process.platform !== 'darwin' }, () => {
+  const temp = mkdtempSync(join(tmpdir(), 'pi-chat-workspace-menus-'));
   const check = join(temp, 'check');
 
   try {
     execFileSync('swiftc', [
       '-swift-version', '6',
-      'desktop/lifecycle/ui/EditMenu.swift',
-      'testing/desktop/lifecycle/ui/EditMenuCheck.swift',
+      'desktop/lifecycle/ui/WorkspaceMenus.swift',
+      'testing/desktop/lifecycle/ui/WorkspaceMenusCheck.swift',
       '-o', check,
     ]);
     execFileSync(check);

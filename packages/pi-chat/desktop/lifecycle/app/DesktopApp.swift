@@ -44,9 +44,11 @@ import AppKit
         quit.target = NSApp
         bar.addItem(root)
         bar.setSubmenu(menu, for: root)
-        let edit = NSMenuItem()
-        bar.addItem(edit)
-        bar.setSubmenu(makeEditMenu(), for: edit)
+        for submenu in [makeFileMenu(), makeEditMenu()] {
+            let item = NSMenuItem()
+            bar.addItem(item)
+            bar.setSubmenu(submenu, for: item)
+        }
         NSApp.mainMenu = bar
         workspace.show()
         launch()

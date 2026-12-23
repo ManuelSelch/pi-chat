@@ -1,5 +1,11 @@
 import AppKit
 
+@MainActor func makeFileMenu() -> NSMenu {
+    let menu = NSMenu(title: "File")
+    menu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    return menu
+}
+
 @MainActor func makeEditMenu() -> NSMenu {
     let menu = NSMenu(title: "Edit")
     menu.addItem(withTitle: "Undo", action: NSSelectorFromString("undo:"), keyEquivalent: "z")
