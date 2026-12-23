@@ -21,6 +21,7 @@
     "build:packages": "npm run generate:plugins && npm run build -w @manuelselch/pi-sdk && npm run build -w @manuelselch/pi-code-review && node scripts/run-plugins.mjs build && npm run build -w @manuelselch/pi-server",
     "build": "npm run build:packages && npm run build:harness -w pi-chat && npm run build:app -w pi-chat",
     "start": "npm start -w pi-chat",
+    "desktop:install": "bash packages/pi-chat/desktop/install.sh --applications",
     "test": "npm test -w pi-chat --",
     "test:mutation": "node scripts/mutation.mjs",
     "test:coverage": "node scripts/report-package-coverage.mjs unit",

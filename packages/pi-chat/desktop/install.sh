@@ -5,8 +5,13 @@ desktop="$(cd "$(dirname "$0")" && pwd -P)"
 checkout="$(cd "$desktop/../../.." && pwd -P)"
 node="$(node -p 'process.execPath')"
 npm_cli="$(node -p 'require("node:fs").realpathSync(process.argv[1])' "$(command -v npm)")"
+destination=""
+if [[ "${1:-}" == "--applications" ]]; then
+  destination="${PI_CHAT_APPLICATIONS_DIR:-/Applications}"
+  shift
+fi
 port="${1:-8788}"
-if [[ ! "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
+if (( $# > 1 )) || [[ ! "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
   echo "Expected a port from 1 to 65535." >&2
   exit 1
 fi
@@ -14,10 +19,37 @@ fi
 checkout_id="$(printf '%s' "$checkout" | /usr/bin/shasum -a 256 | cut -c1-16)"
 state="$HOME/Library/Application Support/Pi Chat Desktop/$checkout_id/$port"
 umask 077
-mkdir -p "$state"
-bundle="$state/Pi Chat.app"
-temp="$(mktemp -d "$state/install.XXXXXX")"
-trap 'rm -rf "$temp"' EXIT
+destination="${destination:-$state}"
+mkdir -p "$state" "$destination"
+destination="$(cd "$destination" && pwd -P)"
+bundle="$destination/Pi Chat.app"
+if [[ -L "$bundle" ]]; then
+  echo "Refusing to replace a symbolic link at $bundle." >&2
+  exit 1
+fi
+if [[ -e "$bundle" ]]; then
+  existing_id="$(/usr/bin/plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist" 2>/dev/null || true)"
+  if [[ "$existing_id" != com.manuelselch.pi-chat.desktop.* ]]; then
+    echo "Refusing to replace an unrecognized app at $bundle." >&2
+    exit 1
+  fi
+fi
+check_not_running() {
+  if /bin/ps -Aww -o command= | /usr/bin/grep -Fx "$bundle/Contents/MacOS/PiChat" >/dev/null; then
+    echo "Quit this copy of Pi Chat before reinstalling: $bundle" >&2
+    exit 1
+  fi
+}
+check_not_running
+temp="$(mktemp -d "$destination/.pi-chat-install.XXXXXX")"
+cleanup() {
+  if [[ -e "$temp/previous.app" ]]; then
+    echo "The previous app was preserved at $temp/previous.app." >&2
+  else
+    rm -rf "$temp"
+  fi
+}
+trap cleanup EXIT
 contents="$temp/Pi Chat.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 cp "$desktop/lifecycle/infra/build.mjs" "$contents/Resources/build.mjs"
@@ -53,12 +85,13 @@ if [[ ! -s "$state/current" ]]; then
   }
   printf '%s' "$version" > "$state/current"
 fi
-mkdir -p "$bundle"
-# Do not replace a running installation: quit this app before reinstalling.
-if /usr/bin/pgrep -f -q "^$bundle/Contents/MacOS/PiChat$"; then
-  echo "Quit this copy of Pi Chat before reinstalling its native shell." >&2
+check_not_running
+if [[ -e "$bundle" ]]; then mv "$bundle" "$temp/previous.app"; fi
+if ! mv "$temp/Pi Chat.app" "$bundle"; then
+  if [[ -e "$temp/previous.app" && ! -e "$bundle" && ! -L "$bundle" ]]; then
+    mv "$temp/previous.app" "$bundle"
+  fi
   exit 1
 fi
-rm -rf "$bundle/Contents"
-mv "$contents" "$bundle/Contents"
+rm -rf "$temp/previous.app"
 printf '%s\n' "$bundle"
