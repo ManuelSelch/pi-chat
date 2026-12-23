@@ -4,12 +4,17 @@ import AppKit
     private let runtime: Runtime
     private let workspace: WorkspaceWindow
     private var runningOperation = false
+    private var server: ServerConnection = .stopped
+    private var serverStatus: NSMenuItem!
+    private var powerItem: NSMenuItem!
+    private var restartItem: NSMenuItem!
     private var rebuildItem: NSMenuItem!
-    private var retryItem: NSMenuItem!
+    private var settingsItem: NSMenuItem!
 
     init(config: DesktopConfig) {
-        runtime = Runtime(config: config)
-        workspace = WorkspaceWindow(origin: config.origin)
+        let runtime = Runtime(config: config)
+        self.runtime = runtime
+        workspace = WorkspaceWindow(origin: config.origin, diagnostics: { await runtime.diagnostics() })
     }
 
     static func main() {
@@ -29,21 +34,27 @@ import AppKit
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let bar = NSMenu()
-        let root = NSMenuItem()
-        let menu = NSMenu(title: "Pi Chat")
-        menu.autoenablesItems = false
-        let about = menu.addItem(withTitle: "About Pi Chat", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let appMenu = addMenu("Pi Chat", to: bar)
+        let about = appMenu.addItem(withTitle: "About Pi Chat", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         about.target = NSApp
-        menu.addItem(.separator())
-        retryItem = menu.addItem(withTitle: "Retry Connection", action: #selector(launch), keyEquivalent: "")
-        retryItem.target = self
-        rebuildItem = menu.addItem(withTitle: "Rebuild & Restart", action: #selector(rebuild), keyEquivalent: "")
-        rebuildItem.target = self
-        menu.addItem(.separator())
-        let quit = menu.addItem(withTitle: "Quit Pi Chat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(.separator())
+        settingsItem = appMenu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        appMenu.addItem(.separator())
+        let quit = appMenu.addItem(withTitle: "Quit Pi Chat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
-        bar.addItem(root)
-        bar.setSubmenu(menu, for: root)
+
+        let piMenu = addMenu("Pi", to: bar)
+        serverStatus = piMenu.addItem(withTitle: "Local server stopped", action: nil, keyEquivalent: "")
+        serverStatus.isEnabled = false
+        powerItem = piMenu.addItem(withTitle: "Start Server", action: #selector(toggleServer), keyEquivalent: "")
+        powerItem.target = self
+        restartItem = piMenu.addItem(withTitle: "Restart Server", action: #selector(restartServer), keyEquivalent: "")
+        restartItem.target = self
+        piMenu.addItem(.separator())
+        rebuildItem = piMenu.addItem(withTitle: "Rebuild & Restart", action: #selector(rebuild), keyEquivalent: "")
+        rebuildItem.target = self
+
         NSApp.mainMenu = bar
         workspace.show()
         launch()
@@ -55,114 +66,160 @@ import AppKit
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if runningOperation { return .terminateCancel }
-        guard runtime.ownsServer else { return .terminateNow }
-        setBusy(true)
-        Task {
-            let session = await workspace.session()
-            if session.busy {
-                workspace.show()
-                guard await workspace.ask("Quit Pi Chat?", "Quitting stops active runs. Saved conversations are kept.",
-                                          accept: "Quit", cancel: "Cancel") else {
-                    setBusy(false)
-                    sender.reply(toApplicationShouldTerminate: false)
-                    return
-                }
-            }
-            do {
-                try await runtime.stop()
-                sender.reply(toApplicationShouldTerminate: true)
-            } catch {
-                workspace.show()
-                workspace.status(error.localizedDescription)
-                setBusy(false)
-                sender.reply(toApplicationShouldTerminate: false)
-            }
-        }
-        return .terminateLater
+        // Finish a desktop operation before quitting, but do not stop the detached server.
+        runningOperation ? .terminateCancel : .terminateNow
+    }
+
+    private func addMenu(_ title: String, to bar: NSMenu) -> NSMenu {
+        let root = NSMenuItem()
+        let menu = NSMenu(title: title)
+        menu.autoenablesItems = false
+        bar.addItem(root)
+        bar.setSubmenu(menu, for: root)
+        return menu
     }
 
     private func setBusy(_ busy: Bool) {
         runningOperation = busy
-        retryItem.isEnabled = !busy
-        rebuildItem.isEnabled = !busy && runtime.ownsServer
+        serverStatus.title = switch server {
+        case .stopped: "Local server stopped"
+        case .managed: "Local server running"
+        case .external: "External server"
+        }
+        powerItem.title = server == .managed ? "Stop Server" : "Start Server"
+        powerItem.isHidden = server == .external
+        powerItem.isEnabled = !busy && server != .external
+        restartItem.isEnabled = !busy && server == .managed
+        restartItem.isHidden = server == .external
+        rebuildItem.isEnabled = !busy && server == .managed
+        rebuildItem.isHidden = server == .external
+        settingsItem.isEnabled = server != .stopped
     }
 
-    @objc private func launch() {
+    @objc private func openSettings() { workspace.show(); workspace.openSettings() }
+
+    @objc private func toggleServer() {
+        guard !runningOperation else { return }
+        if server == .stopped { launch(userRequested: true) }
+        else if server == .managed { changeServer(stop: true) }
+    }
+
+    @objc private func restartServer() { changeServer(stop: false) }
+
+    private func launch(userRequested: Bool = false) {
         guard !runningOperation else { return }
         workspace.show()
         setBusy(true)
         Task {
             defer { setBusy(false) }
-            repeat {
+            while true {
                 workspace.status("Starting Pi Chat…")
                 do {
-                    if try await !runtime.reuse() { try await runtime.start(runtime.config.savedVersion()) }
+                    server = try await runtime.connection()
+                    if server == .stopped {
+                        if runtime.explicitlyStopped && !userRequested { showStopped(); return }
+                        try await runtime.start()
+                        server = try await runtime.connection()
+                        guard server == .managed else { throw DesktopFailure("The managed server is unavailable.") }
+                    }
                     workspace.open()
                     workspace.status(nil)
                     return
                 } catch {
                     workspace.status(error.localizedDescription)
-                    if await !workspace.startupFailure(error, log: runtime.config.serverLog) { return }
+                    if await !workspace.startupFailure(error, log: startupLog) { return }
                 }
-            } while true
+            }
+        }
+    }
+
+    private func changeServer(stop: Bool) {
+        guard !runningOperation, server == .managed else { return }
+        workspace.show()
+        setBusy(true)
+        Task {
+            defer { setBusy(false) }
+            let session = await workspace.session()
+            let action = stop ? "Stop Server" : "Restart Server"
+            if session.busy {
+                guard await workspace.ask("\(action)?", "This may interrupt active runs. Saved conversations are kept.",
+                                          accept: action, cancel: "Cancel") else { return }
+            }
+            do {
+                workspace.status(stop ? "Stopping server…" : "Restarting server…")
+                if stop {
+                    try await runtime.stop()
+                    server = .stopped
+                    showStopped()
+                } else {
+                    try await runtime.replace(with: runtime.config.savedVersion())
+                    server = try await runtime.connection()
+                    workspace.open(resuming: session.path)
+                    workspace.status(nil)
+                }
+            } catch { await lifecycleError(error) }
         }
     }
 
     @objc private func rebuild() {
-        guard !runningOperation, runtime.ownsServer else { return }
+        guard !runningOperation, server == .managed else { return }
         workspace.show()
         setBusy(true)
         workspace.status("Building Pi Chat…")
         Task {
             let candidate = UUID()
-            var keepCandidate = false
-            defer {
-                if !keepCandidate { runtime.discard(candidate) }
-                setBusy(false)
-            }
             do { try await runtime.build(candidate) }
-            catch { showBuildError(error); return }
-
+            catch {
+                runtime.discard(candidate)
+                workspace.status(error.localizedDescription) { NSWorkspace.shared.open(self.runtime.config.buildLog) }
+                setBusy(false)
+                return
+            }
+            defer { setBusy(false) }
             let session = await workspace.session()
             if session.busy {
                 guard await workspace.ask("Restart Pi Chat?",
-                    "Restarting stops active runs, but keeps saved conversations.", accept: "Restart", cancel: "Not Now") else {
+                    "Restarting may interrupt active runs. Saved conversations are kept.", accept: "Restart", cancel: "Not Now") else {
+                    runtime.discard(candidate)
                     workspace.status(nil)
                     return
                 }
             }
             do {
                 let previous = try runtime.config.savedVersion()
-                try await workspace.saveForReload((await workspace.session()).path)
+                let path = (await workspace.session()).path
                 workspace.status("Restarting Pi Chat…")
-                try await runtime.stop()
                 do {
-                    try await runtime.start(candidate)
+                    try await runtime.replace(with: candidate)
                     try Data(candidate.uuidString.utf8).write(to: runtime.config.currentFile, options: .atomic)
-                    keepCandidate = true
-                    workspace.open()
+                    workspace.open(resuming: path)
                     workspace.status("Pi Chat updated")
                     runtime.discard(previous)
                 } catch {
-                    keepCandidate = runtime.ownsServer
+                    // Restore through the same verified controller; never delete a build unless its process was replaced.
                     do {
-                        try await runtime.stop()
-                        keepCandidate = false
-                        try await runtime.start(previous)
-                        workspace.open()
-                        workspace.status("New build couldn’t start. Restored the previous build.", log: openStartupLog)
-                    } catch {
-                        workspace.status("Could not restore the previous build. Choose Retry Connection.", log: openStartupLog)
-                    }
+                        try await runtime.replace(with: previous)
+                        runtime.discard(candidate)
+                        workspace.open(resuming: path)
+                        workspace.status("New build couldn’t start. Restored the previous build.")
+                    } catch { await lifecycleError(error) }
                 }
-            } catch { showBuildError(error) }
+            } catch { await lifecycleError(error) }
         }
     }
 
-    private func showBuildError(_ error: Error) {
-        workspace.status(error.localizedDescription) { NSWorkspace.shared.open(self.runtime.config.buildLog) }
+    private func showStopped() { workspace.showStopped { [weak self] in self?.launch(userRequested: true) } }
+
+    private func lifecycleError(_ error: Error) async {
+        if let status = try? await runtime.connection() {
+            server = status
+            if status == .stopped { showStopped() }
+        }
+        workspace.status(error.localizedDescription)
     }
 
-    private func openStartupLog() { NSWorkspace.shared.open(runtime.config.serverLog) }
+    private var startupLog: URL {
+        let log = runtime.config.serverLog
+        return FileManager.default.fileExists(atPath: log.path) ? log : runtime.config.controlLog
+    }
 }

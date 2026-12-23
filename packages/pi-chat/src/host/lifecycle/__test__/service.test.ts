@@ -5,6 +5,29 @@ let app: LifecycleProcessDriver;
 beforeEach(async () => { app = new LifecycleProcessDriver(); await app.setup(); });
 afterEach(async () => app.dispose());
 
+it("starts and replaces a prebuilt server without invoking npm", async () => {
+  app.usePrebuilt();
+  await app.start();
+
+  await app.run("replace");
+
+  app.shouldSucceed();
+  await app.shouldHaveReplacement();
+  app.shouldNotBuild();
+});
+
+it("remembers a desktop stop until the user starts the managed server again", async () => {
+  app.usePrebuilt();
+  await app.start();
+
+  await app.run("stop");
+  app.shouldSucceed();
+  app.shouldRememberExplicitStop(true);
+
+  await app.start();
+  app.shouldRememberExplicitStop(false);
+});
+
 it("recovers a crashed server using durable launch intent", async () => {
   await app.start();
   await app.crashServer();
