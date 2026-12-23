@@ -123,6 +123,20 @@ export class BrowserChatDriver {
     await expect(this.page.getByRole("main").locator("svg a[href]")).toHaveCount(0);
   }
 
+  async shouldShowFlatMermaidNodes(outline: string): Promise<void> {
+    const diagram = this.page.getByRole("main").getByRole("img", { name: "Mermaid diagram", exact: true });
+    await expect.poll(() => diagram.evaluate(element => {
+      const src = element.getAttribute("src") ?? "";
+      const svg = new DOMParser().parseFromString(decodeURIComponent(src.slice(src.indexOf(",") + 1)), "image/svg+xml");
+      const css = svg.querySelector("style")?.textContent ?? "";
+      const nodeStyle = css.match(/\.node rect[^{}]*\{([^{}]*)\}/)?.[1];
+      return {
+        outline: nodeStyle?.match(/\bstroke:\s*([^;]+)/)?.[1],
+        effects: svg.querySelector("linearGradient, radialGradient, .node[filter], [data-look='neo'].node") !== null,
+      };
+    })).toEqual({ outline, effects: false });
+  }
+
   async shouldShowMermaidSource(source: string): Promise<void> {
     const transcript = this.page.getByRole("main");
     await expect(transcript.locator("pre code").filter({ hasText: source })).toBeVisible();

@@ -32,6 +32,7 @@ test("settled Mermaid diagrams render locally in either theme and preserve inval
 
   await app.theme.shouldFollowSystemAppearance("dark");
   await app.chat.shouldShowMermaidDiagram();
+  await app.chat.shouldShowFlatMermaidNodes("#ffffff");
   await app.chat.shouldShowMermaidSource(brokenNode);
   await app.chat.shouldShowMermaidSource(assetNode);
   await app.chat.shouldShowLatestReplyInViewport(latest);
@@ -39,6 +40,7 @@ test("settled Mermaid diagrams render locally in either theme and preserve inval
   await app.theme.setSystemAppearance("light");
   await app.theme.shouldFollowSystemAppearance("light");
   await app.chat.shouldShowMermaidDiagram();
+  await app.chat.shouldShowFlatMermaidNodes("#252731");
   await app.chat.shouldShowLatestReplyInViewport(latest);
   assetRequests.shouldNotLoad();
 });

@@ -9,6 +9,22 @@ let renderQueue: Promise<void> = Promise.resolve();
 const STATIC_UNSUPPORTED = /^\s*---[\t ]*\r?\n|%%\{|\bimg["']?\s*:|<\s*\/?\s*[a-z][^>]*>|\b(?:image-set|image|src)\s*\(|\\/i;
 const STATIC_MAX_TEXT_SIZE = 20_000;
 
+function flatThemeVariables(dark: boolean) {
+  const surface = dark ? "#202127" : "#ffffff";
+  const ink = dark ? "#ffffff" : "#252731";
+  return {
+    darkMode: dark,
+    background: surface,
+    primaryColor: surface,
+    primaryTextColor: ink,
+    primaryBorderColor: ink,
+    mainBkg: surface,
+    nodeBorder: ink,
+    lineColor: ink,
+    textColor: ink,
+  };
+}
+
 function imageSize(svg: string): { width: number; height: number } {
   const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
   const [, , width, height] = root.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number) ?? [];
@@ -48,9 +64,15 @@ export function MermaidDiagram({ source, asImage = false }: { source: string; as
           securityLevel: "strict",
           suppressErrorRendering: true,
           secure: ["secure", "securityLevel", "startOnLoad", "maxTextSize", "suppressErrorRendering", "maxEdges", "themeCSS", "fontFamily"],
-          theme: colorScheme === "dark" ? "dark" : "default",
           fontFamily: theme.fontFamily,
-          ...(asImage ? { htmlLabels: false, maxTextSize: STATIC_MAX_TEXT_SIZE, maxEdges: 200 } : {}),
+          ...(asImage ? {
+            theme: "base",
+            look: "classic",
+            themeVariables: flatThemeVariables(colorScheme === "dark"),
+            htmlLabels: false,
+            maxTextSize: STATIC_MAX_TEXT_SIZE,
+            maxEdges: 200,
+          } : { theme: colorScheme === "dark" ? "dark" : "default" }),
         });
         // Give Mermaid its own container so errors and temporary nodes never escape it.
         staging = document.createElement("div");

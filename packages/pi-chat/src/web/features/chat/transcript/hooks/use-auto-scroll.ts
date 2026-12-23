@@ -71,10 +71,15 @@ export function useAutoScroll({ sessionId, followKey, footerHeight, paused = fal
     function release(): void {
       shouldFollowRef.current = false;
     }
+    let lastScrollY = window.scrollY;
     function handleScroll(): void {
+      const y = window.scrollY;
       const distance = distanceFromBottom();
+      // A late scroll event can see new content below the old bottom. Only
+      // upward movement is evidence that the reader scrolled away.
       if (distance <= REPIN_THRESHOLD_PX) shouldFollowRef.current = true;
-      else if (distance > FOLLOW_THRESHOLD_PX) shouldFollowRef.current = false;
+      else if (y < lastScrollY && distance > FOLLOW_THRESHOLD_PX) shouldFollowRef.current = false;
+      lastScrollY = y;
     }
     function handleWheel(event: WheelEvent): void {
       if (event.deltaY < 0) release();

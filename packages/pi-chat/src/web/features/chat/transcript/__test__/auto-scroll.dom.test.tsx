@@ -236,6 +236,30 @@ describe("useAutoScroll", () => {
     expect(distanceFromBottom()).toBe(0);
   });
 
+  it("keeps following when a scroll from the previous layout arrives after growth", async () => {
+    render(<Harness followKey="1" />);
+    await flushFrame();
+
+    viewport.scrollHeight += 180;
+    fireEvent.scroll(window);
+    act(() => resizeTranscript());
+    await flushFrame();
+
+    expect(distanceFromBottom()).toBe(0);
+  });
+
+  it("releases follow when the scrollbar is dragged upward", async () => {
+    render(<Harness followKey="1" />);
+    await flushFrame();
+
+    viewport.scrollY -= 150;
+    fireEvent.scroll(window);
+    act(() => resizeTranscript());
+    await flushFrame();
+
+    expect(distanceFromBottom()).toBe(150);
+  });
+
   it("coalesces resize notifications and message updates into one correction", async () => {
     const { rerender } = render(<Harness followKey="1" />);
     await flushFrame();
