@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-test('macOS window and editing shortcuts use the responder chain', { skip: process.platform !== 'darwin' }, () => {
+test('macOS application, window, and editing shortcuts route to native actions', { skip: process.platform !== 'darwin' }, () => {
   const temp = mkdtempSync(join(tmpdir(), 'pi-chat-workspace-menus-'));
   const check = join(temp, 'check');
 

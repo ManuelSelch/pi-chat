@@ -34,17 +34,10 @@ import AppKit
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let bar = NSMenu()
-        let appMenu = addMenu("Pi Chat", to: bar)
-        let about = appMenu.addItem(withTitle: "About Pi Chat", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
-        about.target = NSApp
-        appMenu.addItem(.separator())
-        settingsItem = appMenu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
-        appMenu.addItem(.separator())
-        let quit = appMenu.addItem(withTitle: "Quit Pi Chat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.target = NSApp
 
-        for submenu in [makeFileMenu(), makeEditMenu()] {
+        for submenu in [makeApplicationMenu(settingsItem: settingsItem), makeFileMenu(), makeEditMenu()] {
             let item = NSMenuItem()
             bar.addItem(item)
             bar.setSubmenu(submenu, for: item)
