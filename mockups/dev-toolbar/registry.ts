@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'pi-chat-icon', label: 'Pi Chat app icon', path: '/pi-chat-icon/', revision: '4', status: 'approved', approvedVariant: 'stepped',
+    variants: [{ value: 'stepped', label: 'Stepped π' }, { value: 'split', label: 'Split π' }],
+    states: [{ value: 'light', label: 'Light appearance' }, { value: 'dark', label: 'Dark appearance' }],
+    toggles: [],
+  },
+  {
     id: 'desktop-launch', label: 'macOS launch and rebuild (PIC-30)', path: '/desktop-launch/', revision: '1', status: 'approved', approvedVariant: 'native-shell',
     variants: [{ value: 'native-shell', label: 'Native shell' }],
     states: [{ value: 'launch', label: 'Dock launch' }, { value: 'startup-error', label: 'Startup fails' }, { value: 'working', label: 'Rebuild with active run' }, { value: 'build-error', label: 'Build fails' }],

@@ -21,6 +21,7 @@ trap 'rm -rf "$temp"' EXIT
 contents="$temp/Pi Chat.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 cp "$desktop/lifecycle/infra/build.mjs" "$contents/Resources/build.mjs"
+cp "$desktop/resources/PiChat.icns" "$contents/Resources/PiChat.icns"
 
 /usr/bin/swiftc -swift-version 6 -O -framework AppKit -framework WebKit \
   "$desktop"/lifecycle/{app,infra,ui}/*.swift -o "$contents/MacOS/PiChat"
@@ -38,6 +39,7 @@ for key in Checkout NodePath NpmPath StatePath; do
   esac
   /usr/bin/plutil -insert "$key" -string "$value" "$contents/Info.plist"
 done
+/usr/bin/plutil -insert CFBundleIconFile -string PiChat.icns "$contents/Info.plist"
 /usr/bin/plutil -insert Port -integer "$port" "$contents/Info.plist"
 /usr/bin/plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$contents/Info.plist"
 /usr/bin/codesign --force --sign - "$temp/Pi Chat.app"

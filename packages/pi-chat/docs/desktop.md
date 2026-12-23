@@ -1,9 +1,10 @@
 # macOS desktop prototype
 
 - From a trusted Pi Chat checkout with Node/npm and Apple Command Line Tools installed, run `bash packages/pi-chat/desktop/install.sh` once. Open the printed **Pi Chat.app** from Finder, or drag it to the Dock. Leave it at the printed location; this is a checkout-bound, ad-hoc-signed development app, not a distributable installer.
-- Launch starts the last successful build on loopback or reuses a ready local Pi Chat at port 8788. It opens the existing workspace without creating a conversation. There is no terminal step on normal launches.
+- Launch starts the last successful build on loopback or reuses a ready local Pi Chat at port 8788. The native window has standard macOS controls without a visible title. It opens the existing workspace without creating a conversation or using Terminal.
 - Closing the window keeps the local server running. Quit stops only the child this app started and asks before interrupting an active run or when its status is unknown. A server started elsewhere is reused without taking ownership.
 - To test without touching the default server, pass an unused port, e.g. `bash packages/pi-chat/desktop/install.sh 18788`. Each port has its own build state under `~/Library/Application Support/Pi Chat Desktop/`, outside the checkout.
 - **Pi Chat → Rebuild & Restart** is available when the app started its own server. It snapshots current checkout files, including uncommitted changes, into a separate build directory. It clones dependencies when manifests match or installs from the lockfile. The previous workspace stays usable while it builds.
 - On success, the app restarts the server and reopens the currently selected saved conversation, without replaying runs. Failed builds leave the old server usable and offer **View Build Log**. If the new server fails to start after a successful build, Pi Chat attempts to restore the previous build.
-- The prototype does not connect to remote servers or update the native shell. Quit and rerun the installer to rebuild the shell. Pi's existing runtime config, credentials, and session locations remain unchanged.
+- The prototype does not connect to remote servers or update the native shell. Quit and rerun the installer to rebuild the shell and refresh its Dock icon. Pi's existing runtime config, credentials, and session locations remain unchanged.
+- To regenerate the checked-in Dock and Apple touch icons from the [favicon source](../public/pi.svg), run `bash packages/pi-chat/scripts/generate-icons.sh` on macOS with `rsvg-convert` installed.

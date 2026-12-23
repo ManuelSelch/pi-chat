@@ -10,3 +10,10 @@ test("provides a high-resolution Apple touch icon for Add to Dock", () => {
   expect(png.readUInt32BE(16)).toBe(1024);
   expect(png.readUInt32BE(20)).toBe(1024);
 });
+
+test("bundles a macOS icon resource and declares it during installation", () => {
+  const icon = readFileSync("desktop/resources/PiChat.icns");
+  expect(icon.toString("ascii", 0, 4)).toBe("icns");
+  expect(icon.readUInt32BE(4)).toBe(icon.length);
+  expect(readFileSync("desktop/install.sh", "utf8")).toContain("CFBundleIconFile -string PiChat.icns");
+});
