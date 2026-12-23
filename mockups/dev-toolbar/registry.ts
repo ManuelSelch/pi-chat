@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'desktop-launch', label: 'macOS launch and rebuild (PIC-30)', path: '/desktop-launch/', revision: '1', status: 'approved', approvedVariant: 'native-shell',
+    variants: [{ value: 'native-shell', label: 'Native shell' }],
+    states: [{ value: 'launch', label: 'Dock launch' }, { value: 'startup-error', label: 'Startup fails' }, { value: 'working', label: 'Rebuild with active run' }, { value: 'build-error', label: 'Build fails' }],
+    toggles: [],
+  },
+  {
     id: 'settings-workspace', label: 'Settings workspace (PIC-26)', path: '/settings-workspace/', revision: '1', status: 'approved', approvedVariant: 'section-navigation',
     variants: [{ value: 'section-navigation', label: 'Section navigation' }],
     states: [{ value: 'settings', label: 'Settings open' }, { value: 'conversation', label: 'Conversation with draft' }, { value: 'disconnected', label: 'Server disconnected' }],
