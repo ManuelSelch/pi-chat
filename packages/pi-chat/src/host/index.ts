@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { installInstanceRoute } from "./lifecycle/instance-route.js";
+import { pluginSettingsFlag, readPluginSettings } from "./lifecycle/plugin-settings-pipe.mjs";
 import { bundledPluginIds, pluginCatalog } from "../generated/plugin-catalog-host.js";
 import { createPiServer, createFileLogger, type HostPluginModule } from "@manuelselch/pi-server";
 import { createPluginBuildLoader } from "./plugins/build-loader.js";
@@ -41,7 +42,9 @@ const pluginCatalogWithReload = await Promise.all(pluginCatalog.map(async entry 
   };
 }));
 const configDirectory = resolve(homedir(), ".pi/agent/pi-chat");
+const pluginSettings = process.argv.includes(pluginSettingsFlag) ? (await readPluginSettings()).values : undefined;
 const server = await createPiServer({
+  pluginSettings,
   staticDirectory: isDevelopment ? undefined : resolve("dist/web"), logger,
   pluginCatalog: pluginCatalogWithReload,
   discoverPlugins: configuredHostPlugins(resolve(process.env.PI_CHAT_PLUGIN_SOURCES ?? resolve(configDirectory, "plugin-sources.json")), bundledPluginIds, builds, logger),

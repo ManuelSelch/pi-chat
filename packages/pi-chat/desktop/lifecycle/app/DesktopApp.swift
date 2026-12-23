@@ -14,7 +14,7 @@ import AppKit
     init(config: DesktopConfig) {
         let runtime = Runtime(config: config)
         self.runtime = runtime
-        workspace = WorkspaceWindow(origin: config.origin, diagnostics: { await runtime.diagnostics() })
+        workspace = WorkspaceWindow(origin: config.origin, runtime: runtime)
     }
 
     static func main() {
@@ -87,6 +87,7 @@ import AppKit
 
     private func setBusy(_ busy: Bool) {
         runningOperation = busy
+        runtime.lifecycleBusy = busy
         serverStatus.title = switch server {
         case .stopped: "Local server stopped"
         case .managed: "Local server running"
@@ -140,7 +141,7 @@ import AppKit
     }
 
     private func changeServer(stop: Bool) {
-        guard !runningOperation, server == .managed else { return }
+        guard !runningOperation, !workspace.hasSheet, server == .managed else { return }
         workspace.show()
         setBusy(true)
         Task {
@@ -168,7 +169,7 @@ import AppKit
     }
 
     @objc private func rebuild() {
-        guard !runningOperation, server == .managed else { return }
+        guard !runningOperation, !workspace.hasSheet, server == .managed else { return }
         workspace.show()
         setBusy(true)
         workspace.status("Building Pi Chat…")

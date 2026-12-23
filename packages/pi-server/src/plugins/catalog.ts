@@ -15,8 +15,11 @@ export interface PluginManagement {
   subscribe(listener: (snapshot: PluginSnapshot) => void): () => void;
 }
 
+export type HostPluginSettings = Readonly<Record<string, string | boolean>>;
+export type HostPluginConfiguration = Readonly<Record<string, HostPluginSettings>>;
+
 export interface HostPluginModule {
-  createPlugin(services: ServerPluginServices): {
+  createPlugin(services: ServerPluginServices, settings?: HostPluginSettings): {
     plugin: Plugin;
     rpcContracts: readonly RemoteContract[];
     resolveAttachments?: AttachmentResolver;
@@ -39,7 +42,7 @@ export class PluginDiscoveryError extends Error {}
 export type DiscoverHostPlugins = () => Promise<readonly HostPluginCatalogEntry[]>;
 
 /** Discovery is data-only; declaration loading and factory failures belong to activations. */
-export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEntry[], services: ServerPluginServices, preferencesFile?: string, discover?: DiscoverHostPlugins) {
+export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEntry[], services: ServerPluginServices, preferencesFile?: string, discover?: DiscoverHostPlugins, settings?: HostPluginConfiguration) {
   const preferences = preferencesFile ? new PluginPreferenceStore(preferencesFile) : undefined;
   const entries = new Map(catalog.map(entry => [entry.id, entry]));
   const desired = { ...Object.fromEntries(catalog.filter(entry => entry.source).map(entry => [entry.id, false])), ...await preferences?.load() };
@@ -57,7 +60,8 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
     async load(id, fresh) {
       const entry = entries.get(id)!;
       const module = await entry.load(fresh);
-      const declaration = module.createPlugin(services);
+      const configured = settings && Object.hasOwn(settings, id) ? Object.freeze({ ...settings[id] }) : undefined;
+      const declaration = module.createPlugin(services, configured);
       if (declaration.plugin.id !== entry.id) throw new Error("Plugin catalog identity mismatch.");
       for (const contract of declaration.rpcContracts) {
         if (!declaration.plugin.provides?.includes(contract)) throw new Error("Plugin RPC exposure is not provided.");

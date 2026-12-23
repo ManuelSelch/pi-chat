@@ -12,15 +12,33 @@ import WebKit
     private let message = NSTextField(labelWithString: "")
     private var alertLog: (() -> Void)?
 
-    init(origin: URL, diagnostics: @escaping @MainActor () async -> [String: String]) {
+    private var editingPlugin = false
+    var hasSheet: Bool { editingPlugin || window.attachedSheet != nil }
+
+    init(origin: URL, runtime: Runtime) {
         self.origin = origin
         let config = WKWebViewConfiguration()
-        config.userContentController.addScriptMessageHandler(DiagnosticsBridge(origin: origin, read: diagnostics),
+        config.userContentController.addScriptMessageHandler(DiagnosticsBridge(origin: origin, read: { await runtime.diagnostics() }),
                                                              contentWorld: .page, name: "piChatDiagnostics")
         web = WKWebView(frame: .zero, configuration: config)
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 760),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init()
+        web.configuration.userContentController.addScriptMessageHandler(PluginSettingsBridge(origin: origin,
+            status: { try await runtime.settingsStatus() },
+            edit: { [weak self] id in
+                guard let self, !self.hasSheet, !runtime.lifecycleBusy, try await runtime.connection() == .managed,
+                      !self.hasSheet, !runtime.lifecycleBusy else {
+                    throw PluginSettingsError("Settings are available only for an idle desktop-managed server.")
+                }
+                guard let schema = try runtime.settingsCatalog(runtime.config.savedVersion()).first(where: { $0.id == id }) else {
+                    throw PluginSettingsError("This plugin does not declare desktop settings.")
+                }
+                self.editingPlugin = true
+                defer { self.editingPlugin = false }
+                await PluginSettingsSheet(window: self.window, store: runtime.pluginSettings).edit(schema)
+                return try await runtime.settingsStatus()
+            }), contentWorld: .page, name: "piChatPluginSettings")
         window.title = "Pi Chat"
         window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false

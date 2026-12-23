@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'desktop-kaneo', label: 'Desktop plugin settings', path: '/desktop-kaneo/', revision: '2', status: 'approved', approvedVariant: 'plugin-settings',
+    variants: [{ value: 'plugin-settings', label: 'Plugin settings' }],
+    states: [{ value: 'unconfigured', label: 'Not configured' }, { value: 'saved', label: 'Key saved' }, { value: 'external', label: 'External server' }],
+    toggles: [],
+  },
+  {
     id: 'pi-server-menu', label: 'Pi server menu', path: '/pi-server-menu/', revision: '2', status: 'approved', approvedVariant: 'pi-menu',
     variants: [{ value: 'pi-menu', label: 'Pi menu' }],
     states: [{ value: 'running', label: 'Active run' }, { value: 'stopped', label: 'Explicitly stopped' }, { value: 'external', label: 'External server' }],

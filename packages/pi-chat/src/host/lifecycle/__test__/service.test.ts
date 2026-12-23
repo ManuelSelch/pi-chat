@@ -16,6 +16,18 @@ it("starts and replaces a prebuilt server without invoking npm", async () => {
   app.shouldNotBuild();
 });
 
+it("hands desktop plugin settings to the replacement without persisting or exporting secrets", async () => {
+  app.usePrebuilt();
+  await app.start();
+  app.savePluginCredential();
+
+  await app.run("replace");
+
+  app.shouldSucceed();
+  await app.shouldHavePrivatePluginCredential();
+  app.shouldNotPersistPluginCredential();
+});
+
 it("remembers a desktop stop until the user starts the managed server again", async () => {
   app.usePrebuilt();
   await app.start();

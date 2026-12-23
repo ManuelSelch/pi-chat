@@ -76,7 +76,11 @@
     "defaultEnabled": true,
     "order": 9,
     "host": "./catalog/host",
-    "web": "./catalog/web"
+    "web": "./catalog/web",
+    "settings": [
+      { "id": "apiUrl", "label": "Server URL", "type": "url" },
+      { "id": "apiKey", "label": "API key", "type": "secret" }
+    ]
   },
   "devDependencies": {
     "@manuelselch/pi-server": "0.4.0-plugin.3",

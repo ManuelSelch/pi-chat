@@ -8,6 +8,32 @@ const services: ServerPluginServices = {
   withSessionScope: vi.fn(), createSession: vi.fn(), relocateSession: vi.fn(), archiveSession: vi.fn(),
 };
 
+it("delivers only a plugin’s own settings to its factory without publishing values", async () => {
+  const one = entry("one");
+  const two = entry("two");
+  const inputs = new Map<string, unknown>();
+  for (const plugin of [one, two]) {
+    const load = plugin.load;
+    plugin.load = async () => {
+      const module = await load();
+      return { createPlugin: (services, settings) => {
+        inputs.set(plugin.id, settings);
+        return module.createPlugin(services);
+      } };
+    };
+  }
+  const catalog = await createCatalogRuntime([one, two], services, undefined, undefined, {
+    one: { apiKey: "sample-one" }, two: { apiKey: "sample-two" },
+  });
+  await catalog.runtime.start();
+  await catalog.management.restart("one");
+
+  expect(inputs.get("one")).toEqual({ apiKey: "sample-one" });
+  expect(inputs.get("two")).toEqual({ apiKey: "sample-two" });
+  expect(JSON.stringify(catalog.management.snapshot())).not.toContain("sample-");
+  await catalog.runtime.dispose();
+});
+
 it("retains the active generation when the replacement build cannot load", async () => {
   const plugin = entry("example");
   const load = vi.mocked(plugin.load);

@@ -6,9 +6,12 @@ import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { pluginSettingsFlag } from "./plugin-settings-pipe.mjs";
+
+/** @typedef {import('./plugin-settings-pipe.mjs').DesktopPluginSettings} DesktopPluginSettings */
 
 /** @typedef {{ home: string, cwd: string, port: number, nodePath: string, prebuilt?: boolean }} LaunchConfig */
-/** @typedef {{ pid: number, id: string }} Running */
+/** @typedef {{ pid: number, id: string, pluginSettingsRevisions?: Record<string, string>, pluginSettingsUnavailable?: Record<string, string> }} Running */
 /** @typedef {{ id: string, phase: string, message: string }} Operation */
 
 export function stateDirectory() {
@@ -119,18 +122,18 @@ async function stop(directory, config) {
   rmSync(join(directory, "running.json"), { force: true });
 }
 
-/** @param {string} directory @param {LaunchConfig} config */
-async function start(directory, config) {
+/** @param {string} directory @param {LaunchConfig} config @param {DesktopPluginSettings} [settings] */
+async function start(directory, config, settings) {
   const state = await probePort(config.port);
   if (state !== "free") throw new Error(`Port ${config.port} is occupied; refusing to launch another server.`);
   const id = randomUUID();
   const log = openSync(join(directory, "server.log"), "a", 0o600);
   let child;
   try {
-    child = spawn(config.nodePath, [join(config.home, "dist/host/index.js")], {
+    child = spawn(config.nodePath, [join(config.home, "dist/host/index.js"), ...(settings ? [pluginSettingsFlag] : [])], {
       cwd: config.home,
       env: { ...process.env, PI_CHAT_PORT: String(config.port), PI_CHAT_CWD: config.cwd, PI_CHAT_INSTANCE_ID: id, PI_CHAT_DEV: "0", ...(config.prebuilt ? { PI_CHAT_HOST: "127.0.0.1", PI_CHAT_LOG_DIR: join(directory, "logs") } : {}) },
-      detached: true, stdio: ["ignore", log, log],
+      detached: true, stdio: [settings ? "pipe" : "ignore", log, log],
     });
   } finally { closeSync(log); }
   let failure;
@@ -138,7 +141,20 @@ async function start(directory, config) {
   child.on("exit", (code, signal) => { failure = new Error(`Server exited (${code ?? signal}).`); });
   child.unref();
   if (!child.pid) throw new Error("Could not launch Pi Chat; check server.log.");
-  const running = { pid: child.pid, id };
+  if (settings) {
+    try {
+      await new Promise((done, reject) => {
+        child.stdin.once("error", reject);
+        child.stdin.end(JSON.stringify(settings), error => error ? reject(error) : done(undefined));
+      });
+    } catch {
+      child.kill("SIGTERM");
+      throw new Error("Could not deliver private desktop plugin settings.");
+    }
+  }
+  const running = { pid: child.pid, id, ...(settings ? {
+    pluginSettingsRevisions: settings.revisions, pluginSettingsUnavailable: settings.unavailable,
+  } : {}) };
   // Record even a starting process so a failed launch can be diagnosed/recovered.
   publish(directory, "running.json", running);
   const deadline = Date.now() + 60000;
@@ -165,7 +181,7 @@ async function runNpm(config, npmCli, args, directory) {
 }
 
 /** All mutation is serialized by the helper's lock, including start and stop.
- * @param {{ directory: string, id: string, action: string, config: LaunchConfig, npmCli: string }} job
+ * @param {{ directory: string, id: string, action: string, config: LaunchConfig, npmCli: string, pluginSettings?: DesktopPluginSettings }} job
  */
 export async function runOperation(job) {
   const { directory, id, action } = job;
@@ -208,7 +224,7 @@ export async function runOperation(job) {
     // Intent survives startup failure, without confusing the old child's identity.
     publish(directory, "config.json", config);
     update("starting", "Starting Pi Chat…");
-    const successor = await start(directory, config);
+    const successor = await start(directory, config, config.prebuilt ? job.pluginSettings : undefined);
     if (config.prebuilt) rmSync(join(directory, "stopped.json"), { force: true });
     update("succeeded", `Pi Chat ${action === "restart" ? "restarted" : "is running"}: http://127.0.0.1:${config.port} (pid ${successor.pid})`);
   } catch (error) {
@@ -220,8 +236,9 @@ export async function runOperation(job) {
 
 /** Queue an independent helper before the caller's host can shut down.
  * @param {string} directory @param {string} action @param {LaunchConfig} config @param {string} npmCli
+ * @param {DesktopPluginSettings} [pluginSettings]
  */
-export async function requestOperation(directory, action, config, npmCli) {
+export async function requestOperation(directory, action, config, npmCli, pluginSettings) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const lock = join(directory, "lifecycle-lock");
   try { mkdirSync(lock, { mode: 0o700 }); }
@@ -250,7 +267,7 @@ export async function requestOperation(directory, action, config, npmCli) {
     publish(lock, "owner.json", { pid: process.pid });
     writeFileSync(join(directory, "operation.log"), "", { mode: 0o600 });
     publish(directory, "operation.json", { id, phase: "queued", message: `${action === "restart" ? "Restarting" : action === "stop" ? "Stopping" : "Starting"} Pi Chat…` });
-    const job = { directory, id, action, config, npmCli };
+    const job = { directory, id, action, config, npmCli, pluginSettings };
     child = spawn(process.execPath, [fileURLToPath(new URL("./worker.mjs", import.meta.url))], {
       detached: true, stdio: ["ignore", "ignore", "ignore", "ipc"], env: process.env,
     });
