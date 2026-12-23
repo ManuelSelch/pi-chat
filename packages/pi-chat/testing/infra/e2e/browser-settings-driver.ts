@@ -63,6 +63,7 @@ export class BrowserSettingsDriver {
       return {
         fillsNav: bounds.width === nav.getBoundingClientRect().width,
         inset: bounds.left - rail.getBoundingClientRect().left,
+        iconInset: node.querySelector("svg")!.getBoundingClientRect().left - bounds.left - parseFloat(style.borderLeftWidth),
         fill: style.backgroundColor,
         border: style.borderLeftColor,
         radius: parseFloat(style.borderTopLeftRadius),
@@ -70,6 +71,7 @@ export class BrowserSettingsDriver {
     });
     expect(row.fillsNav).toBe(true);
     expect(row.inset).toBeGreaterThan(0);
+    expect(row.iconInset).toBeGreaterThanOrEqual(10);
     expect(row.fill).not.toBe("rgba(0, 0, 0, 0)");
     expect(row.border).not.toBe("rgba(0, 0, 0, 0)");
     expect(row.radius).toBeGreaterThan(0);

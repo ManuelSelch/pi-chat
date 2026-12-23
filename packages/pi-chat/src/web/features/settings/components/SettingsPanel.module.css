@@ -41,7 +41,7 @@
 }
 .sidebar footer { padding-inline: 10px; }
 .nav { display: grid; gap: 4px; }
-.link {
+.nav .link {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -105,5 +105,5 @@
   }
   .sidebar footer { padding: 4px 10px; }
   .nav { display: flex; flex-wrap: wrap; }
-  .link { padding-inline: 8px; gap: 6px; }
+  .nav .link { padding-inline: 10px; gap: 6px; }
 }
