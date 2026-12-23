@@ -31,7 +31,7 @@ function Navigation() {
   const [query, setQuery] = useState("");
   return <>
     <button onClick={() => overlays.open("quickOpen")}>Open search</button>
-    <WorkspaceNavigationContainer settings={null} search={<>
+    <WorkspaceNavigationContainer search={<>
       <input data-autofocus aria-label="Search" value={query} onChange={event => setQuery(event.currentTarget.value)} />
       <button onClick={() => { commands[0]!.run(); overlays.close("quickOpen"); }}>Run command</button>
       <span>{commands[0]?.context?.detail}</span>
@@ -75,7 +75,7 @@ it("dismisses a suspended plugin workspace so re-enabling does not reopen it", a
   const rendered = render(view(true));
   fireEvent.click(screen.getByText("Open search"));
   fireEvent.click(await screen.findByText("Run command"));
-  expect(screen.getByRole("dialog", { name: "Synthetic workspace" })).toBeTruthy();
+  expect(await screen.findByRole("dialog", { name: "Synthetic workspace" })).toBeTruthy();
 
   rendered.rerender(view(false));
   rendered.rerender(view(true));

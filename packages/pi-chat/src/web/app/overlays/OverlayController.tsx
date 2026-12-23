@@ -1,9 +1,9 @@
-import { createContext, useContext, useMemo, useReducer, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useReducer, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useMediaQuery } from "@mantine/hooks";
 import { useWorkspaceNavigation } from "./WorkspaceNavigationContext.js";
 import { usePluginCommandRefreshers, usePluginOverlayOpen } from "../plugins/PluginProvider.js";
 
-export type OverlayName = "projects" | "settings" | "quickOpen";
+export type OverlayName = "projects" | "quickOpen";
 
 export interface OverlayState {
   projects: boolean;
@@ -19,7 +19,8 @@ interface NavigationState extends OverlayState {
   quickOpenRequest: number;
 }
 interface OverlayAction {
-  type: "open" | "close" | "toggle" | "closeAll" | "openSettings" | "back" | "openQuickSwitcher" | "resumeQuickSwitcher";
+  type: "open" | "close" | "toggle" | "closeAll" | "openSettings" | "leaveSettings" | "openQuickSwitcher" | "resumeQuickSwitcher";
+  restoreSearch?: boolean;
   query?: string;
   name?: OverlayName;
   origin?: SettingsOrigin;
@@ -36,6 +37,7 @@ const initialState: NavigationState = {
 };
 
 function reduce(state: NavigationState, action: OverlayAction): NavigationState {
+  if (state.settings && (action.type === "openQuickSwitcher" || action.type === "resumeQuickSwitcher" || action.name === "quickOpen")) return state;
   if (action.type === "openQuickSwitcher")
     return { ...state, quickOpen: true, settings: false, settingsOrigin: null, resumeQuickOpen: false, quickOpenQuery: action.query ?? "", quickOpenRequest: state.quickOpenRequest + 1 };
   if (action.type === "resumeQuickSwitcher")
@@ -43,14 +45,15 @@ function reduce(state: NavigationState, action: OverlayAction): NavigationState 
   if (action.type === "closeAll") return initialState;
   if (action.type === "openSettings")
     return { ...state, settings: true, quickOpen: false, settingsOrigin: action.origin ?? null, resumeQuickOpen: false };
-  if (action.type === "back")
-    return { ...state, settings: false, quickOpen: state.settingsOrigin === "quickOpen", resumeQuickOpen: state.settingsOrigin === "quickOpen", settingsOrigin: null };
+  if (action.type === "leaveSettings") {
+    if (!state.settings) return state;
+    const resume = !!action.restoreSearch && state.settingsOrigin === "quickOpen";
+    return { ...state, settings: false, quickOpen: resume, resumeQuickOpen: resume, settingsOrigin: null };
+  }
   if (!action.name) return state;
   const opened = action.type === "open" || (action.type === "toggle" && !state[action.name]);
-  if (action.name === "settings")
-    return { ...state, settings: opened, quickOpen: opened ? false : state.quickOpen, settingsOrigin: null };
   if (action.name === "quickOpen")
-    return { ...state, quickOpen: opened, settings: opened ? false : state.settings, resumeQuickOpen: false, settingsOrigin: opened ? null : state.settingsOrigin, quickOpenQuery: opened ? "" : state.quickOpenQuery, quickOpenRequest: opened ? state.quickOpenRequest + 1 : state.quickOpenRequest };
+    return { ...state, quickOpen: opened, resumeQuickOpen: false, quickOpenQuery: opened ? "" : state.quickOpenQuery, quickOpenRequest: opened ? state.quickOpenRequest + 1 : state.quickOpenRequest };
   return { ...state, [action.name]: opened };
 }
 
@@ -61,8 +64,9 @@ interface OverlayControllerValue {
   quickOpenQuery: string;
   quickOpenRequest: number;
   resumeQuickSwitcher(): void;
-  openSettings(origin: SettingsOrigin): void;
+  openSettings(origin?: SettingsOrigin): void;
   backFromSettings(): void;
+  dismissSettings(): void;
   /** Blocking overlays only; desktop project navigation does not own focus. */
   anyOpen: boolean;
   projectsPresentation: "sidebar" | "drawer";
@@ -77,7 +81,34 @@ const OverlayContext = createContext<OverlayControllerValue | undefined>(undefin
 export function OverlayController({ children }: { children: ReactNode }) {
   const blocking = usePluginOverlayOpen();
   const navigation = useWorkspaceNavigation();
-  const [state, dispatch] = useReducer(reduce, initialState);
+  const [state, dispatch] = useReducer(reduce, initialState, state => ({ ...state, settings: atSettingsRoute() }));
+  const leaving = useRef<"back" | "dismiss" | null>(null);
+
+  const enterSettings = useCallback((origin?: SettingsOrigin) => {
+    if (atSettingsRoute()) return;
+    window.history.pushState({ piChatSettingsEntry: true }, "", withPath("/settings"));
+    dispatch({ type: "openSettings", origin });
+  }, []);
+  const leaveSettings = useCallback((mode: "back" | "dismiss") => {
+    if (!atSettingsRoute() || leaving.current) return;
+    if (window.history.state?.piChatSettingsEntry === true) {
+      leaving.current = mode;
+      window.history.back();
+      return;
+    }
+    window.history.replaceState(window.history.state, "", withPath("/"));
+    dispatch({ type: "leaveSettings", restoreSearch: mode === "back" });
+  }, []);
+  useLayoutEffect(() => {
+    const pop = () => {
+      const mode = leaving.current;
+      leaving.current = null;
+      if (atSettingsRoute()) dispatch({ type: "openSettings" });
+      else dispatch({ type: "leaveSettings", restoreSearch: mode !== "dismiss" });
+    };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
   const commands = usePluginCommandRefreshers();
   const refreshers = useRef(commands);
   refreshers.current = commands;
@@ -96,18 +127,22 @@ export function OverlayController({ children }: { children: ReactNode }) {
     quickOpenQuery: state.quickOpenQuery,
     quickOpenRequest: state.quickOpenRequest,
     resumeQuickSwitcher: () => dispatch({ type: "resumeQuickSwitcher" }),
-    openSettings: origin => dispatch({ type: "openSettings", origin }),
-    backFromSettings: () => dispatch({ type: "back" }),
+    openSettings: enterSettings,
+    backFromSettings: () => leaveSettings("back"),
+    dismissSettings: () => leaveSettings("dismiss"),
     projectsPresentation: desktop ? "sidebar" : "drawer",
     anyOpen: (!desktop && state.projects) || blocking || state.settings || state.quickOpen,
-    open: (name) => dispatch({ type: "open", name }),
-    close: (name) => dispatch({ type: "close", name }),
-    toggle: (name) => dispatch({ type: "toggle", name }),
-    closeAll: () => dispatch({ type: "closeAll" }),
-  }), [state, desktop, blocking]);
+    open: name => dispatch({ type: "open", name }),
+    close: name => dispatch({ type: "close", name }),
+    toggle: name => dispatch({ type: "toggle", name }),
+    closeAll: () => { leaveSettings("dismiss"); dispatch({ type: "closeAll" }); },
+  }), [state, desktop, blocking, enterSettings, leaveSettings]);
 
   return <OverlayContext.Provider value={value}>{children}</OverlayContext.Provider>;
 }
+
+function atSettingsRoute() { return window.location.pathname === "/settings"; }
+function withPath(path: string) { return `${path}${window.location.search}${window.location.hash}`; }
 
 export function useOverlays(): OverlayControllerValue {
   const value = useContext(OverlayContext);

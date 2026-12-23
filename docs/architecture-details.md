@@ -179,10 +179,9 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 
 ### Focus and overlays
 
-[AppOverlays](../packages/pi-chat/src/web/app/overlays/AppOverlays.tsx) assembles prompts, session
-navigation, a generic plugin overlay outlet and Settings. Desktop navigation is non-modal;
-phone navigation is a modal drawer. Real dialogs retain focus/scroll ownership.
-Settings remains mounted while closed, but no longer owns audio lifetime. The [chimes plugin](../plugins/chimes/README.md) owns playback/preferences in its app-lifetime provider and contributes its existing switch to `settings.feature-toggles`.
+- [AppOverlays](../packages/pi-chat/src/web/app/overlays/AppOverlays.tsx) assembles prompts, session navigation, the quick switcher and plugin overlays. Desktop navigation is non-modal; phone navigation is a drawer.
+- [Settings](../packages/pi-chat/src/web/features/settings/components/SettingsContainer.tsx) is the `/settings` workspace route, with Preferences, Plugins and Server sections. The chat workspace stays mounted and inert while Settings is open. Back restores the existing conversation, draft and side panel; it also restores the originating quick switcher search when applicable.
+- Settings section changes keep the same controls mounted. Confirming a server endpoint change still reloads into the workspace. The [chimes plugin](../plugins/chimes/README.md) owns playback and contributes its switch via `settings.feature-toggles`.
 
 [Composer focus](../packages/pi-chat/src/web/hooks/composer-focus.ts) restores only an enabled,
 connected, visible composer when no dialog owns focus. Mantine exit callbacks

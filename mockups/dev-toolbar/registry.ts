@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'settings-workspace', label: 'Settings workspace (PIC-26)', path: '/settings-workspace/', revision: '1', status: 'approved', approvedVariant: 'section-navigation',
+    variants: [{ value: 'section-navigation', label: 'Section navigation' }],
+    states: [{ value: 'settings', label: 'Settings open' }, { value: 'conversation', label: 'Conversation with draft' }, { value: 'disconnected', label: 'Server disconnected' }],
+    toggles: [],
+  },
+  {
     id: 'follow-up-review', label: 'Follow-up review', path: '/follow-up-review/', revision: '1', status: 'approved', approvedVariant: 'side-panel',
     variants: [{ value: 'side-panel', label: 'Pi Chat side panel' }],
     states: [{ value: 'review', label: 'Drafts ready' }, { value: 'approval', label: 'Approve a batch' },

@@ -1,8 +1,20 @@
-import type { ReactNode } from "react";
-import { Stack, Switch, Text } from "@mantine/core";
+import type { ReactNode, Ref } from "react";
+import { ActionIcon, Stack, Switch, Text, Title, UnstyledButton } from "@mantine/core";
+import { IconAdjustmentsHorizontal, IconArrowLeft, IconPlug, IconServer } from "@tabler/icons-react";
 import classes from "./SettingsPanel.module.css";
 
+const sections = [
+  { id: "preferences", label: "Preferences", icon: IconAdjustmentsHorizontal },
+  { id: "plugins", label: "Plugins", icon: IconPlug },
+  { id: "server", label: "Server", icon: IconServer },
+] as const;
+export type SettingsSection = typeof sections[number]["id"];
+
 interface SettingsPanelProps {
+  section: SettingsSection;
+  onSectionChange: (section: SettingsSection) => void;
+  backButton: Ref<HTMLButtonElement>;
+  onBack: () => void;
   serverSettings: ReactNode;
   versions: ReactNode;
   agentationEnabled: boolean;
@@ -13,22 +25,46 @@ interface SettingsPanelProps {
   setTranscriptDensity: (value: "comfortable" | "compact") => void;
 }
 
-export function SettingsPanel({ serverSettings, versions, pluginFeatureToggles, plugins, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsPanelProps) {
-  return <div className={classes.content}>
-      <section className={classes.section} role="group" aria-label="Preferences">
-        <Text size="xs" c="dimmed" mb="xs">Preferences</Text>
-        <Stack gap="sm" className={classes.preferences}>
-          <Switch size="sm" checked={transcriptDensity === "compact"} onChange={event => setTranscriptDensity(event.currentTarget.checked ? "compact" : "comfortable")} label="Compact transcript" />
-          {pluginFeatureToggles}
-          <Switch size="sm" label="Agentation UI feedback" checked={agentationEnabled} onChange={event => setAgentationEnabled(event.currentTarget.checked)} />
-        </Stack>
-      </section>
-      <section className={classes.section} role="group" aria-label="Plugins">
-        {plugins}
-      </section>
-      <section className={classes.section} role="group" aria-label="Backend server">
-        {serverSettings}
-      </section>
-      {versions}
-    </div>;
+export function SettingsPanel({ section, onSectionChange, backButton, onBack, serverSettings, versions, pluginFeatureToggles, plugins, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsPanelProps) {
+  return <div className={classes.page} role="region" aria-labelledby="settings-title">
+    <header className={classes.header} role="banner">
+      <ActionIcon ref={backButton} aria-label="Back" variant="subtle" color="gray" onClick={onBack}><IconArrowLeft size={18} /></ActionIcon>
+      <Title id="settings-title" order={1} size="sm">Settings</Title>
+    </header>
+    <div className={classes.layout}>
+      <div className={classes.sidebar}>
+        <nav aria-label="Settings sections" className={classes.nav}>
+          {sections.map(({ id, label, icon }) => {
+            const Icon = icon;
+            return <UnstyledButton key={id} className={classes.link} aria-current={section === id ? "page" : undefined} onClick={() => onSectionChange(id)}>
+              <Icon size={16} stroke={1.7} aria-hidden="true" />{label}
+            </UnstyledButton>;
+          })}
+        </nav>
+        {versions}
+      </div>
+      <main className={classes.main}>
+        <div className={classes.content}>
+          <Title order={2} size="h3" mb="lg">{sections.find(item => item.id === section)?.label}</Title>
+          <section hidden={section !== "preferences"} role="group" aria-label="Preferences">
+            <Stack gap={0} className={classes.preferences}>
+              <Switch size="sm" checked={transcriptDensity === "compact"} onChange={event => setTranscriptDensity(event.currentTarget.checked ? "compact" : "comfortable")} label="Compact transcript" />
+              {pluginFeatureToggles}
+              <Switch size="sm" label="Agentation UI feedback" checked={agentationEnabled} onChange={event => setAgentationEnabled(event.currentTarget.checked)} />
+            </Stack>
+          </section>
+          <section hidden={section !== "plugins"} role="group" aria-label="Plugins">
+            {plugins}
+            <section className={classes.agentAccess} aria-labelledby="settings-agent-access">
+              <Title id="settings-agent-access" order={3} size="sm">Agent access</Title>
+              <Text c="dimmed" size="xs" mt={4}>No controls available yet.</Text>
+            </section>
+          </section>
+          <section hidden={section !== "server"} role="group" aria-label="Backend server">
+            {serverSettings}
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>;
 }

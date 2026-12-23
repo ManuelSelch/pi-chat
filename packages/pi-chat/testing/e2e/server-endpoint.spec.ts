@@ -38,7 +38,9 @@ test("a failed endpoint clears stale UI but leaves server runtimes alive and res
   await app.settings.confirmEndpointChange();
   await app.settings.open();
   await app.settings.shouldShowEndpointFailure();
+  await app.settings.back();
   await app.sessions.shouldHaveCount(0);
+  await app.settings.open();
   await app.settings.resetEndpoint();
   await app.sessions.shouldHaveCount(1);
   await app.home.shouldBeVisible();

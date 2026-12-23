@@ -47,10 +47,11 @@ test("leaves Settings in control and allows toggling after dismissal", async () 
 
   await app.projects.toggleWithShortcut();
 
-  await app.focus.shouldBeInsideDialog("Settings");
-  await app.projects.shouldBeOpenBehindDialog();
+  await app.focus.shouldBeInsideSettings();
+  await app.projects.shouldBeHiddenBySettings();
 
-  await app.focus.dismissDialog("Settings");
+  await app.settings.close();
+  await app.projects.shouldBeSidebar();
   await app.projects.toggleWithShortcut();
 
   await app.projects.shouldBeClosed();

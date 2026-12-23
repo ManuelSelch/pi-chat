@@ -3,11 +3,11 @@ import { ActionIcon, Alert, Box, Drawer, Group, ScrollArea, Text, UnstyledButton
 import { IconChevronDown, IconChevronRight, IconClockPause, IconFolder, IconSettings, IconX } from "@tabler/icons-react";
 import type { InboxRow } from "../utils/inbox-model.js";
 import { InboxRowView } from "./InboxRowView.js";
-import { focusComposer, useComposerFocusReturn } from "../../../../hooks/composer-focus.js";
+import { focusComposer, hasVisibleDialog, useComposerFocusReturn } from "../../../../hooks/composer-focus.js";
 import styles from "./Inbox.module.css";
 
 export interface InboxViewProps {
-  opened: boolean; presentation: "sidebar" | "drawer"; activeSessionId: string; pending: boolean; error?: string;
+  opened: boolean; presentation: "sidebar" | "drawer"; immediateExit?: boolean; activeSessionId: string; pending: boolean; error?: string;
   rows: readonly InboxRow[]; later: readonly InboxRow[];
   laterOpen: boolean; onLaterToggle(): void;
   onClose(): void; onCloseSession(id: string): void; onSettings(): void; onSelect(id: string): void; onOpenSaved(path: string): void; onPark(id: string): void; onArchive(path: string): void; onResume(path: string): void;
@@ -21,7 +21,7 @@ export function InboxView(p: InboxViewProps) {
   useLayoutEffect(() => {
     const wasDrawer = previous.current === "drawer";
     previous.current = p.presentation;
-    if (document.querySelector('[role="dialog"]')) return;
+    if (hasVisibleDialog()) return;
     if (!p.opened && hadFocus.current) {
       hadFocus.current = false;
       if (!focusComposer()) document.querySelector<HTMLElement>("[data-projects-toggle]")?.focus();
@@ -74,7 +74,7 @@ export function InboxView(p: InboxViewProps) {
       <ActionIcon variant="subtle" color="gray" aria-label="Settings" onClick={p.onSettings}><IconSettings size={19} /></ActionIcon>
     </div>
   </div>;
-  if (p.presentation === "drawer") return <Drawer.Root {...focusReturn} opened={p.opened} onClose={p.onClose} size={320} padding={0}>
+  if (p.presentation === "drawer") return <Drawer.Root {...focusReturn} opened={p.opened} onClose={p.onClose} transitionProps={p.immediateExit ? { duration: 0 } : undefined} size={320} padding={0}>
     <Drawer.Overlay />
     <Drawer.Content aria-label="Sessions"><Drawer.Body h="100dvh">{content}</Drawer.Body></Drawer.Content>
   </Drawer.Root>;

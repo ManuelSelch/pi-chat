@@ -27,7 +27,7 @@ beforeEach(() => {
   controller.inbox.later = [];
   controller.state = { ...initialChatState, projectPath: "/current" };
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); window.history.replaceState(null, "", "/"); });
 it("opens via Cmd+O from a session and Escape closes without changing sessions", async () => {
   {
     controller.app.activeSessionId = "one";

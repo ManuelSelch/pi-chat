@@ -7,6 +7,7 @@ import { atHome, visibleError } from "../../../../app/stores/app-state.js";
 import { selectComposer } from "../../../../app/stores/chat-selectors.js";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { useSessionActions } from "../../../sessions/actions/stores/SessionActionsProvider.js";
+import { hasVisibleDialog } from "../../../../hooks/composer-focus.js";
 import { useOverlays } from "../../../../app/overlays/OverlayController.js";
 import { clearInputIntent } from "../../../../app/keyboard/shortcuts.js";
 import { placeWidgets } from "../../../extensions/widgets/utils/widget-placement.js";
@@ -127,7 +128,7 @@ function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitt
 
   useHotkeys(
     [
-      ["mod+K", () => { if (!document.querySelector("[role='dialog']")) openCommandMenu(); }],
+      ["mod+K", () => { if (!overlays.anyOpen && !hasVisibleDialog()) openCommandMenu(); }],
       ["ctrl+C", () => {
         const hasSelection = Boolean(window.getSelection()?.toString());
         if (clearInputIntent({ hasSelection, input }) === "clear") changeInput("");

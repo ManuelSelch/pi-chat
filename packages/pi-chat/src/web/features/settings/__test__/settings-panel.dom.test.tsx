@@ -13,6 +13,10 @@ function renderDialog(transcriptDensity: "comfortable" | "compact" = "compact", 
   render(
     <MantineProvider>
       <SettingsPanel
+        section="preferences"
+        onSectionChange={noop}
+        backButton={null}
+        onBack={noop}
         serverSettings={null}
         versions={<div role="group" aria-label="Pi Chat version">Pi Chat dev</div>}
         agentationEnabled={false}
@@ -27,7 +31,7 @@ function renderDialog(transcriptDensity: "comfortable" | "compact" = "compact", 
   );
 }
 
-describe("Settings dialog groups", () => {
+describe("Settings page groups", () => {
   it("renders plugin controls inside Preferences without owning their state", () => {
     const toggle = vi.fn();
     renderDialog("comfortable", vi.fn(), {
@@ -97,16 +101,26 @@ describe("Settings dialog groups", () => {
     expect(screen.queryByRole("button", { name: /^Compact$/ })).toBeNull();
   });
 
-  it("orders Preferences, Backend server and the version footer without restart", () => {
-    renderDialog("comfortable", vi.fn(), { serverSettings: <span>Endpoint settings</span> });
+  it("shows only the active section and keeps the version in the page", () => {
+    const onSectionChange = vi.fn();
+    renderDialog("comfortable", vi.fn(), { section: "server", onSectionChange, serverSettings: <span>Endpoint settings</span> });
 
-    const features = screen.getByRole("group", { name: "Preferences" });
+    expect(screen.queryByRole("group", { name: "Preferences" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Server" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("group", { name: "Pi Chat version" })).toBeTruthy();
     const backend = screen.getByRole("group", { name: "Backend server" });
-    const versions = screen.getByRole("group", { name: "Pi Chat version" });
-
-    expect(features.compareDocumentPosition(backend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(backend.compareDocumentPosition(versions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(backend).getByText("Endpoint settings")).toBeTruthy();
     expect(within(backend).queryByRole("button", { name: "Restart" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Plugins" }));
+    expect(onSectionChange).toHaveBeenCalledExactlyOnceWith("plugins");
+  });
+
+  it("keeps installed plugin management alongside the agent access placeholder", () => {
+    renderDialog("comfortable", vi.fn(), { section: "plugins" });
+
+    const plugins = screen.getByRole("group", { name: "Plugins" });
+    expect(within(plugins).getByText("Plugin management")).toBeTruthy();
+    expect(within(plugins).getByRole("region", { name: "Agent access" })).toBeTruthy();
   });
 });

@@ -33,7 +33,7 @@ export function PluginSettings({ plugins, connected, busy, scanning, rebuilding,
   return <>
     <div>
       <Group justify="space-between" mb="xs">
-        <Text size="xs" c="dimmed">Plugins</Text>
+        <Text size="sm" fw={600}>Installed plugins</Text>
         {onRescan && <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Rescan plugins" loading={scanning} disabled={busy || !connected} onClick={onRescan}><IconFolderSearch size={16}/></ActionIcon>}
       </Group>
         {buildTarget && <Text size="xs" c="dimmed" role="status" mb="sm">Rebuilding {buildTarget.name}…</Text>}

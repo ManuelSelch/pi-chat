@@ -15,6 +15,7 @@ export function QuickOpenContainer({ inline = false, render }: { inline?: boolea
   const laterPaths = useMemo(() => new Set(inbox.later.map(row => row.path)), [inbox.later]);
 
   function openQuickSwitcher() {
+    if (overlays.state.settings) return;
     const homeSearch = document.querySelector<HTMLInputElement>("[data-home-quick-open]");
     if (homeSearch) { homeSearch.focus(); homeSearch.dispatchEvent(new Event("home-quick-open")); return; }
     overlays.open("quickOpen");

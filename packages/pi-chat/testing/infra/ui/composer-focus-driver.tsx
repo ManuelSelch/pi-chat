@@ -21,7 +21,7 @@ export class ComposerFocusDriver {
   }
 
   shouldKeepFocusInSettings() {
-    expect(screen.getByRole("dialog", { name: "Settings" }).contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole("region", { name: "Settings" }).contains(document.activeElement)).toBe(true);
   }
 
   shouldFocusComposer() {

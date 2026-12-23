@@ -185,7 +185,11 @@ export class BrowserTerminalDriver {
     await expect(dialog).not.toContainText("This ends");
   }
   async cancelConfirmation(): Promise<void> { await this.confirmation().getByRole("button", { name: "Cancel", exact: true }).click(); await expect(this.confirmation()).toHaveCount(0); }
-  async dismissConfirmationOutside(): Promise<void> { await this.page.locator(".mantine-Modal-overlay").click({ position: { x: 5, y: 65 } }); await expect(this.page.locator(".mantine-Modal-overlay")).toHaveCount(0); }
+  async dismissConfirmationOutside(): Promise<void> {
+    const overlay = this.page.locator(".mantine-Modal-overlay:visible");
+    await overlay.click({ position: { x: 5, y: 65 } });
+    await expect(overlay).toHaveCount(0);
+  }
   async confirmRestart(): Promise<void> { await this.confirmation().getByRole("button", { name: "Restart terminal", exact: true }).click(); await expect(this.confirmation()).toHaveCount(0); }
   async confirmStop(): Promise<void> { await this.confirmation().getByRole("button", { name: "Stop terminal", exact: true }).click(); await expect(this.confirmation()).toHaveCount(0); }
   async shouldBeStopped(): Promise<void> { await expect(this.terminal().getByText("Terminal stopped", { exact: true })).toBeVisible(); await expect(this.terminal().getByRole("button", { name: "Start terminal", exact: true })).toBeEnabled(); }
