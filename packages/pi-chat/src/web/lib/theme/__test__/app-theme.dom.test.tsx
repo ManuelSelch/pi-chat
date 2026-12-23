@@ -11,11 +11,11 @@ function Probe() {
 }
 function shouldUseAppTheme() {
   expect(document.documentElement.dataset.mantineColorScheme).toBe("dark");
-  expect(screen.getByRole("dialog").textContent).toContain("#8b9baf");
+  expect(screen.getByRole("dialog").textContent).toContain("#61a9cd");
   const styles = [...document.querySelectorAll("style[data-mantine-styles]")].map(el => el.textContent).join("\n");
-  expect(styles).toContain("--mantine-color-body: #18191e");
-  expect(styles).toContain("--mantine-color-default: #202127");
-  expect(styles).toContain("--mantine-color-text: #e5e5ed");
+  expect(styles).toContain("--mantine-color-body: #1b1b1b");
+  expect(styles).toContain("--mantine-color-default: #2e2e2e");
+  expect(styles).toContain("--mantine-color-text: #f6f6f6");
 }
 beforeEach(() => {
   localStorage.clear();

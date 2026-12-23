@@ -9,18 +9,18 @@ export class BrowserThemeDriver {
   async shouldFollowSystemAppearance(mode: "light" | "dark"): Promise<void> {
     const light = mode === "light";
     await expect(this.page.locator("html")).toHaveAttribute("data-mantine-color-scheme", mode);
-    await expect(this.page.locator("body")).toHaveCSS("background-color", light ? "rgb(247, 248, 250)" : "rgb(24, 25, 30)");
-    await expect(this.page.locator("body")).toHaveCSS("color", light ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
-    await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", light ? "rgb(215, 219, 226)" : "rgb(48, 49, 59)");
+    await expect(this.page.locator("body")).toHaveCSS("background-color", light ? "rgb(247, 248, 250)" : "rgb(27, 27, 27)");
+    await expect(this.page.locator("body")).toHaveCSS("color", light ? "rgb(37, 39, 49)" : "rgb(246, 246, 246)");
+    await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", light ? "rgb(215, 219, 226)" : "rgb(70, 70, 70)");
     const tokens = {
-      "--mantine-color-blue-filled": light ? "#375ea5" : "#8b9baf",
+      "--mantine-color-blue-filled": light ? "#375ea5" : "#61a9cd",
       "--mantine-color-green-6": light ? "#28735a" : "#7bbda4",
       "--mantine-color-red-6": light ? "#bc0031" : "#f08080",
       "--mantine-color-orange-6": light ? "#b07500" : "#e8a05b",
-      "--mantine-color-gray-7": light ? "#252731" : "#e5e5ed",
-      "--mantine-color-default": light ? "#ffffff" : "#202127",
-      "--mantine-color-default-color": light ? "#252731" : "#e5e5ed",
-      "--mantine-color-default-border": light ? "#d7dbe2" : "#30313b",
+      "--mantine-color-gray-7": light ? "#252731" : "#f6f6f6",
+      "--mantine-color-default": light ? "#ffffff" : "#2e2e2e",
+      "--mantine-color-default-color": light ? "#252731" : "#f6f6f6",
+      "--mantine-color-default-border": light ? "#d7dbe2" : "#464646",
     };
     for (const [name, value] of Object.entries(tokens))
       await expect.poll(() => this.page.locator("html").evaluate((el, token) => getComputedStyle(el).getPropertyValue(token).trim(), name)).toBe(value);
@@ -32,13 +32,13 @@ export class BrowserThemeDriver {
     const light = mode === "light";
     const button = this.page.getByRole("button", { name: "Send message", exact: true });
     await expect(button).toBeEnabled();
-    await expect(button).toHaveCSS("background-color", light ? "rgb(55, 94, 165)" : "rgb(139, 155, 175)");
+    await expect(button).toHaveCSS("background-color", light ? "rgb(55, 94, 165)" : "rgb(97, 169, 205)");
     await expect(button).toHaveCSS("color", light ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
   }
   async shouldThemePortalForSystemAppearance(mode: "light" | "dark"): Promise<void> {
     const settings = this.page.getByRole("region", { name: "Settings" });
-    await expect(settings).toHaveCSS("background-color", mode === "light" ? "rgb(247, 248, 250)" : "rgb(24, 25, 30)");
-    await expect(settings).toHaveCSS("color", mode === "light" ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
+    await expect(settings).toHaveCSS("background-color", mode === "light" ? "rgb(247, 248, 250)" : "rgb(27, 27, 27)");
+    await expect(settings).toHaveCSS("color", mode === "light" ? "rgb(37, 39, 49)" : "rgb(246, 246, 246)");
     const button = settings.getByRole("button", { name: "Back", exact: true });
     await expect(button).toBeVisible();
   }
@@ -55,16 +55,16 @@ export class BrowserThemeDriver {
   }
   async shouldUseAppThemeShell(): Promise<void> {
     await expect(this.page.locator("html")).toHaveAttribute("data-mantine-color-scheme", "dark");
-    await expect(this.page.locator("body")).toHaveCSS("background-color", "rgb(24, 25, 30)");
-    await expect(this.page.locator("body")).toHaveCSS("color", "rgb(229, 229, 237)");
-    await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", "rgb(48, 49, 59)");
-    await expect.poll(() => this.page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--mantine-color-blue-filled").trim())).toBe("#8b9baf");
+    await expect(this.page.locator("body")).toHaveCSS("background-color", "rgb(27, 27, 27)");
+    await expect(this.page.locator("body")).toHaveCSS("color", "rgb(246, 246, 246)");
+    await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", "rgb(70, 70, 70)");
+    await expect.poll(() => this.page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--mantine-color-blue-filled").trim())).toBe("#61a9cd");
   }
   async shouldUseNativeTextSelection(): Promise<void> {
     await expect.poll(() => this.page.locator("body").evaluate(el => getComputedStyle(el, "::selection").backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   }
   async shouldThemePortalAppTheme(): Promise<void> {
-    await expect(this.page.getByRole("region", { name: "Settings" })).toHaveCSS("background-color", "rgb(24, 25, 30)");
+    await expect(this.page.getByRole("region", { name: "Settings" })).toHaveCSS("background-color", "rgb(27, 27, 27)");
   }
   async rememberLegacyLightAppearance(): Promise<void> {
     await this.page.evaluate(() => {

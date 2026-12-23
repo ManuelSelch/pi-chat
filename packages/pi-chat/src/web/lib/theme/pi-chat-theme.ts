@@ -1,20 +1,20 @@
 import { createTheme, defaultVariantColorsResolver, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
 
-/** Application palettes from the approved mockups. Not runtime Pi themes. */
+/** Roam-inspired application palette. Not a runtime Pi theme. */
 export const PI_CHAT_THEME_COLORS = {
-  page: "#18191e",
-  panel: "#202127",
-  sidebar: "#141519",
-  text: "#e5e5ed",
-  muted: "#999aa9",
-  border: "#30313b",
-  hover: "#282933",
-  accent: "#8b9baf",
-  selected: "#292f38",
+  page: "#1b1b1b",
+  panel: "#2e2e2e",
+  sidebar: "#161616",
+  text: "#f6f6f6",
+  muted: "#ababab",
+  border: "#464646",
+  hover: "#353535",
+  accent: "#61a9cd",
+  selected: "#243946",
   ready: "#7bbda4",
   blocked: "#f08080",
   working: "#e8a05b",
-  later: "#80818f",
+  later: "#919191",
   removed: "#eb969b",
 } as const;
 

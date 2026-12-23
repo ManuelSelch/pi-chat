@@ -29,9 +29,9 @@ async function open(id: string, appearance: "dark" | "light" = "dark") {
 }
 function shouldUseAppTheme() {
   expect(document.documentElement.dataset.mantineColorScheme).toBe("dark");
-  expect(screen.getByRole("dialog").textContent).toContain("#8b9baf");
+  expect(screen.getByRole("dialog").textContent).toContain("#61a9cd");
   const css = [...document.querySelectorAll("style[data-mantine-styles]")].map(el => el.textContent).join("\n");
-  expect(css).toContain("--mantine-color-body: #18191e");
+  expect(css).toContain("--mantine-color-body: #1b1b1b");
 }
 beforeEach(() => {
   vi.useFakeTimers(); Socket.instances = []; vi.stubGlobal("WebSocket", Socket); localStorage.clear();
