@@ -112,6 +112,31 @@ export class BrowserChatDriver {
     await expect(this.page.getByRole("main").getByText(text, { exact: true })).toBeVisible();
   }
 
+  async shouldShowMermaidDiagram(): Promise<void> {
+    const diagram = this.page.getByRole("main").getByRole("img", { name: "Mermaid diagram", exact: true });
+    await expect(diagram).toBeVisible();
+    await expect.poll(() => diagram.evaluate(async element => {
+      if (!(element instanceof HTMLImageElement)) return false;
+      await element.decode();
+      return element.naturalWidth > 0 && element.naturalHeight > 0;
+    })).toBe(true);
+    await expect(this.page.getByRole("main").locator("svg a[href]")).toHaveCount(0);
+  }
+
+  async shouldShowMermaidSource(source: string): Promise<void> {
+    const transcript = this.page.getByRole("main");
+    await expect(transcript.locator("pre code").filter({ hasText: source })).toBeVisible();
+  }
+
+  async captureDiagramAssetRequests(url: string): Promise<{ shouldNotLoad: () => void }> {
+    const requests: string[] = [];
+    await this.page.route(url, route => {
+      requests.push(route.request().url());
+      return route.abort();
+    });
+    return { shouldNotLoad: () => expect(requests).toEqual([]) };
+  }
+
   /** Exact rendered user/assistant transcript count; notices and tool activity are not messages. */
   async shouldHaveMessageCount(count: number): Promise<void> {
     // One article per user/assistant transcript message; notices and tool activity are not articles.

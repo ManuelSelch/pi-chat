@@ -6,7 +6,8 @@ const {FileTreeRow,FileIdentity,FileBrowserLayout}=await import("@manuelselch/pi
 const {fileKind}=await import("@manuelselch/pi-code-review/file-kind");
 if([FileTreeRow,FileIdentity,FileBrowserLayout,fileKind].some(value=>typeof value!=="function")) throw new Error("Missing shared navigation exports");
 const {MarkdownPreview,isMarkdownPath}=await import("@manuelselch/pi-code-review/markdown");
-if(typeof MarkdownPreview!=="function" || !isMarkdownPath("README.md")) throw new Error("Missing shared Markdown exports");
+const {MermaidDiagram}=await import("@manuelselch/pi-code-review/markdown/mermaid");
+if(typeof MarkdownPreview!=="function" || typeof MermaidDiagram!=="function" || !isMarkdownPath("README.md")) throw new Error("Missing shared Markdown exports");
 const {readFile}=await import("node:fs/promises");
 const markdownCSS=await readFile(new URL("../dist/markdown/styles.css",import.meta.url),"utf8");
 if(!markdownCSS.includes(".pi-markdown")) throw new Error("Missing Markdown styles");

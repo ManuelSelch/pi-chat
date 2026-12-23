@@ -170,6 +170,7 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 
 - [Transcript presentation](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-streaming-transcript.ts) throttles intermediate text/reasoning to one update per 50 ms. The SDK still consumes all events immediately; the first chunk, run changes and finalization normally appear immediately.
 - [Native transcript selection](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-transcript-selection.ts) pauses visual updates and auto-follow from mouse-down through any retained selection, so finalization cannot replace selected text before it is copied. Releasing without a selection or clearing it shows the latest state. Session changes and disconnects bypass the hold.
+- [Settled transcript messages](../packages/pi-chat/src/web/features/chat/transcript/components/MessageList.tsx) opt into inline Mermaid; streaming drafts stay as source. The [shared renderer](../packages/code-review/src/markdown/MermaidDiagram.tsx) loads Mermaid on demand, displays transcript diagrams as static SVG images, and falls back to the original source for unsupported or invalid diagrams.
 - Pending presentation deadlines are cancelled on replacement, disconnect, selection and unmount. [DOM scenarios](../packages/pi-chat/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover timing, selection stability and stale-partial prevention, not browser frame rates.
 
 - Opening or switching a session pins the transcript to its latest message.
