@@ -13,6 +13,10 @@ export class BrowserChatDriver {
     await this.composer.fill(text);
   }
 
+  async moveDraftCursorUp(): Promise<void> {
+    await this.composer.press("ArrowUp");
+  }
+
   async shouldHaveDraft(text: string): Promise<void> {
     await expect(this.composer).toHaveValue(text);
   }

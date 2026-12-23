@@ -23,6 +23,7 @@ export function useAutoScroll({ sessionId, followKey, footerHeight, paused = fal
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const shouldFollowRef = useRef(true);
   const previousSessionIdRef = useRef<string | null>(null);
+  const lastScrollYRef = useRef(0);
   const frameRef = useRef<number | null>(null);
 
   const schedule = useCallback(() => {
@@ -30,7 +31,9 @@ export function useAutoScroll({ sessionId, followKey, footerHeight, paused = fal
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
       // Reader intent can change after either an update or a resize notification.
-      if (shouldFollowRef.current) scrollToBottom();
+      if (!shouldFollowRef.current) return;
+      scrollToBottom();
+      lastScrollYRef.current = window.scrollY;
     });
   }, [paused]);
 
@@ -41,6 +44,7 @@ export function useAutoScroll({ sessionId, followKey, footerHeight, paused = fal
       // Opening is navigation, not a request to preserve the previous page's
       // position. Pin before scroll measurements can mistake it for reader intent.
       scrollToBottom();
+      lastScrollYRef.current = window.scrollY;
     }
 
     if (shouldFollowRef.current) schedule();
@@ -55,13 +59,18 @@ export function useAutoScroll({ sessionId, followKey, footerHeight, paused = fal
     // message update's frame. Follow both without overriding reader opt-out.
     const transcript = bottomRef.current?.parentElement;
     if (!transcript) return;
-    const observer = new ResizeObserver(() => {
+    function handleResize(): void {
       if (shouldFollowRef.current) schedule();
-    });
+    }
+    const observer = new ResizeObserver(handleResize);
     observer.observe(transcript);
     const main = transcript.closest("main");
     if (main) observer.observe(main, { box: "border-box" });
-    return () => observer.disconnect();
+    window.addEventListener("resize", handleResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", handleResize);
+    };
   }, [schedule]);
 
   useEffect(() => {
@@ -71,20 +80,23 @@ export function useAutoScroll({ sessionId, followKey, footerHeight, paused = fal
     function release(): void {
       shouldFollowRef.current = false;
     }
-    let lastScrollY = window.scrollY;
     function handleScroll(): void {
       const y = window.scrollY;
+      const movedUp = y < lastScrollYRef.current;
+      lastScrollYRef.current = y;
       const distance = distanceFromBottom();
-      // A late scroll event can see new content below the old bottom. Only
-      // upward movement is evidence that the reader scrolled away.
       if (distance <= REPIN_THRESHOLD_PX) shouldFollowRef.current = true;
-      else if (y < lastScrollY && distance > FOLLOW_THRESHOLD_PX) shouldFollowRef.current = false;
-      lastScrollY = y;
+      // Content can grow before a pending scroll event is delivered. A larger
+      // bottom gap alone doesn't mean the reader moved away from the latest reply.
+      else if (movedUp && distance > FOLLOW_THRESHOLD_PX) release();
     }
     function handleWheel(event: WheelEvent): void {
       if (event.deltaY < 0) release();
     }
     function handleKeyDown(event: KeyboardEvent): void {
+      if (event.defaultPrevented) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;
       if (event.key === "ArrowUp" || event.key === "PageUp" || event.key === "Home") release();
     }
     let lastTouchY: number | null = null;
@@ -98,14 +110,12 @@ export function useAutoScroll({ sessionId, followKey, footerHeight, paused = fal
     }
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll);
     window.addEventListener("wheel", handleWheel, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("touchstart", handleTouchStart, { passive: true });
     window.addEventListener("touchmove", handleTouchMove, { passive: true });
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
       window.removeEventListener("wheel", handleWheel);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("touchstart", handleTouchStart);

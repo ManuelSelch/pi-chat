@@ -41,6 +41,21 @@ test("returning quickly to the bottom resumes following without bouncing on comp
   await app.chat.shouldShowLatestReplyInViewport("Background completion while reading history.");
 });
 
+test("sending from the bottom after editing the prompt keeps the latest reply in view", async () => {
+  await app.chat.scrollUpInTranscript();
+  await app.chat.scrollFastToBottom();
+  await app.chat.shouldStayAtBottomWithoutBouncing();
+
+  await app.chat.editDraft("Continue working");
+  await app.chat.moveDraftCursorUp();
+  await app.chat.sendPrompt("Continue working");
+  await app.chat.shouldBeSteering();
+  await app.inbox.finishResponse("Long conversation");
+  await app.chat.shouldBeIdle();
+
+  await app.chat.shouldShowLatestReplyInViewport("Background completion while reading history.");
+});
+
 test("opening a long conversation from Home shows the latest reply above the composer", async () => {
   await app.inbox.closeView();
   await app.home.shouldBeVisible();
