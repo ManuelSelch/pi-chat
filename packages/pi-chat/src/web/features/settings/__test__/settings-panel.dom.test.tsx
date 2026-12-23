@@ -15,7 +15,7 @@ function renderDialog(transcriptDensity: "comfortable" | "compact" = "compact", 
       <SettingsPanel
         section="preferences"
         onSectionChange={noop}
-        backButton={null}
+        pageRef={null}
         onBack={noop}
         serverSettings={null}
         versions={<div role="group" aria-label="Pi Chat version">Pi Chat dev</div>}

@@ -19,15 +19,16 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
   const agentation = useAgentation();
   const transcript = useTranscriptDensity();
   const [section, setSection] = useState<SettingsSection>("preferences");
-  const backButton = useRef<HTMLButtonElement>(null);
+  const page = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!open) { setSection("preferences"); return; }
-    const focusBack = () => {
-      if (!hasVisibleDialog()) backButton.current?.focus({ preventScroll: true });
+    const focusPage = () => {
+      const target = page.current;
+      if (target && !target.contains(document.activeElement) && !hasVisibleDialog()) target.focus({ preventScroll: true });
     };
-    if (!hasVisibleDialog()) focusBack();
+    if (!hasVisibleDialog()) focusPage();
     else {
-      const frame = requestAnimationFrame(focusBack);
+      const frame = requestAnimationFrame(focusPage);
       return () => cancelAnimationFrame(frame);
     }
   }, [open]);
@@ -48,7 +49,7 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
   return <SettingsPanel
     section={section}
     onSectionChange={setSection}
-    backButton={backButton}
+    pageRef={page}
     onBack={onBack}
     agentationEnabled={agentation.enabled}
     setAgentationEnabled={agentation.setEnabled}

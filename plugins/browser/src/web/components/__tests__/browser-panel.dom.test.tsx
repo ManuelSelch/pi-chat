@@ -16,7 +16,7 @@ test("offers an empty session preview without duplicating header controls", () =
   render(view());
 
   expect(screen.getByText("Preview this session’s app")).toBeTruthy();
-  expect(screen.queryByTitle("Session preview")).toBeNull();
+  expect(screen.queryByLabelText("Session preview")).toBeNull();
   expect(screen.queryByRole("textbox", { name: "Preview URL" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Go" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Clear preview" })).toBeNull();
@@ -26,7 +26,8 @@ test("offers an empty session preview without duplicating header controls", () =
 test("embeds the submitted URL with scripts, forms, storage and clipboard support", () => {
   props.url = "http://localhost:5173/";
   const rendered = render(view());
-  const frame = screen.getByTitle("Session preview");
+  const frame = screen.getByLabelText("Session preview");
+  expect(frame.hasAttribute("title")).toBe(false);
 
   expect(frame.getAttribute("src")).toBe("http://localhost:5173/");
   expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads");
@@ -34,9 +35,9 @@ test("embeds the submitted URL with scripts, forms, storage and clipboard suppor
   expect(frame.getAttribute("referrerpolicy")).toBe("no-referrer");
 
   rendered.rerender(view());
-  expect(screen.getByTitle("Session preview")).toBe(frame);
+  expect(screen.getByLabelText("Session preview")).toBe(frame);
 
   props = { ...props, frameKey: "two" };
   rendered.rerender(view());
-  expect(screen.getByTitle("Session preview")).not.toBe(frame);
+  expect(screen.getByLabelText("Session preview")).not.toBe(frame);
 });

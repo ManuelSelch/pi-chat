@@ -67,6 +67,23 @@ export class BrowserSettingsDriver {
     await expect(this.page.getByRole("option", { name: /Action: Settings/ })).toHaveAttribute("aria-selected", "true");
   }
 
+  async shouldFocusPage(): Promise<void> {
+    await expect(this.panel).toBeFocused();
+    await expect(this.panel.getByRole("button", { name: "Back", exact: true })).not.toBeFocused();
+  }
+
+  async tabToBack(): Promise<void> {
+    await this.page.keyboard.press("Tab");
+    const back = this.panel.getByRole("button", { name: "Back", exact: true });
+    await expect(back).toBeFocused();
+    await expect(back).toHaveCSS("outline-style", "solid");
+  }
+
+  async shouldNotShowKeyboardOutline(section: "Preferences" | "Plugins" | "Server"): Promise<void> {
+    const button = this.panel.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: section, exact: true });
+    await expect(button).toHaveCSS("outline-style", "none");
+  }
+
   async shouldNotRestoreSwitcher(): Promise<void> {
     await expect(this.page.getByRole("dialog", { name: "Quick switcher", exact: true })).toHaveCount(0);
   }

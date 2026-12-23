@@ -43,7 +43,7 @@ export class BrowserPreviewDriver {
   }
 
   private panel() { return this.page.getByRole("complementary", { name: "Side panel" }); }
-  private frame() { return this.page.frameLocator('iframe[title="Session preview"]'); }
+  private frame() { return this.page.frameLocator('iframe[aria-label="Session preview"]'); }
   private address() { return this.page.getByRole("textbox", { name: "Preview URL" }); }
   private async edit() {
     const globe = this.panel().getByRole("button", { name: "Edit preview URL" });

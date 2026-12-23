@@ -105,7 +105,7 @@ try {
   await driver.preview.open();
   await driver.preview.editAddress(preview.url);
   await page.getByRole("textbox", { name: "Preview URL", exact: true }).press("Enter");
-  const frame = page.frameLocator('iframe[title="Session preview"]');
+  const frame = page.frameLocator('iframe[aria-label="Session preview"]');
   await expect(frame.getByRole("heading", { name: "Ready for the next request", exact: true })).toBeVisible();
   await frame.getByRole("button", { name: "Run health check", exact: true }).click();
   await expect(frame.getByRole("status")).toHaveText("All checks passed. Session identity preserved.");

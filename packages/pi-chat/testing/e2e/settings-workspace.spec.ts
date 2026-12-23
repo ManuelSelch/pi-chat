@@ -22,6 +22,15 @@ test("opens a full Settings page with separate sections and only Pi Chat's versi
   await app.home.shouldBeVisible();
 });
 
+test("opening Settings focuses the page without highlighting Back, and Tab reaches Back", async () => {
+  await app.settings.open();
+
+  await app.settings.shouldFocusPage();
+  await app.settings.tabToBack();
+  await app.settings.selectSection("Plugins");
+  await app.settings.shouldNotShowKeyboardOutline("Plugins");
+});
+
 test("can open the Settings URL directly and go back to Home", async () => {
   await app.settings.openDirect();
   await app.settings.shouldShowOnlyChatVersion();

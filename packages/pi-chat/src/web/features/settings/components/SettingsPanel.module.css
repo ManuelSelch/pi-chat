@@ -6,6 +6,8 @@
   background: var(--mantine-color-body);
   --settings-header-height: 49px;
 }
+/* Route entry focuses the landmark, not an interactive control. */
+.page:focus { outline: none; }
 .header {
   position: sticky;
   top: 0;

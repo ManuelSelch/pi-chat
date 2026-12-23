@@ -13,7 +13,7 @@ export type SettingsSection = typeof sections[number]["id"];
 interface SettingsPanelProps {
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
-  backButton: Ref<HTMLButtonElement>;
+  pageRef: Ref<HTMLDivElement>;
   onBack: () => void;
   serverSettings: ReactNode;
   versions: ReactNode;
@@ -25,10 +25,10 @@ interface SettingsPanelProps {
   setTranscriptDensity: (value: "comfortable" | "compact") => void;
 }
 
-export function SettingsPanel({ section, onSectionChange, backButton, onBack, serverSettings, versions, pluginFeatureToggles, plugins, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsPanelProps) {
-  return <div className={classes.page} role="region" aria-labelledby="settings-title">
+export function SettingsPanel({ section, onSectionChange, pageRef, onBack, serverSettings, versions, pluginFeatureToggles, plugins, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsPanelProps) {
+  return <div ref={pageRef} tabIndex={-1} className={classes.page} role="region" aria-labelledby="settings-title">
     <header className={classes.header} role="banner">
-      <ActionIcon ref={backButton} aria-label="Back" variant="subtle" color="gray" onClick={onBack}><IconArrowLeft size={18} /></ActionIcon>
+      <ActionIcon aria-label="Back" variant="subtle" color="gray" onClick={onBack}><IconArrowLeft size={18} /></ActionIcon>
       <Title id="settings-title" order={1} size="sm">Settings</Title>
     </header>
     <div className={classes.layout}>

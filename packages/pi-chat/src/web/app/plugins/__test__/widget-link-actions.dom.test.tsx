@@ -51,7 +51,7 @@ it("opens Browser from a widget link with an icon-only action and preserves exte
   fireEvent.click(action);
 
   expect(screen.getByRole("tab", { name: "Browser" }).getAttribute("aria-selected")).toBe("true");
-  expect(screen.getByTitle("Session preview").getAttribute("src")).toBe(url);
+  expect(screen.getByLabelText("Session preview").getAttribute("src")).toBe(url);
   expect(screen.queryByRole("textbox", { name: "Preview URL" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Edit preview URL" }));
   expect((await screen.findByRole("textbox", { name: "Preview URL" }) as HTMLInputElement).value).toBe(url);
@@ -61,15 +61,15 @@ it("selects Browser from another open tab and keeps destinations session-scoped"
   fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
   expect(screen.getByText("File content")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Open in sidebar" }));
-  expect(screen.getByTitle("Session preview").getAttribute("src")).toBe(url);
+  expect(screen.getByLabelText("Session preview").getAttribute("src")).toBe(url);
 
   view.rerender(content("two", true, "https://example.test/second"));
-  expect(screen.queryByTitle("Session preview")).toBeNull();
+  expect(screen.queryByLabelText("Session preview")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Open in sidebar" }));
-  expect(screen.getByTitle("Session preview").getAttribute("src")).toBe("https://example.test/second");
+  expect(screen.getByLabelText("Session preview").getAttribute("src")).toBe("https://example.test/second");
 
   view.rerender(content());
-  expect(screen.getByTitle("Session preview").getAttribute("src")).toBe(url);
+  expect(screen.getByLabelText("Session preview").getAttribute("src")).toBe(url);
 });
 it("keeps widget disclosure and uses updated links instead of stale destinations", () => {
   const view = render(content());
@@ -80,7 +80,7 @@ it("keeps widget disclosure and uses updated links instead of stale destinations
   view.rerender(content("one", true, "https://example.test/updated?q=1#detail"));
   fireEvent.click(screen.getByRole("button", { name: "Open in sidebar" }));
 
-  expect(screen.getByTitle("Session preview").getAttribute("src")).toBe("https://example.test/updated?q=1#detail");
+  expect(screen.getByLabelText("Session preview").getAttribute("src")).toBe("https://example.test/updated?q=1#detail");
 });
 it("retains expanded mode when opening a widget link", () => {
   render(content());
@@ -90,7 +90,7 @@ it("retains expanded mode when opening a widget link", () => {
   fireEvent.click(screen.getByRole("button", { name: "Open in sidebar" }));
 
   expect(screen.getByRole("complementary").getAttribute("data-expanded")).toBe("true");
-  expect(screen.getByTitle("Session preview").getAttribute("src")).toBe(url);
+  expect(screen.getByLabelText("Session preview").getAttribute("src")).toBe(url);
 });
 it.each(["javascript:alert(1)", "http://user:secret@example.test/", window.location.origin + "/settings"])("omits Browser actions for rejected destination %s", destination => {
   render(content("one", true, destination));
