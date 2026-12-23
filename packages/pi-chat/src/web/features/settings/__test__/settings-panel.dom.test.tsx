@@ -116,11 +116,33 @@ describe("Settings page groups", () => {
     expect(onSectionChange).toHaveBeenCalledExactlyOnceWith("plugins");
   });
 
-  it("keeps installed plugin management alongside the agent access placeholder", () => {
-    renderDialog("comfortable", vi.fn(), { section: "plugins" });
+  it("offers Agent access separately from installed plugin management", () => {
+    const onSectionChange = vi.fn();
+    renderDialog("comfortable", vi.fn(), {
+      section: "plugins",
+      onSectionChange,
+      agentAccess: <Switch label="Open" />,
+    });
 
-    const plugins = screen.getByRole("group", { name: "Plugins" });
-    expect(within(plugins).getByText("Plugin management")).toBeTruthy();
-    expect(within(plugins).getByRole("region", { name: "Agent access" })).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Settings sections" });
+    fireEvent.click(within(nav).getByRole("button", { name: "Agent access" }));
+
+    expect(onSectionChange).toHaveBeenCalledExactlyOnceWith("agent-access");
+    expect(within(screen.getByRole("group", { name: "Plugins" })).getByText("Plugin management")).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: "Open" })).toBeNull();
+  });
+
+  it("shows contributed controls in the Agent access section", () => {
+    renderDialog("comfortable", vi.fn(), { section: "agent-access", agentAccess: <Switch label="Open" /> });
+
+    expect(screen.getByRole("button", { name: "Agent access" }).getAttribute("aria-current")).toBe("page");
+    expect(within(screen.getByRole("region", { name: "Agent access" })).getByRole("switch", { name: "Open" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Plugins" })).toBeNull();
+  });
+
+  it("shows an empty state when Agent access has no controls", () => {
+    renderDialog("comfortable", vi.fn(), { section: "agent-access" });
+
+    expect(within(screen.getByRole("region", { name: "Agent access" })).getByText("No controls available yet.")).toBeTruthy();
   });
 });

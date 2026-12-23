@@ -15,6 +15,7 @@ test("opens a full Settings page with separate sections and only Pi Chat's versi
   await app.settings.shouldShowOnlyChatVersion();
   await app.settings.selectSection("Plugins");
   await app.settings.shouldHighlightInsetSidebarRow("Plugins");
+  await app.settings.selectSection("Agent access");
   await app.settings.shouldShowAgentAccessLocation();
   await app.settings.selectSection("Server");
   await app.settings.shouldUseDefaultEndpoint();

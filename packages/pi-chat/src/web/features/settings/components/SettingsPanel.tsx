@@ -1,10 +1,11 @@
 import type { ReactNode, Ref } from "react";
 import { ActionIcon, Stack, Switch, Text, Title, UnstyledButton } from "@mantine/core";
-import { IconAdjustmentsHorizontal, IconArrowLeft, IconPlug, IconServer } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconArrowLeft, IconEye, IconPlug, IconServer } from "@tabler/icons-react";
 import classes from "./SettingsPanel.module.css";
 
 const sections = [
   { id: "preferences", label: "Preferences", icon: IconAdjustmentsHorizontal },
+  { id: "agent-access", label: "Agent access", icon: IconEye },
   { id: "plugins", label: "Plugins", icon: IconPlug },
   { id: "server", label: "Server", icon: IconServer },
 ] as const;
@@ -46,7 +47,7 @@ export function SettingsPanel({ section, onSectionChange, pageRef, onBack, serve
       </div>
       <main className={classes.main}>
         <div className={classes.content}>
-          <Title order={2} size="h3" mb="lg">{sections.find(item => item.id === section)?.label}</Title>
+          <Title id="settings-section-title" order={2} size="h3" mb="lg">{sections.find(item => item.id === section)?.label}</Title>
           <section hidden={section !== "preferences"} role="group" aria-label="Preferences">
             <Stack gap={0} className={classes.preferences}>
               <Switch size="sm" checked={transcriptDensity === "compact"} onChange={event => setTranscriptDensity(event.currentTarget.checked ? "compact" : "comfortable")} label="Compact transcript" />
@@ -54,12 +55,11 @@ export function SettingsPanel({ section, onSectionChange, pageRef, onBack, serve
               <Switch size="sm" label="Agentation UI feedback" checked={agentationEnabled} onChange={event => setAgentationEnabled(event.currentTarget.checked)} />
             </Stack>
           </section>
+          <section hidden={section !== "agent-access"} className={classes.agentAccess} aria-labelledby="settings-section-title">
+            {agentAccess ?? <Text c="dimmed" size="xs" mt={4}>No controls available yet.</Text>}
+          </section>
           <section hidden={section !== "plugins"} role="group" aria-label="Plugins">
             {plugins}
-            <section className={classes.agentAccess} aria-labelledby="settings-agent-access">
-              <Title id="settings-agent-access" order={3} size="sm">Agent access</Title>
-              {agentAccess ?? <Text c="dimmed" size="xs" mt={4}>No controls available yet.</Text>}
-            </section>
           </section>
           <section hidden={section !== "server"} role="group" aria-label="Backend server">
             {serverSettings}

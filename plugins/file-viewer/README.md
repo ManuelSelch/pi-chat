@@ -3,7 +3,7 @@
 
 ## Agent access
 
-- **Settings → Plugins → Agent access → Files** controls **Open** (`files_open`) and **See** (`files_see`) independently. Both default off and are saved per server endpoint in this browser. The switches do not affect manual Files navigation or Pi's project read tools.
+- **Settings → Agent access → Files** controls **Open** (`files_open`) and **See** (`files_see`) independently. Both default off and are saved per server endpoint in this browser. The switches do not affect manual Files navigation or Pi's project read tools.
 - Open shows a project text file at a 1-based line beside the same chat, without moving composer focus. It returns an acknowledgment, not file or selection text.
 - See returns only currently selected text from the visible Files content (up to 4,000 characters), not the active filename, the rest of the file, comments, or a programmatic line highlight. A returned selection becomes a tool result in the conversation.
 - The existing [native session-tool bridge](../../docs/plugin-runtime.md#native-pi-session-tools) resolves the runtime's public ID. A bounded Files-only RPC hands each action to one browser showing that session; the browser checks permission before acting. With no active view, both tools report “No active view.” Browser and Terminal do not implement this contract.

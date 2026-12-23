@@ -17,8 +17,8 @@ export class BrowserSettingsDriver {
   }
 
   async setFilesAccess(permission: "Open" | "See", allowed: boolean): Promise<void> {
-    await this.selectSection("Plugins");
-    const toggle = this.panel.getByRole("region", { name: "Agent access" }).getByRole("group", { name: "Files" }).getByRole("switch", { name: permission, exact: true });
+    await this.selectSection("Agent access");
+    const toggle = this.panel.getByRole("region", { name: "Agent access", exact: true }).getByRole("group", { name: "Files" }).getByRole("switch", { name: permission, exact: true });
     if (await toggle.isChecked() !== allowed) await toggle.locator("+ .mantine-Switch-track").click();
     await expect(toggle).toBeChecked({ checked: allowed });
   }
@@ -52,7 +52,7 @@ export class BrowserSettingsDriver {
     await this.shouldUseWorkspacePage();
   }
 
-  async selectSection(section: "Preferences" | "Plugins" | "Server"): Promise<void> {
+  async selectSection(section: "Preferences" | "Agent access" | "Plugins" | "Server"): Promise<void> {
     const nav = this.panel.getByRole("navigation", { name: "Settings sections" });
     const button = nav.getByRole("button", { name: section, exact: true });
     if (await button.getAttribute("aria-current") !== "page") await button.click();
@@ -157,6 +157,9 @@ export class BrowserSettingsDriver {
     expect(preferences).toHaveLength(1);
     await this.selectSection("Plugins");
     await expect(this.panel.getByRole("group", { name: "Plugins", exact: true }).getByRole("switch").first()).toBeVisible();
+    expect(await sizes()).toEqual(preferences);
+    await this.selectSection("Agent access");
+    await expect(this.panel.getByRole("group", { name: "Files", exact: true }).getByRole("switch", { name: "Open", exact: true })).toBeVisible();
     expect(await sizes()).toEqual(preferences);
     await this.selectSection("Preferences");
   }
