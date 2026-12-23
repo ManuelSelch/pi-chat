@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActionIcon, Button, Drawer, Menu, Modal, Textarea } from '@mantine/core';
+import { ActionIcon, Button, Drawer, Menu, Modal, Textarea, UnstyledButton } from '@mantine/core';
 import { IconArchive, IconArrowUp, IconChevronDown, IconClock, IconDots, IconFolder, IconGitBranch, IconGitMerge, IconHome, IconLayoutSidebar, IconSearch, IconSwitchHorizontal, IconTrash } from '@tabler/icons-react';
 import { CheckoutFields, InlineCheckout, checkoutFor, destinationFor, type Destination } from './CheckoutPicker';
 import { SessionNavigation, SessionRow, SessionSearch } from './SessionNavigation';
