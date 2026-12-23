@@ -6,7 +6,7 @@ import { initialAppState, type AppState } from "../../../../app/stores/app-state
 import { InboxContainer } from "../components/InboxContainer.js";
 
 const chat = { app: initialAppState as AppState, inbox: { later: [], pending: false }, focusTab: vi.fn(), closeTab: vi.fn() };
-const overlays = { open: vi.fn(), close: vi.fn(), state: { projects: true }, projectsPresentation: "sidebar" as "sidebar" | "drawer" };
+const overlays = { open: vi.fn(), openSettings: vi.fn(), close: vi.fn(), state: { projects: true }, projectsPresentation: "sidebar" as "sidebar" | "drawer" };
 vi.mock("../../../../app/AppControllerContext.js", () => ({ useAppController: () => chat }));
 vi.mock("../../../../app/overlays/OverlayController.js", () => ({ useOverlays: () => overlays }));
 
@@ -74,5 +74,5 @@ it("opens Settings from phones after dismissing navigation", () => {
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 
   expect(overlays.close).toHaveBeenCalledWith("projects");
-  expect(overlays.open).toHaveBeenCalledWith("settings");
+  expect(overlays.openSettings).toHaveBeenCalledOnce();
 });

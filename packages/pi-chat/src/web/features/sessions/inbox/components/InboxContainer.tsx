@@ -14,13 +14,13 @@ export function InboxContainer() {
   // Open session navigation once when the shell mounts.
   const open = useRef(overlays.open);
   useEffect(() => { open.current("projects"); }, []);
-  return <InboxView opened={overlays.state.projects} presentation={overlays.projectsPresentation}
+  return <InboxView opened={overlays.state.projects && (!overlays.state.settings || overlays.projectsPresentation === "sidebar")} presentation={overlays.projectsPresentation} immediateExit={overlays.state.settings}
     activeSessionId={chat.app.activeSessionId} pending={chat.inbox.pending || chat.app.connection !== "open"}
     rows={rows} later={chat.inbox.later}
     error={chat.inbox.error}
     laterOpen={laterOpen} onLaterToggle={() => setLaterOpen(value => !value)}
     onClose={() => overlays.close("projects")} onCloseSession={chat.closeTab}
-    onSettings={() => { if (overlays.projectsPresentation === "drawer") overlays.close("projects"); overlays.open("settings"); }}
+    onSettings={() => { if (overlays.projectsPresentation === "drawer") overlays.close("projects"); overlays.openSettings(); }}
     onSelect={id => { chat.focusTab(id); if (overlays.projectsPresentation === "sidebar") focusComposer(); }} onOpenSaved={path => void chat.inbox.select(path)} onPark={id => void chat.inbox.park(id)} onResume={path => void chat.inbox.resume(path)}
     onArchive={path => void chat.inbox.archive(path)} />;
 }

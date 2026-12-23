@@ -15,7 +15,10 @@ const fixture = vi.hoisted(() => ({
 vi.mock("../../AppControllerContext.js", () => ({ useAppController: () => fixture.chat }));
 vi.mock("../../overlays/OverlayController.js", () => ({ useOverlays: () => fixture.overlays }));
 vi.mock("../../plugins/SidePanelProvider.js", () => ({ useSidePanel: () => fixture.panel }));
-vi.mock("../../../hooks/composer-focus.js", () => ({ focusComposer: fixture.focusComposer }));
+vi.mock("../../../hooks/composer-focus.js", async importOriginal => ({
+  ...await importOriginal<typeof import("../../../hooks/composer-focus.js")>(),
+  focusComposer: fixture.focusComposer,
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();

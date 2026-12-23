@@ -30,9 +30,9 @@ try {
       await server.createAndCloseRuntime();
     });
   });
-  await test('explicit embedding assets support SPA fallback', async () => {
-    const assets = join(directory, 'web');
-    await mkdir(assets); await writeFile(join(assets, 'index.html'), 'embedded assets');
+  await test('explicit embedding assets support SPA fallback even inside a dot directory', async () => {
+    const assets = join(directory, '.workspace', 'web');
+    await mkdir(assets, { recursive: true }); await writeFile(join(assets, 'index.html'), 'embedded assets');
     await ServerDriver.run(directory, server => server.assertStatic('embedded assets'), { staticDirectory: assets });
   });
   await test('close before listen disposes injected runtime once without owning its logger', async () => {

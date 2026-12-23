@@ -44,7 +44,14 @@ export class BrowserFocusDriver {
   async openSettings(): Promise<void> {
     if (!await this.page.getByRole("button", { name: "Settings", exact: true }).isVisible()) await this.page.getByRole("button", { name: "Sessions", exact: true }).click();
     await this.page.getByRole("button", { name: "Settings", exact: true }).click();
-    await this.shouldBeInsideDialog("Settings");
+    await this.shouldBeInsideSettings();
+  }
+
+  async shouldBeInsideSettings(): Promise<void> {
+    const settings = this.page.getByRole("region", { name: "Settings", exact: true });
+    await expect(settings).toBeVisible();
+    await expect.poll(() => settings.evaluate(node => node.contains(document.activeElement))).toBe(true);
+    await expect(this.composer).toHaveCount(0);
   }
 
   async openFolderFromMenu(): Promise<void> {

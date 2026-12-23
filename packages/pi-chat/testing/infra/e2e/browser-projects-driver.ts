@@ -64,10 +64,10 @@ export class BrowserProjectsDriver {
     await expect(this.page.locator("body")).not.toHaveAttribute("data-scroll-locked");
   }
 
-  async shouldBeOpenBehindDialog(): Promise<void> {
-    await expect(this.page.getByRole("navigation", { name: "Sessions", exact: true })).toBeVisible();
-    await expect(this.page.getByRole("dialog", { name: "Sessions", exact: true })).toHaveCount(0);
-    await expect(this.page.locator("body")).toHaveAttribute("data-scroll-locked");
+  async shouldBeHiddenBySettings(): Promise<void> {
+    await expect(this.page.getByRole("navigation", { name: "Sessions", exact: true })).toHaveCount(0);
+    await expect(this.page.locator("[data-projects-sidebar]")).toBeAttached();
+    await expect(this.page.locator("[data-projects-sidebar]")).toBeHidden();
   }
 
   async shouldBeDrawer(): Promise<void> {

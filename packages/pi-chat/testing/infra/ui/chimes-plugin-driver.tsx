@@ -46,6 +46,7 @@ export class ChimesPluginDriver {
         snapshotData({ sessionId: "background", runtime: { status: "running" } }),
       ]);
     });
+    await act(async () => { await vi.dynamicImportSettled(); });
   }
 
   async openSettings() {
@@ -75,7 +76,7 @@ export class ChimesPluginDriver {
   async closeSettings() {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape", code: "Escape", bubbles: true });
     await this.settle();
-    expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
   }
 
   async finishBackgroundRun() {
@@ -98,6 +99,7 @@ export class ChimesPluginDriver {
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/");
   }
 
   private toggle() {

@@ -140,7 +140,7 @@ function createHttpServer(staticDirectory: string | undefined, logger: FileLogge
   if (staticDirectory) {
     const directory = resolve(staticDirectory);
     app.use(express.static(directory));
-    app.get("/{*path}", (_request, response) => response.sendFile(resolve(directory, "index.html")));
+    app.get("/{*path}", (_request, response) => response.sendFile("index.html", { root: directory }));
   }
   return createServer(app);
 }

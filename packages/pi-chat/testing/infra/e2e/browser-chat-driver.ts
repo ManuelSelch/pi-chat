@@ -13,6 +13,10 @@ export class BrowserChatDriver {
     await this.composer.fill(text);
   }
 
+  async moveDraftCursorUp(): Promise<void> {
+    await this.composer.press("ArrowUp");
+  }
+
   async shouldHaveDraft(text: string): Promise<void> {
     await expect(this.composer).toHaveValue(text);
   }
@@ -110,6 +114,45 @@ export class BrowserChatDriver {
 
   async shouldShowAssistantReply(text: string): Promise<void> {
     await expect(this.page.getByRole("main").getByText(text, { exact: true })).toBeVisible();
+  }
+
+  async shouldShowMermaidDiagram(): Promise<void> {
+    const diagram = this.page.getByRole("main").getByRole("img", { name: "Mermaid diagram", exact: true });
+    await expect(diagram).toBeVisible();
+    await expect.poll(() => diagram.evaluate(async element => {
+      if (!(element instanceof HTMLImageElement)) return false;
+      await element.decode();
+      return element.naturalWidth > 0 && element.naturalHeight > 0;
+    })).toBe(true);
+    await expect(this.page.getByRole("main").locator("svg a[href]")).toHaveCount(0);
+  }
+
+  async shouldShowFlatMermaidNodes(outline: string): Promise<void> {
+    const diagram = this.page.getByRole("main").getByRole("img", { name: "Mermaid diagram", exact: true });
+    await expect.poll(() => diagram.evaluate(element => {
+      const src = element.getAttribute("src") ?? "";
+      const svg = new DOMParser().parseFromString(decodeURIComponent(src.slice(src.indexOf(",") + 1)), "image/svg+xml");
+      const css = svg.querySelector("style")?.textContent ?? "";
+      const nodeStyle = css.match(/\.node rect[^{}]*\{([^{}]*)\}/)?.[1];
+      return {
+        outline: nodeStyle?.match(/\bstroke:\s*([^;]+)/)?.[1],
+        effects: svg.querySelector("linearGradient, radialGradient, .node[filter], [data-look='neo'].node") !== null,
+      };
+    })).toEqual({ outline, effects: false });
+  }
+
+  async shouldShowMermaidSource(source: string): Promise<void> {
+    const transcript = this.page.getByRole("main");
+    await expect(transcript.locator("pre code").filter({ hasText: source })).toBeVisible();
+  }
+
+  async captureDiagramAssetRequests(url: string): Promise<{ shouldNotLoad: () => void }> {
+    const requests: string[] = [];
+    await this.page.route(url, route => {
+      requests.push(route.request().url());
+      return route.abort();
+    });
+    return { shouldNotLoad: () => expect(requests).toEqual([]) };
   }
 
   /** Exact rendered user/assistant transcript count; notices and tool activity are not messages. */

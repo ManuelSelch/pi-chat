@@ -37,7 +37,7 @@ beforeEach(() => {
   chat.state = { ...initialChatState, status: "idle", projectPath: "/repo", sessionPath: "/sessions/one" };
   chat.inbox.later = [];
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
 function Contents() {
   const overlays = useOverlays();
   return <SessionDraftProvider><SessionActionsProvider>
@@ -49,13 +49,16 @@ function Contents() {
 function mount() {
   return render(<MantineProvider><ConfirmDialogProvider><RegisteredPlugins><OverlayController><Contents /></OverlayController></RegisteredPlugins></ConfirmDialogProvider></MantineProvider>);
 }
-async function select(menu: "composer" | "palette", name: string) {
+async function openMenu(menu: "composer" | "palette") {
   await act(async () => { await vi.dynamicImportSettled(); });
   if (menu === "composer") fireEvent.change(screen.getByRole("textbox", { name: "Message Pi" }), { target: { value: "/" } });
   else {
     fireEvent.click(screen.getByText("Open palette"));
     fireEvent.click(await screen.findByRole("button", { name: "/ Actions" }));
   }
+}
+async function select(menu: "composer" | "palette", name: string) {
+  await openMenu(menu);
   const option = screen.getByRole("option", { name: new RegExp(name) });
   if (menu === "composer") fireEvent.mouseDown(option);
   else fireEvent.click(option);
@@ -81,12 +84,8 @@ for (const menu of ["composer", "palette"] as const) {
   });
   it(`${menu}: excludes Restart server even when the server advertises it`, async () => {
     mount();
-    await select(menu, "Settings");
-    if (menu === "composer") fireEvent.change(screen.getByRole("textbox", { name: "Message Pi" }), { target: { value: "/" } });
-    else {
-      fireEvent.click(screen.getByText("Open palette"));
-      fireEvent.click(await screen.findByRole("button", { name: "/ Actions" }));
-    }
+    await openMenu(menu);
+    expect(screen.getByRole("option", { name: /Settings/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /Restart server/ })).toBeNull();
     expect(chat.restartServer).not.toHaveBeenCalled();
   });

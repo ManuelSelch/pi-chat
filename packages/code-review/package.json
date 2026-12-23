@@ -32,6 +32,10 @@
       "types": "./dist/markdown/index.d.ts",
       "import": "./dist/markdown/index.js"
     },
+    "./markdown/mermaid": {
+      "types": "./dist/markdown/MermaidDiagram.d.ts",
+      "import": "./dist/markdown/MermaidDiagram.js"
+    },
     "./markdown/view": {
       "types": "./dist/markdown/view.d.ts",
       "import": "./dist/markdown/view.js"

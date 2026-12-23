@@ -16,7 +16,7 @@ async function unavailable() {
  * navigation and state. The plugin hook is bridged into its own provider, so the
  * shell never has to be nested inside optional plugin providers.
  */
-export function PluginFileActionsProvider({children}: {children: ReactNode}) {
+export function PluginFileActionsProvider({children, agentViewVisible = true}: {children: ReactNode; agentViewVisible?: boolean}) {
   const target = usePluginFileLinkTarget();
   const panel = useSidePanel();
   const [channel] = useState(() => new Channel<FileLinkAction | null>(null));
@@ -26,7 +26,7 @@ export function PluginFileActionsProvider({children}: {children: ReactNode}) {
     if (!action) return unavailable();
     await action({sessionId, path, ...(line !== undefined ? {line} : {}), ...(endLine !== undefined ? {endLine} : {})});
   }, [action]);
-  const context: PluginFileLinkContext = { openPanel: panel.openPanel, openBesideChat: panel.openBesideChat, viewSessionId: panel.viewSessionId };
+  const context: PluginFileLinkContext = { openPanel: panel.openPanel, openBesideChat: panel.openBesideChat, viewSessionId: agentViewVisible ? panel.viewSessionId : null };
   return <FileActionsProvider openFile={openFile}>
     {target && <BridgeOutlet bridge={target.bridge} render={() => <PluginFileLinkBridge useFileLink={target.plugin.ui.useFileLink!} context={context} publish={publish}/>} />}
     {children}

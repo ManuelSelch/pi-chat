@@ -18,6 +18,19 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'settings-workspace', label: 'Settings workspace (PIC-26)', path: '/settings-workspace/', revision: '1', status: 'approved', approvedVariant: 'section-navigation',
+    variants: [{ value: 'section-navigation', label: 'Section navigation' }],
+    states: [{ value: 'settings', label: 'Settings open' }, { value: 'conversation', label: 'Conversation with draft' }, { value: 'disconnected', label: 'Server disconnected' }],
+    toggles: [],
+  },
+  {
+    id: 'transcript-mermaid', label: 'Transcript Mermaid', path: '/transcript-mermaid/', revision: '1', status: 'approved', approvedVariant: 'inline',
+    variants: [{ value: 'inline', label: 'Inline diagram' }],
+    states: [{ value: 'rendered', label: 'Rendered diagram' }, { value: 'streaming', label: 'Streaming source' }, { value: 'invalid', label: 'Invalid diagram' }],
+    options: [{ id: 'scheme', label: 'Color scheme', choices: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] }],
+    toggles: [],
+  },
+  {
     id: 'full-page-settings', label: 'Settings: Files access', path: '/full-page-settings/', revision: '2', status: 'approved', approvedVariant: 'files-access',
     variants: [{ value: 'files-access', label: 'Files access' }],
     states: [{ value: 'open-only', label: 'Open only' }, { value: 'both-off', label: 'Both off' }, { value: 'no-view', label: 'No active view' }],

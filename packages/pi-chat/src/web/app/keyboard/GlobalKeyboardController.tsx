@@ -4,7 +4,7 @@ import { useAppController } from "../AppControllerContext.js";
 import { useOverlays } from "../overlays/OverlayController.js";
 import { useSidePanel } from "../plugins/SidePanelProvider.js";
 import { escapeIntent } from "./shortcuts.js";
-import { focusComposer } from "../../hooks/composer-focus.js";
+import { focusComposer, hasVisibleDialog } from "../../hooks/composer-focus.js";
 
 export function GlobalKeyboardController() {
   const chat = useAppController(selectKeyboard);
@@ -31,7 +31,7 @@ export function GlobalKeyboardController() {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
       if (event.target instanceof Element && event.target.closest("[data-keyboard-owner]")) return;
       const current = state.current;
-      const overlayOpen = current.overlayOpen || document.querySelector("[role='dialog']") !== null;
+      const overlayOpen = current.overlayOpen || hasVisibleDialog();
       if (!overlayOpen && current.sidebarOpen && event.target instanceof Element && event.target.closest("[data-projects-sidebar]")) {
         event.preventDefault();
         event.stopPropagation();
@@ -60,7 +60,7 @@ export function GlobalKeyboardController() {
       if (event.key.toLowerCase() !== "b" || !(event.metaKey || event.ctrlKey) || (event.metaKey && event.ctrlKey) || event.altKey || event.shiftKey) return;
       if (event.defaultPrevented || event.isComposing || event.repeat) return;
       const current = state.current;
-      if (!current.desktop || current.overlayOpen || current.promptPending || document.querySelector("[role='dialog']")) return;
+      if (!current.desktop || current.overlayOpen || current.promptPending || hasVisibleDialog()) return;
       event.preventDefault();
       current.toggleProjects();
     }

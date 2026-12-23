@@ -170,19 +170,19 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 
 - [Transcript presentation](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-streaming-transcript.ts) throttles intermediate text/reasoning to one update per 50 ms. The SDK still consumes all events immediately; the first chunk, run changes and finalization normally appear immediately.
 - [Native transcript selection](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-transcript-selection.ts) pauses visual updates and auto-follow from mouse-down through any retained selection, so finalization cannot replace selected text before it is copied. Releasing without a selection or clearing it shows the latest state. Session changes and disconnects bypass the hold.
+- [Settled transcript messages](../packages/pi-chat/src/web/features/chat/transcript/components/MessageList.tsx) opt into inline Mermaid; streaming drafts stay as source. The [shared renderer](../packages/code-review/src/markdown/MermaidDiagram.tsx) loads Mermaid on demand, displays transcript diagrams as static SVG images, and falls back to the original source for unsupported or invalid diagrams.
 - Pending presentation deadlines are cancelled on replacement, disconnect, selection and unmount. [DOM scenarios](../packages/pi-chat/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover timing, selection stability and stale-partial prevention, not browser frame rates.
 
 - Opening or switching a session pins the transcript to its latest message.
-- Message updates and delayed Markdown/image layout growth keep following until the reader scrolls up; returning to the bottom resumes following.
+- Message updates and delayed Markdown/image layout growth keep following until the reader scrolls up; returning to the bottom resumes following. A larger bottom gap without upward movement, a viewport resize, or cursor keys in the composer do not release following.
 - [Scroll hook](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-auto-scroll.ts) owns follow intent and layout observation. Updates and resize notifications share one animation-frame correction to the physical document bottom; already-pinned positions and elastic overscroll require no scroll write.
 - [Browser scenarios](../packages/pi-chat/testing/e2e/transcript-scroll.spec.ts) verify Home opening, session switching, reload, reader opt-out and fast return-to-bottom stability against actual viewport/composer geometry.
 
 ### Focus and overlays
 
-[AppOverlays](../packages/pi-chat/src/web/app/overlays/AppOverlays.tsx) assembles prompts, session
-navigation, a generic plugin overlay outlet and Settings. Desktop navigation is non-modal;
-phone navigation is a modal drawer. Real dialogs retain focus/scroll ownership.
-Settings remains mounted while closed, but no longer owns audio lifetime. The [chimes plugin](../plugins/chimes/README.md) owns playback/preferences in its app-lifetime provider and contributes its existing switch to `settings.feature-toggles`.
+- [AppOverlays](../packages/pi-chat/src/web/app/overlays/AppOverlays.tsx) assembles prompts, session navigation, the quick switcher and plugin overlays. Desktop navigation is non-modal; phone navigation is a drawer.
+- [Settings](../packages/pi-chat/src/web/features/settings/components/SettingsContainer.tsx) is the `/settings` workspace route, with Preferences, Plugins and Server sections. The chat workspace stays mounted and inert while Settings is open. Back restores the existing conversation, draft and side panel; it also restores the originating quick switcher search when applicable.
+- Settings section changes keep the same controls mounted. Confirming a server endpoint change still reloads into the workspace. The [chimes plugin](../plugins/chimes/README.md) owns playback and contributes its switch via `settings.feature-toggles`.
 
 [Composer focus](../packages/pi-chat/src/web/hooks/composer-focus.ts) restores only an enabled,
 connected, visible composer when no dialog owns focus. Mantine exit callbacks

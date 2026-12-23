@@ -4,13 +4,13 @@ import { defaultEndpoint, isOtherHost, redactEndpoint, type EndpointPreference }
 import { saveEndpoint } from "../lib/endpoint-store.js";
 import { ServerSettingsPanel } from "./ServerSettingsPanel.js";
 
-export function ServerSettingsContainer({ preference, connected, failed }: { preference: EndpointPreference; connected: boolean; failed: boolean }) {
+export function ServerSettingsContainer({ preference, connected, failed, reload }: { preference: EndpointPreference; connected: boolean; failed: boolean; reload: () => void }) {
   const { confirm } = useConfirmDialog();
   const page = window.location;
   const settings = useServerSettings({
     preference, page, confirm,
     persist: value => saveEndpoint(value, page.protocol),
-    reload: () => window.location.reload(),
+    reload,
   });
   return <ServerSettingsPanel
     {...settings}

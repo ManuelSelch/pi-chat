@@ -36,10 +36,10 @@ export class BrowserThemeDriver {
     await expect(button).toHaveCSS("color", light ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
   }
   async shouldThemePortalForSystemAppearance(mode: "light" | "dark"): Promise<void> {
-    const dialog = this.page.getByRole("dialog", { name: "Settings" });
-    await expect(dialog).toHaveCSS("background-color", mode === "light" ? "rgb(247, 248, 250)" : "rgb(24, 25, 30)");
-    await expect(dialog).toHaveCSS("color", mode === "light" ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
-    const button = dialog.getByRole("button").first();
+    const settings = this.page.getByRole("region", { name: "Settings" });
+    await expect(settings).toHaveCSS("background-color", mode === "light" ? "rgb(247, 248, 250)" : "rgb(24, 25, 30)");
+    await expect(settings).toHaveCSS("color", mode === "light" ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
+    const button = settings.getByRole("button", { name: "Back", exact: true });
     await expect(button).toBeVisible();
   }
   async rememberConflictingAppearance(system: "light" | "dark"): Promise<void> {
@@ -64,7 +64,7 @@ export class BrowserThemeDriver {
     await expect.poll(() => this.page.locator("body").evaluate(el => getComputedStyle(el, "::selection").backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   }
   async shouldThemePortalAppTheme(): Promise<void> {
-    await expect(this.page.getByRole("dialog", { name: "Settings" })).toHaveCSS("background-color", "rgb(24, 25, 30)");
+    await expect(this.page.getByRole("region", { name: "Settings" })).toHaveCSS("background-color", "rgb(24, 25, 30)");
   }
   async rememberLegacyLightAppearance(): Promise<void> {
     await this.page.evaluate(() => {

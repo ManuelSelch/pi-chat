@@ -29,7 +29,7 @@ export function SessionActionsProvider({ children }: { children: ReactNode }) {
     closeSession: () => chat.closeView({ preserveDraft: hasPluginDraft }),
     parkSession: id => { void chat.inbox.park(id); },
     archiveSession: (_sessionId, path) => { void chat.inbox.archive(path); },
-    openSettings: () => { if (overlays.projectsPresentation === "drawer") overlays.close("projects"); overlays.open("settings"); },
+    openSettings: () => { if (overlays.projectsPresentation === "drawer") overlays.close("projects"); overlays.openSettings(); },
   }, () => latest.current, commands);
   return <SessionActionsContext.Provider value={{ actions }}>{children}</SessionActionsContext.Provider>;
 }

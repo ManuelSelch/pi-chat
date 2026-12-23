@@ -8,7 +8,7 @@ export interface BrowserPanelProps {
 export function BrowserPanel({ url, frameKey }: BrowserPanelProps) {
   return <section aria-label="Browser preview" className="flex min-h-0 min-w-0 flex-1 flex-col">
     {url
-      ? <iframe key={frameKey} title="Session preview" src={url}
+      ? <iframe key={frameKey} aria-label="Session preview" src={url}
           sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads"
           allow="clipboard-write" referrerPolicy="no-referrer"
           className="min-h-0 w-full flex-1 border-0 bg-white" />

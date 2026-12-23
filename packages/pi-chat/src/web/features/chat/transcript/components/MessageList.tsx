@@ -60,7 +60,7 @@ const MessageRow = memo(function MessageRow({ message, onLocalLink, compact, ren
         <Text size="xs" fw={650} tt="uppercase" lts={1} mb={4} c={THEME.accent.primary}>
           {message.customType}
         </Text>
-        <div className="markdown"><Markdown onLocalLink={onLocalLink}>{message.text}</Markdown></div>
+        <div className="markdown"><Markdown renderMermaid onLocalLink={onLocalLink}>{message.text}</Markdown></div>
       </Box>
     );
   }
@@ -81,12 +81,12 @@ const MessageRow = memo(function MessageRow({ message, onLocalLink, compact, ren
           {message.text || message.images?.length ? (
             <Paper data-pi-user-message bg={THEME.message.background} c={THEME.message.text} radius="lg" p="sm" px="md" ml="auto" maw="82%" mt={message.skill ? "sm" : undefined}>
               {message.images?.length ? renderImages?.(message.id, message.images) ?? <Text size="xs" c="dimmed">Attached image</Text> : null}
-              <div className="markdown"><Markdown preserveLineBreaks onLocalLink={onLocalLink}>{message.text}</Markdown></div>
+              <div className="markdown"><Markdown preserveLineBreaks renderMermaid onLocalLink={onLocalLink}>{message.text}</Markdown></div>
             </Paper>
           ) : null}
         </>
       ) : (
-        <div className="markdown"><Markdown onLocalLink={onLocalLink}>{message.text}</Markdown></div>
+        <div className="markdown"><Markdown renderMermaid onLocalLink={onLocalLink}>{message.text}</Markdown></div>
       )}
     </Box>
   );

@@ -326,7 +326,7 @@ export class BrowserInboxDriver {
   async shouldBeDrawer(): Promise<void> { await expect(this.page.getByRole("dialog", { name: "Sessions", exact: true })).toBeVisible(); }
   async openSettings(): Promise<void> {
     await this.panel().getByRole("button", { name: "Settings", exact: true }).click();
-    await expect(this.page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
+    await expect(this.page.getByRole("region", { name: "Settings", exact: true })).toBeVisible();
     await expect(this.page.getByRole("dialog", { name: "Sessions", exact: true })).toHaveCount(0);
   }
   async shouldHaveNoSearch(): Promise<void> {

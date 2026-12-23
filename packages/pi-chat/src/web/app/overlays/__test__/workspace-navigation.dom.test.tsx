@@ -6,39 +6,41 @@ import { afterEach, expect, it } from "vitest";
 import { OverlayController, useOverlays } from "../OverlayController.js";
 import { WorkspaceNavigationContainer } from "../WorkspaceNavigationContainer.js";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
 
-function Navigation() {
+function Search() {
   const overlays = useOverlays();
   const [query, setQuery] = useState("");
   return <>
-    <button onClick={() => overlays.open("quickOpen")}>Open search</button>
-    <WorkspaceNavigationContainer search={<>
-      <input data-autofocus aria-label="Search" value={query} onChange={event => setQuery(event.currentTarget.value)} />
-      <button onClick={() => overlays.openSettings("quickOpen")}>Settings result</button>
-    </>} settings={<input aria-label="Endpoint" />} />
+    <input data-autofocus aria-label="Search" value={query} onChange={event => setQuery(event.currentTarget.value)} />
+    <button onClick={() => overlays.openSettings("quickOpen")}>Settings result</button>
   </>;
 }
 
-it("swaps views inside the original dialog and focuses the active view", async () => {
+function Navigation() {
+  const overlays = useOverlays();
+  return <>
+    <button onClick={() => overlays.open("quickOpen")}>Open search</button>
+    <WorkspaceNavigationContainer search={<Search />} />
+    {overlays.state.settings && <section aria-label="Settings"><button onClick={overlays.backFromSettings}>Back</button></section>}
+  </>;
+}
+
+it("leaves the switcher for the Settings page and resumes its existing search on Back", async () => {
   render(<MantineProvider><OverlayController><Navigation /></OverlayController></MantineProvider>);
   fireEvent.click(screen.getByText("Open search"));
   const dialog = await screen.findByRole("dialog", { name: "Quick switcher" });
-  const input = within(dialog).getByRole("textbox", { name: "Search" });
+  const input = within(dialog).getByRole("textbox", { name: "Search" }) as HTMLInputElement;
   fireEvent.change(input, { target: { value: "/set" } });
 
   fireEvent.click(within(dialog).getByText("Settings result"));
 
-  expect(screen.getByRole("dialog", { name: "Settings" })).toBe(dialog);
-  expect(screen.getAllByRole("dialog")).toHaveLength(1);
-  expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Close settings" }));
-  expect(screen.queryByRole("textbox", { name: "Search" })).toBeNull();
+  expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
 
-  fireEvent.click(within(dialog).getByRole("button", { name: "Back to quick switcher" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
-  expect(screen.getByRole("dialog", { name: "Quick switcher" })).toBe(dialog);
-  expect(within(dialog).getByRole("textbox", { name: "Search" })).toBe(input);
-  expect((input as HTMLInputElement).value).toBe("/set");
-  expect(document.activeElement).toBe(input);
-  expect(screen.queryByRole("textbox", { name: "Endpoint" })).toBeNull();
+  const restored = await screen.findByRole("dialog", { name: "Quick switcher" });
+  expect(within(restored).getByRole("textbox", { name: "Search" })).toBe(input);
+  expect(input.value).toBe("/set");
 });

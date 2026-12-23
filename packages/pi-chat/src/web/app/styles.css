@@ -94,6 +94,17 @@ html::-webkit-scrollbar {
   overflow-x: auto;
 }
 .markdown pre code { background: none; padding: 0; font-size: 13px; line-height: 1.55; }
+.markdown .pi-markdown-diagram {
+  min-height: 100px;
+  padding: 16px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default);
+  color: var(--mantine-color-dimmed);
+  text-align: center;
+}
+.markdown .pi-markdown-diagram img { display: block; max-width: 100%; height: auto; margin: auto; }
+.markdown .pi-markdown-diagram-error [role="alert"] { color: var(--mantine-color-error); }
 .markdown table { border-collapse: collapse; margin: 8px 0; display: block; overflow-x: auto; }
 .markdown th, .markdown td {
   border: 1px solid var(--mantine-color-default-border);

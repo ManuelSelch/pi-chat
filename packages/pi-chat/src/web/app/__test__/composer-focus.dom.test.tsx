@@ -29,6 +29,9 @@ function update(state: Partial<ChatState>) {
 function click(element: HTMLElement) { element.focus(); fireEvent.click(element); }
 function escape() { fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape", code: "Escape", bubbles: true }); }
 function expectDialogFocus(name: string) { expect(dialog(name).contains(document.activeElement)).toBe(true); }
+function expectSettingsFocus() {
+  expect(screen.getByRole("region", { name: "Settings" }).contains(document.activeElement)).toBe(true);
+}
 function mount() {
   if (!vi.isMockFunction(window.matchMedia)) {
     const matchMedia = window.matchMedia;
@@ -62,7 +65,7 @@ beforeEach(() => {
     dismissError: vi.fn(),
   };
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); window.history.replaceState(null, "", "/"); });
 
 function mountDesktop() {
   const matchMedia = window.matchMedia;
@@ -118,7 +121,7 @@ describe("desktop projects sidebar focus", () => {
     expect(controller.abort).toHaveBeenCalledOnce();
   });
 
-  it("keeps navigation focus across background updates and gives a real modal ownership", async () => {
+  it("keeps navigation focus across background updates and gives Settings ownership", async () => {
     mountDesktop();
     openProjects();
     const folder = within(projects()).getByRole("button", { name: "Settings" });
@@ -129,8 +132,8 @@ describe("desktop projects sidebar focus", () => {
 
     click(screen.getByRole("button", { name: "Settings" }));
     await finishTransitions();
-    expectDialogFocus("Settings");
-    expect(projects()).toBeTruthy();
+    expectSettingsFocus();
+    expect(screen.queryByRole("navigation", { name: "Sessions" })).toBeNull();
     escape();
     await finishTransitions();
     expect(document.activeElement).toBe(composer());
@@ -191,59 +194,30 @@ describe("desktop projects sidebar focus", () => {
 });
 
 describe("composer focus across real app overlays", () => {
-  it.each([["Settings", "Settings"]])("restores composer focus after closing %s from its header button", async (button, name) => {
+  it("restores focus at the route commit without needing an animation frame", async () => {
     mount();
-    click(screen.getByRole("button", { name: button }));
-    await finishTransitions();
-    expectDialogFocus(name);
-    escape();
-    // The overlay has logically closed, but its exit has not finished yet.
-    expect(document.activeElement).not.toBe(composer());
-    await finishTransitions();
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(composer());
-  });
+    click(screen.getByRole("button", { name: "Settings" }));
+    expectSettingsFocus();
 
-  it.each([["Settings", "Settings"]])("restores focus after %s exits even when React commits after the animation-frame window", async (button, name) => {
-    mount();
-    click(screen.getByRole("button", { name: button }));
-    await finishTransitions();
-    expectDialogFocus(name);
-    escape();
-    // Focus must be restored by the commit, without another frame or click.
+    click(screen.getByRole("button", { name: "Back" }));
     await finishBatchedExit();
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(composer());
-  });
 
-  it("does not restore an old exit when Settings reopens before the exit commit", async () => {
-    mount();
-    const settings = screen.getByRole("button", { name: "Settings" });
-    click(settings);
-    await finishTransitions();
-    const focus = vi.spyOn(composer(), "focus");
-    escape();
-    await finishBatchedExit(() => click(settings));
-    expect(focus).not.toHaveBeenCalled();
-    await finishTransitions();
-    expectDialogFocus("Settings");
-    escape();
-    await finishTransitions();
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
     expect(document.activeElement).toBe(composer());
   });
 
   it("preserves a newer prompt's ownership when the Settings exit commits", async () => {
     mount();
+    const focus = vi.spyOn(composer(), "focus");
     click(screen.getByRole("button", { name: "Settings" }));
     await finishTransitions();
-    const focus = vi.spyOn(composer(), "focus");
     escape();
     update({ prompts: [{ id: "newer", kind: "input", title: "Newer question" }] });
     expect(dialog("Newer question")).toBeTruthy();
     await finishBatchedExit();
     expect(focus).not.toHaveBeenCalled();
     await finishTransitions();
-    expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
     expectDialogFocus("Newer question");
     update({ prompts: [] });
     await finishTransitions();
@@ -265,7 +239,7 @@ describe("composer focus across real app overlays", () => {
     click(settings);
     await finishTransitions();
     escape();
-    expect(document.activeElement).not.toBe(composer());
+    expectSettingsFocus();
     await finishBatchedExit();
     expect(document.activeElement).toBe(composer());
   });
@@ -278,10 +252,10 @@ describe("composer focus across real app overlays", () => {
     await finishTransitions();
     controller.app.openingTabs = 0;
     update({});
-    expect(composer().disabled).toBe(false);
-    expectDialogFocus("Settings");
+    expectSettingsFocus();
     escape();
     await finishTransitions();
+    expect(composer().disabled).toBe(false);
     expect(document.activeElement).toBe(composer());
   });
 

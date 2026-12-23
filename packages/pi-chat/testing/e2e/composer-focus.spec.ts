@@ -29,7 +29,7 @@ for (const overlay of ["settings", "sessions", "folder picker", "quick open"] as
     await app.sessions.create({ responses: [] });
     if (overlay === "settings") {
       await app.focus.openSettings();
-      await app.focus.dismissDialog("Settings");
+      await app.settings.close();
     } else if (overlay === "sessions" || overlay === "folder picker") {
       if (overlay === "folder picker") {
         // This also exercises handover: the older drawer exits while a new modal opens.
@@ -58,8 +58,8 @@ test("returns focus after accepting the folder picker and creating a session", a
 test("restores composer focus after Settings closes", async () => {
   await app.sessions.create({ responses: [] });
   await app.focus.openSettings();
-  await app.focus.shouldBeInsideDialog("Settings");
-  await app.focus.dismissDialog("Settings");
+  await app.focus.shouldBeInsideSettings();
+  await app.settings.close();
   await app.focus.typeWithoutRefocusing("After Settings");
   await app.focus.shouldHaveDraft("After Settings");
 });

@@ -1,5 +1,7 @@
 import { selectLayout } from "./stores/chat-selectors.js";
-import { useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { SettingsContainer } from "../features/settings/components/SettingsContainer.js";
+import { focusComposer, hasVisibleDialog } from "../hooks/composer-focus.js";
 import { AgentationFeedback } from "../features/settings/components/AgentationFeedback.js";
 import { AppShell } from "@mantine/core";
 import { useViewportSize } from "@mantine/hooks";
@@ -47,14 +49,27 @@ export function App() {
 
 function Workspace() {
   const {app} = useAppController(selectLayout);
+  const showingSettings = useOverlays().state.settings;
   const view = app.activeSessionId && !app.viewClosed && !app.closingSessionIds.includes(app.activeSessionId) ? "transcript" : "home";
-  return <SidePanelProvider view={view}><GlobalKeyboardController /><PluginFileActionsProvider><WidgetDisclosureProvider><AppContent /></WidgetDisclosureProvider></PluginFileActionsProvider></SidePanelProvider>;
+  return <SidePanelProvider view={view}><GlobalKeyboardController /><PluginFileActionsProvider agentViewVisible={!showingSettings}><WidgetDisclosureProvider><AppContent /></WidgetDisclosureProvider></PluginFileActionsProvider></SidePanelProvider>;
 }
 
 function AppContent() {
   const chat = useAppController(selectLayout);
   const { app, state } = chat;
   const overlays = useOverlays();
+  const settings = overlays.state.settings;
+  const previousSettings = useRef(settings);
+  const settingsOrigin = useRef(overlays.settingsOrigin);
+  useLayoutEffect(() => {
+    const returned = previousSettings.current && !settings;
+    const origin = settingsOrigin.current;
+    previousSettings.current = settings;
+    settingsOrigin.current = overlays.settingsOrigin;
+    if (!returned || overlays.state.quickOpen || hasVisibleDialog()) return;
+    if (origin === "home") document.querySelector<HTMLElement>("[data-home-quick-open]")?.focus({ preventScroll: true });
+    else if (!focusComposer()) document.querySelector<HTMLElement>("[data-projects-toggle]")?.focus({ preventScroll: true });
+  }, [settings, overlays.settingsOrigin, overlays.state.quickOpen]);
   const [footerHeight, setFooterHeight] = useState(170);
   const home = atHome(app);
   const headerHeight = 58;
@@ -67,13 +82,15 @@ function AppContent() {
   const workspaceLeft = typeof layout.left === "number" ? `${layout.left}px` : layout.left;
 
   return (
-    <AppShell header={{ height: headerHeight }} padding={0} style={{
+    <>
+    <AgentationFeedback />
+    <AppShell aria-hidden={settings || undefined} inert={settings || undefined} header={{ height: headerHeight }} padding={0} style={{
+      visibility: settings ? "hidden" : undefined,
       "--pi-header-height": `${headerHeight}px`,
       "--pi-workspace-left": workspaceLeft,
       "--pi-workspace-right": `${panelWidth}px`,
       "--pi-projects-width": layout.sidebarWidth,
     } as CSSProperties}>
-      <AgentationFeedback />
       <HeaderContainer />
 
       <div inert={layout.panelStacked || undefined} style={layout.panelStacked ? {visibility:"hidden"} : undefined}>
@@ -98,5 +115,7 @@ function AppContent() {
       </div>
       <PluginSidePanel stacked={layout.panelStacked} />
     </AppShell>
+    <SettingsContainer open={settings} onBack={overlays.backFromSettings} onDismiss={overlays.dismissSettings} />
+    </>
   );
 }

@@ -246,11 +246,11 @@ export function PluginOverlayOutlet() {
     return Overlay ? <PluginRender key={activation.plugin.id} activation={activation} render={() => <Overlay />} /> : null;
   })}</>;
 }
-export function PluginUIOutlet({ placement }: { placement: Exclude<PluginUIPlacement, "side-panel"> }) {
+export function PluginUIOutlet({ placement, fallback = null }: { placement: Exclude<PluginUIPlacement, "side-panel">; fallback?: ReactNode }) {
   const contributions = usePlugins().available.flatMap(slot => slot.activation.contributions)
     .filter(item => item.placement !== "side-panel")
     .filter(item => item.placement === placement);
-  return <>{contributions.map(item => <item.Component key={item.id} />)}</>;
+  return contributions.length ? <>{contributions.map(item => <item.Component key={item.id} />)}</> : fallback;
 }
 export function PluginMessageImages(props: PluginMessageImagesProps) {
   const slot = usePlugins().available.find(slot => slot.activation.plugin.ui.MessageImages);
