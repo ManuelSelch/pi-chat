@@ -53,6 +53,19 @@ export class BrowserSettingsDriver {
     await expect(this.panel.getByRole("heading", { name: section, level: 2 })).toBeVisible();
   }
 
+  async shouldHighlightFullSidebarRow(section: "Preferences" | "Plugins" | "Server"): Promise<void> {
+    const button = this.panel.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: section, exact: true });
+    const row = await button.evaluate(node => {
+      const rail = node.parentElement!.parentElement!;
+      return {
+        aligned: node.getBoundingClientRect().left === rail.getBoundingClientRect().left && node.clientWidth === rail.clientWidth,
+        fill: getComputedStyle(node).backgroundColor,
+      };
+    });
+    expect(row.aligned).toBe(true);
+    expect(row.fill).not.toBe("rgba(0, 0, 0, 0)");
+  }
+
   async shouldShowAgentAccessLocation(): Promise<void> {
     const access = this.panel.getByRole("region", { name: "Agent access", exact: true });
     await expect(access).toBeVisible();
