@@ -2,6 +2,12 @@ import AppKit
 
 @main @MainActor struct WorkspaceMenusCheck {
     static func main() {
+        let app = NSApplication.shared
+        let appMenu = makeApplicationMenu(settingsItem: NSMenuItem())
+        checkShortcut(in: appMenu, key: "h", modifiers: .command, action: "hide:", target: app)
+        checkShortcut(in: appMenu, key: "h", modifiers: [.command, .option], action: "hideOtherApplications:", target: app)
+        checkShortcut(in: appMenu, key: "q", modifiers: .command, action: "terminate:", target: app)
+
         checkShortcut(in: makeFileMenu(), key: "w", modifiers: .command, action: "performClose:")
 
         let menu = makeEditMenu()
@@ -19,10 +25,10 @@ import AppKit
         }
     }
 
-    private static func checkShortcut(in menu: NSMenu, key: String, modifiers: NSEvent.ModifierFlags, action: String) {
+    private static func checkShortcut(in menu: NSMenu, key: String, modifiers: NSEvent.ModifierFlags, action: String, target: AnyObject? = nil) {
         guard let item = menu.items.first(where: { $0.keyEquivalent == key && $0.keyEquivalentModifierMask == modifiers }),
-              item.action == NSSelectorFromString(action), item.target == nil else {
-            FileHandle.standardError.write(Data("Missing responder-chain shortcut \(action) in \(menu.title)\n".utf8))
+              item.action == NSSelectorFromString(action), item.target === target, target == nil || item.isEnabled else {
+            FileHandle.standardError.write(Data("Missing shortcut \(action) in \(menu.title)\n".utf8))
             exit(1)
         }
     }
