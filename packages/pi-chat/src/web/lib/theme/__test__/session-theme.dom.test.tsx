@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppControllerProvider, useAppController, type AppController } from "../../../app/AppControllerContext.js";
 import { FakeBrowserWebSocket as Socket } from "../../../../../testing/infra/fake-browser-websocket.js";
 import { initializeResult, snapshotData, snapshotEvent, summary, themeData } from "../../../../../testing/infra/v2-fixtures.js";
+import { PI_CHAT_THEME_COLORS } from "../pi-chat-theme.js";
 
 let controller: AppController;
 let sdk: import("@manuelselch/pi-sdk").PiClient;
@@ -29,9 +30,9 @@ async function open(id: string, appearance: "dark" | "light" = "dark") {
 }
 function shouldUseAppTheme() {
   expect(document.documentElement.dataset.mantineColorScheme).toBe("dark");
-  expect(screen.getByRole("dialog").textContent).toContain("#61a9cd");
+  expect(screen.getByRole("dialog").textContent).toContain(PI_CHAT_THEME_COLORS.accent);
   const css = [...document.querySelectorAll("style[data-mantine-styles]")].map(el => el.textContent).join("\n");
-  expect(css).toContain("--mantine-color-body: #1b1b1b");
+  expect(css).toContain(`--mantine-color-body: ${PI_CHAT_THEME_COLORS.page}`);
 }
 beforeEach(() => {
   vi.useFakeTimers(); Socket.instances = []; vi.stubGlobal("WebSocket", Socket); localStorage.clear();
