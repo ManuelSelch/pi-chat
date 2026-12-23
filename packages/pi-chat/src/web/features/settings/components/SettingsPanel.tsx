@@ -36,7 +36,7 @@ export function SettingsPanel({ section, onSectionChange, pageRef, onBack, serve
     <div className={classes.layout}>
       <div className={classes.sidebar}>
         <nav aria-label="Settings sections" className={classes.nav}>
-          {sections.map(({ id, label, icon }) => {
+          {sections.filter(item => item.id !== "server" || serverSettings !== null).map(({ id, label, icon }) => {
             const Icon = icon;
             return <UnstyledButton key={id} className={classes.link} aria-current={section === id ? "page" : undefined} onClick={() => onSectionChange(id)}>
               <Icon size={16} stroke={1.7} aria-hidden="true" />{label}
@@ -61,9 +61,9 @@ export function SettingsPanel({ section, onSectionChange, pageRef, onBack, serve
           <section hidden={section !== "plugins"} role="group" aria-label="Plugins">
             {plugins}
           </section>
-          <section hidden={section !== "server"} role="group" aria-label="Backend server">
+          {serverSettings !== null && <section hidden={section !== "server"} role="group" aria-label="Backend server">
             {serverSettings}
-          </section>
+          </section>}
         </div>
       </main>
     </div>

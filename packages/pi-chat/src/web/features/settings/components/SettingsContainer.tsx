@@ -54,7 +54,7 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
     onBack={onBack}
     agentationEnabled={agentation.enabled}
     setAgentationEnabled={agentation.setEnabled}
-    serverSettings={<ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} reload={reloadWorkspace} />}
+    serverSettings={window.__piChatDesktop ? null : <ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} reload={reloadWorkspace} />}
     versions={<VersionsContainer />}
     pluginFeatureToggles={<PluginUIOutlet placement="settings.feature-toggles" />}
     agentAccess={<PluginUIOutlet placement="settings.agent-access" fallback={<Text c="dimmed" size="xs" mt={4}>No controls available yet.</Text>} />}

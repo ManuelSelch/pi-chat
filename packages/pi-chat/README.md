@@ -24,6 +24,7 @@ pi install ./packages/pi-chat
 The private workspace root is not a Pi extension package.
 
 Run `/pi-chat start`, then open [localhost:8788](http://localhost:8788).
+For command-free Dock launches and in-app rebuilds, see the [macOS desktop prototype](docs/desktop.md).
 Use `/pi-chat stop` to stop the server, `/pi-chat restart` to rebuild and restart,
 or `/pi-chat` to check its status.
 
