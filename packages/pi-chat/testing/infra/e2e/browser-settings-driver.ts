@@ -53,17 +53,26 @@ export class BrowserSettingsDriver {
     await expect(this.panel.getByRole("heading", { name: section, level: 2 })).toBeVisible();
   }
 
-  async shouldHighlightFullSidebarRow(section: "Preferences" | "Plugins" | "Server"): Promise<void> {
+  async shouldHighlightInsetSidebarRow(section: "Preferences" | "Plugins" | "Server"): Promise<void> {
     const button = this.panel.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: section, exact: true });
     const row = await button.evaluate(node => {
-      const rail = node.parentElement!.parentElement!;
+      const nav = node.parentElement!;
+      const rail = nav.parentElement!;
+      const style = getComputedStyle(node);
+      const bounds = node.getBoundingClientRect();
       return {
-        aligned: node.getBoundingClientRect().left === rail.getBoundingClientRect().left && node.clientWidth === rail.clientWidth,
-        fill: getComputedStyle(node).backgroundColor,
+        fillsNav: bounds.width === nav.getBoundingClientRect().width,
+        inset: bounds.left - rail.getBoundingClientRect().left,
+        fill: style.backgroundColor,
+        border: style.borderLeftColor,
+        radius: parseFloat(style.borderTopLeftRadius),
       };
     });
-    expect(row.aligned).toBe(true);
+    expect(row.fillsNav).toBe(true);
+    expect(row.inset).toBeGreaterThan(0);
     expect(row.fill).not.toBe("rgba(0, 0, 0, 0)");
+    expect(row.border).not.toBe("rgba(0, 0, 0, 0)");
+    expect(row.radius).toBeGreaterThan(0);
   }
 
   async shouldShowAgentAccessLocation(): Promise<void> {
