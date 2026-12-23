@@ -24,6 +24,13 @@ export const mockupPages: MockupPage[] = [
     toggles: [],
   },
   {
+    id: 'transcript-mermaid', label: 'Transcript Mermaid', path: '/transcript-mermaid/', revision: '1', status: 'approved', approvedVariant: 'inline',
+    variants: [{ value: 'inline', label: 'Inline diagram' }],
+    states: [{ value: 'rendered', label: 'Rendered diagram' }, { value: 'streaming', label: 'Streaming source' }, { value: 'invalid', label: 'Invalid diagram' }],
+    options: [{ id: 'scheme', label: 'Color scheme', choices: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] }],
+    toggles: [],
+  },
+  {
     id: 'follow-up-review', label: 'Follow-up review', path: '/follow-up-review/', revision: '1', status: 'approved', approvedVariant: 'side-panel',
     variants: [{ value: 'side-panel', label: 'Pi Chat side panel' }],
     states: [{ value: 'review', label: 'Drafts ready' }, { value: 'approval', label: 'Approve a batch' },

@@ -1,12 +1,18 @@
 /** @vitest-environment jsdom */
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MantineProvider } from "@mantine/core";
 import { MessageList } from "../components/MessageList.js";
 import type { ChatViewMessage } from "../../../../app/stores/chat-state.js";
 
-afterEach(cleanup);
+const mermaid = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }));
+vi.mock("mermaid", () => ({ default: mermaid }));
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
 
 function renderMessages(messages: ChatViewMessage[], draft?: { runId: string; text: string; thinking: string }, compact = false) {
   return render(
@@ -21,6 +27,35 @@ function tool(id: string, name: string, status: "running" | "success" | "error" 
 }
 
 describe("MessageList", () => {
+  it("keeps a streaming Mermaid fence as code and renders it after finalization", async () => {
+    const source = "flowchart LR\nA-->B";
+    const text = `A diagram:\n\n\`\`\`mermaid\n${source}\n\`\`\`\n\nEnd of reply.`;
+    mermaid.render.mockResolvedValue({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"/>' });
+    const { container, rerender } = renderMessages([], { runId: "live", text, thinking: "" });
+
+    await screen.findByText("End of reply.");
+    expect(container.querySelector("pre code")?.textContent?.trim()).toBe(source);
+    expect(mermaid.render).not.toHaveBeenCalled();
+    expect(screen.queryByRole("img", { name: "Mermaid diagram" })).toBeNull();
+
+    rerender(<MantineProvider><MessageList messages={[{ id: "answer", role: "assistant", text }]} draft={undefined} /></MantineProvider>);
+
+    const diagram = await screen.findByRole("img", { name: "Mermaid diagram" });
+    expect(diagram.getAttribute("src")).toMatch(/^data:image\/svg\+xml,/);
+    expect(mermaid.render).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("End of reply.")).not.toBeNull();
+  });
+
+  it("keeps the original source visible when a settled diagram fails", async () => {
+    const source = "flowchart LR\nA[Broken";
+    mermaid.render.mockRejectedValue(new Error("parser details"));
+    const { container } = renderMessages([{ id: "user", role: "user", text: `\`\`\`mermaid\n${source}\n\`\`\`` }]);
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Could not render Mermaid diagram.");
+    expect(container.querySelector("pre code")?.textContent).toBe(source);
+    expect(screen.queryByText("parser details")).toBeNull();
+  });
+
   it.each([true, false])("preserves user newlines without changing assistant Markdown (compact=%s)", async (compact) => {
     const { container } = renderMessages([
       { id: "user", role: "user", text: "A\nB\nC\n\n**Bold**\nNext line\n\n```text\nx\ny\n```" },

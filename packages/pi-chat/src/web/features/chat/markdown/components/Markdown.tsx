@@ -1,5 +1,6 @@
-import { memo, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
-import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
+import { isValidElement, memo, type AnchorHTMLAttributes, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
+import { MermaidDiagram } from "@manuelselch/pi-code-review/markdown/mermaid";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -47,6 +48,15 @@ function SafeLink({ href, children, onLocalLink, ...rest }: AnchorHTMLAttributes
   );
 }
 
+const MermaidFence: NonNullable<Components["pre"]> = ({ children }) => {
+  const code = isValidElement(children) && children.type === "code"
+    ? children as ReactElement<{ className?: string; children?: string }>
+    : null;
+  if (code?.props.className?.split(" ").includes("language-mermaid"))
+    return <MermaidDiagram asImage source={String(code.props.children ?? "").replace(/\n$/, "")} />;
+  return <pre>{children}</pre>;
+};
+
 /**
  * Markdown renderer shared by user and assistant text.
  *
@@ -58,13 +68,13 @@ function SafeLink({ href, children, onLocalLink, ...rest }: AnchorHTMLAttributes
  *   model output can never inject markup or scripts.
  * - Code fences get highlight.js classes via rehype-highlight.
  */
-export const Markdown = memo(function Markdown({ children, disableImages = false, preserveLineBreaks = false, onLocalLink }: { children: string; disableImages?: boolean; preserveLineBreaks?: boolean; onLocalLink?: (path: string, line?: number, endLine?: number) => void }) {
+export const Markdown = memo(function Markdown({ children, disableImages = false, preserveLineBreaks = false, renderMermaid = false, onLocalLink }: { children: string; disableImages?: boolean; preserveLineBreaks?: boolean; renderMermaid?: boolean; onLocalLink?: (path: string, line?: number, endLine?: number) => void }) {
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkDisplayMath, ...(preserveLineBreaks ? [remarkBreaks] : [])]}
-      rehypePlugins={[rehypeKatex, rehypeHighlight, rehypeNoNativeTooltips]}
+      rehypePlugins={[rehypeKatex, [rehypeHighlight, renderMermaid ? { plainText: ["mermaid"] } : {}], rehypeNoNativeTooltips]}
       urlTransform={(url) => /^file:/i.test(url) ? url : defaultUrlTransform(url)}
-      components={{ a: (props) => <SafeLink {...props} onLocalLink={onLocalLink} />, ...(disableImages ? { img: ({ alt }: { alt?: string }) => <span>{alt ?? ""}</span> } : {}) }}
+      components={{ a: (props) => <SafeLink {...props} onLocalLink={onLocalLink} />, ...(renderMermaid ? { pre: MermaidFence } : {}), ...(disableImages ? { img: ({ alt }: { alt?: string }) => <span>{alt ?? ""}</span> } : {}) }}
     >
       {children}
     </ReactMarkdown>
