@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'session-checkouts', label: 'Sessions and worktrees', path: '/session-checkouts/', revision: '1', status: 'in-review',
+    variants: [{ value: 'composer', label: '01 Composer picker' }, { value: 'dialog', label: '02 Setup dialog' }, { value: 'drawer', label: '03 Setup panel' }],
+    states: [{ value: 'home', label: 'Home' }, { value: 'shared', label: 'Shared worktree' }, { value: 'move', label: 'Move conversation' }, { value: 'missing', label: 'Missing checkout' }],
+    toggles: [],
+  },
+  {
     id: 'pi-server-menu', label: 'Pi server menu', path: '/pi-server-menu/', revision: '2', status: 'approved', approvedVariant: 'pi-menu',
     variants: [{ value: 'pi-menu', label: 'Pi menu' }],
     states: [{ value: 'running', label: 'Active run' }, { value: 'stopped', label: 'Explicitly stopped' }, { value: 'external', label: 'External server' }],
