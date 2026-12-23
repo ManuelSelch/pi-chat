@@ -8,21 +8,21 @@ import { ToolbarRefreshAction } from "./ToolbarRefreshAction.js";
 
 type Panel = ReturnType<typeof usePluginSidePanels>[number];
 type PanelMode = "closed" | "split" | "expanded";
-type Selection = { mode: PanelMode; active: string | null };
+type Selection = { mode: PanelMode; active: string | null; keepChat?: boolean };
 const initialSelection: Selection = { mode: "closed", active: null };
-const PanelState = createContext<{opened:boolean; expanded:boolean; available:boolean; panels:readonly Panel[]; active:string | null; select(id:string | null):void; openPanel(id:string):boolean; toggle():void; expand():void; restore():void}>({ opened: false, expanded:false, available: false, panels:[], active:null, select() {}, openPanel() { return false; }, toggle() {}, expand() {}, restore() {} });
+const PanelState = createContext<{opened:boolean; expanded:boolean; available:boolean; panels:readonly Panel[]; active:string | null; viewSessionId:string | null; keepChat:boolean; openBesideChat(id:string):boolean; select(id:string | null):void; openPanel(id:string):boolean; toggle():void; expand():void; restore():void}>({ opened: false, expanded:false, available: false, panels:[], active:null, viewSessionId:null, keepChat:false, openBesideChat(){ return false; }, select() {}, openPanel() { return false; }, toggle() {}, expand() {}, restore() {} });
 
 export function SidePanelProvider({children,view}:{children:ReactNode; view:PluginUIContext["view"]}) {
   const panels = usePluginSidePanels({view});
   const sessionId = usePluginSessionId();
   const key = view === "home" ? null : sessionId;
   const [selections,setSelections] = useState(() => new Map<string | null, Selection>());
-  const {mode,active} = selections.get(key) ?? initialSelection;
+  const {mode,active,keepChat} = selections.get(key) ?? initialSelection;
   const updateSelection = useCallback((update: (selection: Selection) => Selection) => {
     setSelections(previous => {
       const current = previous.get(key) ?? initialSelection;
       const next = update(current);
-      if (next.mode === current.mode && next.active === current.active) return previous;
+      if (next.mode === current.mode && next.active === current.active && next.keepChat === current.keepChat) return previous;
       return new Map(previous).set(key, next);
     });
   }, [key]);
@@ -34,15 +34,20 @@ export function SidePanelProvider({children,view}:{children:ReactNode; view:Plug
     if (!panels.length) setMode("closed");
     if (active && !panels.some(panel=>panel.id===active)) setActive(panels[0]?.id ?? null);
   },[panels,active,setActive,setMode]);
-  return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,active,select:setActive,
+  return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,active,viewSessionId:key,keepChat:!!keepChat,select:setActive,
+    openBesideChat:id=>{
+      if (!key || !panels.some(panel=>panel.id===id)) return false;
+      updateSelection(()=>({mode:"split",active:id,keepChat:true}));
+      return true;
+    },
     openPanel:id=>{
       if (!panels.some(panel=>panel.id===id)) return false;
       setActive(id);
       setMode(value=>value==="closed" ? "split" : value);
       return true;
     },
-    toggle:()=>setMode(value=>value==="closed" ? "split" : "closed"),
-    expand:()=>setMode(value=>value==="split" ? "expanded" : value),
+    toggle:()=>updateSelection(current=>({...current,mode:current.mode==="closed" ? "split" : "closed",keepChat:false})),
+    expand:()=>updateSelection(current=>current.mode==="split" ? {...current,mode:"expanded",keepChat:false} : current),
     restore:()=>setMode(value=>value==="expanded" ? "split" : value)}}>{children}</PanelState.Provider>;
 }
 export const useSidePanel = () => useContext(PanelState);
@@ -52,9 +57,9 @@ export function SidePanelToggle() {
   const resize = useRef<HTMLButtonElement>(null);
   const wasExpanded = useRef(false);
   useLayoutEffect(()=>{
-    if (panel.expanded || wasExpanded.current) resize.current?.focus();
+    if (!panel.keepChat && (panel.expanded || wasExpanded.current)) resize.current?.focus();
     wasExpanded.current = panel.expanded;
-  },[panel.expanded]);
+  },[panel.expanded,panel.keepChat]);
   if (!panel.available) return null;
   return <div role="group" aria-label="Side panel layout" className="flex shrink-0 items-center gap-1 border-l border-(--mantine-color-default-border) pl-3">
     {panel.opened && <ActionIcon ref={resize} variant="subtle" color="gray" aria-label={panel.expanded ? "Restore split view" : "Expand side panel"} aria-controls="plugin-side-panel" onClick={panel.expanded ? panel.restore : panel.expand}>{panel.expanded ? <IconArrowsMinimize size={18}/> : <IconArrowsMaximize size={18}/>}</ActionIcon>}

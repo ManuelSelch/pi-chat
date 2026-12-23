@@ -7,7 +7,39 @@ import { expect, type Page } from "@playwright/test";
 /** Project fixture operations and browser mechanics for the Files panel. */
 export class BrowserFilesDriver {
   private controls?:{refresh:{x:number;y:number}|null;view:{x:number;y:number}|null};
-  constructor(private readonly page:Page,private readonly projectPath:string) {}
+  private readonly toolResults: string[] = [];
+  constructor(private readonly page:Page,private readonly projectPath:string) {
+    page.on("websocket", socket => socket.on("framereceived", ({payload}) => {
+      if (typeof payload !== "string") return;
+      const frame = JSON.parse(payload);
+      if (frame.event !== "tool.updated" || !/^files_(open|see)$/.test(frame.data.tool.name)) return;
+      if (frame.data.tool.status === "success") this.toolResults.push(frame.data.tool.outputText);
+    }));
+  }
+  async prepareAgentReadme() {
+    await writeFile(join(this.projectPath,"README.md"),Array.from({length:25},(_,index)=>index===9 ? "Selected README phrase" : `README fixture line ${index+1}`).join("\n"));
+  }
+  async shouldReportAgentResult(text:string) {
+    await expect.poll(()=>this.toolResults.at(-1)).toBe(text);
+  }
+  async shouldNotInterruptComposer() {
+    await expect(this.page.getByRole("textbox",{name:"Message Pi"})).toBeFocused();
+    await expect(this.page.getByRole("complementary",{name:"Side panel"})).toHaveAttribute("data-stacked","false");
+  }
+  async shouldNotOpen() {
+    await expect(this.page.getByRole("region",{name:"File viewer",exact:true})).toHaveCount(0);
+  }
+  async selectReadmePhrase() {
+    const selected = await this.source("README.md").locator('[data-line="10"]').evaluate(element=>{
+      const range=document.createRange();
+      range.selectNodeContents(element);
+      const selection=document.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return selection.toString();
+    });
+    expect(selected).toBe("Selected README phrase");
+  }
   private tree() {return this.page.getByRole("navigation",{name:"Project files",exact:true});}
   private source(path="src/main.ts") {return this.page.getByRole("region",{name:"Source for "+path,exact:true});}
   private preview(path:string) {return this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});}

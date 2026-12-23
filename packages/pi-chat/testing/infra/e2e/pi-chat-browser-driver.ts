@@ -111,7 +111,7 @@ export class PiChatBrowserDriver {
         }
       }
       const createServer = () => createPiServer({
-        staticDirectory: resolve("dist/web"), runtimeFactory: world.factory, restart: options.restart,
+        staticDirectory: resolve("dist/web"), runtimeFactory: managedTools => world.withManagedSessionTools(managedTools), restart: options.restart,
         pluginCatalog: pluginCatalog.map(entry => entry.id === "attachments" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
           const attachments = createAttachmentsPlugin(services, new UploadStore(join(world.projectPath, ".attachment-uploads")));
           return { plugin: attachments.plugin, rpcContracts: [attachmentsContract], resolveAttachments: attachments.resolve };

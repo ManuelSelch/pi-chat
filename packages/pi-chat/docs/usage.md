@@ -35,6 +35,7 @@
 ### Opening local file links
 
 - Click a project file link to open it in **Files**. Use `#L42` or `#L42-L46` to jump to lines.
+- To ask Pi to open a file beside chat, enable **Settings → Agent access → Files → Open**, then ask “Open README.md at line 10.” Leave **See** off unless you want Pi to read selected Files text. [Files access details](../../../plugins/file-viewer/README.md#agent-access).
 
 ### Extension prompts and widgets
 

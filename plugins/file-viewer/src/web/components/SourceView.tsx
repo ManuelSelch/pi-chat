@@ -2,6 +2,7 @@ import { Component, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { CodeView, WorkerPoolContextProvider, type CodeViewHandle, type CodeViewAnnotationArgs, type CodeViewFileItem, type CodeViewReactOptions } from "@pierre/diffs/react";
 import { ReviewComment } from "@manuelselch/pi-code-review/comments";
 import { diffCSS, diffTheme, poolOptions, highlighterOptions } from "@manuelselch/pi-code-review/rendering";
+import { fileLineCount } from "../../domain/file-lines.js";
 import type { FileSnapshot } from "../../contract.js";
 import type { FileComment, CommentEditor } from "../../domain/review.js";
 
@@ -27,7 +28,7 @@ function targetError(props:SourceProps) {
   const target=props.target;
   if (!target) return null;
   const end=target.endLine ?? target.line;
-  const count=sourceLines(props.file.content).length;
+  const count=fileLineCount(props.file.content);
   if (Number.isInteger(target.line) && Number.isInteger(end) && target.line>=1 && end>=target.line && end<=count) return null;
   return `Requested line range ${target.line}–${end} is outside the available lines (1–${count}) for ${props.file.path}.`;
 }
@@ -45,7 +46,7 @@ function PlainSource(props:SourceProps) {
   return <div role="region" aria-label={"Source for "+props.file.path} className="min-h-0 flex-1 overflow-auto">
     <div role="status" className="px-3 py-1 text-xs text-(--mantine-color-dimmed)">Syntax renderer unavailable; showing complete plain text.</div>
     <TargetError error={error}/>
-    <pre className={props.wrap ? "m-0 whitespace-pre-wrap break-all p-3 text-xs" : "m-0 whitespace-pre p-3 text-xs"}><code>{lines.map((text,index)=>{
+    <pre className={props.wrap ? "m-0 whitespace-pre-wrap break-all p-3 text-xs" : "m-0 whitespace-pre p-3 text-xs"}><code data-files-selection>{lines.map((text,index)=>{
       const number=index+1;
       const selected=!error && line!=null && number>=line && number<=(endLine ?? line);
       return <span key={number} ref={number===line ? lineRef : undefined} data-line-number={number} data-target-line={selected || undefined}

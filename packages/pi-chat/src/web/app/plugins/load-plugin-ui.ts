@@ -29,7 +29,7 @@ export async function loadPluginUIs(plugins: readonly Plugin<ReactNode>[]): Prom
 }
 
 const KNOWN_PLACEMENTS = new Set<string>([
-  "settings.feature-toggles", "side-panel", "session.header-context", "session.header-actions",
+  "settings.feature-toggles", "settings.agent-access", "side-panel", "session.header-context", "session.header-actions",
 ]);
 
 function validatePluginUIs(plugins: readonly LoadedPluginUI[]): void {

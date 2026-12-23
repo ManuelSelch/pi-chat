@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'full-page-settings', label: 'Settings: Files access', path: '/full-page-settings/', revision: '2', status: 'approved', approvedVariant: 'files-access',
+    variants: [{ value: 'files-access', label: 'Files access' }],
+    states: [{ value: 'open-only', label: 'Open only' }, { value: 'both-off', label: 'Both off' }, { value: 'no-view', label: 'No active view' }],
+    toggles: [],
+  },
+  {
     id: 'follow-up-review', label: 'Follow-up review', path: '/follow-up-review/', revision: '1', status: 'approved', approvedVariant: 'side-panel',
     variants: [{ value: 'side-panel', label: 'Pi Chat side panel' }],
     states: [{ value: 'review', label: 'Drafts ready' }, { value: 'approval', label: 'Approve a batch' },

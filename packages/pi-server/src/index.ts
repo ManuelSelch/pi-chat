@@ -6,7 +6,7 @@ import { createPluginRuntime } from "./plugins/runtime.js";
 import { createCatalogRuntime, PluginDiscoveryError, type DiscoverHostPlugins, type HostPluginCatalogEntry } from "./plugins/catalog.js";
 import { createServer, type Server } from "node:http";
 import { resolve } from "node:path";
-import type { AgentSessionRuntime } from "@earendil-works/pi-coding-agent";
+import type { AgentSessionRuntime, ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import { ChatApplicationService } from "./application/chat-application-service.js";
 import { PiRuntimeAdapter } from "./runtime/pi/pi-runtime-adapter.js";
 import { pluginSessionExtension } from "./plugins/session-tools.js";
@@ -70,7 +70,8 @@ export interface PiServerOptions {
   pluginRpcContracts?: readonly RemoteContract[];
   resolveAttachments?: AttachmentResolver;
   runtime?: RuntimeAdapter;
-  runtimeFactory?: RuntimeAdapterFactory;
+  /** Custom runtimes may load managed tools alongside their own resources. */
+  runtimeFactory?: RuntimeAdapterFactory | ((managedTools: ExtensionFactory | undefined) => RuntimeAdapterFactory);
   staticDirectory?: string;
   restart?: RestartService;
   logger?: FileLogger;
@@ -186,6 +187,7 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
       catalogue.homeDirectory);
     const sessionExtension = catalog && pluginSessionExtension(catalog.sessionTools, signal => ({
       signal,
+      viewSessionId: id => resources.transport?.viewSessionId(id),
       relocateWhenIdle: (id, resolvePath) => {
         if (!resources.application) throw new Error("Server application is not ready.");
         resources.application.queueSessionRelocation(id, resolvePath, signal);
@@ -195,7 +197,8 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
         return resources.transport.startPluginAgentSession(id, path, kickoff, signal);
       },
     }), (pluginId, error) => options.logger?.warn("plugin.session_tools_failed", { pluginId, message: error instanceof Error ? error.message : "Tool registration failed." }));
-    const factory = options.runtimeFactory ?? {
+    const customFactory = typeof options.runtimeFactory === "function" ? options.runtimeFactory(sessionExtension) : options.runtimeFactory;
+    const factory = customFactory ?? {
       continueProject: (path: string) => PiRuntimeAdapter.create(path, sessionExtension),
       openSession: (path: string) => PiRuntimeAdapter.openSession(path, sessionExtension),
       newSession: (path: string) => PiRuntimeAdapter.newSession(path, sessionExtension),

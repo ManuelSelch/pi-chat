@@ -16,7 +16,7 @@ function setup(approved = true) {
   createWorktreeSessionTools(resolveTarget)({
     on: (event: string, handler: never) => { handlers.set(event, handler); },
     registerTool: (tool: Tool & { name: string }) => { tools.set(tool.name, tool); },
-  } as unknown as ExtensionAPI, { signal: activation.signal, relocateWhenIdle: move, startSession: start });
+  } as unknown as ExtensionAPI, { signal: activation.signal, viewSessionId: () => undefined, relocateWhenIdle: move, startSession: start });
   return {
     resolveTarget, move, start, confirm, disable: () => activation.abort(),
     call: (tool: string, params: Record<string, string>) => tools.get(tool)!.execute("call", params, undefined, undefined, ctx),

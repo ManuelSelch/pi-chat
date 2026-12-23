@@ -3,7 +3,7 @@ import type { PiClient } from "../client.js";
 import type { CancellationSignal } from "../platform.js";
 
 export type CommandPlacement = "menus" | "projects";
-export type PluginUIPlacement = "settings.feature-toggles" | "side-panel" | "session.header-context" | "session.header-actions";
+export type PluginUIPlacement = "settings.feature-toggles" | "settings.agent-access" | "side-panel" | "session.header-context" | "session.header-actions";
 
 export interface PluginUIContext {
   readonly view: "home" | "transcript";
@@ -35,7 +35,7 @@ export interface PluginSidePanelProps<View> extends PluginToolbarControls<View> 
 export type PluginUIContribution<View> = {
   readonly id: string;
 } & ({
-  readonly placement: "settings.feature-toggles";
+  readonly placement: "settings.feature-toggles" | "settings.agent-access";
   Component(): View;
 } | {
   readonly placement: "side-panel";
@@ -72,6 +72,8 @@ export interface PluginCommand {
 /** Browser shell capabilities, not access to its controller or feature stores. */
 export interface PluginUIHost {
   readonly connected: boolean;
+  /** Browser preference scope; absent in hosts without a server endpoint. */
+  readonly serverEndpoint?: string;
   /** Selected transcript destination; null outside a session view. */
   readonly activeSessionId: string | null;
   readonly sessions: readonly PluginSessionSummary[];
@@ -123,6 +125,9 @@ export interface PluginFileLink {
 
 export interface PluginFileLinkContext {
   openPanel(id: string): boolean;
+  /** Only a displayed transcript may serve agent requests. */
+  viewSessionId?: string | null;
+  openBesideChat?(id: string): boolean;
 }
 
 export interface PluginUIProviderProps<View> {

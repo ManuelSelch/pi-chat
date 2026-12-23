@@ -22,6 +22,12 @@ function useViewerStore(host:PluginUIHost) {
   const hostRef=useRef(host);hostRef.current=host;
   const versions=useRef(new Map<string,number>());
   const navigationVersions=useRef(new Map<string,number>());
+  const selectionReaders=useRef(new Map<string,()=>string>());
+  const readSelection=useCallback((scope:Scope)=>selectionReaders.current.get(scope.key)?.() ?? "",[]);
+  const registerSelectionReader=useCallback((scope:Scope,read:()=>string)=>{
+    selectionReaders.current.set(scope.key,read);
+    return ()=>{if(selectionReaders.current.get(scope.key)===read) selectionReaders.current.delete(scope.key);};
+  },[]);
   const update=useCallback((scope:Scope,change:Update)=>{
     const next={...current.current,[scope.key]:change(current.current[scope.key] ?? emptyState)};
     current.current=next;setStates(next);
@@ -74,25 +80,27 @@ function useViewerStore(host:PluginUIHost) {
     update(scope,state=>({...state,selected:path,target:null}));
     void load(scope,path,"file");
   },[load,update]);
-  const navigate=useCallback(async(scope:Scope,path:string,line?:number,endLine?:number)=>{
+  const navigate=useCallback(async(scope:Scope,path:string,line?:number,endLine?:number,accept?:(file:FileSnapshot)=>boolean)=>{
     if(current.current[scope.key]?.sending) throw new Error("Wait for review delivery before opening another file.");
     const revision=(navigationVersions.current.get(scope.key) ?? 0)+1;
     navigationVersions.current.set(scope.key,revision);
     const query="file:"+path;
     const requestKey=JSON.stringify([scope.key,query]);
     const version=(versions.current.get(requestKey) ?? 0)+1;versions.current.set(requestKey,version);
-    update(scope,state=>({...state,selected:path,target:line!==undefined ? {line,endLine,revision} : null,
+    const target=line!==undefined ? {line,endLine,revision} : null;
+    if(!accept) update(scope,state=>({...state,selected:path,target,
       loading:{...state.loading,[query]:true},errors:{...state.errors,[query]:""}}));
     try {
       const file=await read(scope,path);
-      if(navigationVersions.current.get(scope.key)!==revision) return;
+      if(navigationVersions.current.get(scope.key)!==revision || (accept && (current.current[scope.key]?.sending || !accept(file)))) return;
       const parents=file.path.split("/").slice(0,-1).map((_,index,parts)=>parts.slice(0,index+1).join("/"));
-      update(scope,state=>({...state,selected:file.path,files:{...state.files,[file.path]:file},
+      update(scope,state=>({...state,selected:file.path,target,files:{...state.files,[file.path]:file},
         expanded:[...new Set([...state.expanded,...parents])],
         errors:{...state.errors,["file:"+file.path]:""}}));
       for(const parent of parents) void load(scope,parent,"directory");
+      return file;
     } catch(error) {
-      if(navigationVersions.current.get(scope.key)!==revision) return;
+      if(accept || navigationVersions.current.get(scope.key)!==revision) return;
       update(scope,state=>{
         const files={...state.files};delete files[path];
         return {...state,files,errors:{...state.errors,[query]:error instanceof Error ? error.message : String(error)}};
@@ -145,7 +153,7 @@ function useViewerStore(host:PluginUIHost) {
     }
   },[read,update]);
   const project=host.projectPath ?? "";
-  return {host,states,load,scan,select,navigate,toggle,change,begin,send,organization:organizations[project] ?? "folders" as FileOrganization,
+  return {host,states,load,scan,select,navigate,toggle,change,begin,send,readSelection,registerSelectionReader,organization:organizations[project] ?? "folders" as FileOrganization,
     setOrganization:(value:FileOrganization)=>setOrganizations(current=>({...current,[project]:value})),
   };
 }

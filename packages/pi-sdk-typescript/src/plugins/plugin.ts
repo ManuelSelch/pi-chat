@@ -8,6 +8,8 @@ export type PluginCleanup = () => void | Promise<void>;
  * Input IDs come from the native Pi tool context, not the WebSocket protocol. */
 export interface PluginAgentSessions {
   readonly signal: CancellationSignal;
+  /** Public incarnation ID for the native tool's current runtime, if still open. */
+  viewSessionId(nativeSessionId: string): string | undefined;
   relocateWhenIdle(sessionId: string, resolveProjectPath: () => Promise<string>): void;
   startSession(sourceSessionId: string, projectPath: string, kickoff: string): Promise<string>;
 }

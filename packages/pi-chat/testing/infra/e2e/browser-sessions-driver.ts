@@ -223,6 +223,12 @@ export class BrowserSessionsDriver {
     await this.closePhoneNavigation();
   }
 
+  async releaseResponse(session: BrowserSessionHandle): Promise<void> {
+    const path = this.savedPaths.get(this.ids.get(session) ?? "");
+    assert(path, "Remember the saved session before releasing its response");
+    await expect.poll(() => this.world.releaseControlledResponse(path)).toBe(true);
+  }
+
   /** Resume the saved path via navigation, then replace the obsolete runtime identity. */
   async resumeSaved(session: BrowserSessionHandle): Promise<void> {
     const previous = this.ids.get(session);

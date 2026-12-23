@@ -4,7 +4,7 @@ import { emptyState, makeScope, useFileViewer } from "../stores/FileViewerProvid
 
 export function useFileViewerPanel() {
   const store=useFileViewer();
-  const {host,load,scan,change,begin,send,select,toggle,organization,setOrganization}=store;
+  const {host,load,scan,change,begin,send,select,toggle,organization,setOrganization,registerSelectionReader}=store;
   const scope=useMemo(()=>makeScope(host.activeSessionId,host.projectPath),[host.activeSessionId,host.projectPath]);
   const state=scope ? store.states[scope.key] ?? emptyState : emptyState;
   const path=state.selected;
@@ -22,7 +22,7 @@ export function useFileViewerPanel() {
   const onBegin=useCallback((line:number)=>{if(scope) begin(scope,line);},[scope,begin]);
   const remove=(id:string)=>{if(scope) change(scope,state=>({...state,comments:state.comments.filter(comment=>comment.id!==id),editor:state.editor?.id===id ? null : state.editor}));};
   return {
-    host,scope,state,file,loading,stale,waiting,canSend,organization,onOrganizationChange:setOrganization,
+    host,scope,state,file,loading,stale,waiting,canSend,organization,registerSelectionReader,onOrganizationChange:setOrganization,
     onScanRetry:()=>{if(scope && host.connected) void scan(scope);},
     onBegin,onRemove:remove,
     onSelect:(path:string)=>{if(scope) select(scope,path);},

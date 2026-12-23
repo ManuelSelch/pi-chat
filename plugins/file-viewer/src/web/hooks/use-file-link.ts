@@ -1,9 +1,12 @@
 import {useCallback} from "react";
 import type {PluginFileLink, PluginFileLinkContext} from "@manuelselch/pi-sdk/plugins";
 import {makeScope, useFileViewer} from "../stores/FileViewerProvider.js";
+import { useFilesAgentView } from "./use-agent-view.js";
 
 /** Only Files knows its navigation state; the shell merely opens its contribution. */
-export function useFileLink({openPanel}:PluginFileLinkContext) {
+export function useFileLink(context:PluginFileLinkContext) {
+  useFilesAgentView(context);
+  const {openPanel}=context;
   const {host,navigate}=useFileViewer();
   return useCallback(async(link:PluginFileLink)=>{
     const scope=makeScope(link.sessionId,host.projectPath);

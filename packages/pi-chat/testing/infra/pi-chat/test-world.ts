@@ -20,6 +20,7 @@ export interface AssistantResponse {
   hold?: boolean;
   /** Run a real read tool against one of this session's skill fixtures. */
   readSkill?: string;
+  tool?: { name: string; args: Record<string, unknown> };
 }
 
 export interface TestSessionResources {
@@ -32,6 +33,14 @@ export interface TestSessionResources {
   imageInput?: boolean;
   /** Optional readable fixture folder name, still isolated inside a temporary directory. */
   projectName?: string;
+}
+
+function installSessionManager(harness: TestSession, manager: SessionManager) {
+  const { session } = harness;
+  (session as unknown as { sessionManager: SessionManager }).sessionManager = manager;
+  // The harness binds the runner before the world swaps in its saved session.
+  (session.extensionRunner as unknown as { sessionManager: SessionManager }).sessionManager = manager;
+  session.agent.state.messages = manager.buildSessionContext().messages;
 }
 
 interface OwnedSession {
@@ -52,6 +61,7 @@ export class TestWorld {
   private disposed = false;
   private disposal?: Promise<void>;
   private readonly extensions: readonly ExtensionFactory[];
+  private managedTools?: ExtensionFactory;
   readonly sessionTitle = new SessionTitleFixture();
   private scanGate?: Promise<void>;
   private releaseScan?: () => void;
@@ -66,6 +76,11 @@ export class TestWorld {
     this.sessionDir = join(this.projectPath, ".pi-sessions");
     this.extensions = [...extensions, this.sessionTitle.extension];
     this.allowHomeSession = allowHomeSession;
+  }
+
+  withManagedSessionTools(extension: ExtensionFactory | undefined): RuntimeAdapterFactory {
+    this.managedTools = extension;
+    return this.factory;
   }
 
   readonly factory: RuntimeAdapterFactory = {
@@ -173,7 +188,8 @@ export class TestWorld {
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, "SKILL.md"), `---\nname: ${skill.name}\ndescription: ${skill.name} browser fixture\ndisable-model-invocation: true\n---\n\n${skill.instructions}\n`);
     }
-    const harness = await createTestSession({ cwd, extensionFactories: [...this.extensions] });
+    const extensionFactories = this.managedTools ? [...this.extensions, this.managedTools] : [...this.extensions];
+    const harness = await createTestSession({ cwd, extensionFactories });
     let runtime: AgentSessionRuntime | undefined;
     const replacementHarnesses: TestSession[] = [];
     try {
@@ -197,18 +213,15 @@ export class TestWorld {
         session.settingsManager.setTheme(resources.theme.name);
       }
       if (resources.enableSkillCommands !== undefined) session.settingsManager.setEnableSkillCommands(resources.enableSkillCommands);
-      harness.prepare(...responses.map(({ prompt, reply, readSkill }) => {
+      harness.prepare(...responses.map(({ prompt, reply, readSkill, tool }) => {
         const skill = readSkill ? session.resourceLoader.getSkills().skills.find((candidate: { name: string }) => candidate.name === readSkill) : undefined;
         assert(!readSkill || skill, `No fixture skill named ${readSkill}`);
-        return when(prompt, [...(skill ? [calls("read", { path: skill.filePath })] : []), says(reply)]);
+        return when(prompt, [...(skill ? [calls("read", { path: skill.filePath })] : []), ...(tool ? [calls(tool.name, tool.args)] : []), says(reply)]);
       }));
       const sessionManager = sessionPath
         ? SessionManager.open(sessionPath, this.sessionDir, cwd)
         : SessionManager.create(cwd, this.sessionDir);
-      (session as unknown as { sessionManager: SessionManager }).sessionManager = sessionManager;
-      // The harness starts empty. Mirror SDK session construction when replacing
-      // its manager so reopened sessions expose the restored agent context too.
-      session.agent.state.messages = sessionManager.buildSessionContext().messages;
+      installSessionManager(harness, sessionManager);
       runtime = new AgentSessionRuntime(session, {
         cwd: harness.cwd, agentDir: harness.cwd,
         modelRuntime: session.modelRuntime,
@@ -217,11 +230,10 @@ export class TestWorld {
         diagnostics: [],
       }, async ({ cwd: targetCwd, sessionManager: manager }) => {
         assert(targetCwd.startsWith(`${this.projectPath}/`) || targetCwd.startsWith(`${this.ownedRoot}/`), "Only isolated child checkouts may replace a test runtime");
-        const next = await createTestSession({ cwd: targetCwd, extensionFactories: [...this.extensions] });
+        const next = await createTestSession({ cwd: targetCwd, extensionFactories });
         replacementHarnesses.push(next);
         next.prepare(...responses.map(({ prompt, reply }) => when(prompt, [says(reply)])));
-        (next.session as unknown as { sessionManager: SessionManager }).sessionManager = manager;
-        next.session.agent.state.messages = manager.buildSessionContext().messages;
+        installSessionManager(next, manager);
         return {
           session: next.session,
           extensionsResult: next.session.resourceLoader.getExtensions(),
@@ -239,9 +251,10 @@ export class TestWorld {
         streamFunction: (...args: unknown[]) => { result: () => Promise<AssistantMessage> };
       };
       const playbookStream = agent.streamFunction;
+      const firstActions = responses.flatMap(response => [response, ...(response.readSkill ? [undefined] : []), ...(response.tool ? [undefined] : [])]);
       agent.streamFunction = (...args) => {
         const stream = playbookStream(...args);
-        const response = responses[harness.playbook.consumed - 1];
+        const response = firstActions[harness.playbook.consumed - 1];
         if (!response?.hold && !response?.error) return stream;
         if (response.error) {
           const failed = createAssistantMessageEventStream();
@@ -262,7 +275,7 @@ export class TestWorld {
               error: { ...result, content: [], stopReason: "aborted" },
             }
             : { type: "done", reason: "stop", message: result });
-          this.controlledResponses.set(session.sessionId, () => {});
+          this.controlledResponses.delete(session.sessionId);
         };
         void stream.result().then(message => {
           result = message;
@@ -312,7 +325,11 @@ export class TestWorld {
   }
 
   remainingResponses(id: string): number { return this.session(id).harness.playbook.remaining; }
-  releaseControlledResponse(id: string): void { this.controlledResponses.get(this.session(id).adapter.snapshot().sessionId)?.(); }
+  releaseControlledResponse(id: string): boolean {
+    const release = this.controlledResponses.get(this.session(id).adapter.snapshot().sessionId);
+    release?.();
+    return !!release;
+  }
   nextPrompt(id: string): string | undefined {
     const { responses, harness } = this.session(id);
     return responses[harness.playbook.consumed]?.prompt.trim();

@@ -60,7 +60,7 @@ function AppContent() {
   const headerHeight = 58;
   const { width } = useViewportSize();
   const panel = useSidePanel();
-  const layout = workspaceLayout(width, overlays.state.projects, panel.opened, panel.expanded);
+  const layout = workspaceLayout(width, overlays.state.projects, panel.opened, panel.expanded, panel.keepChat);
   const panelWidth = layout.right;
   const widgetsCanDock = layout.widgetsDocked;
   const { docked: widgetsDocked } = placeWidgets(state.widgets, widgetsCanDock);

@@ -45,6 +45,12 @@ export class WebSocketTransport {
   onSessionEnded(listener: (sessionId: string) => void): () => void {
     return this.chat.onSessionEnded(raw => listener(this.publisher.wireId(raw)));
   }
+  viewSessionId(raw: string): string | undefined {
+    if (!this.chat.openSessionIds().includes(raw)) return undefined;
+    const id = this.publisher.wireId(raw);
+    try { this.publisher.rawId(id); return id; }
+    catch { return undefined; }
+  }
   /** Plugin input carries public incarnation IDs, never raw adapter IDs. */
   getSession(sessionId: string): { projectPath: string; sessionPath?: string; saved: boolean; status: "idle" | "running" | "blocked" } {
     return this.chat.getSession(this.publisher.rawId(sessionId));

@@ -21,6 +21,7 @@ export function SettingsContainer({ render }: { render: (content: ReactNode) => 
     serverSettings={<ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} />}
     versions={<VersionsContainer />}
     pluginFeatureToggles={<PluginUIOutlet placement="settings.feature-toggles" />}
+    agentAccess={<PluginUIOutlet placement="settings.agent-access" />}
     plugins={<PluginSettingsContainer/>}
     transcriptDensity={transcript.density}
     setTranscriptDensity={transcript.setDensity}

@@ -26,7 +26,7 @@ export function PluginFileActionsProvider({children}: {children: ReactNode}) {
     if (!action) return unavailable();
     await action({sessionId, path, ...(line !== undefined ? {line} : {}), ...(endLine !== undefined ? {endLine} : {})});
   }, [action]);
-  const context: PluginFileLinkContext = { openPanel: panel.openPanel };
+  const context: PluginFileLinkContext = { openPanel: panel.openPanel, openBesideChat: panel.openBesideChat, viewSessionId: panel.viewSessionId };
   return <FileActionsProvider openFile={openFile}>
     {target && <BridgeOutlet bridge={target.bridge} render={() => <PluginFileLinkBridge useFileLink={target.plugin.ui.useFileLink!} context={context} publish={publish}/>} />}
     {children}

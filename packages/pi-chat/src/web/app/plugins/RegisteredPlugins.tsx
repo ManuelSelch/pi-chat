@@ -28,6 +28,7 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
   const sessions = useMemo(() => chat.app.tabs.map(({ sessionId, status }) => ({ sessionId, status })), [chat.app.tabs]);
   const host = useMemo<PluginUIHost>(() => ({
     sessions,
+    serverEndpoint: chat.serverEndpoint.endpoint,
     activeSessionId: chat.app.activeSessionId || null,
     connected: chat.app.connection === "open",
     projectPath: chat.state.projectPath || undefined,
@@ -37,7 +38,7 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     focusComposer: () => { focusComposer(); },
     useOverlayFocus: useComposerFocusReturn,
     openQuickSwitcher: (query = "") => navigation.set({ query }),
-  }), [navigation, sessions, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, request, chat.createAndFocusSession, chat.focusTab]);
+  }), [navigation, sessions, chat.serverEndpoint.endpoint, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, request, chat.createAndFocusSession, chat.focusTab]);
   const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean, canRescan: boolean) => void) => request(async client => {
     let previous: PluginSnapshot | undefined;
     let wasConnected: boolean | undefined;

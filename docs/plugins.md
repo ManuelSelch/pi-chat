@@ -65,9 +65,9 @@ flowchart TD
 
 ## Settings contributions
 
-- `PluginUI.contributions` declares `{ id, placement, Component }`. IDs belong to the plugin namespace; placement names belong to the host. Settings uses `settings.feature-toggles`; side-panel tabs use the separate placement below.
+- `PluginUI.contributions` declares `{ id, placement, Component }`. IDs belong to the plugin namespace; placement names belong to the host. Settings uses `settings.feature-toggles` and `settings.agent-access`; side-panel tabs use the separate placement below.
 - `loadPluginUIs` rejects duplicate/out-of-namespace contribution IDs and unsupported placements before mounting. `PluginUIOutlet` renders matching components in declaration order beneath the same plugin providers, with host-owned spacing.
-- Settings passes the generic outlet into the existing Preferences section; it has no plugin-specific props, state, labels or persistence. Omitting a plugin removes its controls. Context-bound outlets preserve provider state independently of Settings mounting.
+- Settings places the generic outlets in Preferences and between Preferences and Plugins; the contributing plugin owns its labels, behavior and persistence. Omitting a plugin removes its controls. Context-bound outlets preserve provider state independently of Settings mounting.
 - Providers own page-lifetime effects and preferences independently of contributed controls mounting/unmounting. Plugins may persist their own preferences; no generic settings database or server setting is introduced.
 
 ## Header contributions

@@ -1,5 +1,12 @@
 # File viewer
 - Independent `@manuelselch/pi-plugin-file-viewer` workspace; read-only **Files** side-panel tab while a conversation is open.
+
+## Agent access
+
+- **Settings → Agent access → Files** controls **Open** (`files_open`) and **See** (`files_see`) independently. Both default off and are saved per server endpoint in this browser. The switches do not affect manual Files navigation or Pi's project read tools.
+- Open shows a project text file at a 1-based line beside the same chat, without moving composer focus. It returns an acknowledgment, not file or selection text.
+- See returns only currently selected text from the visible Files content (up to 4,000 characters), not the active filename, the rest of the file, comments, or a programmatic line highlight. A returned selection becomes a tool result in the conversation.
+- The existing [native session-tool bridge](../../docs/plugin-runtime.md#native-pi-session-tools) resolves the runtime's public ID. A bounded Files-only RPC hands each action to one browser showing that session; the browser checks permission before acting. With no active view, both tools report “No active view.” Browser and Terminal do not implement this contract.
 - Compact 12px tree rows, distinct source/test/doc/config icons, an accent-marked selection and a persistent filename/parent-path header. One source file, line numbers, syntax highlighting, wrapping, manual refresh and inline single-line comments; no file edits.
 - Host `createFileViewerPlugin({ getSession })` resolves the explicit session's project. Register its provider and allowlist `fileViewerContract` separately; the browser loads `fileViewerPlugin`.
 - Directories load one level on expansion, folders first. Listings omit symlinks, special files, dotfiles/dotfolders and `node_modules`. Git repositories also omit Git-ignored entries using bounded `git check-ignore` calls (nested/global rules and negations included); ordinary untracked files remain visible. Projects outside Git, or hosts without Git installed, still browse with dotfiles hidden. Unexpected Git failures surface as listing errors rather than silently showing ignored entries. More than 1,000 entries fails explicitly.

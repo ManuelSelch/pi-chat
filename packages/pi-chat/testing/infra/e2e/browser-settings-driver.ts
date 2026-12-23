@@ -17,6 +17,12 @@ export class BrowserSettingsDriver {
     await expect(this.panel).toBeVisible();
   }
 
+  async setFilesAccess(permission: "Open" | "See", allowed: boolean): Promise<void> {
+    const toggle = this.panel.getByRole("group", { name: "Agent access" }).getByRole("switch", { name: permission, exact: true });
+    if (await toggle.isChecked() !== allowed) await toggle.locator("+ .mantine-Switch-track").click();
+    await expect(toggle).toBeChecked({ checked: allowed });
+  }
+
   async openFromSwitcher(): Promise<void> {
     await this.page.locator("body").press("Meta+o");
     const search = this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
