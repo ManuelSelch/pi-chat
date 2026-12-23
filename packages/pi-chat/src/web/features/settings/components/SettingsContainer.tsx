@@ -9,6 +9,7 @@ import { useTranscriptDensity } from "../preferences/hooks/use-transcript-densit
 import { SettingsPanel, type SettingsSection } from "./SettingsPanel.js";
 import { PluginSettingsContainer } from "../plugins/components/PluginSettingsContainer.js";
 import { ServerSettingsContainer } from "../server/index.js";
+import { DesktopServerSettings } from "../server/components/DesktopServerSettings.js";
 import { VersionsContainer } from "../versions/components/VersionsContainer.js";
 
 /** The route controls visibility; preference ownership remains app-lifetime. */
@@ -54,7 +55,7 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
     onBack={onBack}
     agentationEnabled={agentation.enabled}
     setAgentationEnabled={agentation.setEnabled}
-    serverSettings={window.__piChatDesktop ? null : <ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} reload={reloadWorkspace} />}
+    serverSettings={window.__piChatDesktop ? <DesktopServerSettings visible={section === "server"} /> : <ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} reload={reloadWorkspace} />}
     versions={<VersionsContainer />}
     pluginFeatureToggles={<PluginUIOutlet placement="settings.feature-toggles" />}
     agentAccess={<PluginUIOutlet placement="settings.agent-access" fallback={<Text c="dimmed" size="xs" mt={4}>No controls available yet.</Text>} />}

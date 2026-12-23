@@ -52,7 +52,8 @@ cleanup() {
 trap cleanup EXIT
 contents="$temp/Pi Chat.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
-cp "$desktop/lifecycle/infra/build.mjs" "$contents/Resources/build.mjs"
+cp "$desktop/lifecycle/infra/"*.mjs "$contents/Resources/"
+cp "$desktop/../src/host/lifecycle/"{service,worker}.mjs "$contents/Resources/"
 cp "$desktop/resources/PiChat.icns" "$contents/Resources/PiChat.icns"
 
 /usr/bin/swiftc -swift-version 6 -O -framework AppKit -framework WebKit \

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useReducer, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useReducer, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useMediaQuery } from "@mantine/hooks";
 import { useWorkspaceNavigation } from "./WorkspaceNavigationContext.js";
 import { usePluginCommandRefreshers, usePluginOverlayOpen } from "../plugins/PluginProvider.js";
@@ -119,6 +119,13 @@ export function OverlayController({ children }: { children: ReactNode }) {
     const request = navigation.read();
     if (request) dispatch({ type: "openQuickSwitcher", query: request.query });
   }), [navigation]);
+  useEffect(() => {
+    if (!window.__piChatDesktop) return;
+    const openFromMenu = () => enterSettings();
+    window.addEventListener("pi-chat:open-settings", openFromMenu);
+    return () => window.removeEventListener("pi-chat:open-settings", openFromMenu);
+  }, [enterSettings]);
+
   const desktop = useMediaQuery("(min-width: 640px)", undefined, { getInitialValueInEffect: false });
   const value = useMemo<OverlayControllerValue>(() => ({
     state: { projects: state.projects, settings: state.settings, quickOpen: state.quickOpen },

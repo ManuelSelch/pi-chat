@@ -8,6 +8,10 @@
   background: var(--mantine-primary-color-light);
   border-color: var(--mantine-primary-color-light-hover);
 }
+:global([data-mantine-color-scheme="dark"]) .row.selected {
+  background: var(--mantine-color-default-hover);
+  border-color: var(--mantine-color-default-border);
+}
 .breadcrumb {
   display: flex;
   align-items: center;

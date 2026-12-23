@@ -6,6 +6,7 @@ struct DesktopConfig {
     let npm: String
     let state: URL
     let builder: URL
+    let controller: URL
     let origin: URL
 
     init?() {
@@ -16,18 +17,23 @@ struct DesktopConfig {
               let state = bundle.object(forInfoDictionaryKey: "StatePath") as? String,
               let port = bundle.object(forInfoDictionaryKey: "Port") as? Int,
               let origin = URL(string: "http://127.0.0.1:\(port)/"),
-              let builder = bundle.url(forResource: "build", withExtension: "mjs") else { return nil }
+              let builder = bundle.url(forResource: "build", withExtension: "mjs"),
+              let controller = bundle.url(forResource: "control", withExtension: "mjs") else { return nil }
         self.checkout = URL(fileURLWithPath: checkout, isDirectory: true)
         self.node = URL(fileURLWithPath: node)
         self.npm = npm
         self.state = URL(fileURLWithPath: state, isDirectory: true)
         self.builder = builder
+        self.controller = controller
         self.origin = origin
     }
 
     var currentFile: URL { state.appending(path: "current") }
     var buildLog: URL { state.appending(path: "build.log") }
-    var serverLog: URL { state.appending(path: "server.log") }
+    var lifecycle: URL { state.appending(path: "lifecycle", directoryHint: .isDirectory) }
+    var serverLog: URL { lifecycle.appending(path: "server.log") }
+    var stoppedFile: URL { lifecycle.appending(path: "stopped.json") }
+    var controlLog: URL { state.appending(path: "control.log") }
 
     func savedVersion() throws -> UUID {
         let text = try String(contentsOf: currentFile, encoding: .utf8)
@@ -42,14 +48,15 @@ struct DesktopFailure: LocalizedError {
     var errorDescription: String? { message }
 }
 
+enum ServerConnection: String { case stopped, managed, external }
+
 @MainActor final class Runtime {
     private struct Health: Decodable { let ok: Bool }
-    private struct Instance: Decodable { let id: String?; let pid: Int32 }
+    private struct Instance: Decodable, Equatable { let id: String?; let pid: Int32 }
 
     let config: DesktopConfig
     private let http: URLSession
-    private var child: Process?
-    var ownsServer: Bool { child?.isRunning == true }
+    var explicitlyStopped: Bool { FileManager.default.fileExists(atPath: config.stoppedFile.path) }
 
     init(config: DesktopConfig) {
         self.config = config
@@ -60,46 +67,58 @@ struct DesktopFailure: LocalizedError {
         http = URLSession(configuration: options, delegate: NoRedirect(), delegateQueue: nil)
     }
 
-    func reuse() async throws -> Bool {
+    func connection() async throws -> ServerConnection {
         let result: (Data, URLResponse)
         do { result = try await http.data(from: config.origin.appending(path: "api/pi-chat/instance")) }
-        catch let error as URLError where error.code == .cannotConnectToHost { return false }
+        catch let error as URLError where error.code == .cannotConnectToHost { return .stopped }
         catch { throw DesktopFailure("Could not check the local listener: \(error.localizedDescription)") }
 
         guard (result.1 as? HTTPURLResponse)?.statusCode == 200,
               let instance = try? JSONDecoder().decode(Instance.self, from: result.0), instance.pid > 0,
               await ready() else { throw DesktopFailure("The local port is in use, but it does not serve a ready Pi Chat workspace.") }
-        return true
+        let managed = (try? Data(contentsOf: config.lifecycle.appending(path: "running.json")))
+            .flatMap { try? JSONDecoder().decode(Instance.self, from: $0) }
+        return instance.id != nil && instance == managed ? .managed : .external
     }
 
-    func start(_ version: UUID) async throws {
-        guard !ownsServer else { throw DesktopFailure("The previous server is still running.") }
-        let home = config.state.appending(path: version.uuidString).appending(path: "packages/pi-chat")
-        let id = UUID().uuidString
-        let process = try launch([home.appending(path: "dist/host/index.js").path], cwd: home, log: config.serverLog, overrides: [
-            "PI_CHAT_HOST": "127.0.0.1", "PI_CHAT_PORT": String(config.origin.port!), "PI_CHAT_CWD": config.checkout.path,
-            "PI_CHAT_INSTANCE_ID": id, "PI_CHAT_DEV": "0",
-        ])
-        child = process
-        let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(25)
-        while process.isRunning && clock.now < deadline {
-            if let instance: Instance = await json("api/pi-chat/instance"), instance.pid == process.processIdentifier,
-               instance.id == id, await ready() { return }
-            try await Task.sleep(for: .milliseconds(150))
-        }
-        try await stop()
-        throw DesktopFailure("The local server did not become ready. See the startup log.")
+    func start() async throws {
+        try await control("start", version: config.savedVersion())
     }
+
+    func replace(with version: UUID) async throws { try await control("replace", version: version) }
 
     func stop() async throws {
-        guard let child, child.isRunning else { self.child = nil; return }
-        child.terminate()
-        let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(8)
-        while child.isRunning && clock.now < deadline { try await Task.sleep(for: .milliseconds(100)) }
-        guard !child.isRunning else { throw DesktopFailure("The local server did not stop. No replacement was started.") }
-        self.child = nil
+        try await control("stop", version: config.savedVersion())
+    }
+
+    private func control(_ action: String, version: UUID) async throws {
+        let home = config.state.appending(path: version.uuidString).appending(path: "packages/pi-chat")
+        let process = try launch([config.controller.path, action, config.lifecycle.path, home.path,
+                                  config.checkout.path, String(config.origin.port!), config.npm], cwd: config.state, log: config.controlLog)
+        while process.isRunning { try await Task.sleep(for: .milliseconds(150)) }
+        guard process.terminationStatus == 0 else {
+            throw DesktopFailure(readTail(config.controlLog) ?? "The server operation failed.")
+        }
+    }
+
+    func diagnostics() async -> [String: String] {
+        let status = try? await connection()
+        guard status == .managed else { return ["status": status == .external ? "external" : "unavailable"] }
+        let log = config.lifecycle.appending(path: "logs/pi-chat.log")
+        return ["status": "managed", "log": readTail(log) ?? readTail(config.serverLog) ?? "No server logs yet."]
+    }
+
+    private func readTail(_ url: URL) -> String? {
+        guard let input = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? input.close() }
+        do {
+            let end = try input.seekToEnd()
+            let length = min(end, 32_768)
+            try input.seek(toOffset: end - length)
+            let text = String(decoding: try input.read(upToCount: Int(length)) ?? Data(), as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : text
+        } catch { return nil }
     }
 
     func build(_ version: UUID) async throws {
@@ -127,7 +146,7 @@ struct DesktopFailure: LocalizedError {
         return try? JSONDecoder().decode(Value.self, from: data)
     }
 
-    private func launch(_ arguments: [String], cwd: URL, log: URL, overrides: [String: String] = [:]) throws -> Process {
+    private func launch(_ arguments: [String], cwd: URL, log: URL) throws -> Process {
         try Data().write(to: log, options: .atomic)
         let output = try FileHandle(forWritingTo: log)
         defer { try? output.close() }
@@ -140,7 +159,7 @@ struct DesktopFailure: LocalizedError {
         process.standardInput = FileHandle.nullDevice
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = config.node.deletingLastPathComponent().path + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        process.environment = environment.merging(overrides) { _, value in value }
+        process.environment = environment
         try process.run()
         return process
     }

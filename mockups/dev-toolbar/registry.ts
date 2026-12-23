@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'pi-server-menu', label: 'Pi server menu', path: '/pi-server-menu/', revision: '2', status: 'approved', approvedVariant: 'pi-menu',
+    variants: [{ value: 'pi-menu', label: 'Pi menu' }],
+    states: [{ value: 'running', label: 'Active run' }, { value: 'stopped', label: 'Explicitly stopped' }, { value: 'external', label: 'External server' }],
+    toggles: [],
+  },
+  {
     id: 'pi-chat-icon', label: 'Pi Chat app icon', path: '/pi-chat-icon/', revision: '4', status: 'approved', approvedVariant: 'stepped',
     variants: [{ value: 'stepped', label: 'Stepped π' }, { value: 'split', label: 'Split π' }],
     states: [{ value: 'light', label: 'Light appearance' }, { value: 'dark', label: 'Dark appearance' }],

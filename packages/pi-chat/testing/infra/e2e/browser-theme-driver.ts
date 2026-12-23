@@ -1,4 +1,14 @@
 import { expect, type Page } from "@playwright/test";
+import { PI_CHAT_LIGHT_COLORS, PI_CHAT_THEME_COLORS } from "../../../src/web/lib/theme/pi-chat-theme.js";
+
+type Appearance = "light" | "dark";
+function palette(mode: Appearance) {
+  return mode === "light" ? PI_CHAT_LIGHT_COLORS : PI_CHAT_THEME_COLORS;
+}
+function rgb(hex: string) {
+  const channels = [1, 3, 5].map(offset => Number.parseInt(hex.slice(offset, offset + 2), 16));
+  return `rgb(${channels.join(", ")})`;
+}
 
 /** Real computed styles and socket lifecycle stay behind the feature DSL. */
 export class BrowserThemeDriver {
@@ -6,41 +16,48 @@ export class BrowserThemeDriver {
   async setSystemAppearance(mode: "light" | "dark"): Promise<void> {
     await this.page.emulateMedia({ colorScheme: mode });
   }
-  async shouldFollowSystemAppearance(mode: "light" | "dark"): Promise<void> {
-    const light = mode === "light";
-    await expect(this.page.locator("html")).toHaveAttribute("data-mantine-color-scheme", mode);
-    await expect(this.page.locator("body")).toHaveCSS("background-color", light ? "rgb(247, 248, 250)" : "rgb(24, 25, 30)");
-    await expect(this.page.locator("body")).toHaveCSS("color", light ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
-    await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", light ? "rgb(215, 219, 226)" : "rgb(48, 49, 59)");
-    const tokens = {
-      "--mantine-color-blue-filled": light ? "#375ea5" : "#8b9baf",
-      "--mantine-color-green-6": light ? "#28735a" : "#7bbda4",
-      "--mantine-color-red-6": light ? "#bc0031" : "#f08080",
-      "--mantine-color-orange-6": light ? "#b07500" : "#e8a05b",
-      "--mantine-color-gray-7": light ? "#252731" : "#e5e5ed",
-      "--mantine-color-default": light ? "#ffffff" : "#202127",
-      "--mantine-color-default-color": light ? "#252731" : "#e5e5ed",
-      "--mantine-color-default-border": light ? "#d7dbe2" : "#30313b",
-    };
-    for (const [name, value] of Object.entries(tokens))
-      await expect.poll(() => this.page.locator("html").evaluate((el, token) => getComputedStyle(el).getPropertyValue(token).trim(), name)).toBe(value);
+  async shouldFollowSystemAppearance(mode: Appearance): Promise<void> {
+    await this.shouldThemeShell(mode);
+    const colors = palette(mode);
+    await this.shouldApplyTokens({
+      "--mantine-color-blue-filled": colors.accent,
+      "--mantine-color-green-6": colors.ready,
+      "--mantine-color-red-6": colors.blocked,
+      "--mantine-color-orange-6": colors.working,
+      "--mantine-color-gray-7": colors.text,
+      "--mantine-color-default": colors.panel,
+      "--mantine-color-default-color": colors.text,
+      "--mantine-color-default-border": colors.border,
+    });
     const ready = this.page.getByRole("img", { name: "Ready", exact: true }).first();
-    if (await ready.count())
-      await expect(ready).toHaveCSS("background-color", light ? "rgb(40, 115, 90)" : "rgb(123, 189, 164)");
+    if (await ready.count()) await expect(ready).toHaveCSS("background-color", rgb(colors.ready));
   }
-  async shouldThemeSendButtonForSystemAppearance(mode: "light" | "dark"): Promise<void> {
-    const light = mode === "light";
+  async shouldThemeSendButtonForSystemAppearance(mode: Appearance): Promise<void> {
+    const colors = palette(mode);
     const button = this.page.getByRole("button", { name: "Send message", exact: true });
     await expect(button).toBeEnabled();
-    await expect(button).toHaveCSS("background-color", light ? "rgb(55, 94, 165)" : "rgb(139, 155, 175)");
-    await expect(button).toHaveCSS("color", light ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
+    await expect(button).toHaveCSS("background-color", rgb(colors.accent));
+    await expect(button).toHaveCSS("color", rgb(mode === "light" ? colors.panel : "#000000"));
   }
-  async shouldThemePortalForSystemAppearance(mode: "light" | "dark"): Promise<void> {
+  async shouldThemePortalForSystemAppearance(mode: Appearance): Promise<void> {
+    const colors = palette(mode);
     const settings = this.page.getByRole("region", { name: "Settings" });
-    await expect(settings).toHaveCSS("background-color", mode === "light" ? "rgb(247, 248, 250)" : "rgb(24, 25, 30)");
-    await expect(settings).toHaveCSS("color", mode === "light" ? "rgb(37, 39, 49)" : "rgb(229, 229, 237)");
-    const button = settings.getByRole("button", { name: "Back", exact: true });
-    await expect(button).toBeVisible();
+    await expect(settings).toHaveCSS("background-color", rgb(colors.page));
+    await expect(settings).toHaveCSS("color", rgb(colors.text));
+    await expect(settings.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  }
+  private async shouldThemeShell(mode: Appearance): Promise<void> {
+    const colors = palette(mode);
+    await expect(this.page.locator("html")).toHaveAttribute("data-mantine-color-scheme", mode);
+    await expect(this.page.locator("body")).toHaveCSS("background-color", rgb(colors.page));
+    await expect(this.page.locator("body")).toHaveCSS("color", rgb(colors.text));
+    await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", rgb(colors.border));
+  }
+  private async shouldApplyTokens(tokens: Record<string, string>): Promise<void> {
+    await expect.poll(() => this.page.locator("html").evaluate((root, names) => {
+      const styles = getComputedStyle(root);
+      return Object.fromEntries(names.map(name => [name, styles.getPropertyValue(name).trim()]));
+    }, Object.keys(tokens))).toEqual(tokens);
   }
   async rememberConflictingAppearance(system: "light" | "dark"): Promise<void> {
     await this.page.evaluate(mode => {
@@ -51,20 +68,17 @@ export class BrowserThemeDriver {
   }
   async shouldUseAppTheme(): Promise<void> {
     await this.shouldUseAppThemeShell();
-    await expect(this.page.getByRole("img", { name: "Ready", exact: true }).first()).toHaveCSS("background-color", "rgb(123, 189, 164)");
+    await expect(this.page.getByRole("img", { name: "Ready", exact: true }).first()).toHaveCSS("background-color", rgb(PI_CHAT_THEME_COLORS.ready));
   }
   async shouldUseAppThemeShell(): Promise<void> {
-    await expect(this.page.locator("html")).toHaveAttribute("data-mantine-color-scheme", "dark");
-    await expect(this.page.locator("body")).toHaveCSS("background-color", "rgb(24, 25, 30)");
-    await expect(this.page.locator("body")).toHaveCSS("color", "rgb(229, 229, 237)");
-    await expect(this.page.getByRole("banner")).toHaveCSS("border-bottom-color", "rgb(48, 49, 59)");
-    await expect.poll(() => this.page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--mantine-color-blue-filled").trim())).toBe("#8b9baf");
+    await this.shouldThemeShell("dark");
+    await this.shouldApplyTokens({ "--mantine-color-blue-filled": PI_CHAT_THEME_COLORS.accent });
   }
   async shouldUseNativeTextSelection(): Promise<void> {
     await expect.poll(() => this.page.locator("body").evaluate(el => getComputedStyle(el, "::selection").backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   }
   async shouldThemePortalAppTheme(): Promise<void> {
-    await expect(this.page.getByRole("region", { name: "Settings" })).toHaveCSS("background-color", "rgb(24, 25, 30)");
+    await this.shouldThemePortalForSystemAppearance("dark");
   }
   async rememberLegacyLightAppearance(): Promise<void> {
     await this.page.evaluate(() => {

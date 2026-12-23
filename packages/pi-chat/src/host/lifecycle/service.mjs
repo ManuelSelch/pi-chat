@@ -7,7 +7,7 @@ import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
-/** @typedef {{ home: string, cwd: string, port: number, nodePath: string }} LaunchConfig */
+/** @typedef {{ home: string, cwd: string, port: number, nodePath: string, prebuilt?: boolean }} LaunchConfig */
 /** @typedef {{ pid: number, id: string }} Running */
 /** @typedef {{ id: string, phase: string, message: string }} Operation */
 
@@ -129,7 +129,7 @@ async function start(directory, config) {
   try {
     child = spawn(config.nodePath, [join(config.home, "dist/host/index.js")], {
       cwd: config.home,
-      env: { ...process.env, PI_CHAT_PORT: String(config.port), PI_CHAT_CWD: config.cwd, PI_CHAT_INSTANCE_ID: id, PI_CHAT_DEV: "0" },
+      env: { ...process.env, PI_CHAT_PORT: String(config.port), PI_CHAT_CWD: config.cwd, PI_CHAT_INSTANCE_ID: id, PI_CHAT_DEV: "0", ...(config.prebuilt ? { PI_CHAT_HOST: "127.0.0.1", PI_CHAT_LOG_DIR: join(directory, "logs") } : {}) },
       detached: true, stdio: ["ignore", log, log],
     });
   } finally { closeSync(log); }
@@ -172,11 +172,14 @@ export async function runOperation(job) {
   const update = (phase, message) => publish(directory, "operation.json", { id, phase, message });
   try {
     const previous = readConfig(directory);
-    const config = action === "start" ? job.config : previous ?? job.config;
+    const config = action === "start" || action === "replace" ? job.config : previous ?? job.config;
+    if (action === "replace" && !config.prebuilt) throw new Error("Replacement requires a prebuilt server.");
+    if (config.prebuilt && action !== "stop" && !existsSync(join(config.home, "dist/host/index.js"))) throw new Error("The prebuilt server is missing.");
     if (action !== "stop" && (!existsSync(config.nodePath) || !existsSync(join(config.home, "package.json")))) throw new Error("The recorded checkout or Node executable is unavailable.");
     if (action === "start") {
       const existing = await discover(directory);
       if (existing) {
+        if (existing.prebuilt) rmSync(join(directory, "stopped.json"), { force: true });
         update("succeeded", `Pi Chat already runs on http://127.0.0.1:${existing.port}`);
         return;
       }
@@ -184,6 +187,7 @@ export async function runOperation(job) {
     if (action === "stop") {
       update("stopping", "Stopping Pi Chat…");
       await stop(directory, config);
+      if (config.prebuilt) publish(directory, "stopped.json", { stopped: true });
       update("succeeded", "Pi Chat stopped.");
       return;
     }
@@ -191,18 +195,21 @@ export async function runOperation(job) {
     const running = readRunning(directory);
     if (running && alive(running.pid) && !await ownsListener(config, running)) throw new Error("Cannot verify the managed server identity; refusing replacement.");
     if ((!running || !alive(running.pid)) && await probePort(config.port) !== "free") throw new Error(`Port ${config.port} has an untracked listener; refusing replacement.`);
-    if (action === "restart") {
+    if (action === "restart" && !config.prebuilt) {
       update("installing", "Restarting Pi Chat: npm ci…");
       await runNpm(config, job.npmCli, ["ci"], directory);
     }
-    update("building", `${action === "restart" ? "Restarting" : "Starting"} Pi Chat: npm run build…`);
-    await runNpm(config, job.npmCli, ["run", "build"], directory);
+    if (!config.prebuilt) {
+      update("building", `${action === "restart" ? "Restarting" : "Starting"} Pi Chat: npm run build…`);
+      await runNpm(config, job.npmCli, ["run", "build"], directory);
+    }
     update("stopping", "Replacing Pi Chat; active sessions and tools will stop…");
     await stop(directory, previous ?? config);
     // Intent survives startup failure, without confusing the old child's identity.
     publish(directory, "config.json", config);
     update("starting", "Starting Pi Chat…");
     const successor = await start(directory, config);
+    if (config.prebuilt) rmSync(join(directory, "stopped.json"), { force: true });
     update("succeeded", `Pi Chat ${action === "restart" ? "restarted" : "is running"}: http://127.0.0.1:${config.port} (pid ${successor.pid})`);
   } catch (error) {
     update("failed", `Pi Chat ${action} failed: ${error.message}`);

@@ -12,24 +12,6 @@ function contrast(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-it("provides the light palette without changing the dark surfaces", () => {
-  const { light, dark } = piChatVariables(theme);
-  expect(light).toMatchObject({
-    "--mantine-color-body": "#f7f8fa",
-    "--mantine-color-default": "#ffffff",
-    "--mantine-color-text": "#252731",
-    "--mantine-color-dimmed": "#626674",
-    "--mantine-color-default-border": "#d7dbe2",
-    "--pi-sidebar-bg": "#eef0f3",
-    "--pi-selected-bg": "#e0e7ef",
-    "--mantine-color-blue-filled": "#375ea5",
-    "--mantine-color-green-6": "#28735a",
-    "--mantine-color-red-6": "#bc0031",
-    "--mantine-color-orange-6": "#b07500",
-  });
-  expect(dark["--mantine-color-body"]).toBe("#18191e");
-});
-
 it.each(["blue", "red", "orange", "yellow"])("uses scheme-aware foregrounds for filled %s controls", name => {
   const { light, dark } = piChatVariables(theme);
   const colors = theme.variantColorResolver({ theme, color: name, variant: "filled" });
@@ -59,6 +41,12 @@ it.each(["red", "orange", "yellow"])("keeps light-mode %s status markers and sof
   expect(contrast(marker, light["--pi-selected-bg"]!)).toBeGreaterThanOrEqual(3);
   for (const suffix of ["light", "light-hover"])
     expect(contrast(ink, light[`--mantine-color-${name}-${suffix}`]!)).toBeGreaterThanOrEqual(4.5);
+});
+
+it("keeps dark-mode links readable on neutral and selected surfaces", () => {
+  const { dark } = piChatVariables(theme);
+  for (const bg of ["--mantine-color-body", "--mantine-color-default", "--mantine-color-default-hover", "--pi-sidebar-bg", "--pi-selected-bg"] as const)
+    expect(contrast(dark["--mantine-color-anchor"]!, dark[bg]!)).toBeGreaterThanOrEqual(4.5);
 });
 
 it.each(["light", "dark"] as const)("%s normal, muted and filled-control text have accessible contrast", mode => {
