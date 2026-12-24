@@ -3,7 +3,7 @@ import type { ImageContent } from "@manuelselch/pi-sdk/protocol";
 import type { Plugin, RemoteContract } from "@manuelselch/pi-sdk/plugins";
 import { PluginRpc } from "./transport/plugin-rpc.js";
 import { createPluginRuntime } from "./plugins/runtime.js";
-import { createCatalogRuntime, PluginDiscoveryError, type DiscoverHostPlugins, type HostPluginCatalogEntry, type HostPluginConfiguration } from "./plugins/catalog.js";
+import { createCatalogRuntime, PluginDiscoveryError, type DiscoverHostPlugins, type HostPluginCatalogEntry, type HostPluginConfiguration, type HostPluginSettings } from "./plugins/catalog.js";
 import { createServer, type Server } from "node:http";
 import { resolve } from "node:path";
 import type { AgentSessionRuntime, ExtensionFactory } from "@earendil-works/pi-coding-agent";
@@ -83,6 +83,8 @@ export interface PiServerOptions {
 }
 export interface PiServer {
   httpServer: Server;
+  /** Trusted embedding hook, not exposed to HTTP or WebSocket clients. */
+  reloadPluginSettings?(id: string, values: HostPluginSettings | undefined, rebuild?: boolean): Promise<void>;
   close(): Promise<void>;
 }
 export function createPiRuntimeAdapter(runtime: AgentSessionRuntime): RuntimeAdapter {
@@ -220,7 +222,7 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     }));
     teardown.unshift(() => { resources.transport = undefined; return connection.close(); });
     let closing: Promise<void> | undefined;
-    return { httpServer, close() {
+    return { httpServer, ...(catalog && { reloadPluginSettings: catalog.reloadPluginSettings }), close() {
       return closing ??= (async () => {
         options.logger?.info("server.shutdown");
         await cleanupResources(teardown);

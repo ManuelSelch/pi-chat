@@ -16,8 +16,8 @@ it("offers the native gear only for configurable plugins and shows pending setti
   expect(screen.queryByRole("button", { name: "Configure Example" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Configure Kaneo" }));
   expect(configure).toHaveBeenCalledWith("kaneo");
-  expect(screen.getByText("Restart required")).toBeTruthy();
-  expect(screen.getByText("Pi → Restart Server")).toBeTruthy();
+  expect(screen.getByText("Settings pending")).toBeTruthy();
+  expect(screen.getByText("Reload Kaneo to apply.")).toBeTruthy();
 });
 
 it("does not allow native configuration for an external server", () => {

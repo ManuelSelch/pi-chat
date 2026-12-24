@@ -29,7 +29,19 @@ export function PluginSettingsContainer({ visible }: { visible?: boolean }) {
     }).finally(() => setSettingsBusy(false));
   }
 
+  function reload(id: string, rebuild = false) {
+    const status = desktopSettings?.[id];
+    if (!bridge || (status !== "pending" && status !== "unavailable")) {
+      plugins.reload(id, rebuild);
+      return;
+    }
+    plugins.reload(id, rebuild, async () => {
+      setSettingsError(undefined);
+      setDesktopSettings(await desktopPluginSettings(bridge, { reload: id, rebuild }));
+    });
+  }
+
   return <PluginSettings plugins={plugins.plugins} connected={plugins.connected} busy={plugins.busy} scanning={plugins.scanning} rebuilding={plugins.rebuilding}
-    error={plugins.error} notice={plugins.notice} onEnable={plugins.enable} onRestart={plugins.reload} onRescan={plugins.rescan}
+    error={plugins.error} notice={plugins.notice} onEnable={plugins.enable} onRestart={reload} onRescan={plugins.rescan}
     desktopSettings={desktopSettings} settingsBusy={settingsBusy} settingsError={settingsError} onConfigure={bridge ? configure : undefined}/>;
 }

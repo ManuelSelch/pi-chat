@@ -34,7 +34,7 @@ export function PluginSettings({ plugins, connected, busy, scanning, rebuilding,
     else if (restart) onRestart(plugin.id);
     else onEnable(plugin.id, !plugin.enabled);
   }
-  const blocked = (plugin: PluginRow) => busy || !!plugin.blocker || plugin.status === "starting" || plugin.status === "stopping" || (plugin.host && !connected);
+  const blocked = (plugin: PluginRow) => busy || settingsBusy || !!plugin.blocker || plugin.status === "starting" || plugin.status === "stopping" || (plugin.host && !connected);
   return <>
     <div>
       <Group justify="space-between" mb="xs">
@@ -57,10 +57,10 @@ export function PluginSettings({ plugins, connected, busy, scanning, rebuilding,
                 <Text size="xs" c="dimmed" mt={3}>{plugin.description}</Text>
                 {settings === "saved" && <Badge size="xs" variant="light" color="blue" tt="none" mt={5}>Settings saved</Badge>}
                 {settings === "pending" && <div role="status">
-                  <Badge size="xs" variant="light" color="yellow" tt="none" mt={5}>Restart required</Badge>
-                  <Text size="xs" mt={3}>To apply changes, choose <strong>Pi → Restart Server</strong>.</Text>
+                  <Badge size="xs" variant="light" color="yellow" tt="none" mt={5}>Settings pending</Badge>
+                  <Text size="xs" mt={3}>{plugin.enabled ? `Reload ${plugin.name} to apply.` : `Enable ${plugin.name}, then reload it to apply.`}</Text>
                 </div>}
-                {settings === "unavailable" && <Text size="xs" c="yellow" mt={5}>Settings couldn’t be loaded. Open the gear to check them, then restart the server.</Text>}
+                {settings === "unavailable" && <Text size="xs" c="yellow" mt={5}>Settings couldn’t be loaded. Check Keychain or re-enter the key, then reload the plugin.</Text>}
                 {settings === "external" && <Text id={`settings-owner-${plugin.id}`} size="xs" c="dimmed" mt={5}>Settings are managed by the server’s original launcher.</Text>}
               </div>
               <Group gap={6} wrap="nowrap">

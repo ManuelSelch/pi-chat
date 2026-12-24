@@ -10,7 +10,7 @@ export interface PluginManagementValue extends BrowserPluginSnapshot {
   rebuilding?: string;
   error?: string;
   enable(id: string, enabled: boolean): void;
-  reload(id: string, rebuild?: boolean): void;
+  reload(id: string, rebuild?: boolean, applySettings?: () => Promise<void>): void;
   rescan?: () => void;
   notice?: string;
 }
@@ -78,7 +78,7 @@ export function ManagedPlugins({ catalog, host, endpoint, connect, operate, resc
       working.current = false; setBusy(false); setScanning(false); setRebuilding(undefined);
     });
   }, []);
-  const change = useCallback((id: string, operation: Operation) => execute(async () => {
+  const change = useCallback((id: string, operation: Operation, applySettings?: () => Promise<void>) => execute(async () => {
     const entry = manager.snapshot().plugins.find(plugin => plugin.id === id);
     if (!entry) throw new Error("Unknown plugin.");
     const rebuilding = operation === "rebuild";
@@ -86,7 +86,8 @@ export function ManagedPlugins({ catalog, host, endpoint, connect, operate, resc
     if (operation !== "enable") manager.assertMutable(id);
     if (entry.host) {
       if (!manager.snapshot().connected) throw new Error("Server disconnected.");
-      manager.applyOperation(await operate(id, operation));
+      if (applySettings) await applySettings();
+      else manager.applyOperation(await operate(id, operation));
       await manager.reconcile();
     } else if (operation === "restart") await manager.restart(id);
     else await manager.setEnabled(id, operation === "enable");
@@ -100,7 +101,7 @@ export function ManagedPlugins({ catalog, host, endpoint, connect, operate, resc
   const onPluginError = useCallback((id: string) => manager.renderFailed(id), [manager]);
   const value = useMemo<PluginManagementValue>(() => ({
     ...snapshot, busy, scanning, rebuilding, error, notice, rescan: canRescan ? scan : undefined,
-    enable: (id, enabled) => change(id, enabled ? "enable" : "disable"), reload: (id, rebuild) => change(id, rebuild ? "rebuild" : "restart"),
+    enable: (id, enabled) => change(id, enabled ? "enable" : "disable"), reload: (id, rebuild, applySettings) => change(id, rebuild ? "rebuild" : "restart", applySettings),
   }), [snapshot, busy, scanning, rebuilding, error, notice, canRescan, scan, change]);
   return <ManagementContext.Provider value={value}>
     <PluginProvider plugins={snapshot.loaded} host={host} onPluginError={onPluginError}>

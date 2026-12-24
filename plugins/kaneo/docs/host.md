@@ -2,7 +2,7 @@
 
 ## Connection
 
-- For the desktop-managed server, use [Settings → Plugins → Configure Kaneo](../../../packages/pi-chat/docs/desktop-plugin-settings.md), then restart. The desktop settings pair takes precedence over inherited Kaneo environment variables. A non-desktop server uses the following variables.
+- For the desktop-managed server, use [Settings → Plugins → Configure Kaneo](../../../packages/pi-chat/docs/desktop-plugin-settings.md), then reload Kaneo. The desktop settings pair takes precedence over inherited Kaneo environment variables. A non-desktop server uses the following variables.
 - Set `KANEO_API_URL` to an HTTP(S) origin or deployment base path, optionally ending in `/api`; trailing slashes are removed and `/api` is appended once. Use HTTPS except for local test services.
 - Set `KANEO_API_KEY` on the server. Requests use `Authorization: Bearer …`; redirects are rejected, including same-origin redirects. URL userinfo, query strings, fragments and non-HTTP(S) protocols are rejected.
 - `createKaneoPlugin(services, options?)` accepts structural `getSession(sessionId): Promise<{ projectPath: string }>` services. Test/embed options are `apiUrl`, `apiKey`, `storageFile`, `fetch`; omitted connection values use only the two Kaneo environment variables.

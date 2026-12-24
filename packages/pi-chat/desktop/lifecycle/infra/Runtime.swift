@@ -127,11 +127,38 @@ enum ServerConnection: String { case stopped, managed, external }
         let schemas = try settingsCatalog(config.savedVersion())
         guard !schemas.isEmpty else { return [:] }
         let connection = try await connection()
-        let receipt = (try? Data(contentsOf: config.lifecycle.appending(path: "running.json")))
-            .flatMap { try? JSONDecoder().decode(DesktopPluginSettingsReceipt.self, from: $0) }
+        let receipt = managedID().flatMap { id in
+            try? JSONDecoder().decode(DesktopPluginSettingsReceipt.self,
+                from: Data(contentsOf: URL(fileURLWithPath: "/tmp/pi-chat-\(id)/receipt.json")))
+        }
         return Dictionary(uniqueKeysWithValues: schemas.map { schema in
             (schema.id, connection == .managed ? pluginSettings.status(schema, applied: receipt) : "external")
         })
+    }
+
+    private func managedID() -> String? {
+        guard let data = try? Data(contentsOf: config.lifecycle.appending(path: "running.json")),
+              let id = (try? JSONDecoder().decode(Instance.self, from: data))?.id,
+              UUID(uuidString: id) != nil else { return nil }
+        return id
+    }
+
+    func reloadSettings(_ schema: PluginSettingsSchema, rebuild: Bool) async throws {
+        let payload = pluginSettings.payload([schema])
+        if payload.unavailable[schema.id] != nil {
+            throw PluginSettingsError("Could not read the saved key. Unlock macOS Keychain or enter the key again, then retry.")
+        }
+        guard let id = managedID(), payload.revisions[schema.id] != nil else {
+            throw PluginSettingsError("No saved plugin settings to apply.")
+        }
+        var request = payload
+        request.rebuild = rebuild
+        let process = try launch([config.controller.path, "reload-plugin", id], cwd: config.state, log: config.controlLog,
+            input: JSONEncoder().encode(request))
+        while process.isRunning { try await Task.sleep(for: .milliseconds(150)) }
+        if process.terminationStatus != 0 {
+            throw PluginSettingsError("Could not apply plugin settings. Check the plugin status and retry.")
+        }
     }
 
     func diagnostics() async -> [String: String] {

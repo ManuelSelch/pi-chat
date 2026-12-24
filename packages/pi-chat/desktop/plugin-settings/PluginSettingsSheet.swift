@@ -77,7 +77,7 @@ import AppKit
                 case .alertThirdButtonReturn where saved != nil:
                     let remove = NSAlert()
                     remove.messageText = "Remove \(schema.name) configuration?"
-                    remove.informativeText = "This removes the saved settings and Keychain entry. The running server keeps its current settings until restart."
+                    remove.informativeText = "This removes the saved settings and Keychain entry. Reload this plugin to apply the change."
                     remove.addButton(withTitle: "Cancel")
                     remove.addButton(withTitle: "Remove Configuration")
                     if await present(remove) == .alertSecondButtonReturn {

@@ -38,6 +38,18 @@ import WebKit
                 defer { self.editingPlugin = false }
                 await PluginSettingsSheet(window: self.window, store: runtime.pluginSettings).edit(schema)
                 return try await runtime.settingsStatus()
+            }, reload: { [weak self] id, rebuild in
+                guard let self, !self.hasSheet, !runtime.lifecycleBusy, try await runtime.connection() == .managed,
+                      !self.hasSheet, !runtime.lifecycleBusy else {
+                    throw PluginSettingsError("Settings can be applied only to an idle desktop-managed server.")
+                }
+                guard let schema = try runtime.settingsCatalog(runtime.config.savedVersion()).first(where: { $0.id == id }) else {
+                    throw PluginSettingsError("This plugin does not declare desktop settings.")
+                }
+                self.editingPlugin = true
+                defer { self.editingPlugin = false }
+                try await runtime.reloadSettings(schema, rebuild: rebuild)
+                return try await runtime.settingsStatus()
             }), contentWorld: .page, name: "piChatPluginSettings")
         window.title = "Pi Chat"
         window.titleVisibility = .hidden

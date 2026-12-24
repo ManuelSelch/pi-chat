@@ -30,13 +30,17 @@ export interface PluginManagerOptions {
   load?: (id: string, fresh?: boolean) => Promise<Plugin>;
   buildFor?: (id: string) => (() => Promise<void>) | undefined;
 }
+interface PluginReloadCandidate {
+  load(): Promise<Plugin>;
+  applied(): void;
+}
 export interface PluginManager {
   start(): Promise<void>;
   list(): readonly ManagedPlugin[];
   snapshot(): PluginSnapshot;
   enable(id: string): Promise<void>;
   disable(id: string): Promise<void>;
-  restart(id: string, rebuild?: boolean): Promise<void>;
+  restart(id: string, rebuild?: boolean, replacement?: PluginReloadCandidate): Promise<void>;
   register(entries: readonly PluginMetadata[]): Promise<void>;
   subscribe(listener: () => void): () => void;
   dispose(): Promise<void>;
@@ -129,9 +133,9 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
     if (errors.length) record.poison = new AggregateError(errors, `Plugin cleanup failed: ${record.plugin.id}`);
     if (record.poison) throw record.poison;
   }
-  async function load(record: RecordEntry, fresh = false): Promise<Plugin> {
-    if (!options.load) return record.plugin;
-    const plugin = definePlugin(await options.load(record.plugin.id, fresh));
+  async function load(record: RecordEntry, fresh = false, replacement?: PluginReloadCandidate): Promise<Plugin> {
+    if (!replacement && !options.load) return record.plugin;
+    const plugin = definePlugin(await (replacement ? replacement.load() : options.load!(record.plugin.id, fresh)));
     if (plugin.id !== record.view.id) throw new Error("Plugin catalog identity mismatch.");
     return plugin;
   }
@@ -260,7 +264,7 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
     return accepted.then(() => completion);
   }
   let rebuilding = false;
-  function restart(id: string, rebuild = false): Promise<void> {
+  function restart(id: string, rebuild = false, replacement?: PluginReloadCandidate): Promise<void> {
     if (rebuild && rebuilding) return Promise.reject(new PluginDependencyError("A plugin rebuild is already in progress."));
     if (rebuild) rebuilding = true;
     // Wait for earlier lifecycle work and keep later mutations behind preflight and swap.
@@ -279,7 +283,7 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
       }
       let plugin: Plugin;
       try {
-        plugin = await load(record, true);
+        plugin = await load(record, true, replacement);
         const candidate = { ...record, plugin };
         validate(candidate, desired);
         if (dependencies(candidate).some(item => item.view.status !== "active")) throw new Error("Required plugin is not active.");
@@ -290,6 +294,10 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
       record.plugin = plugin;
       record.view.status = "disabled";
       await activate(record, true);
+      if (replacement) {
+        if (!record.activation || record.activation.controller.signal.aborted) throw new Error("Plugin did not activate.");
+        replacement.applied();
+      }
     }));
     return rebuild ? result.finally(() => { rebuilding = false; }) : result;
   }

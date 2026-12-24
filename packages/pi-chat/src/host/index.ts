@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { installInstanceRoute } from "./lifecycle/instance-route.js";
+import { startDesktopPluginControl } from "./lifecycle/desktop-plugin-control.mjs";
 import { pluginSettingsFlag, readPluginSettings } from "./lifecycle/plugin-settings-pipe.mjs";
 import { bundledPluginIds, pluginCatalog } from "../generated/plugin-catalog-host.js";
 import { createPiServer, createFileLogger, type HostPluginModule } from "@manuelselch/pi-server";
@@ -42,9 +43,11 @@ const pluginCatalogWithReload = await Promise.all(pluginCatalog.map(async entry 
   };
 }));
 const configDirectory = resolve(homedir(), ".pi/agent/pi-chat");
-const pluginSettings = process.argv.includes(pluginSettingsFlag) ? (await readPluginSettings()).values : undefined;
+const pluginSettings = process.argv.includes(pluginSettingsFlag) ? await readPluginSettings() : undefined;
+const desktopManaged = process.argv.includes("--desktop-plugin-control");
+const desktopCatalog: { id: string }[] = desktopManaged ? JSON.parse(await readFile("src/generated/plugin-settings.json", "utf8")) : [];
 const server = await createPiServer({
-  pluginSettings,
+  pluginSettings: pluginSettings?.values,
   staticDirectory: isDevelopment ? undefined : resolve("dist/web"), logger,
   pluginCatalog: pluginCatalogWithReload,
   discoverPlugins: configuredHostPlugins(resolve(process.env.PI_CHAT_PLUGIN_SOURCES ?? resolve(configDirectory, "plugin-sources.json")), bundledPluginIds, builds, logger),
@@ -53,6 +56,12 @@ const server = await createPiServer({
   await builds.close();
   throw error;
 });
+const closeDesktopControl = desktopManaged ? await startDesktopPluginControl(process.env.PI_CHAT_INSTANCE_ID!, pluginSettings,
+  new Set(desktopCatalog.map(schema => schema.id)), server.reloadPluginSettings!).catch(async error => {
+  await server.close();
+  await builds.close();
+  throw error;
+}) : undefined;
 installInstanceRoute(server.httpServer);
 
 server.httpServer.listen(port, host, () => {
@@ -66,7 +75,10 @@ let shuttingDown = false;
 async function shutdown(): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
-  try { await server.close(); }
+  try {
+    closeDesktopControl?.();
+    await server.close();
+  }
   finally {
     await builds.close();
     await logger.close();

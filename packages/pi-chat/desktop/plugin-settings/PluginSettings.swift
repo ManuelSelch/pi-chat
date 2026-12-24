@@ -87,6 +87,7 @@ struct DesktopPluginSettingsPayload: Encodable {
     var revisions: [String: String] = [:]
     var values: [String: PluginSettingsSchema.Values] = [:]
     var unavailable: [String: String] = [:]
+    var rebuild: Bool?
     var isEmpty: Bool { revisions.isEmpty && unavailable.isEmpty }
 }
 

@@ -130,7 +130,7 @@ async function start(directory, config, settings) {
   const log = openSync(join(directory, "server.log"), "a", 0o600);
   let child;
   try {
-    child = spawn(config.nodePath, [join(config.home, "dist/host/index.js"), ...(settings ? [pluginSettingsFlag] : [])], {
+    child = spawn(config.nodePath, [join(config.home, "dist/host/index.js"), ...(config.prebuilt ? ["--desktop-plugin-control"] : []), ...(settings ? [pluginSettingsFlag] : [])], {
       cwd: config.home,
       env: { ...process.env, PI_CHAT_PORT: String(config.port), PI_CHAT_CWD: config.cwd, PI_CHAT_INSTANCE_ID: id, PI_CHAT_DEV: "0", ...(config.prebuilt ? { PI_CHAT_HOST: "127.0.0.1", PI_CHAT_LOG_DIR: join(directory, "logs") } : {}) },
       detached: true, stdio: [settings ? "pipe" : "ignore", log, log],
