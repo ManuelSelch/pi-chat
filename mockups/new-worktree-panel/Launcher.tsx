@@ -47,7 +47,7 @@ export function Launcher({ scope, initial, slashFirst, noMain, checkout, onPick,
   const command = scope === 'all' && words ? entries.find(row => row.command === words[1]) : undefined;
   const argument = words?.[3]?.trim() ?? '';
   const needle = query.trim().toLowerCase();
-  const matches = entries.filter(row => (scope === 'all' || row.id !== 'review') && (category === 'All' || row.group === category) &&
+  const matches = entries.filter(row => (scope === 'all' || row.id !== 'review') && (slash || category === 'All' || row.group === category) &&
     (slash ? row.command?.startsWith(needle) : row.label.toLowerCase().includes(needle) || row.command?.includes(needle)));
   const suggestions = command?.id === 'review' ? branches.filter(branch => branch.includes(argument)) : [];
   const count = command ? suggestions.length : matches.length;
@@ -84,15 +84,26 @@ export function Launcher({ scope, initial, slashFirst, noMain, checkout, onPick,
       <TextInput ref={input} data-autofocus aria-label="Search or enter a command" placeholder={scope === 'all' ? 'Find a session, action, or command' : 'Search'} leftSection={<IconSearch size={16}/>}
         value={query} onFocus={event => { if (event.currentTarget.value === '/') event.currentTarget.setSelectionRange(1, 1); }}
         onChange={event => update(event.currentTarget.value)} onKeyDown={event => {
+          if (event.nativeEvent.isComposing) return;
           if (event.key === 'Escape' && command) { event.stopPropagation(); update(slashFirst ? '/' : ''); }
-          else if (event.key === 'Tab' && !event.shiftKey && scope === 'all') {
-            if (command && suggestions[active]) { event.preventDefault(); update(command.command + ' ' + suggestions[active]); }
-            else if (!command && selected?.command) { event.preventDefault(); complete(selected); }
+          else if (event.key === 'Tab') {
+            if (!slash) {
+              event.preventDefault();
+              const step = event.shiftKey ? -1 : 1;
+              setCategory(categories[(categories.indexOf(category) + step + categories.length) % categories.length]!);
+              setActive(0);
+            } else if (!event.shiftKey && command && suggestions[active]) {
+              event.preventDefault();
+              update(command.command + ' ' + suggestions[active]);
+            } else if (!event.shiftKey && !command && selected?.command) {
+              event.preventDefault();
+              complete(selected);
+            }
           } else if (count && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
             event.preventDefault(); setActive(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + count) % count);
           }
         }}/>
-      {!command && <SegmentedControl fullWidth size="xs" className="launcher-categories" aria-label="Result category" value={category}
+      {!slash && <SegmentedControl fullWidth size="xs" className="launcher-categories" aria-label="Result category" value={category}
         data={[...categories]} onChange={value => { setCategory(value as Category); setActive(0); }}/>}
       {!command && <div className="launcher-results">
         {matches.map((row, index) => {
@@ -104,6 +115,7 @@ export function Launcher({ scope, initial, slashFirst, noMain, checkout, onPick,
         })}
         {!matches.length && <span className="form-context">No matches</span>}
       </div>}
+      {!command && <p className="form-context">{slash ? 'Tab to complete a command' : 'Tab to cycle categories'}</p>}
       {command && <div className="command-detail">
         <div className="command-name"><strong>{command.label}</strong>{command.param && <code>&lt;{command.param}&gt;</code>}</div>
         {blocked ? <p className="form-context base-error" role="status">Local <code>main</code> not found.</p> : context && <p className="form-context">{context}</p>}
