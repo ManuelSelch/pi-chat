@@ -84,7 +84,7 @@ connection and busy state. Menu clearing/dismissal stays with each menu.
 Extension commands keep their native Pi path. Restart is available through
 the `/pi-chat restart` backend command.
 
-⌘O opens normal Quick Switcher search; ⌘K opens the same switcher with `/` prefilled. Tab and Shift+Tab always cycle categories. Enter fills a highlighted argument, runs a complete command, or immediately runs a command without arguments. Results show action titles, not aliases. Direct composer commands, including `/new`, stay available.
+⌘O opens normal Quick Switcher search; ⌘K opens the same switcher with `/` prefilled. Tab and Shift+Tab always cycle categories. Enter fills a highlighted argument, runs a complete command, or immediately runs a command without arguments. Results show action titles, not aliases. The argument view keeps the input, hints and suggestions; Escape returns to the previous results. Direct composer commands, including `/new`, stay available.
 
 The switcher and composer share Pi argument completion, but each owns its input. The server advertises an argument hint for extensions that provide completion. Requests capture session, input and caret; a new context invalidates stale suggestions. Choosing a completion inserts it without executing or changing the other input.
 

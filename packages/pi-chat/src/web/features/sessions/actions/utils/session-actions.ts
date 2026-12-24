@@ -4,7 +4,7 @@ export interface SessionAction {
   description: string;
   keywords?: readonly string[];
   alias?: string;
-  argument?: { label: string; hint?: string; submit(value: string): Promise<void> };
+  argument?: { label: string; submit(value: string): Promise<void> };
   context?: { repository: string; branch: string; detail?: string };
   /** Listed but not runnable while the underlying session state forbids it. */
   disabled?: boolean;

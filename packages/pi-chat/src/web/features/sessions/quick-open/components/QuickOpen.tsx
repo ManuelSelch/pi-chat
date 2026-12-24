@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Button, Group, ScrollArea, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { Button, Group, Loader, ScrollArea, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconBolt, IconClockPause, IconFolder, IconFolderPlus, IconGitBranch, IconSearch } from "@tabler/icons-react";
 import { InboxStatus } from "../../inbox/components/InboxStatus.js";
 import classes from "./QuickOpen.module.css";
@@ -334,18 +334,16 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
         </Group>
 
         {editing && command ? <Stack gap="xs" px={10} pb={6} role="group" aria-label={command.name}>
-          <Group gap="xs"><Text size="sm">{command.name}</Text>{command.argument && <Text size="xs" c="dimmed">&lt;{command.argument.label}&gt;</Text>}
-            {extension && <Text size="xs" c="dimmed">{piCommands.find(item => item.name === alias)?.argumentHint}</Text>}
-            <Button ml="auto" size="compact-xs" variant="subtle" color="gray" onClick={backToSearch} disabled={pending}>Back to search</Button>
-          </Group>
-          {command.argument?.hint && <Text size="xs" c="dimmed">{command.argument.hint}</Text>}
           {failure && <Text role="alert" size="sm" c="red">{failure}</Text>}
           {context && completions.length > 0 && <ScrollArea.Autosize mah="40vh"><Stack gap={2} role="listbox" aria-label="Command arguments">
             {completions.map((item, index) => <UnstyledButton key={`${item.value}:${index}`} className={classes.row} p="6px 8px" role="option" aria-selected={completionIndex === index}
               onClick={() => acceptCompletion(item.value)}><Text size="sm">{item.label}</Text></UnstyledButton>)}
           </Stack></ScrollArea.Autosize>}
-          <Group justify="space-between"><Text size="xs" c="dimmed">{waitingForCompletion ? "Loading suggestions…" : "Tab to cycle filters, Esc to go back"}</Text>
-            <Button size="compact-sm" onClick={submitCommand} loading={pending} disabled={command.disabled || waitingForCompletion}>{willComplete ? "Complete" : "Run"}</Button></Group>
+          <Group gap="xs">
+            <Text size="xs" c="dimmed">{command.argument ? `<${command.argument.label}>` : piCommands.find(item => item.name === alias)?.argumentHint}</Text>
+            {waitingForCompletion && <Loader size="xs" role="status" aria-label="Loading suggestions" />}
+            <Button ml="auto" size="compact-sm" onClick={submitCommand} loading={pending} disabled={command.disabled || waitingForCompletion}>{willComplete ? "Complete" : "Run"}</Button>
+          </Group>
         </Stack> : <ScrollArea.Autosize
           mah="55vh"
           type="scroll"
@@ -391,7 +389,6 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
           </Stack>
         </ScrollArea.Autosize>}
 
-        {!inline && !editing && <Text size="xs" c="dimmed" px={10}>Tab to cycle filters, ↑↓ to move, Enter to open, Esc to close</Text>}
         </>}
       </Stack>
   );

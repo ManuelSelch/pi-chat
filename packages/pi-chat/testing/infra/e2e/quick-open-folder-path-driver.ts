@@ -123,7 +123,7 @@ export class QuickOpenFolderPathDriver {
   }
 
   async backFromAction(): Promise<void> {
-    await this.page.getByRole("button", { name: /^(Back to quick switcher|Back to search)$/ }).click();
+    await this.input().press("Escape");
     await expect(this.input()).toBeFocused();
   }
 

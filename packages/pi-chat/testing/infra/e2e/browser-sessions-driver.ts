@@ -291,7 +291,7 @@ export class BrowserSessionsDriver {
     await expect(dialog.getByRole("group", { name, exact: true })).toBeVisible();
     await expect(this.worktreeInput()).toHaveValue(mode === "create" ? "/worktree " : "/worktree-move ");
     await expect(this.worktreeInput()).toBeFocused();
-    if (mode === "create") await expect(dialog.getByText("Starts from main")).toBeVisible();
+    await expect(dialog.getByText("<branch>", { exact: true })).toBeVisible();
   }
 
   async openWorktreeActions(): Promise<void> {

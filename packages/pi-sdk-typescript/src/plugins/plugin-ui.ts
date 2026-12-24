@@ -67,7 +67,7 @@ export interface PluginCommand {
   readonly keywords?: readonly string[];
   /** Optional slash spelling in the shell launcher, without the leading slash. */
   readonly alias?: string;
-  readonly argument?: { label: string; hint?: string; submit(value: string): Promise<void> };
+  readonly argument?: { label: string; submit(value: string): Promise<void> };
   readonly context?: { repository: string; branch: string; detail?: string };
   run(): void;
 }

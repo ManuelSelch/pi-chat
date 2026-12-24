@@ -10,7 +10,7 @@ function useCommand(action: Action) {
   const context = useMemo(() => ({ repository: w.repository, branch: w.currentBranch, ...(detail ? { detail } : {}) }), [w.repository, w.currentBranch, detail]);
   const disabled = !w.sessionId || !w.host.connected || w.submitting || (action === "push" ? Boolean(w.push.unavailable) : (action === "merge" || action === "remove") && w.primary);
   const argument = action === "create" || action === "move" ? {
-    label: "branch", hint: action === "create" ? "Starts from main" : "Conversation and draft move; uncommitted changes stay here.",
+    label: "branch",
     submit: (value: string) => w.submitArgument(action, value),
   } : undefined;
   return { context, keywords, disabled, argument, run: () => {
