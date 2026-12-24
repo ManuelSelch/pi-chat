@@ -3,7 +3,23 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginWorkspaces, workspaceRoot } from './plugin-workspaces.mjs';
 
-const fields = new Set(['id', 'name', 'description', 'defaultEnabled', 'host', 'web', 'order']);
+const fields = new Set(['id', 'name', 'description', 'defaultEnabled', 'host', 'web', 'order', 'settings']);
+const settingTypes = new Set(['url', 'text', 'secret', 'boolean']);
+
+function validSettings(settings) {
+  if (!Array.isArray(settings) || !settings.length || settings.length > 12) return false;
+  const ids = new Set();
+  for (const setting of settings) {
+    if (!setting || typeof setting !== 'object' ||
+        Object.keys(setting).some(key => !['id', 'label', 'type'].includes(key)) ||
+        typeof setting.id !== 'string' || !/^[a-z][a-zA-Z0-9]{0,47}$/.test(setting.id) ||
+        ['constructor', 'prototype'].includes(setting.id) ||
+        typeof setting.label !== 'string' || !setting.label.trim() || setting.label.length > 80 ||
+        !settingTypes.has(setting.type) || ids.has(setting.id)) return false;
+    ids.add(setting.id);
+  }
+  return true;
+}
 
 export async function discoverPluginCatalog(root = workspaceRoot) {
   const plugins = await pluginWorkspaces(root);
@@ -18,6 +34,7 @@ export async function discoverPluginCatalog(root = workspaceRoot) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(metadata.id) || typeof metadata.defaultEnabled !== 'boolean') throw invalid();
     if (metadata.order !== undefined && !Number.isSafeInteger(metadata.order)) throw invalid();
     if (!metadata.host && !metadata.web) throw invalid();
+    if (metadata.settings !== undefined && (!metadata.host || !validSettings(metadata.settings))) throw invalid();
     for (const environment of ['host', 'web']) {
       const entry = metadata[environment];
       if (entry === undefined) continue;
@@ -67,6 +84,8 @@ export async function generatePluginCatalogs(root = workspaceRoot) {
   const plugins = await discoverPluginCatalog(root);
   for (const environment of ['host', 'web'])
     await atomicWrite(new URL(`packages/pi-chat/src/generated/plugin-catalog-${environment}.ts`, root), renderPluginCatalog(plugins, environment));
+  const settings = plugins.flatMap(({ metadata: { id, name, settings } }) => settings ? [{ id, name, settings }] : []);
+  await atomicWrite(new URL('packages/pi-chat/src/generated/plugin-settings.json', root), `${JSON.stringify(settings, null, 2)}\n`);
   return plugins;
 }
 

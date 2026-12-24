@@ -11,6 +11,7 @@ coverage-e2e/
 .scannerwork/
 /packages/pi-chat/src/generated/plugin-catalog-host.ts
 /packages/pi-chat/src/generated/plugin-catalog-web.ts
+/packages/pi-chat/src/generated/plugin-settings.json
 *.log
 .DS_Store
 /packages/pi-chat/docs/images/showcase/preview.html

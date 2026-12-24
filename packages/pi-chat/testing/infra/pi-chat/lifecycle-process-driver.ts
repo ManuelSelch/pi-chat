@@ -17,6 +17,8 @@ export class LifecycleProcessDriver {
   private originalPid?: number;
   private operation?: string;
   private foreign?: ReturnType<typeof createServer>;
+  private pluginSettings?: { revisions: Record<string, string>; values: Record<string, Record<string, string>> };
+  private readonly credential = "sample-private-plugin-credential";
 
   async setup() {
     const socket = createServer();
@@ -43,6 +45,9 @@ console.error('nonfatal build warning');
     writeFileSync(join(home, "dist/host/index.js"), `import { requestOperation } from ${JSON.stringify(serviceUrl)};
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
+const chunks = [];
+if (process.argv.includes('--desktop-plugin-settings')) for await (const chunk of process.stdin) chunks.push(chunk);
+const settings = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
 if (existsSync('fail-start')) { console.error('startup exploded'); process.exit(1); }
 const server = createServer(async (req, res) => {
 if (req.url === '/request-restart') {
@@ -50,6 +55,12 @@ await requestOperation(${JSON.stringify(this.state)}, 'restart', ${JSON.stringif
 res.end('queued'); return;
 }
 res.setHeader('Content-Type', 'application/json');
+if (req.url === '/fixture/plugin-settings') {
+  const credential = ${JSON.stringify(this.credential)};
+  res.end(JSON.stringify({ received: settings.values?.example?.key === credential,
+    leaked: JSON.stringify(process.env).includes(credential) || process.argv.some(arg => arg.includes(credential)) }));
+  return;
+}
 res.end(JSON.stringify(req.url === '/api/pi-chat/instance' ? { id: process.env.PI_CHAT_INSTANCE_ID, pid: process.pid } : { ok: true }));
 });
 server.listen(Number(process.env.PI_CHAT_PORT), '127.0.0.1');
@@ -67,7 +78,7 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
     this.originalPid = readRunning(this.state)!.pid;
   }
   async run(action: "start" | "stop" | "restart" | "replace") {
-    this.operation = await requestOperation(this.state, action, this.config, this.npm);
+    this.operation = await requestOperation(this.state, action, this.config, this.npm, this.pluginSettings);
     await this.until(() => {
       const operation = readOperation(this.state);
       return !!operation && operation.id === this.operation && ["succeeded", "failed"].includes(operation.phase);
@@ -79,6 +90,18 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
     await this.until(() => { try { process.kill(pid, 0); return false; } catch { return true; } });
   }
   usePrebuilt() { this.config = { ...this.config, prebuilt: true }; }
+  savePluginCredential() {
+    this.pluginSettings = { revisions: { example: "test-revision" }, values: { example: { key: this.credential } } };
+  }
+  async shouldHavePrivatePluginCredential() {
+    const response = await fetch(`http://127.0.0.1:${this.config.port}/fixture/plugin-settings`);
+    expect(await response.json()).toEqual({ received: true, leaked: false });
+    expect(readRunning(this.state)).toMatchObject({ pluginSettingsRevisions: { example: "test-revision" } });
+  }
+  shouldNotPersistPluginCredential() {
+    for (const name of ["config.json", "running.json", "operation.json", "operation.log", "server.log"])
+      expect(readFileSync(join(this.state, name), "utf8")).not.toContain(this.credential);
+  }
   shouldNotBuild() { expect(existsSync(join(this.config.home, "stages"))).toBe(false); }
   failBuild() { writeFileSync(join(this.config.home, "fail-build"), "1"); }
   failInstall() { writeFileSync(join(this.config.home, "fail-install"), "1"); }

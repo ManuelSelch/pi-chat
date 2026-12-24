@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 struct DesktopConfig {
@@ -55,11 +56,15 @@ enum ServerConnection: String { case stopped, managed, external }
     private struct Instance: Decodable, Equatable { let id: String?; let pid: Int32 }
 
     let config: DesktopConfig
+    let pluginSettings: PluginSettingsStore
+    var lifecycleBusy = false
     private let http: URLSession
     var explicitlyStopped: Bool { FileManager.default.fileExists(atPath: config.stoppedFile.path) }
 
     init(config: DesktopConfig) {
         self.config = config
+        pluginSettings = PluginSettingsStore(defaults: .standard, namespace: config.state.path,
+            keychain: PluginSettingsKeychain(service: "com.manuelselch.pi-chat.desktop.plugin-settings:" + config.state.path))
         let options = URLSessionConfiguration.ephemeral
         options.timeoutIntervalForRequest = 0.6
         options.timeoutIntervalForResource = 1
@@ -93,11 +98,66 @@ enum ServerConnection: String { case stopped, managed, external }
 
     private func control(_ action: String, version: UUID) async throws {
         let home = config.state.appending(path: version.uuidString).appending(path: "packages/pi-chat")
-        let process = try launch([config.controller.path, action, config.lifecycle.path, home.path,
-                                  config.checkout.path, String(config.origin.port!), config.npm], cwd: config.state, log: config.controlLog)
+        var arguments = [config.controller.path, action, config.lifecycle.path, home.path,
+                         config.checkout.path, String(config.origin.port!), config.npm]
+        var input: Data?
+        if action != "stop" {
+            let settings = pluginSettings.payload(try settingsCatalog(version))
+            if !settings.isEmpty {
+                arguments.append("--desktop-plugin-settings")
+                input = try JSONEncoder().encode(settings)
+            }
+        }
+        let process = try launch(arguments, cwd: config.state, log: config.controlLog, input: input)
         while process.isRunning { try await Task.sleep(for: .milliseconds(150)) }
         guard process.terminationStatus == 0 else {
             throw DesktopFailure(readTail(config.controlLog) ?? "The server operation failed.")
+        }
+    }
+
+    func settingsCatalog(_ version: UUID) throws -> [PluginSettingsSchema] {
+        let path = config.state.appending(path: version.uuidString)
+            .appending(path: "packages/pi-chat/src/generated/plugin-settings.json")
+        do { return try JSONDecoder().decode([PluginSettingsSchema].self, from: Data(contentsOf: path)) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { return [] }
+        catch { throw DesktopFailure("Could not read the desktop plugin settings catalog. Rebuild Pi Chat and retry.") }
+    }
+
+    func settingsStatus() async throws -> [String: String] {
+        let schemas = try settingsCatalog(config.savedVersion())
+        guard !schemas.isEmpty else { return [:] }
+        let connection = try await connection()
+        let receipt = managedID().flatMap { id in
+            try? JSONDecoder().decode(DesktopPluginSettingsReceipt.self,
+                from: Data(contentsOf: URL(fileURLWithPath: "/tmp/pi-chat-\(id)/receipt.json")))
+        }
+        return Dictionary(uniqueKeysWithValues: schemas.map { schema in
+            (schema.id, connection == .managed ? pluginSettings.status(schema, applied: receipt) : "external")
+        })
+    }
+
+    private func managedID() -> String? {
+        guard let data = try? Data(contentsOf: config.lifecycle.appending(path: "running.json")),
+              let id = (try? JSONDecoder().decode(Instance.self, from: data))?.id,
+              UUID(uuidString: id) != nil else { return nil }
+        return id
+    }
+
+    func reloadSettings(_ schema: PluginSettingsSchema, rebuild: Bool) async throws {
+        let payload = pluginSettings.payload([schema])
+        if payload.unavailable[schema.id] != nil {
+            throw PluginSettingsError("Could not read the saved key. Unlock macOS Keychain or enter the key again, then retry.")
+        }
+        guard let id = managedID(), payload.revisions[schema.id] != nil else {
+            throw PluginSettingsError("No saved plugin settings to apply.")
+        }
+        var request = payload
+        request.rebuild = rebuild
+        let process = try launch([config.controller.path, "reload-plugin", id], cwd: config.state, log: config.controlLog,
+            input: JSONEncoder().encode(request))
+        while process.isRunning { try await Task.sleep(for: .milliseconds(150)) }
+        if process.terminationStatus != 0 {
+            throw PluginSettingsError("Could not apply plugin settings. Check the plugin status and retry.")
         }
     }
 
@@ -146,7 +206,7 @@ enum ServerConnection: String { case stopped, managed, external }
         return try? JSONDecoder().decode(Value.self, from: data)
     }
 
-    private func launch(_ arguments: [String], cwd: URL, log: URL) throws -> Process {
+    private func launch(_ arguments: [String], cwd: URL, log: URL, input: Data? = nil) throws -> Process {
         try Data().write(to: log, options: .atomic)
         let output = try FileHandle(forWritingTo: log)
         defer { try? output.close() }
@@ -156,11 +216,21 @@ enum ServerConnection: String { case stopped, managed, external }
         process.currentDirectoryURL = cwd
         process.standardOutput = output
         process.standardError = output
-        process.standardInput = FileHandle.nullDevice
+        let pipe = input == nil ? nil : Pipe()
+        process.standardInput = pipe.map { $0 as Any } ?? FileHandle.nullDevice
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = config.node.deletingLastPathComponent().path + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         process.environment = environment
         try process.run()
+        if let pipe, let input {
+            let writer = pipe.fileHandleForWriting
+            defer { try? writer.close() }
+            guard fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1) != -1 else {
+                throw DesktopFailure("Could not open the private settings pipe.")
+            }
+            do { try writer.write(contentsOf: input) }
+            catch { throw DesktopFailure("Could not send private desktop plugin settings.") }
+        }
         return process
     }
 }

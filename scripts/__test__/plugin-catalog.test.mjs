@@ -106,6 +106,24 @@ test('current catalogs retain UI order and only dedicated environment entries', 
   }
 });
 
+test('native settings schemas are declared by host plugins and never include values', async () => {
+  await fixture(async ({ root, add }) => {
+    const settings = [{ id: 'apiUrl', label: 'Server URL', type: 'url' }, { id: 'apiKey', label: 'API key', type: 'secret' }];
+    const exports = { './catalog/host': { import: './dist/catalog/host.js' } };
+    await add('configurable', { host: './catalog/host', web: undefined, settings }, exports);
+    await add('plain');
+    await generatePluginCatalogs(root);
+    const path = new URL('packages/pi-chat/src/generated/plugin-settings.json', root);
+    assert.deepEqual(JSON.parse(await readFile(path, 'utf8')), [{ id: 'configurable', name: 'configurable', settings }]);
+    for (const invalid of [[settings[0], settings[0]], [{ ...settings[1], default: 'secret' }], [], [{ ...settings[0], type: 'unknown' }]]) {
+      await add('configurable', { host: './catalog/host', web: undefined, settings: invalid }, exports);
+      await assert.rejects(generatePluginCatalogs(root), /Invalid piPlugin metadata/);
+    }
+    await add('plain', { settings });
+    await assert.rejects(generatePluginCatalogs(root), /Invalid piPlugin metadata/);
+  });
+});
+
 test('missing metadata is rejected for a plugin workspace', async () => {
   await fixture(async ({ root }) => {
     await mkdir(new URL('plugins/invalid/', root), { recursive: true });

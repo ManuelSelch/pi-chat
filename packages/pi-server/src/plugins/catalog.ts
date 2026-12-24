@@ -15,8 +15,11 @@ export interface PluginManagement {
   subscribe(listener: (snapshot: PluginSnapshot) => void): () => void;
 }
 
+export type HostPluginSettings = Readonly<Record<string, string | boolean>>;
+export type HostPluginConfiguration = Readonly<Record<string, HostPluginSettings>>;
+
 export interface HostPluginModule {
-  createPlugin(services: ServerPluginServices): {
+  createPlugin(services: ServerPluginServices, settings?: HostPluginSettings): {
     plugin: Plugin;
     rpcContracts: readonly RemoteContract[];
     resolveAttachments?: AttachmentResolver;
@@ -39,7 +42,7 @@ export class PluginDiscoveryError extends Error {}
 export type DiscoverHostPlugins = () => Promise<readonly HostPluginCatalogEntry[]>;
 
 /** Discovery is data-only; declaration loading and factory failures belong to activations. */
-export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEntry[], services: ServerPluginServices, preferencesFile?: string, discover?: DiscoverHostPlugins) {
+export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEntry[], services: ServerPluginServices, preferencesFile?: string, discover?: DiscoverHostPlugins, settings?: HostPluginConfiguration) {
   const preferences = preferencesFile ? new PluginPreferenceStore(preferencesFile) : undefined;
   const entries = new Map(catalog.map(entry => [entry.id, entry]));
   const desired = { ...Object.fromEntries(catalog.filter(entry => entry.source).map(entry => [entry.id, false])), ...await preferences?.load() };
@@ -48,38 +51,51 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
   const resolvers = new Map<string, AttachmentResolver>();
   const sessionTools = new Map<string, SessionToolContribution>();
   const definitions = catalog.map(entry => definePlugin({ id: entry.id, host: () => ({ setup() {} }) }));
+  const appliedSettings = new Map(Object.entries(settings ?? {}));
+  async function load(id: string, fresh: boolean | undefined, values: HostPluginSettings | undefined) {
+    const entry = entries.get(id)!;
+    const module = await entry.load(fresh);
+    const declaration = module.createPlugin(services, values && Object.freeze({ ...values }));
+    if (declaration.plugin.id !== entry.id) throw new Error("Plugin catalog identity mismatch.");
+    for (const contract of declaration.rpcContracts) {
+      if (!declaration.plugin.provides?.includes(contract)) throw new Error("Plugin RPC exposure is not provided.");
+      if ([...exposure].some(([owner, contracts]) => owner !== id && contracts.some(item => item.id === contract.id))) throw new Error("Duplicate exposed contract.");
+    }
+    return definePlugin({ ...declaration.plugin, host: async () => ({ setup: async context => {
+      exposure.set(id, declaration.rpcContracts);
+      context.onCleanup(() => { exposure.delete(id); });
+      if (declaration.resolveAttachments) {
+        if (resolvers.size) throw new Error("Duplicate attachment resolver.");
+        resolvers.set(entry.id, declaration.resolveAttachments);
+        context.onCleanup(() => { resolvers.delete(entry.id); });
+      }
+      if (declaration.sessionTools) {
+        sessionTools.set(id, { pluginId: id, signal: context.signal, register: declaration.sessionTools });
+        context.onCleanup(() => { sessionTools.delete(id); });
+      }
+      const host = await declaration.plugin.host?.();
+      if (host) await host.setup(context);
+    } }) });
+  }
   const runtime = createPluginManager(definitions, {
     desired, metadata: catalog, persist: preferences ? value => preferences.save(value) : undefined,
     buildFor: id => {
       const entry = entries.get(id);
       return entry?.host && entry.rebuild ? () => entry.rebuild!() : undefined;
     },
-    async load(id, fresh) {
-      const entry = entries.get(id)!;
-      const module = await entry.load(fresh);
-      const declaration = module.createPlugin(services);
-      if (declaration.plugin.id !== entry.id) throw new Error("Plugin catalog identity mismatch.");
-      for (const contract of declaration.rpcContracts) {
-        if (!declaration.plugin.provides?.includes(contract)) throw new Error("Plugin RPC exposure is not provided.");
-        if ([...exposure].some(([owner, contracts]) => owner !== id && contracts.some(item => item.id === contract.id))) throw new Error("Duplicate exposed contract.");
-      }
-      return definePlugin({ ...declaration.plugin, host: async () => ({ setup: async context => {
-        exposure.set(id, declaration.rpcContracts);
-        context.onCleanup(() => { exposure.delete(id); });
-        if (declaration.resolveAttachments) {
-          if (resolvers.size) throw new Error("Duplicate attachment resolver.");
-          resolvers.set(entry.id, declaration.resolveAttachments);
-          context.onCleanup(() => { resolvers.delete(entry.id); });
-        }
-        if (declaration.sessionTools) {
-          sessionTools.set(id, { pluginId: id, signal: context.signal, register: declaration.sessionTools });
-          context.onCleanup(() => { sessionTools.delete(id); });
-        }
-        const host = await declaration.plugin.host?.();
-        if (host) await host.setup(context);
-      } }) });
-    },
+    load: (id, fresh) => load(id, fresh, appliedSettings.get(id)),
   });
+  async function reloadPluginSettings(id: string, values: HostPluginSettings | undefined, rebuild = false): Promise<void> {
+    if (!entries.get(id)?.host) throw new Error("Plugin settings require a host plugin.");
+    const candidate = values && Object.freeze({ ...values });
+    await runtime.restart(id, rebuild, {
+      load: () => load(id, true, candidate),
+      applied: () => {
+        if (candidate) appliedSettings.set(id, candidate);
+        else appliedSettings.delete(id);
+      },
+    });
+  }
   const management: PluginManagement = {
     snapshot: () => {
       const snapshot = runtime.snapshot();
@@ -125,7 +141,7 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
     return result;
   };
   return {
-    runtime, management, rpcContracts: () => [...exposure.values()].flat(), resolveAttachments,
+    runtime, management, reloadPluginSettings, rpcContracts: () => [...exposure.values()].flat(), resolveAttachments,
     sessionTools: () => runtime.list().flatMap(plugin => {
       const contribution = sessionTools.get(plugin.id);
       return contribution && plugin.status === "active" && !contribution.signal.aborted ? [contribution] : [];

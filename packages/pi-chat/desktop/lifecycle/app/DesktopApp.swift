@@ -14,7 +14,7 @@ import AppKit
     init(config: DesktopConfig) {
         let runtime = Runtime(config: config)
         self.runtime = runtime
-        workspace = WorkspaceWindow(origin: config.origin, diagnostics: { await runtime.diagnostics() })
+        workspace = WorkspaceWindow(origin: config.origin, runtime: runtime)
     }
 
     static func main() {
@@ -34,17 +34,10 @@ import AppKit
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let bar = NSMenu()
-        let appMenu = addMenu("Pi Chat", to: bar)
-        let about = appMenu.addItem(withTitle: "About Pi Chat", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
-        about.target = NSApp
-        appMenu.addItem(.separator())
-        settingsItem = appMenu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
-        appMenu.addItem(.separator())
-        let quit = appMenu.addItem(withTitle: "Quit Pi Chat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.target = NSApp
 
-        for submenu in [makeFileMenu(), makeEditMenu()] {
+        for submenu in [makeApplicationMenu(settingsItem: settingsItem), makeFileMenu(), makeEditMenu()] {
             let item = NSMenuItem()
             bar.addItem(item)
             bar.setSubmenu(submenu, for: item)
@@ -87,6 +80,7 @@ import AppKit
 
     private func setBusy(_ busy: Bool) {
         runningOperation = busy
+        runtime.lifecycleBusy = busy
         serverStatus.title = switch server {
         case .stopped: "Local server stopped"
         case .managed: "Local server running"
@@ -140,7 +134,7 @@ import AppKit
     }
 
     private func changeServer(stop: Bool) {
-        guard !runningOperation, server == .managed else { return }
+        guard !runningOperation, !workspace.hasSheet, server == .managed else { return }
         workspace.show()
         setBusy(true)
         Task {
@@ -168,7 +162,7 @@ import AppKit
     }
 
     @objc private func rebuild() {
-        guard !runningOperation, server == .managed else { return }
+        guard !runningOperation, !workspace.hasSheet, server == .managed else { return }
         workspace.show()
         setBusy(true)
         workspace.status("Building Pi Chat…")

@@ -1,7 +1,7 @@
 # Kaneo
 
 - Optional Pi Chat plugin for browsing and changing the status of project tasks.
-- Configure server-only `KANEO_API_URL` and `KANEO_API_KEY`; never put the key in browser configuration or repository files.
+- In the macOS app, use **Settings → Plugins → Configure Kaneo** and restart the server. For other servers, configure `KANEO_API_URL` and `KANEO_API_KEY`. Never put the key in browser configuration or repository files.
 - One repository mapping is shared by the primary checkout and linked worktrees, and survives host restart.
 - [Host configuration, API and persistence](docs/host.md).
 - [Approved browser scenarios](../../packages/pi-chat/testing/e2e/kaneo.spec.ts).

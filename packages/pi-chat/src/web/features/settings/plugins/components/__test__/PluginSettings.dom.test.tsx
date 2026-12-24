@@ -7,6 +7,26 @@ import { PluginSettings } from "../PluginSettings.js";
 const plugin = { id: "example", name: "Example", description: "Example capability", enabled: true, status: "active" as const, generation: 1, host: true };
 afterEach(cleanup);
 
+it("offers the native gear only for configurable plugins and shows pending settings", () => {
+  const configure = vi.fn();
+  const kaneo = { ...plugin, id: "kaneo", name: "Kaneo" };
+  render(<MantineProvider><PluginSettings plugins={[plugin, kaneo]} connected busy={false}
+    onEnable={vi.fn()} onRestart={vi.fn()} desktopSettings={{ kaneo: "pending" }} onConfigure={configure} /></MantineProvider>);
+
+  expect(screen.queryByRole("button", { name: "Configure Example" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Configure Kaneo" }));
+  expect(configure).toHaveBeenCalledWith("kaneo");
+  expect(screen.getByText("Settings pending")).toBeTruthy();
+  expect(screen.getByText("Reload Kaneo to apply.")).toBeTruthy();
+});
+
+it("does not allow native configuration for an external server", () => {
+  render(<MantineProvider><PluginSettings plugins={[plugin]} connected busy={false}
+    onEnable={vi.fn()} onRestart={vi.fn()} desktopSettings={{ example: "external" }} onConfigure={vi.fn()} /></MantineProvider>);
+
+  expect((screen.getByRole("button", { name: "Configure Example" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
 it("confirms a server-wide stop using the approved short copy", async () => {
   const enable = vi.fn();
   render(<MantineProvider><PluginSettings plugins={[plugin]} connected busy={false} onEnable={enable} onRestart={vi.fn()} /></MantineProvider>);

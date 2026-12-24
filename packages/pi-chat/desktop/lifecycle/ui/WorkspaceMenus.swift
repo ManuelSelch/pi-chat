@@ -1,5 +1,26 @@
 import AppKit
 
+@MainActor func makeApplicationMenu(settingsItem: NSMenuItem) -> NSMenu {
+    let menu = NSMenu(title: "Pi Chat")
+    menu.autoenablesItems = false
+    let about = menu.addItem(withTitle: "About Pi Chat", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+    about.target = NSApp
+    menu.addItem(.separator())
+    menu.addItem(settingsItem)
+    menu.addItem(.separator())
+    let hide = menu.addItem(withTitle: "Hide Pi Chat", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+    hide.target = NSApp
+    let hideOthers = menu.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+    hideOthers.keyEquivalentModifierMask = [.command, .option]
+    hideOthers.target = NSApp
+    let showAll = menu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+    showAll.target = NSApp
+    menu.addItem(.separator())
+    let quit = menu.addItem(withTitle: "Quit Pi Chat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    quit.target = NSApp
+    return menu
+}
+
 @MainActor func makeFileMenu() -> NSMenu {
     let menu = NSMenu(title: "File")
     menu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")

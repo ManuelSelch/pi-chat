@@ -3,7 +3,7 @@ import type { ImageContent } from "@manuelselch/pi-sdk/protocol";
 import type { Plugin, RemoteContract } from "@manuelselch/pi-sdk/plugins";
 import { PluginRpc } from "./transport/plugin-rpc.js";
 import { createPluginRuntime } from "./plugins/runtime.js";
-import { createCatalogRuntime, PluginDiscoveryError, type DiscoverHostPlugins, type HostPluginCatalogEntry } from "./plugins/catalog.js";
+import { createCatalogRuntime, PluginDiscoveryError, type DiscoverHostPlugins, type HostPluginCatalogEntry, type HostPluginConfiguration, type HostPluginSettings } from "./plugins/catalog.js";
 import { createServer, type Server } from "node:http";
 import { resolve } from "node:path";
 import type { AgentSessionRuntime, ExtensionFactory } from "@earendil-works/pi-coding-agent";
@@ -56,7 +56,7 @@ export interface ServerPluginServices {
   archiveSession(sessionPath: string, archived: boolean): Promise<void>;
 }
 export { PluginDiscoveryError } from "./plugins/catalog.js";
-export type { DiscoverHostPlugins, HostPluginCatalogEntry, HostPluginModule } from "./plugins/catalog.js";
+export type { DiscoverHostPlugins, HostPluginCatalogEntry, HostPluginModule, HostPluginSettings, HostPluginConfiguration } from "./plugins/catalog.js";
 export type { PluginSessionTools } from "./plugins/session-tools.js";
 
 export interface PiServerOptions {
@@ -64,6 +64,8 @@ export interface PiServerOptions {
   pluginCatalog?: readonly HostPluginCatalogEntry[];
   discoverPlugins?: DiscoverHostPlugins;
   pluginPreferencesFile?: string;
+  /** Private startup inputs; each catalog factory sees only its own values. */
+  pluginSettings?: HostPluginConfiguration;
   /** Explicit built-in host plugins, activated once per server before readiness. */
   plugins?: readonly Plugin[] | ((services: ServerPluginServices) => readonly Plugin[]);
   /** Contracts explicitly exposed over the existing WebSocket; none by default. */
@@ -81,6 +83,8 @@ export interface PiServerOptions {
 }
 export interface PiServer {
   httpServer: Server;
+  /** Trusted embedding hook, not exposed to HTTP or WebSocket clients. */
+  reloadPluginSettings?(id: string, values: HostPluginSettings | undefined, rebuild?: boolean): Promise<void>;
   close(): Promise<void>;
 }
 export function createPiRuntimeAdapter(runtime: AgentSessionRuntime): RuntimeAdapter {
@@ -171,7 +175,7 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     return [];
   }) ?? [];
   const catalog = options.pluginCatalog || options.discoverPlugins
-    ? await createCatalogRuntime([...bundled, ...local], services, options.pluginPreferencesFile, options.discoverPlugins)
+    ? await createCatalogRuntime([...bundled, ...local], services, options.pluginPreferencesFile, options.discoverPlugins, options.pluginSettings)
     : undefined;
   const definitions = typeof options.plugins === "function" ? options.plugins(services) : options.plugins ?? [];
   const plugins = catalog?.runtime ?? createPluginRuntime(definitions);
@@ -218,7 +222,7 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     }));
     teardown.unshift(() => { resources.transport = undefined; return connection.close(); });
     let closing: Promise<void> | undefined;
-    return { httpServer, close() {
+    return { httpServer, ...(catalog && { reloadPluginSettings: catalog.reloadPluginSettings }), close() {
       return closing ??= (async () => {
         options.logger?.info("server.shutdown");
         await cleanupResources(teardown);

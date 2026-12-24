@@ -59,7 +59,7 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
     versions={<VersionsContainer />}
     pluginFeatureToggles={<PluginUIOutlet placement="settings.feature-toggles" />}
     agentAccess={<PluginUIOutlet placement="settings.agent-access" fallback={<Text c="dimmed" size="xs" mt={4}>No controls available yet.</Text>} />}
-    plugins={<PluginSettingsContainer/>}
+    plugins={<PluginSettingsContainer visible={section === "plugins"}/>}
     transcriptDensity={transcript.density}
     setTranscriptDensity={transcript.setDensity}
   />;

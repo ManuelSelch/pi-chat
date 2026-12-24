@@ -53,11 +53,11 @@ trap cleanup EXIT
 contents="$temp/Pi Chat.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 cp "$desktop/lifecycle/infra/"*.mjs "$contents/Resources/"
-cp "$desktop/../src/host/lifecycle/"{service,worker}.mjs "$contents/Resources/"
+cp "$desktop/../src/host/lifecycle/"{service,worker,plugin-settings-pipe,desktop-plugin-control}.mjs "$contents/Resources/"
 cp "$desktop/resources/PiChat.icns" "$contents/Resources/PiChat.icns"
 
-/usr/bin/swiftc -swift-version 6 -O -framework AppKit -framework WebKit \
-  "$desktop"/lifecycle/{app,infra,ui}/*.swift -o "$contents/MacOS/PiChat"
+/usr/bin/swiftc -swift-version 6 -O -framework AppKit -framework WebKit -framework Security \
+  "$desktop"/lifecycle/{app,infra,ui}/*.swift "$desktop"/plugin-settings/*.swift -o "$contents/MacOS/PiChat"
 
 /usr/bin/plutil -create xml1 "$contents/Info.plist"
 for entry in CFBundleExecutable:PiChat CFBundleName:"Pi Chat" CFBundleIdentifier:"com.manuelselch.pi-chat.desktop.$port" CFBundlePackageType:APPL CFBundleVersion:1; do
