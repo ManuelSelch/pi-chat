@@ -10,7 +10,7 @@ async function processes(): Promise<Map<number, Identity>> {
   const { stdout } = await exec("ps", ["-axo", "pid=,stat=,lstart="], { timeout: 2000, maxBuffer: 8 * 1024 * 1024 });
   const result = new Map<number, Identity>();
   for (const line of stdout.split("\n")) {
-    const match = /^\s*(\d+)\s+(\S+)\s+(.+)$/.exec(line);
+    const match = /^\s*(\d+)\s+(\S+)\s+(\S.*)$/.exec(line);
     if (match) result.set(Number(match[1]), { state: match[2]!, stamp: match[3]! });
   }
   return result;

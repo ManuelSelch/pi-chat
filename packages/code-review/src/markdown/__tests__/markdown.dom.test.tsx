@@ -3,6 +3,7 @@ import { MantineProvider, VisuallyHidden } from "@mantine/core";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MarkdownPreview, MarkdownViewControl, isMarkdownPath } from "../index.js";
+import { MermaidDiagram } from "../MermaidDiagram.js";
 
 const mermaid = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }));
 vi.mock("mermaid", () => ({ default: mermaid }));
@@ -49,6 +50,22 @@ it("does not pass Mermaid image assets or CSS resource loads to the renderer", a
   rerender(preview('```mermaid\nflowchart LR\n A-->B\n classDef default fill:url(./image.svg)\n```'));
   await screen.findByRole("alert");
   expect(mermaid.render).not.toHaveBeenCalled();
+});
+
+it.each(["  --- \r\nconfig: {}", "<  /  B>"])("keeps unsupported static Mermaid as source: %s", async source => {
+  render(<MantineProvider><MermaidDiagram source={source} asImage/></MantineProvider>);
+
+  await screen.findByRole("alert");
+  expect(mermaid.render).not.toHaveBeenCalled();
+});
+
+it("passes tag-like text without a closing bracket to the static renderer", async () => {
+  const source = `flowchart LR\n${"<label".repeat(2_000)}`;
+  mermaid.render.mockResolvedValueOnce({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"/>' });
+
+  render(<MantineProvider><MermaidDiagram source={source} asImage/></MantineProvider>);
+
+  expect(await screen.findByRole("img", { name: "Mermaid diagram" })).toBeTruthy();
 });
 
 it("recognizes only Markdown path extensions", () => {

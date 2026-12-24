@@ -20,7 +20,8 @@ export interface MappingDialogProps {
   onRetry(): void;
 }
 export function MappingDialog(props: MappingDialogProps) {
-  const segments = props.repository.replace(/[\\/]+$/, "").split(/[\\/]/);
+  const segments = props.repository.split(/[\\/]/);
+  while (segments.at(-1) === "") segments.pop();
   if (segments.at(-1) === ".git") segments.pop();
   const repositoryName = segments.at(-1) || props.repository;
   return <Modal opened={props.opened} onClose={props.onClose} title="Repository project" centered size="sm" closeOnEscape={!props.saving} closeOnClickOutside={!props.saving} withCloseButton={!props.saving}>

@@ -20,6 +20,11 @@ describe("connection safety", () => {
     expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: "Bearer environment-key" });
     expect(createApi({ apiUrl: "https://EXAMPLE.com:443/kaneo/", apiKey: "explicit" }).instance()).toBe("https://example.com/kaneo/api");
   });
+  it.each(["", "/kaneo", "/kaneo/api"])("normalizes a long trailing slash run after %s", path => {
+    const api = createApi({ apiUrl: `https://example.com${path}${"/".repeat(10_000)}`, apiKey: "key" });
+
+    expect(api.instance()).toBe(`https://example.com${path.endsWith("/api") ? path : `${path}/api`}`);
+  });
   it("aborts a stalled read and sanitizes the timeout", async () => {
     vi.useFakeTimers();
     const fetcher: typeof fetch = async (_url, init) => new Promise((_resolve, reject) => {

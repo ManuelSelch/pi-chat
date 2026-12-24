@@ -43,7 +43,8 @@ export const dependencyBoundaries = {
   },
   create(context) {
     const file = context.physicalFilename;
-    const test = /(?:^|[/\\])__tests?__(?:[/\\]|$)|\.(?:test|spec)\.[^/\\]+$/.test(file);
+    const test = /(?:^|[/\\])__tests?__(?:[/\\]|$)/.test(file)
+      || /\.(?:test|spec)\.[^/\\]+$/.test(file);
     const browser = !test && (within(web, file) || (within(shared, file) && !nodeOnly.some(path => within(path, file))));
     const sharedUI = !test && webShared.some(path => within(path, file));
 

@@ -108,6 +108,8 @@ test("mapping dialog remains editable after failed save and has no credential in
   const view = render(<MappingDialog {...props}/>, { wrapper });
   expect(screen.getByRole("dialog", { name: "Repository project" })).toBeTruthy();
   expect(screen.getByText("repo")).toBeTruthy();
+  view.rerender(<MappingDialog {...props} repository={`C:\\code\\repo\\.git${"/\\".repeat(5_000)}`}/>);
+  expect(screen.getByText("repo")).toBeTruthy();
   expect((screen.getByRole("combobox", { name: "Workspace" }) as HTMLInputElement).value).toBe("Personal");
   expect((screen.getByRole("combobox", { name: "Kaneo project" }) as HTMLInputElement).value).toBe("Pi Chat");
   expect(screen.queryByLabelText(/credential|API key/i)).toBeNull();

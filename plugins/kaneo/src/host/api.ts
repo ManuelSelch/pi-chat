@@ -17,7 +17,7 @@ export const boardSchema = z.object({ data: z.object({ columns: z.array(columnSc
 function retryDeadline(header: string | null, now: number): number {
   const value = header?.trim() ?? "";
   const deadline = /^\d+$/.test(value) ? now + Number(value) * 1_000
-    : /\d{2}:\d{2}:\d{2}/.test(value) ? Date.parse(value) : NaN;
+    : /\d{2}:\d{2}:\d{2}/.test(value) ? Date.parse(value) : Number.NaN;
   return Number.isFinite(deadline) ? Math.max(now, deadline) : now + 30_000;
 }
 
@@ -29,7 +29,10 @@ export function createApi(options: KaneoOptions) {
     try {
       const url = new URL(configured);
       if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
-      const path = url.pathname.replace(/\/+$/, "");
+      const { pathname } = url;
+      let end = pathname.length;
+      while (pathname[end - 1] === "/") end--;
+      const path = pathname.slice(0, end);
       url.pathname = path.endsWith("/api") ? path : `${path}/api`;
       base = url;
     } catch { /* Invalid configuration is surfaced on RPC, never during startup. */ }

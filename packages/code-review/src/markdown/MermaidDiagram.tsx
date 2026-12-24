@@ -6,8 +6,17 @@ let diagramNumber = 0;
 let renderQueue: Promise<void> = Promise.resolve();
 
 // Reject document settings, resource/style functions and markup before live layout.
-const STATIC_UNSUPPORTED = /^\s*---[\t ]*\r?\n|%%\{|\bimg["']?\s*:|<\s*\/?\s*[a-z][^>]*>|\b(?:image-set|image|src)\s*\(|\\/i;
+const STATIC_FRONT_MATTER = /^\s*---[\t ]*\r?\n/;
+const STATIC_UNSUPPORTED = /%%\{|\bimg["']?\s*:|\b(?:image-set|image|src)\s*\(|\\/i;
 const STATIC_MAX_TEXT_SIZE = 20_000;
+
+function hasUnsupportedStaticSource(source: string): boolean {
+  if (STATIC_FRONT_MATTER.test(source) || STATIC_UNSUPPORTED.test(source)) return true;
+  // Any tag opening before the last closing bracket is markup. Search for
+  // the bracket once rather than scanning the suffix for every possible tag.
+  const tag = /<\s*(?:\/\s*)?[a-z]/i.exec(source);
+  return tag !== null && tag.index < source.lastIndexOf(">");
+}
 
 function flatThemeVariables(dark: boolean) {
   const surface = dark ? "#202127" : "#ffffff";
@@ -51,7 +60,7 @@ export function MermaidDiagram({ source, asImage = false }: { source: string; as
     renderQueue = renderQueue.then(async () => {
       try {
         if (!active) return;
-        if (asImage && (source.length > STATIC_MAX_TEXT_SIZE || STATIC_UNSUPPORTED.test(source)))
+        if (asImage && (source.length > STATIC_MAX_TEXT_SIZE || hasUnsupportedStaticSource(source)))
           throw new Error("Unsupported transcript diagram");
         // Mermaid can fetch image shapes during layout, before producing SVG.
         // This preview has no asset resolver; resource-bearing diagrams stay as source.
