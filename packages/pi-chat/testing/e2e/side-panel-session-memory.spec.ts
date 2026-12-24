@@ -20,6 +20,8 @@ test("scrolls labeled panel tabs independently of the launcher and toolbar", asy
   await app.panel.openPlugin("Usage");
   await app.panel.openPlugin("Activity");
   await app.panel.shouldSelect("Activity");
+  await app.panel.shouldInsetTabContent("Usage");
+  await app.panel.shouldInsetTabContent("Activity");
   await app.panel.select("Files");
 
   await app.browser.setViewport(1140);

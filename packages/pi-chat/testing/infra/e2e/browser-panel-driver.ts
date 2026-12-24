@@ -59,6 +59,18 @@ export class BrowserPanelDriver {
     const tab = this.page.getByRole("tablist", { name: "Panel views", exact: true }).getByRole("tab", { name, exact: true });
     await expect(tab.getByText(name, { exact: true })).toBeVisible();
   }
+  async shouldInsetTabContent(name: string): Promise<void> {
+    const strip = this.page.getByRole("tablist", { name: "Panel views", exact: true });
+    const tab = strip.getByRole("tab", { name, exact: true });
+    const close = strip.getByRole("button", { name: `Close ${name}`, exact: true });
+    await expect.poll(async () => {
+      const [frame, icon, closeIcon] = await Promise.all([
+        tab.locator("..").boundingBox(), tab.locator("svg").boundingBox(), close.locator("svg").boundingBox(),
+      ]);
+      if (!frame || !icon || !closeIcon) return 0;
+      return Math.min(icon.x - frame.x, frame.x + frame.width - closeIcon.x - closeIcon.width);
+    }).toBeGreaterThanOrEqual(8);
+  }
   async shouldKeepLauncherInView(): Promise<void> {
     await expect(this.page.getByRole("button", { name: "Open plugin tab", exact: true })).toBeInViewport({ ratio: 1 });
   }
