@@ -4,9 +4,9 @@ import type { SessionAction } from "../../../sessions/actions/utils/session-acti
 /**
  * A menu row is either a Pi slash command (inserted into the composer) or an
  * action this UI performs itself, such as renaming the session. Both are shown
- * in one list so Cmd+K answers "what can I do right now?".
+ * in the composer's slash suggestions.
  */
-export type LocalAction = Pick<SessionAction, "name" | "description" | "run" | "disabled">;
+export type LocalAction = Pick<SessionAction, "name" | "description" | "run" | "disabled" | "alias" | "argument">;
 
 export type MenuItem = (SlashCommand & { kind: "command" }) | (LocalAction & { kind: "action" }) | (CommandCompletionItem & { kind: "argument" });
 

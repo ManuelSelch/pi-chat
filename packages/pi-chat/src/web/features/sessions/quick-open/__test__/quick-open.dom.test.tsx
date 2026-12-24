@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { buildSessionActions } from "../../actions/utils/session-actions.js";
 import { QuickOpen } from "../components/QuickOpen.js";
@@ -35,6 +35,51 @@ it("preserves scope, query and keyboard selection only when returning from Setti
   rerender(palette(true));
 
   expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
+});
+
+it("cycles categories in search but completes and runs a branch argument in slash mode", async () => {
+  const submit = vi.fn(async (_branch: string) => {});
+  const legacy = vi.fn();
+  const close = vi.fn();
+  render(<MantineProvider><QuickOpen opened catalogue={{ projects: [] }} tabs={[]}
+    actions={[{ id: "worktree", name: "New worktree", description: "", alias: "worktree", argument: { label: "branch", submit }, run: legacy }]}
+    onClose={close} onOpenSession={vi.fn()} onFocusSession={vi.fn()} onOpenProject={vi.fn()} onNewSession={vi.fn()} /></MantineProvider>);
+  const input = screen.getByRole<HTMLInputElement>("textbox");
+  fireEvent.keyDown(input, { key: "Tab" });
+  expect(screen.getByRole("button", { name: "# Folders" }).getAttribute("aria-pressed")).toBe("true");
+
+  fireEvent.change(input, { target: { value: "/worktree" } });
+  expect(screen.getByRole("option", { name: /New worktree/ })).toBeTruthy();
+  fireEvent.keyDown(input, { key: "Tab" });
+  expect(input.value).toBe("/worktree ");
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: "/worktree feat/launcher" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(submit).toHaveBeenCalledWith("feat/launcher");
+  expect(legacy).not.toHaveBeenCalled();
+});
+
+it("completes a Pi argument in the launcher before dispatching to the captured session", async () => {
+  const runPiCommand = vi.fn();
+  const complete = vi.fn(async () => [{ label: "main", value: "main" }]);
+  render(<MantineProvider><QuickOpen opened initialQuery="/" catalogue={{ projects: [] }} tabs={[]} sessionId="source"
+    piCommands={[{ name: "review", source: "extension" }]} completeArguments={complete} runPiCommand={runPiCommand}
+    onClose={vi.fn()} onOpenSession={vi.fn()} onFocusSession={vi.fn()} onOpenProject={vi.fn()} onNewSession={vi.fn()} /></MantineProvider>);
+  const input = screen.getByRole<HTMLInputElement>("textbox");
+  fireEvent.change(input, { target: { value: "/rev" } });
+  fireEvent.keyDown(input, { key: "Tab" });
+  await screen.findByRole("option", { name: /^main$/ });
+  expect(complete).toHaveBeenCalledWith("source", "review", "", expect.any(AbortSignal));
+  fireEvent.keyDown(input, { key: "Tab" });
+  expect(input.value).toBe("/review main");
+  expect(runPiCommand).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(input, { key: "Enter" });
+
+  expect(runPiCommand).toHaveBeenCalledWith("/review main", "source");
 });
 
 const catalogue: ProjectCatalogue = { projects: [

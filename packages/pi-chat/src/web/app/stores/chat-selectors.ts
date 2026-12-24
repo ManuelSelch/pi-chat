@@ -11,6 +11,9 @@ export const selectNavigation = (chat: ChatSnapshot) => ({
   app: pick(chat.app, navigationKeys), inbox: chat.inbox,
   state: pick(chat.state, ["projectPath", "sessionPath", "status"]),
 });
+export const selectQuickOpen = (chat: ChatSnapshot) => ({
+  ...selectNavigation(chat), state: pick(chat.state, ["status", "actions", "prompts"]),
+});
 export const selectComposer = (chat: ChatSnapshot) => ({
   ...chat.commands,
   app: pick(chat.app, ["tabs", "activeSessionId", "viewClosed", "closingSessionIds", "tabsKnown", "openingTabs", "connection", "error"]),

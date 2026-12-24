@@ -1,4 +1,4 @@
-import type { SlashCommand } from "../../../../../shared/protocol.js";
+import type { SlashCommand } from "../../shared/protocol.js";
 
 export interface ArgumentContext {
   commandName: string;

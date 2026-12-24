@@ -110,12 +110,22 @@ function PluginBindings({ activation, host, active }: { activation: Activation; 
 function CommandBinding({ activation, command }: { activation: Activation; command: PluginCommandDefinition }) {
   const action = command.useAction();
   const latest = useRef(action);
+  const argumentLabel = action.argument?.label;
+  const argumentHint = action.argument?.hint;
   useLayoutEffect(() => { latest.current = action; });
   useLayoutEffect(() => {
-    const bound = { ...command, keywords: action.keywords ?? command.keywords, context: action.context ?? command.context, disabled: action.disabled, run: () => { if (activation.active && activation.mounted && !activation.state.read().failed && !latest.current.disabled) latest.current.run(); } };
+    const available = () => activation.active && activation.mounted && !activation.state.read().failed && !latest.current.disabled;
+    const argument = argumentLabel === undefined ? undefined : {
+      label: argumentLabel, hint: argumentHint,
+      submit: (value: string) => {
+        if (!available() || !latest.current.argument) return Promise.reject(new Error("This action is no longer available."));
+        return latest.current.argument.submit(value);
+      },
+    };
+    const bound = { ...command, keywords: action.keywords ?? command.keywords, context: action.context ?? command.context, disabled: action.disabled, argument, run: () => { if (available()) latest.current.run(); } };
     activation.patch({ commands: [...activation.state.read().commands.filter(item => item.id !== command.id), bound] });
     return () => activation.patch({ commands: activation.state.read().commands.filter(item => item.id !== command.id) });
-  }, [activation, command, action.disabled, action.keywords, action.context]);
+  }, [activation, command, action.disabled, action.keywords, action.context, argumentLabel, argumentHint]);
   return null;
 }
 function CommandRefreshBinding({ activation, useRefreshCommands }: { activation: Activation; useRefreshCommands: NonNullable<PluginUI["useRefreshCommands"]> }) {

@@ -3,6 +3,8 @@ export interface SessionAction {
   name: string;
   description: string;
   keywords?: readonly string[];
+  alias?: string;
+  argument?: { label: string; hint?: string; submit(value: string): Promise<void> };
   context?: { repository: string; branch: string; detail?: string };
   /** Listed but not runnable while the underlying session state forbids it. */
   disabled?: boolean;
@@ -30,7 +32,7 @@ export function buildSessionActions(state: SessionActionState, operations: Sessi
   const actions: SessionAction[] = [];
   const sessionCurrent = () => current().connected && current().sessionId === state.sessionId;
   if (state.connected) {
-    actions.push({ id: "new-session", name: "New session", description: "Open a new session in this project", run: () => {
+    actions.push({ id: "new-session", name: "New session", alias: "new", description: "Open a new session in this checkout", run: () => {
       if (sessionCurrent()) operations.newSession(state.sessionId ? state.projectPath : undefined);
     } });
     if (state.sessionId) {
@@ -68,6 +70,6 @@ export function buildSessionActions(state: SessionActionState, operations: Sessi
   return actions.filter(action => !contributions.includes(action) || !nativeNames.has(action.name)).map(action => {
     if (contributions.includes(action)) return action;
     const contribution = contributions.find(candidate => candidate.name === action.name);
-    return contribution ? { ...action, context: contribution.context, keywords: contribution.keywords } : action;
+    return contribution ? { ...action, context: contribution.context, keywords: contribution.keywords, alias: action.alias ?? contribution.alias } : action;
   });
 }

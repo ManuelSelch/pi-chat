@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { argumentContext, applyArgumentCompletion } from "../utils/argument-completion.js";
+import { argumentContext, applyArgumentCompletion } from "../../../../utils/argument-completion.js";
 
 const commands = [{ name: "deploy:2", source: "extension" as const }];
 describe("argument completion", () => {

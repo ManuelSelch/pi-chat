@@ -19,6 +19,33 @@ test("creates an empty session from the chosen base without changing the source"
   await worktrees.shouldKeepPrimaryCheckout();
 });
 
+test("the fixed local main base never falls back to the current branch", async () => {
+  await worktrees.givenConversation({ saved: true, messages: [] });
+  await worktrees.renamePrimaryBranch("develop");
+
+  await worktrees.requestCreate({ branch: "feat/launcher", base: "refs/heads/main" });
+
+  await worktrees.shouldFail("invalid-branch");
+  await worktrees.shouldHaveLinkedWorktreeCount(0);
+  await worktrees.shouldKeepOriginalActiveAndUnarchived();
+  await worktrees.shouldKeepPrimaryCheckout();
+});
+
+test("retrying fresh creation opens an empty second session instead of relocating the original", async () => {
+  await worktrees.givenConversation({ saved: true, title: "Original", messages: [{ role: "user", text: "Plan first" }] });
+  await worktrees.givenNextTargetInitializationFails();
+
+  await worktrees.requestCreate({ branch: "feat/retry-create", base: "refs/heads/main" });
+  await worktrees.shouldFail("session-initialization");
+  await worktrees.shouldKeepOriginalActiveAndUnarchived();
+  await worktrees.retrySessionEntry();
+
+  await worktrees.shouldHaveActiveConversation({ messages: [] });
+  await worktrees.shouldHaveLinkedWorktreeCount(1);
+  await worktrees.shouldHaveActiveConversationCount(2);
+  await worktrees.shouldNotArchiveOriginalHistory();
+});
+
 test("moves saved history and title, archives the original only after activation, and leaves source edits behind", async () => {
   const messages = [{ role: "user", text: "Plan feature" }, { role: "assistant", text: "Agreed implementation plan" }] as const;
   await worktrees.givenConversation({ saved: true, title: "Plan feature", messages });
@@ -87,7 +114,7 @@ test("keeps the original on initialization failure and reuses the created checko
   await worktrees.shouldHaveLinkedWorktreeCount(1);
   await worktrees.shouldKeepPrimaryCheckout();
 
-  await worktrees.retryMove();
+  await worktrees.retrySessionEntry();
 
   await worktrees.shouldHaveActiveConversation({ title: "Plan feature", messages });
   await worktrees.shouldArchiveOriginalHistoryAfterActivation();

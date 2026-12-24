@@ -1,8 +1,8 @@
-import { Alert, Button, Checkbox, Group, Modal, Stack, Text } from "@mantine/core";
+import { Alert, Button, Checkbox, Group, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle, IconArrowRight, IconGitBranch } from "@tabler/icons-react";
 import type { WorktreeInspection } from "../../contract.js";
 
-interface LifecycleDialogProps {
+interface LifecycleConfirmationProps {
   action: "merge" | "remove" | undefined;
   details?: WorktreeInspection;
   failure?: string;
@@ -13,7 +13,6 @@ interface LifecycleDialogProps {
   onRemoveAfterMerge(value: boolean): void;
   onDiscard(value: boolean): void;
   onConfirm(): void;
-  onClose(): void;
 }
 
 function consequence(action: "merge" | "remove", details: WorktreeInspection, removeAfterMerge: boolean): string {
@@ -23,10 +22,10 @@ function consequence(action: "merge" | "remove", details: WorktreeInspection, re
 }
 
 /** Merge/removal confirmation; the host owns Git and archival, this only confirms intent. */
-export function LifecycleDialog(props: LifecycleDialogProps) {
+export function LifecycleConfirmation(props: LifecycleConfirmationProps) {
   const { action, details } = props;
   if (!action) return null;
-  return <Modal opened title={action === "merge" ? "Merge worktree" : "Remove worktree"} onClose={props.onClose} centered>
+  return <>
     {details ? <Stack gap="sm">
       <Group gap="xs"><IconGitBranch size={14} /><Text size="sm" ff="monospace">{details.sourceBranch}</Text>
         {action === "merge" && <><IconArrowRight size={14} /><Text size="sm" ff="monospace">{details.targetBranch}</Text></>}</Group>
@@ -49,5 +48,5 @@ export function LifecycleDialog(props: LifecycleDialogProps) {
     </Stack> : props.failure
       ? <Alert role="alert" color="red" variant="light">{props.failure}</Alert>
       : <Text size="xs" c="dimmed">Reading the checkout…</Text>}
-  </Modal>;
+  </>;
 }

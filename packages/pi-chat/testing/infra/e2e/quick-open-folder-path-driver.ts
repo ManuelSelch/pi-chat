@@ -22,6 +22,18 @@ export class QuickOpenFolderPathDriver {
     await expect(this.input()).toBeFocused();
   }
 
+  async openCommands(): Promise<void> {
+    await this.page.keyboard.press("ControlOrMeta+k");
+    await this.shouldHaveSearch("/");
+  }
+
+  async typeCommand(name: string): Promise<void> {
+    await this.input().pressSequentially(name);
+    await this.shouldHaveSearch(`/${name}`);
+  }
+
+  async completeCommand(): Promise<void> { await this.input().press("Tab"); }
+
   private session(title: string) {
     return this.page.getByRole("option").filter({ has: this.page.getByText(title, { exact: true }) });
   }
@@ -111,7 +123,7 @@ export class QuickOpenFolderPathDriver {
   }
 
   async backFromAction(): Promise<void> {
-    await this.page.getByRole("button", { name: "Back to quick switcher", exact: true }).click();
+    await this.page.getByRole("button", { name: /^(Back to quick switcher|Back to search)$/ }).click();
     await expect(this.input()).toBeFocused();
   }
 

@@ -177,6 +177,12 @@ export function createWorktreesGit(): WorktreesGit {
     async add(projectPath, branch, base) {
       try {
         await run(projectPath, ["check-ref-format", "--branch", branch]);
+        if (base === "refs/heads/main") {
+          await run(projectPath, ["show-ref", "--verify", "--quiet", base]).catch(error => {
+            if ((error as { code?: unknown }).code === 1) throw new GitFailure("Local main was not found.", "invalid-branch");
+            throw error;
+          });
+        }
         const commonDir = (await run(projectPath, ["rev-parse", "--path-format=absolute", "--git-common-dir"])).trim();
         const repository = dirname(commonDir);
         const target = join(dirname(repository), `${basename(repository)}-worktrees`, branch.replaceAll("/", "-"));

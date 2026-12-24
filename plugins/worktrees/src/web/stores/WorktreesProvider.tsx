@@ -40,6 +40,7 @@ interface WorktreesValue {
   setBranch(branch: string): void;
   setBase(base: string): void;
   submit(): void;
+  submitArgument(mode: WorktreeMode, branch: string): Promise<void>;
   retry(): void;
   freshSession(checkout: "current" | "primary"): void;
   openLifecycle(action: WorktreeLifecycleAction): void;
@@ -87,9 +88,11 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
   const busy = mode === "move" && status !== "idle";
   const focusTimer = useRef<number | undefined>(undefined);
   const freshOperation = useRef(0);
-  const freshPending = useRef(false);
   const lifecycleOperation = useRef(0);
   const contextOperation = useRef(0);
+  const launcherOperation = useRef(0);
+  const launcherPending = useRef(false);
+  const launcherRecovery = useRef(new Map<string, { mode: WorktreeMode; branch: string }>());
   const cancelFocusRestore = useCallback(() => {
     window.clearTimeout(focusTimer.current);
     focusTimer.current = undefined;
@@ -99,6 +102,7 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     freshOperation.current++;
     lifecycleOperation.current++;
     contextOperation.current++;
+    launcherOperation.current++;
     setRepository("");
     setCurrentBranch("");
     setSessionFailure(undefined);
@@ -108,12 +112,9 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     setLifecycle(undefined);
     setDetails(undefined);
     setLifecycleFailure(undefined);
-    if (freshPending.current) {
-      freshPending.current = false;
-      setSubmitting(false);
-    }
+    if (!launcherPending.current) setSubmitting(false);
   }, [sessionId]);
-  useEffect(() => () => { freshOperation.current++; lifecycleOperation.current++; contextOperation.current++; cancelFocusRestore(); }, [cancelFocusRestore]);
+  useEffect(() => () => { freshOperation.current++; lifecycleOperation.current++; contextOperation.current++; launcherOperation.current++; cancelFocusRestore(); }, [cancelFocusRestore]);
 
   const loadContext = useCallback(async (target: string) => {
     const operation = ++contextOperation.current;
@@ -188,6 +189,36 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     } finally { setSubmitting(false); }
   }, [mode, branch, base, busy, submitting, host, sessionId, focusComposerSoon]);
 
+  const submitArgument = useCallback(async (next: WorktreeMode, name: string) => {
+    if (!sessionId || !host.connected || submitting || launcherPending.current) throw new Error("This action is not available.");
+    if (next === "move" && status !== "idle") throw new Error("Wait for this session to finish before moving.");
+    const branch = name.trim();
+    if (!branch) throw new Error("Enter a branch name.");
+    const recovery = launcherRecovery.current.get(sessionId);
+    if (recovery && (recovery.mode !== next || recovery.branch !== branch)) throw new Error(`Retry ${recovery.branch} first; its checkout was already created.`);
+    const generation = launcherOperation.current;
+    launcherPending.current = true;
+    setSubmitting(true);
+    try {
+      const result = await host.request(client => {
+        const api = client.plugin(worktreesContract);
+        if (recovery) return api.retry({ sessionId });
+        if (next === "create") return api.create({ sessionId, branch, base: "refs/heads/main" });
+        if (!currentBranch) throw new Error("The current branch is not available yet.");
+        return api.move({ sessionId, branch, base: currentBranch });
+      });
+      if (!result.ok) {
+        if (result.error.code === "session-initialization") launcherRecovery.current.set(sessionId, { mode: next, branch });
+        throw new Error(result.error.message);
+      }
+      launcherRecovery.current.delete(sessionId);
+      if (launcherOperation.current === generation) host.focusSession(result.value.sessionId);
+    } finally {
+      launcherPending.current = false;
+      setSubmitting(false);
+    }
+  }, [host, sessionId, currentBranch, status, submitting]);
+
   const retry = useCallback(async () => {
     if (!recovery || !mode || submitting) return;
     setSubmitting(true);
@@ -210,7 +241,6 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
   const freshSession = useCallback(async (checkout: "current" | "primary") => {
     if (!sessionId || submitting) return;
     const operation = ++freshOperation.current;
-    freshPending.current = true;
     setSubmitting(true);
     setSessionFailure(undefined);
     try {
@@ -225,10 +255,7 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     } catch (error) {
       if (freshOperation.current === operation) setSessionFailure({ code: "session-initialization", message: reason(error) });
     } finally {
-      if (freshOperation.current === operation) {
-        freshPending.current = false;
-        setSubmitting(false);
-      }
+      if (freshOperation.current === operation) setSubmitting(false);
     }
   }, [sessionId, submitting, host, focusComposerSoon]);
 
@@ -296,10 +323,10 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     host, push, repository, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
     lifecycle, details, lifecycleFailure, removeAfterMerge, discard, lifecycleBlocked,
     refreshContext: () => { if (sessionId) void loadContext(sessionId); },
-    open, close, dismiss, setBranch, setBase, submit: () => void submit(), retry: () => void retry(), freshSession: checkout => void freshSession(checkout),
+    open, close, dismiss, setBranch, setBase, submitArgument, submit: () => void submit(), retry: () => void retry(), freshSession: checkout => void freshSession(checkout),
     openLifecycle: action => void openLifecycle(action), dismissLifecycle, setRemoveAfterMerge, setDiscard, submitLifecycle: () => void submitLifecycle(),
     focusComposer: () => host.focusComposer(),
   }), [host, push, repository, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
-    lifecycle, details, lifecycleFailure, removeAfterMerge, discard, lifecycleBlocked, loadContext, open, close, dismiss, submit, retry, freshSession, openLifecycle, dismissLifecycle, submitLifecycle]);
+    lifecycle, details, lifecycleFailure, removeAfterMerge, discard, lifecycleBlocked, loadContext, open, close, dismiss, submitArgument, submit, retry, freshSession, openLifecycle, dismissLifecycle, submitLifecycle]);
   return <WorktreesContext.Provider value={value}>{children}</WorktreesContext.Provider>;
 }

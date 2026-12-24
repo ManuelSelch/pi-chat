@@ -65,6 +65,9 @@ export interface PluginCommand {
   readonly placements: readonly CommandPlacement[];
   readonly disabled?: boolean;
   readonly keywords?: readonly string[];
+  /** Optional slash spelling in the shell launcher, without the leading slash. */
+  readonly alias?: string;
+  readonly argument?: { label: string; hint?: string; submit(value: string): Promise<void> };
   readonly context?: { repository: string; branch: string; detail?: string };
   run(): void;
 }
@@ -94,8 +97,8 @@ export interface PluginUIHost {
 }
 
 /** Static metadata plus an action hook that reads the plugin's own context. */
-export interface PluginCommandDefinition extends Omit<PluginCommand, "run" | "disabled"> {
-  useAction(): Pick<PluginCommand, "run" | "disabled" | "keywords" | "context">;
+export interface PluginCommandDefinition extends Omit<PluginCommand, "run" | "disabled" | "argument"> {
+  useAction(): Pick<PluginCommand, "run" | "disabled" | "keywords" | "context" | "argument">;
 }
 
 /** Explicit widget destination and shell capability; no widget-text parsing or host RPC. */

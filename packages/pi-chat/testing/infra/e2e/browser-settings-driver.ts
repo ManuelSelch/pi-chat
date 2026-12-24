@@ -26,6 +26,7 @@ export class BrowserSettingsDriver {
   async openFromSwitcher(): Promise<void> {
     await this.page.locator("body").press("Meta+o");
     const search = this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
+    await this.page.getByRole("button", { name: "/ Actions", exact: true }).click();
     await search.fill("/set");
     await expect(this.page.getByRole("option", { name: /Action: Settings/ })).toHaveAttribute("aria-selected", "true");
     await search.press("Enter");

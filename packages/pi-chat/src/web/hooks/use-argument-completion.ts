@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { CommandCompletionItem } from "../../../../../shared/protocol.js";
+import type { CommandCompletionItem } from "../../shared/protocol.js";
 import type { ArgumentContext } from "../utils/argument-completion.js";
 
 type Complete = (sessionId: string, commandName: string, prefix: string, signal?: AbortSignal) => Promise<CommandCompletionItem[]>;

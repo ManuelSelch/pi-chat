@@ -150,7 +150,7 @@ function matchScore(value: string, needle: string): number | undefined {
 }
 
 function rank(item: QuickOpenItem, needle: string): number | undefined {
-  const primary = [item.title, ...(item.action?.keywords ?? []), ...(item.kind === "worktree" ? [item.branch] : [])];
+  const primary = [item.title, item.action?.alias, ...(item.action?.keywords ?? []), ...(item.kind === "worktree" ? [item.branch] : [])];
   const context = [item.action?.context?.repository, item.action?.context?.branch, item.action?.context?.detail, item.project, item.projectPath, item.displayPath, item.repositoryName, item.repositoryPath, item.branch];
   const scores = [...primary.map((value) => ({ value, penalty: 0 })), ...context.map((value) => ({ value, penalty: 10 }))]
     .flatMap(({ value, penalty }) => {
@@ -182,8 +182,13 @@ export function rankQuickOpen(items: readonly QuickOpenItem[], query: string, li
       .sort(compareItems).slice(0, limit);
   }
 
+  const slashName = kind === "action" && /^\/\S+$/.test(query) ? text : undefined;
   return candidates
-    .map((item) => ({ item, score: rank(item, text) }))
+    .map((item) => {
+      const alias = item.action?.alias;
+      const score = slashName && alias?.startsWith(slashName) ? -1 / (1 + alias.length - slashName.length) : rank(item, text);
+      return { item, score };
+    })
     .filter((entry): entry is { item: QuickOpenItem; score: number } => entry.score !== undefined)
     .sort((left, right) => {
       // Keep folder/action matches prominent, then list every matching session by date.

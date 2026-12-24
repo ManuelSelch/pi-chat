@@ -28,7 +28,7 @@ export interface WorktreesServices {
   withSessionScope<T>(projectPaths: readonly string[], operation: (scope: WorktreeSessionScope) => Promise<T>): Promise<T>;
 }
 
-interface Recovery { projectPath: string; sourceSessionPath?: string }
+interface Recovery { projectPath: string; sourceSessionPath?: string; relocate: boolean }
 
 function failure(code: WorktreeErrorCode, message: string): WorktreeResult<never> {
   return { ok: false, error: { code, message } };
@@ -99,7 +99,7 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
       return { ok: true, value: { sessionId: next, projectPath } };
     } catch (error) {
       const code = classify(error, "session-initialization");
-      if (code !== "session-busy") recovery.set(sessionId, { projectPath, ...(sourceSessionPath ? { sourceSessionPath } : {}) });
+      if (code !== "session-busy") recovery.set(sessionId, { projectPath, relocate, ...(sourceSessionPath ? { sourceSessionPath } : {}) });
       return failure(code, message(error, "Opening a session in the new checkout failed.")) as WorktreeResult<{ sessionId: string; projectPath: string }>;
     }
   }
@@ -212,7 +212,7 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
     async retry(sessionId: string) {
       const pending = recovery.get(sessionId);
       if (!pending) return failure("session-initialization", "There is nothing to retry.") as WorktreeResult<{ sessionId: string; projectPath: string }>;
-      return activate(pending.projectPath, pending.sourceSessionPath, sessionId, true);
+      return activate(pending.projectPath, pending.sourceSessionPath, sessionId, pending.relocate);
     },
   };
 }

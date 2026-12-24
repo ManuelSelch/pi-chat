@@ -174,7 +174,7 @@ export class WorktreeHostDriver {
     await this.capture(() => this.client().move({ sessionId: "source", branch: target.branch, base: target.base ?? this.currentBranch() }));
   }
 
-  async retryMove(): Promise<void> {
+  async retrySessionEntry(): Promise<void> {
     const result = await this.capture(() => this.client().retry({ sessionId: "source" }));
     if (!result.ok) throw new Error(`Retry failed: ${result.error.code}`);
   }

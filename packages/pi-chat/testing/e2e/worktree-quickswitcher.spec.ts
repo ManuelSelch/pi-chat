@@ -15,20 +15,21 @@ for (const width of [1024, 390]) {
     const source = await app.sessions.create({ responses: [] });
     await app.focus.typeWithoutRefocusing("Keep my source draft");
 
-    await app.quickOpen.open();
-    await app.quickOpen.search("new worktree");
-    await app.quickOpen.activateSelected();
+    await app.quickOpen.openCommands();
+    await app.quickOpen.typeCommand("worktree");
+    await app.quickOpen.shouldHaveSelectedAction("New worktree");
+    await app.quickOpen.completeCommand();
 
     await app.sessions.shouldShowWorktreeForm("create");
     await app.quickOpen.shouldHaveSingleWorkspaceDialog();
 
     await app.quickOpen.backFromAction();
 
-    await app.quickOpen.shouldHaveSearch("new worktree");
+    await app.quickOpen.shouldHaveSearch("/worktree");
     await app.quickOpen.shouldHaveSelectedAction("New worktree");
 
     await app.quickOpen.activateSelected();
-    const created = await app.sessions.createWorktree({ branch: "feat/keyboard-create", base: "main", responses: [] });
+    const created = await app.sessions.createWorktree({ branch: "feat/keyboard-create", responses: [] });
 
     await app.focus.shouldBeOnComposer();
     await app.focus.shouldHaveDraft("");

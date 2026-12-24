@@ -84,10 +84,9 @@ connection and busy state. Menu clearing/dismissal stays with each menu.
 Extension commands keep their native Pi path. Restart is available through
 the `/pi-chat restart` backend command.
 
-Argument-completion state is composer-local. Requests capture session, draft and
-caret context; changing that context aborts/invalidates the local wait. Late
-replies cannot insert into another draft. The provider owns filtering and the
-replacement value; selecting it inserts without executing.
+⌘O opens normal Quick Switcher search; Tab cycles its categories. ⌘K opens the same switcher with `/` prefilled. In slash mode, Tab completes a command or argument, and Enter submits. Results show action titles, not aliases. Direct composer commands, including `/new`, stay available.
+
+The switcher and composer share Pi argument completion, but each owns its input. Requests capture session, input and caret; a new context invalidates stale suggestions. Choosing a completion inserts it without executing or changing the other input.
 
 ### Session navigation and drafts
 
@@ -161,7 +160,10 @@ discovery. The inbox header uses the catalogue's `quickChats` marker to label
 home-folder sessions “Quick Chat”; other header project names retain their runtime
 labels. This presentation does not modify runtime inventory. Row actions continue using original identities. The panel has no search field; empty project groups, Inbox status groups and an empty Later shelf are omitted entirely.
 
-### Agent worktree handoffs
+### Worktree commands and agent handoffs
+
+- Worktrees contributes launcher aliases and inline branch arguments for **New worktree** and **Move session to worktree**. Creation uses local `main` and fails visibly if it is absent; Move keeps the current branch as its base and preserves the conversation and draft, not source edits.
+- Push, merge and removal use the same launcher window for their plugin-owned preflight and confirmations. The launcher delegates Git operations to the plugin.
 
 - The Worktrees plugin contributes [two native Pi tools](../plugins/worktrees/src/host/session-tools.ts). The plugin validates the linked checkout and asks for confirmation. See [plugin session tools](plugin-runtime.md#native-pi-session-tools) for how Pi Server loads and withdraws contributions.
 - Move waits for Pi to settle and for the source prompt to finish, then uses the existing runtime relocation and `session.replaced` path. Start publishes a new live runtime before submitting its kickoff. Only replacement changes browser focus; neither tool adds a wire operation.

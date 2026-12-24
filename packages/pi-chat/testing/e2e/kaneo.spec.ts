@@ -23,7 +23,7 @@ test("one saved repository project follows new worktrees and survives backend re
   await app.kaneo.shouldHaveProject("Pi Chat");
   await app.kaneo.shouldShowTasks(["PIC-44", "PIC-42", "PIC-39"]);
   await app.sessions.openWorktreeCreation();
-  const worktree = await app.sessions.createWorktree({ branch: "feat/kaneo-panel", base: "main", responses: [{ prompt: "Save worktree session", reply: "Worktree session saved" }] });
+  const worktree = await app.sessions.createWorktree({ branch: "feat/kaneo-panel", responses: [{ prompt: "Save worktree session", reply: "Worktree session saved" }] });
   await app.chat.sendPrompt("Save worktree session");
   await app.chat.shouldShowAssistantReply("Worktree session saved");
   await app.kaneo.open();
@@ -45,7 +45,7 @@ test("saving from a worktree updates sibling sessions without changing another r
   await app.kaneo.open();
   await app.kaneo.saveProject("Pi Chat");
   await app.sessions.openWorktreeCreation();
-  const worktree = await app.sessions.createWorktree({ branch: "feat/project-mapping", base: "main", responses: [] });
+  const worktree = await app.sessions.createWorktree({ branch: "feat/project-mapping", responses: [] });
   await app.kaneo.open();
 
   await app.kaneo.saveProject("StudioPilot");

@@ -11,8 +11,8 @@ export interface BrowserSessionHandle { readonly [handleBrand]: true }
 export interface CreateBrowserSessionOptions extends TestSessionResources {
   responses: readonly AssistantResponse[];
 }
-export interface WorktreeSessionTarget { branch: string; base?: string }
-export interface CreateWorktreeSessionOptions extends CreateBrowserSessionOptions { branch: string; base: string }
+export interface WorktreeSessionTarget { branch: string }
+export interface CreateWorktreeSessionOptions extends CreateBrowserSessionOptions { branch: string }
 
 /** Session identity comes from rendered sidebar rows, never from their order. */
 export class BrowserSessionsDriver {
@@ -55,7 +55,7 @@ export class BrowserSessionsDriver {
   async openWorktreeCreation(): Promise<void> {
     await this.openWorktreeActions();
     await new QuickOpenFolderPathDriver(this.page, this.world).selectAction("New worktree");
-    await expect(this.worktreeForm("New worktree")).toBeVisible();
+    await this.shouldShowWorktreeForm("create");
   }
 
   async openWorktreeMove(): Promise<void> {
@@ -67,18 +67,18 @@ export class BrowserSessionsDriver {
     await this.closePhoneNavigation();
     await this.openWorktreeActions();
     await new QuickOpenFolderPathDriver(this.page, this.world).selectAction("Move session to worktree");
-    await expect(this.worktreeForm("Move session to worktree")).toBeVisible();
+    await this.shouldShowWorktreeForm("move");
   }
 
   async createWorktree(options: CreateWorktreeSessionOptions): Promise<BrowserSessionHandle> {
     const release = this.world.reserveSession(options.responses, options);
     try {
-      const form = this.worktreeForm("New worktree");
-      await form.getByRole("textbox", { name: "Branch name", exact: true }).fill(options.branch);
-      await this.selectBase(form, options.base);
+      const input = this.worktreeInput();
+      await input.fill(`/worktree ${options.branch}`);
       const before = this.selectedSessionId;
       assert(before, "Create a source session before opening worktree creation");
-      await form.getByRole("button", { name: "Create", exact: true }).click();
+      await input.press("Enter");
+      await expect(this.page.getByRole("dialog", { name: "Quick switcher" })).not.toBeVisible();
       const id = await this.waitForSelectionChange(before);
       const handle = Object.freeze({ [handleBrand]: true as const });
       this.ids.set(handle, id);
@@ -91,10 +91,10 @@ export class BrowserSessionsDriver {
     const before = this.ids.get(session);
     assert(before, "Unknown session handle");
     if (this.pendingMoveTitle !== undefined) this.titles.set(session, this.pendingMoveTitle);
-    const form = this.worktreeForm("Move session to worktree");
-    await form.getByRole("textbox", { name: "Branch name", exact: true }).fill(target.branch);
-    if (target.base) await this.selectBase(form, target.base);
-    await form.getByRole("button", { name: "Create worktree and move session", exact: true }).click();
+    const input = this.worktreeInput();
+    await input.fill(`/worktree-move ${target.branch}`);
+    await input.press("Enter");
+    await expect(this.page.getByRole("dialog", { name: "Quick switcher" })).not.toBeVisible();
     this.ids.set(session, await this.waitForSelectionChange(before));
   }
 
@@ -117,14 +117,12 @@ export class BrowserSessionsDriver {
     await expect(this.page.getByRole("main").getByText("worktree-context-probe", { exact: false })).toHaveCount(1);
   }
 
-  private worktreeForm(name: string): Locator { return this.page.locator(`form[aria-label="${name}"]`); }
+  private worktreeInput(): Locator {
+    return this.page.getByRole("dialog", { name: "Quick switcher" }).getByRole("textbox", { name: "Search folders, worktrees, sessions and actions" });
+  }
   private worktreePath(branch: string): string {
     const repository = this.world.projectPath;
     return join(dirname(repository), `${basename(repository)}-worktrees`, branch.replaceAll("/", "-"));
-  }
-  private async selectBase(form: Locator, base: string): Promise<void> {
-    await form.getByRole("combobox", { name: "Base branch" }).click();
-    await this.page.getByRole("option", { name: base, exact: true }).click();
   }
   private async waitForSelectionChange(before: string | undefined): Promise<string> {
     await this.openNavigation();
@@ -289,9 +287,11 @@ export class BrowserSessionsDriver {
 
   async shouldShowWorktreeForm(mode: "create" | "move"): Promise<void> {
     const name = mode === "create" ? "New worktree" : "Move session to worktree";
-    await expect(this.page.getByRole("dialog", { name, exact: true })).toBeVisible();
-    await expect(this.worktreeForm(name)).toBeVisible();
-    await expect(this.worktreeForm(name).getByRole("textbox", { name: "Branch name", exact: true })).toBeFocused();
+    const dialog = this.page.getByRole("dialog", { name: "Quick switcher" });
+    await expect(dialog.getByRole("group", { name, exact: true })).toBeVisible();
+    await expect(this.worktreeInput()).toHaveValue(mode === "create" ? "/worktree " : "/worktree-move ");
+    await expect(this.worktreeInput()).toBeFocused();
+    if (mode === "create") await expect(dialog.getByText("Starts from main")).toBeVisible();
   }
 
   async openWorktreeActions(): Promise<void> {

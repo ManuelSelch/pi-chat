@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Group, ScrollArea, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { Button, Group, ScrollArea, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconBolt, IconClockPause, IconFolder, IconFolderPlus, IconGitBranch, IconSearch } from "@tabler/icons-react";
 import { InboxStatus } from "../../inbox/components/InboxStatus.js";
 import classes from "./QuickOpen.module.css";
@@ -10,6 +10,12 @@ import { usePointerModality } from "../../../../hooks/usePointerModality.js";
 import { WorkspaceModal } from "../../../../components/WorkspaceModal.js";
 
 import type { SessionAction } from "../../actions/utils/session-actions.js";
+import type { CommandCompletionItem, SlashCommand } from "../../../../../shared/protocol.js";
+import { applyArgumentCompletion, argumentContext } from "../../../../utils/argument-completion.js";
+import { useArgumentCompletion } from "../../../../hooks/use-argument-completion.js";
+
+const noCommands: readonly SlashCommand[] = [];
+const noCompletion = async () => [];
 
 interface QuickOpenProps {
   opened: boolean;
@@ -27,6 +33,10 @@ interface QuickOpenProps {
   onOpenProject: (path: string) => void;
   onNewSession: (path: string) => void;
   actions?: readonly SessionAction[];
+  piCommands?: readonly SlashCommand[];
+  sessionId?: string;
+  completeArguments?(sessionId: string, command: string, prefix: string, signal?: AbortSignal): Promise<CommandCompletionItem[]>;
+  runPiCommand?(input: string, sessionId: string): void;
   laterPaths?: ReadonlySet<string>;
 }
 
@@ -65,20 +75,42 @@ function SessionIndicator({ status }: { status: QuickOpenItem["status"] }) {
 }
 
 /** Scoped entity search and a small set of existing application actions. */
-export function QuickOpen({ opened, initialQuery = "", request = 0, inline = false, onClose, onOpenSettings, resume = false, embedded = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths }: QuickOpenProps) {
+export function QuickOpen({ opened, initialQuery = "", request = 0, inline = false, onClose, onOpenSettings, resume = false, embedded = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths, piCommands = noCommands, sessionId = "", completeArguments = noCompletion, runPiCommand }: QuickOpenProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const [slashMode, setSlashMode] = useState(false);
+  const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [failure, setFailure] = useState("");
+  const [pending, setPending] = useState(false);
+  const submitting = useRef(false);
+  const operation = useRef(0);
+  const returnSearch = useRef<{ query: string; active: number; slash: boolean } | undefined>(undefined);
+  const owner = useRef(sessionId);
+  owner.current = sessionId;
+  const commandOwner = useRef(sessionId);
   const activeRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const initialFocus = useRef(false);
   const switcherIntent = useRef(false);
   const { pointerActive, onPointerMove, reset: resetPointerModality } = usePointerModality();
 
-  const items = buildQuickOpenItems(catalogue, tabs, actions, laterPaths);
+  // A spaced action prefix is used by contextual app menus, not by Pi slash discovery.
+  const nativeActions = (query.startsWith("/ ") ? noCommands : piCommands).filter(command => !actions.some(action => action.alias === command.name)).map((command): SessionAction => ({
+    id: `pi:${command.name}`, name: command.name, alias: command.name, description: command.description ?? "", run: () => {},
+  }));
+  const availableActions = [...actions, ...nativeActions];
+  const byAlias = new Map(availableActions.filter(action => action.alias).map(action => [action.alias, action]));
+  const alias = query.match(/^\/([^\s]+) /)?.[1];
+  const command = alias ? byAlias.get(alias) : undefined;
+  const extension = command?.id.startsWith("pi:");
+  const editing = Boolean(command && (command.argument || extension));
+  const context = (opened || (inline && expanded)) && extension && commandOwner.current === sessionId && !pending ? argumentContext(query, selection.start, selection.end, piCommands) : undefined;
+  const completions = useArgumentCompletion(sessionId, query, context, completeArguments);
   const scopeKind = parseQuickOpenQuery(query).kind;
+  const items = buildQuickOpenItems(catalogue, tabs, availableActions, laterPaths);
   const rankedResults = rankQuickOpen(items, query);
-  const results = query.trim() ? folderSearchChoices(rankedResults) : rankedResults;
+  const results = editing ? [] : query.trim() ? folderSearchChoices(rankedResults) : rankedResults;
   // Catalogue snapshots can remove results without a query edit.
   const rawActive = Math.min(active, Math.max(0, results.length - 1));
   const selectedIndex = results[rawActive]?.disabled
@@ -109,18 +141,68 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
   useEffect(() => {
     // Back from Settings preserves the query, scope and active result.
     if (opened && !resume) {
+      returnSearch.current = undefined;
+      commandOwner.current = owner.current;
       setQuery(initialQuery);
+      setSlashMode(initialQuery.startsWith("/") && !initialQuery.startsWith("/ ") && !!runPiCommand);
+      setSelection({ start: initialQuery.length, end: initialQuery.length });
+      setFailure("");
       setActive(0);
       resetPointerModality();
     }
-  }, [opened, resume, initialQuery, request, resetPointerModality]);
+  }, [opened, resume, initialQuery, request, resetPointerModality, runPiCommand]);
+
+  useEffect(() => () => { operation.current++; }, [request, opened]);
 
   useEffect(() => {
     if (!pointerActive) activeRef.current?.scrollIntoView({ block: "nearest" });
   }, [active, pointerActive]);
 
+  function update(value: string, caret = value.length) {
+    if (!editing) commandOwner.current = sessionId;
+    setQuery(value);
+    setSelection({ start: caret, end: caret });
+    setActive(0);
+    setFailure("");
+    if (inline) setExpanded(true);
+  }
+
+  function fill(value: string, caret = value.length) {
+    update(value, caret);
+    requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.setSelectionRange(caret, caret); });
+  }
+
+  function close() {
+    if (inline) { setExpanded(false); setQuery(""); setSlashMode(false); }
+    onClose();
+  }
+
+  function submitCommand() {
+    if (!command || command.disabled || submitting.current) return;
+    if (commandOwner.current !== sessionId) { setFailure("The active session changed. Choose the command again."); return; }
+    if (!command.argument) {
+      if (extension && sessionId) { runPiCommand?.(query.trim(), sessionId); close(); }
+      return;
+    }
+    const value = query.slice((alias?.length ?? 0) + 2).trim();
+    if (!value) { setFailure(`Enter a ${command.argument.label}.`); return; }
+    const generation = operation.current;
+    submitting.current = true;
+    setPending(true);
+    setFailure("");
+    void command.argument.submit(value).then(() => {
+      if (operation.current === generation) close();
+    }, (error: unknown) => {
+      if (operation.current === generation && owner.current === sessionId) setFailure(error instanceof Error ? error.message : String(error));
+    }).finally(() => { submitting.current = false; setPending(false); });
+  }
+
   function choose(item: QuickOpenItem): void {
-    if (item.disabled) return;
+    if (item.disabled || pending) return;
+    if (item.action?.alias && (item.action.argument || item.action.id.startsWith("pi:"))) {
+      beginArguments(item.action.alias);
+      return;
+    }
     if (item.kind === "action" && item.action?.id === "settings" && onOpenSettings) {
       onOpenSettings();
       return;
@@ -133,15 +215,50 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
     else if (item.kind === "projectAction") {
       if (item.targetPath) onNewSession(item.targetPath);
     } else onOpenProject(item.path);
-    if (inline) { setExpanded(false); setQuery(""); }
-    onClose();
+    close();
+  }
+
+  function beginArguments(alias: string) {
+    returnSearch.current = { query, active: selectedIndex, slash: slashMode };
+    setSlashMode(true);
+    fill(`/${alias} `);
+  }
+
+  function backToSearch() {
+    const previous = returnSearch.current;
+    returnSearch.current = undefined;
+    fill(previous?.query ?? "/");
+    if (previous) { setSlashMode(previous.slash); setActive(previous.active); }
   }
 
   function keyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.nativeEvent.isComposing) return;
+    if (pending) { if (event.key === "Enter" || event.key === "Escape") { event.preventDefault(); event.stopPropagation(); } return; }
+    if (editing) {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); backToSearch(); }
+      else if (event.key === "Enter") { event.preventDefault(); submitCommand(); }
+      else if (completions.length && event.key === "Tab" && !event.shiftKey && context) {
+        event.preventDefault();
+        const completion = applyArgumentCompletion(query, context, completions[Math.min(active, completions.length - 1)]!.value);
+        fill(completion.input, completion.caret);
+      } else if (completions.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.preventDefault();
+        setActive((Math.min(active, completions.length - 1) + (event.key === "ArrowDown" ? 1 : -1) + completions.length) % completions.length);
+      }
+      return;
+    }
     if (inline && event.key === "Escape") { event.stopPropagation(); switcherIntent.current = false; setExpanded(false); inputRef.current?.blur(); return; }
     if (inline && !query.trim() && !switcherIntent.current && event.key === "Enter") { event.preventDefault(); onNewSession(""); return; }
     if (inline && (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Tab")) switcherIntent.current = true;
+    if (event.key === "Tab" && slashMode) {
+      const action = results[selectedIndex]?.action;
+      if (!event.shiftKey && action?.alias && !action.disabled) {
+        event.preventDefault();
+        if (action.argument || action.id.startsWith("pi:")) beginArguments(action.alias);
+        else fill(`/${action.alias}`);
+      }
+      return;
+    }
     if (event.key === "Tab") {
       event.preventDefault();
       event.stopPropagation();
@@ -182,7 +299,17 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
           onFocus={() => { if (inline && !initialFocus.current) setExpanded(true); }}
           onClick={() => { if (inline) setExpanded(true); }}
           value={query}
-          onChange={(event) => { setQuery(event.currentTarget.value); setActive(0); if (inline) setExpanded(true); }}
+          readOnly={pending}
+          onChange={(event) => {
+            const input = event.currentTarget;
+            const value = input.value;
+            setSlashMode(value.startsWith("/") && !value.startsWith("/ ") && (slashMode || !query.startsWith("/")) && (!!runPiCommand || actions.some(action => action.alias)));
+            update(value, input.selectionStart ?? value.length);
+          }}
+          onSelect={event => {
+            const input = event.currentTarget;
+            setSelection({ start: input.selectionStart ?? query.length, end: input.selectionEnd ?? query.length });
+          }}
           onKeyDown={keyDown}
           variant={inline ? "default" : "unstyled"}
           size="md"
@@ -190,20 +317,35 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
         />
 
         {(!inline || expanded) && <>
-        <Group gap={4} px={8} aria-label="Search scopes">
+        {!slashMode && !editing && <Group gap={4} px={8} aria-label="Search scopes">
           {scopes.map((scope) => (
             <UnstyledButton key={scope.prefix} className={classes.scope} aria-pressed={scope.kind === scopeKind}
               onClick={() => {
-                setQuery(scope.prefix);
-                setActive(0);
+                setSlashMode(false);
+                update(scope.prefix);
                 inputRef.current?.focus();
               }}>
               {scope.label}
             </UnstyledButton>
           ))}
-        </Group>
+        </Group>}
 
-        <ScrollArea.Autosize
+        {editing && command ? <Stack gap="xs" px={10} pb={6} role="group" aria-label={command.name}>
+          <Group gap="xs"><Text size="sm">{command.name}</Text>{command.argument && <Text size="xs" c="dimmed">&lt;{command.argument.label}&gt;</Text>}
+            {extension && <Text size="xs" c="dimmed">{piCommands.find(item => item.name === alias)?.argumentHint}</Text>}
+            <Button ml="auto" size="compact-xs" variant="subtle" color="gray" onClick={backToSearch} disabled={pending}>Back to search</Button>
+          </Group>
+          {command.argument?.hint && <Text size="xs" c="dimmed">{command.argument.hint}</Text>}
+          {failure && <Text role="alert" size="sm" c="red">{failure}</Text>}
+          {context && completions.length > 0 && <ScrollArea.Autosize mah="40vh"><Stack gap={2} role="listbox" aria-label="Command arguments">
+            {completions.map((item, index) => <UnstyledButton key={`${item.value}:${index}`} className={classes.row} p="6px 8px" role="option" aria-selected={Math.min(active, completions.length - 1) === index} onClick={() => {
+              const completion = applyArgumentCompletion(query, context, item.value);
+              fill(completion.input, completion.caret);
+            }}><Text size="sm">{item.label}</Text></UnstyledButton>)}
+          </Stack></ScrollArea.Autosize>}
+          <Group justify="space-between"><Text size="xs" c="dimmed">{completions.length ? "Tab to complete, Enter to run" : "Enter to run, Esc to go back"}</Text>
+            <Button size="compact-sm" onClick={submitCommand} loading={pending} disabled={command.disabled}>Run</Button></Group>
+        </Stack> : <ScrollArea.Autosize
           mah="55vh"
           type="scroll"
           scrollbarSize={6}
@@ -246,9 +388,9 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
               </UnstyledButton>
             ))}
           </Stack>
-        </ScrollArea.Autosize>
+        </ScrollArea.Autosize>}
 
-        {!inline && <Text size="xs" c="dimmed" px={10}>Tab to cycle filters · ↑↓ to move · Enter to open · Esc to close</Text>}
+        {!inline && !editing && <Text size="xs" c="dimmed" px={10}>{slashMode ? "Tab to complete, Enter to open" : "Tab to cycle filters, ↑↓ to move, Enter to open, Esc to close"}</Text>}
         </>}
       </Stack>
   );

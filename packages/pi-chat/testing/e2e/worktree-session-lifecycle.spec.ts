@@ -17,7 +17,7 @@ test("the branch New worktree command opens an empty conversation and preserves 
   await app.focus.typeWithoutRefocusing("Keep this source draft");
 
   await app.sessions.openWorktreeCreation();
-  const created = await app.sessions.createWorktree({ branch: "feat/new-feature", base: "main", responses: [] });
+  const created = await app.sessions.createWorktree({ branch: "feat/new-feature", responses: [] });
 
   await app.focus.shouldBeOnComposer();
   await app.focus.shouldHaveDraft("");
@@ -71,7 +71,8 @@ test("closing Move restores composer focus and the original draft", async () => 
   await app.focus.typeWithoutRefocusing("Continue discussing on main");
   await app.sessions.openWorktreeMove();
 
-  await app.focus.dismissDialog("Move session to worktree");
+  await app.quickOpen.backFromAction();
+  await app.quickOpen.close();
 
   await app.focus.typeWithoutRefocusing(" without moving");
   await app.focus.shouldHaveDraft("Continue discussing on main without moving");

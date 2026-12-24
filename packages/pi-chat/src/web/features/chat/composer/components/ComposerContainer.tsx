@@ -1,13 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useHotkeys } from "@mantine/hooks";
-import { argumentContext, applyArgumentCompletion } from "../utils/argument-completion.js";
-import { useArgumentCompletion } from "../hooks/use-argument-completion.js";
+import { argumentContext, applyArgumentCompletion } from "../../../../utils/argument-completion.js";
+import { useArgumentCompletion } from "../../../../hooks/use-argument-completion.js";
 import { commandQuery, filterCommands, menuItems, type MenuItem } from "../utils/command-menu.js";
 import { atHome, visibleError } from "../../../../app/stores/app-state.js";
 import { selectComposer } from "../../../../app/stores/chat-selectors.js";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { useSessionActions } from "../../../sessions/actions/stores/SessionActionsProvider.js";
-import { hasVisibleDialog } from "../../../../hooks/composer-focus.js";
 import { useOverlays } from "../../../../app/overlays/OverlayController.js";
 import { clearInputIntent } from "../../../../app/keyboard/shortcuts.js";
 import { placeWidgets } from "../../../extensions/widgets/utils/widget-placement.js";
@@ -121,14 +120,8 @@ function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitt
 
 
 
-  function openCommandMenu(): void {
-    changeInput("/");
-    focus();
-  }
-
   useHotkeys(
     [
-      ["mod+K", () => { if (!overlays.anyOpen && !hasVisibleDialog()) openCommandMenu(); }],
       ["ctrl+C", () => {
         const hasSelection = Boolean(window.getSelection()?.toString());
         if (clearInputIntent({ hasSelection, input }) === "clear") changeInput("");
@@ -150,7 +143,8 @@ function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitt
     if (item.kind === "action") {
       setInput("");
       setActiveCommand(0);
-      item.run();
+      if (item.argument && item.alias) overlays.openQuickSwitcher(`/${item.alias} `);
+      else item.run();
       return;
     }
     setInput(`/${item.name} `);

@@ -63,6 +63,7 @@ interface OverlayControllerValue {
   resumeQuickOpen: boolean;
   quickOpenQuery: string;
   quickOpenRequest: number;
+  openQuickSwitcher(query?: string): void;
   resumeQuickSwitcher(): void;
   openSettings(origin?: SettingsOrigin): void;
   backFromSettings(): void;
@@ -133,6 +134,7 @@ export function OverlayController({ children }: { children: ReactNode }) {
     resumeQuickOpen: state.resumeQuickOpen,
     quickOpenQuery: state.quickOpenQuery,
     quickOpenRequest: state.quickOpenRequest,
+    openQuickSwitcher: query => dispatch({ type: "openQuickSwitcher", query }),
     resumeQuickSwitcher: () => dispatch({ type: "resumeQuickSwitcher" }),
     openSettings: enterSettings,
     backFromSettings: () => leaveSettings("back"),
