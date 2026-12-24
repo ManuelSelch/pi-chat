@@ -40,6 +40,7 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
   const [panel, setPanel] = useState(split && state !== 'session');
   const [palette, setPalette] = useState<Scope | undefined>(!split && state !== 'session' ? 'all' : undefined);
   const [initial, setInitial] = useState<Entry | undefined>(!split && state !== 'session' ? 'worktree' : undefined);
+  const [slashFirst, setSlashFirst] = useState(false);
   const [notice, setNotice] = useState('');
   const [originalBranch, setOriginalBranch] = useState('feat/worktree-session-management');
   const [command, setCommand] = useState<string>();
@@ -80,6 +81,7 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
       if (settings) return;
       setPanel(false);
       setInitial(undefined);
+      setSlashFirst(!split && key === 'k');
       if (split && key === 'k') { setPalette(undefined); setActive(0); setCommand('/'); focusComposer(); }
       else setPalette(split ? 'open' : 'all');
     };
@@ -91,6 +93,7 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
   function openLauncher(scope: Scope, entry?: Entry) {
     setPanel(false);
     setInitial(entry);
+    setSlashFirst(false);
     setPalette(scope);
   }
   function pick(entry: Entry, value?: string) {
@@ -166,7 +169,7 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
           }}/>
       </div>
     </main>
-    {palette && <Launcher key={palette + (initial ?? '')} scope={palette} initial={initial} noMain={state === 'no-main'} checkout={checkout}
+    {palette && <Launcher key={palette + (initial ?? '') + slashFirst} scope={palette} initial={initial} slashFirst={slashFirst} noMain={state === 'no-main'} checkout={checkout}
       onPick={pick} onClose={() => { setPalette(undefined); focusComposer(); }} />}
     <Modal opened={settings} onClose={() => { setSettings(false); focusComposer(); }} returnFocus={false} title="Settings" size="sm">
       <div className="form-context">Appearance &amp; keyboard</div>

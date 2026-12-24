@@ -33,11 +33,11 @@ function contextFor(id: Entry, checkout: string) {
   return undefined;
 }
 
-export function Launcher({ scope, initial, noMain, checkout, onPick, onClose }: {
-  scope: Scope; initial?: Entry; noMain: boolean; checkout: string; onPick(entry: Entry, argument?: string): void; onClose(): void;
+export function Launcher({ scope, initial, slashFirst, noMain, checkout, onPick, onClose }: {
+  scope: Scope; initial?: Entry; slashFirst: boolean; noMain: boolean; checkout: string; onPick(entry: Entry, argument?: string): void; onClose(): void;
 }) {
   const first = entries.find(entry => entry.id === initial);
-  const [query, setQuery] = useState(first?.command ? first.command + ' ' : '');
+  const [query, setQuery] = useState(first?.command ? first.command + ' ' : slashFirst ? '/' : '');
   const [category, setCategory] = useState<Category>('All');
   const [active, setActive] = useState(0);
   const [error, setError] = useState('');
@@ -82,8 +82,9 @@ export function Launcher({ scope, initial, noMain, checkout, onPick, onClose }: 
   return <Modal opened onClose={onClose} returnFocus={false} closeOnEscape={!command} transitionProps={{ duration: 0 }} title={scope === 'all' ? 'Open anything' : 'Quick open'} size="md">
     <form className="command-form" onSubmit={event => { event.preventDefault(); execute(); }}>
       <TextInput ref={input} data-autofocus aria-label="Search or enter a command" placeholder={scope === 'all' ? 'Find a session, action, or command' : 'Search'} leftSection={<IconSearch size={16}/>}
-        value={query} onChange={event => update(event.currentTarget.value)} onKeyDown={event => {
-          if (event.key === 'Escape' && command) { event.stopPropagation(); update(''); }
+        value={query} onFocus={event => { if (event.currentTarget.value === '/') event.currentTarget.setSelectionRange(1, 1); }}
+        onChange={event => update(event.currentTarget.value)} onKeyDown={event => {
+          if (event.key === 'Escape' && command) { event.stopPropagation(); update(slashFirst ? '/' : ''); }
           else if (event.key === 'Tab' && !event.shiftKey && scope === 'all') {
             if (command && suggestions[active]) { event.preventDefault(); update(command.command + ' ' + suggestions[active]); }
             else if (!command && selected?.command) { event.preventDefault(); complete(selected); }
@@ -94,9 +95,13 @@ export function Launcher({ scope, initial, noMain, checkout, onPick, onClose }: 
       {!command && <SegmentedControl fullWidth size="xs" className="launcher-categories" aria-label="Result category" value={category}
         data={[...categories]} onChange={value => { setCategory(value as Category); setActive(0); }}/>}
       {!command && <div className="launcher-results">
-        {matches.map(({ id, label, icon: Icon, group }, index) => <Button key={id} type="button" className="launcher-row" aria-current={index === active || undefined}
-          justify="space-between" variant={index === active ? 'light' : 'subtle'} color="gray" leftSection={<Icon size={16}/>} rightSection={<small>{id === 'review' ? 'Pi command' : group}</small>}
-          onClick={() => pick(entries.find(entry => entry.id === id)!)}>{label}</Button>)}
+        {matches.map((row, index) => {
+          const { id, label, icon: Icon, group } = row;
+          return <Button key={id} type="button" className="launcher-row" aria-current={index === active || undefined}
+            justify="space-between" variant={index === active ? 'light' : 'subtle'} color="gray" leftSection={<Icon size={16}/>}
+            rightSection={<small>{slash && id !== 'review' ? label : id === 'review' ? 'Pi command' : group}</small>}
+            onClick={() => pick(row)}>{slash ? row.command : label}</Button>;
+        })}
         {!matches.length && <span className="form-context">No matches</span>}
       </div>}
       {command && <div className="command-detail">
