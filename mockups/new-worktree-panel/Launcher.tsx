@@ -99,8 +99,8 @@ export function Launcher({ scope, initial, slashFirst, noMain, checkout, onPick,
           const { id, label, icon: Icon, group } = row;
           return <Button key={id} type="button" className="launcher-row" aria-current={index === active || undefined}
             justify="space-between" variant={index === active ? 'light' : 'subtle'} color="gray" leftSection={<Icon size={16}/>}
-            rightSection={<small>{slash && id !== 'review' ? label : id === 'review' ? 'Pi command' : group}</small>}
-            onClick={() => pick(row)}>{slash ? row.command : label}</Button>;
+            rightSection={<small>{id === 'review' ? 'Pi command' : row.command ? label : group}</small>}
+            onClick={() => pick(row)}>{row.command ?? label}</Button>;
         })}
         {!matches.length && <span className="form-context">No matches</span>}
       </div>}
