@@ -136,6 +136,25 @@ export class BrowserSettingsDriver {
     expect(geometry.height).toBe(geometry.viewportHeight);
   }
 
+  async shouldMatchWorkspaceHeader(): Promise<void> {
+    const appearance = async (header: Locator, action: string, title: string) => {
+      const button = header.getByRole("button", { name: action, exact: true });
+      const label = header.getByText(title, { exact: true });
+      return {
+        height: (await header.boundingBox())?.height,
+        background: await header.evaluate(node => getComputedStyle(node).backgroundColor),
+        divider: await header.evaluate(node => getComputedStyle(node).borderBottom),
+        button: await button.boundingBox(),
+        titleInset: (await label.boundingBox())?.x,
+        titleFont: await label.evaluate(node => getComputedStyle(node).font),
+      };
+    };
+    const workspace = await appearance(this.page.getByRole("banner"), "Sessions", "Home");
+    await this.open();
+
+    expect(await appearance(this.panel.getByRole("banner"), "Back", "Settings")).toEqual(workspace);
+  }
+
   async shouldShowOnlyChatVersion(): Promise<void> {
     const footer = this.panel.getByLabel("Pi Chat version", { exact: true });
     await expect(footer).toContainText(/^Pi Chat (dev|.+)$/);

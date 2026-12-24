@@ -8,6 +8,15 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async () => { await app.dispose(); });
 
+for (const [width, colorScheme] of [[1024, "light"], [390, "dark"]] as const) {
+  test(`matches the workspace header at ${width}px in ${colorScheme} mode`, async () => {
+    await app.browser.setViewport(width);
+    await app.browser.setColorScheme(colorScheme);
+
+    await app.settings.shouldMatchWorkspaceHeader();
+  });
+}
+
 test("opens a full Settings page with separate sections and only Pi Chat's version", async () => {
   await app.settings.open();
 

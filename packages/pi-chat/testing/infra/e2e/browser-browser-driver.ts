@@ -8,6 +8,11 @@ export class BrowserBrowserDriver {
     await this.page.setViewportSize({ width, height });
   }
 
+  async setColorScheme(colorScheme: "light" | "dark"): Promise<void> {
+    await this.page.emulateMedia({ colorScheme });
+    await expect(this.page.locator("html")).toHaveAttribute("data-mantine-color-scheme", colorScheme);
+  }
+
   async reload(): Promise<void> {
     await pageCoverage.get(this.page)?.checkpoint();
     await this.page.reload({ waitUntil: "networkidle" });
