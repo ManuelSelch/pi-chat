@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ActionIcon, Button, createTheme, MantineProvider, Modal, Popover, Textarea, TextInput } from '@mantine/core';
-import { IconCommand, IconFolder, IconGitBranch, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
+import { IconCommand, IconFolder, IconGitBranch, IconPlus, IconX } from '@tabler/icons-react';
 import { Agentation } from 'agentation';
 import { seedAgentationSettings } from '../dev-toolbar/agentation-settings';
+import { Launcher, type Entry, type Scope } from './Launcher';
 import '@mantine/core/styles.css';
 import './styles.css';
 import '../dev-toolbar/embed.css';
@@ -36,8 +37,11 @@ function NewWorktreeForm({ noMain, onCancel, onCreate }: { noMain: boolean; onCa
 
 function WorktreePanelMockup({ state }: { state: string | null }) {
   const [panel, setPanel] = useState(state !== 'session');
-  const [palette, setPalette] = useState(false);
-  const [command, setCommand] = useState('');
+  const [palette, setPalette] = useState<Scope>();
+  const [command, setCommand] = useState<string>();
+  const [settings, setSettings] = useState(false);
+  const [alternate, setAlternate] = useState(false);
+  const split = query.get('concept') === 'split';
   const [branch, setBranch] = useState('');
   const [current, setCurrent] = useState(true);
   const [draft, setDraft] = useState('Keep the create action keyboard-friendly.');
@@ -45,7 +49,12 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
   const composer = useRef<HTMLTextAreaElement>(null);
 
   function focusComposer() {
-    requestAnimationFrame(() => composer.current?.focus());
+    requestAnimationFrame(() => {
+      const input = composer.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
   }
   function closePanel() {
     setPanel(false);
@@ -53,29 +62,51 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
   }
   function create(newBranch: string) {
     setBranch(newBranch);
+    setAlternate(false);
+    setCommand(undefined);
     setNewDraft('');
     setCurrent(false);
     closePanel();
   }
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      const key = event.key.toLowerCase();
+      if (!(event.metaKey || event.ctrlKey) || (key !== 'k' && key !== 'o')) return;
       event.preventDefault();
+      if (settings) return;
       setPanel(false);
-      setCommand('');
-      setPalette(value => !value);
+      if (split && key === 'k') { setPalette(undefined); setActive(0); setCommand('/'); focusComposer(); }
+      else setPalette(split ? 'open' : 'all');
     };
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, []);
+  }, [split, settings]);
 
-  const canCreate = 'new worktree'.includes(command.trim().toLowerCase());
+  function pick(entry: Entry) {
+    setPalette(undefined);
+    setActive(0);
+    setCommand(entry === 'review' ? '/review ' : undefined);
+    if (entry === 'worktree') { setPanel(true); return; }
+    if (entry === 'settings') { setSettings(true); return; }
+    if (entry === 'new') create(current ? 'feat/worktree-session-management' : branch);
+    if (entry === 'open') { setAlternate(true); setBranch('main'); setCurrent(false); setNewDraft(''); }
+    focusComposer();
+  }
+  const argument = command?.match(/^\/review (\S*)$/)?.[1];
+  const options = argument !== undefined ? ['main', 'feat/worktree-session-management'].filter(value => value.includes(argument)) :
+    command?.startsWith('/') && !command.includes(' ') ? ['/review', 'New worktree'].filter(value => value.toLowerCase().includes(command.slice(1).toLowerCase())) : [];
+  const [active, setActive] = useState(0);
+  function choose(item: string) {
+    setActive(0);
+    if (argument !== undefined) { setCommand('/review ' + item + ' '); focusComposer(); }
+    else pick(item === '/review' ? 'review' : 'worktree');
+  }
   return <div className="worktree-demo">
     <header className="demo-header">
       <div className="demo-location"><IconFolder size={16}/><span>pi-chat</span><IconGitBranch size={15}/><code>{current ? 'feat/worktree-session-management' : branch}</code></div>
       <div className="demo-actions">
         {!current && <Button variant="subtle" color="gray" size="compact-sm" onClick={() => { setCurrent(true); focusComposer(); }}>Original session</Button>}
-        <ActionIcon variant="subtle" color="gray" aria-label="Open commands" onClick={() => { setCommand(''); setPanel(false); setPalette(true); }}><IconCommand size={17}/></ActionIcon>
+        <ActionIcon variant="subtle" color="gray" aria-label="Open commands" onClick={() => { setPanel(false); setPalette(split ? 'open' : 'all'); }}><IconCommand size={17}/></ActionIcon>
         <Popover opened={panel} onChange={open => { setPanel(open); if (!open) focusComposer(); }}
           returnFocus={false} trapFocus position="bottom-end" offset={10} width="min(390px, calc(100vw - 24px))">
           <Popover.Target><ActionIcon variant="default" aria-label="New worktree" aria-expanded={panel} onClick={() => panel ? closePanel() : setPanel(true)}><IconPlus size={18}/></ActionIcon></Popover.Target>
@@ -88,19 +119,31 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
         {current ? <>
           <div className="demo-message">Tighten up the worktree creation flow.</div>
           <p>The existing session and its draft stay here. Creating a worktree opens a separate session.</p>
-        </> : <h1>New session</h1>}
+        </> : <h1>{alternate ? 'Review session navigation' : 'New session'}</h1>}
       </div>
       <div className="demo-composer">
+        {options.length > 0 && <div className="composer-options" aria-label={argument === undefined ? 'Composer commands' : 'Branch arguments'}>
+          {options.map((item, index) => <Button key={item} variant={index === active ? 'light' : 'subtle'} color="gray" justify="start" onClick={() => choose(item)}>{item}</Button>)}
+        </div>}
         <Textarea ref={composer} variant="unstyled" autosize minRows={2} placeholder="Message Pi" aria-label="Message Pi"
-          value={current ? draft : newDraft} onChange={event => (current ? setDraft : setNewDraft)(event.currentTarget.value)} />
+          value={command ?? (current ? draft : newDraft)} onChange={event => {
+            const value = event.currentTarget.value;
+            setActive(0);
+            if (command !== undefined || value === '/') setCommand(value);
+            else (current ? setDraft : setNewDraft)(value);
+          }} onKeyDown={event => {
+            if (event.key === 'Escape' && command !== undefined) { event.preventDefault(); setCommand(undefined); setActive(0); }
+            else if (options.length && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+              event.preventDefault(); setActive(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length);
+            } else if (options.length && (event.key === 'Enter' || event.key === 'Tab')) {
+              event.preventDefault(); choose(options[active] ?? options[0]!);
+            } else if (command === '/new' && event.key === 'Enter') { event.preventDefault(); pick('new'); }
+          }}/>
       </div>
     </main>
-    <Modal opened={palette} onClose={() => { setPalette(false); focusComposer(); }} returnFocus={false} title="Commands" size="sm">
-      <form className="command-form" onSubmit={event => { event.preventDefault(); if (canCreate) { setPalette(false); setPanel(true); } }}>
-        <TextInput data-autofocus autoFocus aria-label="Find a command" placeholder="Find a command" leftSection={<IconSearch size={16}/>}
-          value={command} onChange={event => setCommand(event.currentTarget.value)}/>
-        {canCreate ? <Button justify="start" type="submit" variant="light" color="gray" leftSection={<IconGitBranch size={16}/>}>New worktree</Button> : <span className="form-context">No matching commands</span>}
-      </form>
+    {palette && <Launcher key={palette} scope={palette} onPick={pick} onClose={() => { setPalette(undefined); focusComposer(); }} />}
+    <Modal opened={settings} onClose={() => { setSettings(false); focusComposer(); }} returnFocus={false} title="Settings" size="sm">
+      <div className="form-context">Appearance &amp; keyboard</div>
     </Modal>
   </div>;
 }
