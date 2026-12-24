@@ -1,5 +1,5 @@
 import { Component, createContext, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUI, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps, PluginWidgetLinkAction, PluginWidgetLinkContext, PluginFileLink, PluginFileLinkContext, PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
+import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUI, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps, PluginWidgetLinkAction, PluginWidgetLinkContext, PluginFileLink, PluginFileLinkContext, PluginSidePanelProps, PluginSidePanelTabs } from "@manuelselch/pi-sdk/plugins";
 import type { LoadedPluginUI } from "./load-plugin-ui.js";
 import { Bridge, BridgeOutlet, BridgePortals, Channel, useChannel } from "./plugin-bridge.js";
 
@@ -9,13 +9,14 @@ interface Published {
   blocking: boolean;
   workspace: { title: string; onClose(): void } | null;
   drafts: ReadonlySet<string>;
+  panelTabs: ReadonlyMap<string, PluginSidePanelTabs>;
   failed: boolean;
 }
 class Activation {
   active = true;
   mounted = false;
   readonly bridge = new Bridge();
-  readonly state = new Channel<Published>({ commands: [], blocking: false, workspace: null, drafts: new Set(), failed: false });
+  readonly state = new Channel<Published>({ commands: [], blocking: false, workspace: null, drafts: new Set(), panelTabs: new Map(), failed: false });
   patch(value: Partial<Published>) { this.state.set({ ...this.state.read(), ...value }); }
   contributions;
   constructor(public plugin: LoadedPluginUI) {
@@ -104,8 +105,22 @@ function PluginBindings({ activation, host, active }: { activation: Activation; 
     {ui.Workspace && ui.useWorkspace && <WorkspaceBinding activation={activation} active={active} useWorkspace={ui.useWorkspace} />}
     {ui.useOverlayOpen && <OverlayBinding activation={activation} useOverlayOpen={ui.useOverlayOpen} />}
     {ui.useDraftPresence && sessions.map(id => <DraftBinding key={id} activation={activation} sessionId={id} useDraftPresence={ui.useDraftPresence!} />)}
+    {active && activation.contributions.map(item => item.placement === "side-panel" && item.useTabs &&
+      <PanelTabsBinding key={item.id} id={item.id} activation={activation} useTabs={item.useTabs} />)}
     {active && <BridgePortals bridge={activation.bridge} />}
   </>;
+}
+function PanelTabsBinding({ activation, id, useTabs }: { activation: Activation; id: string; useTabs(): PluginSidePanelTabs }) {
+  const tabs = useTabs();
+  useLayoutEffect(() => {
+    const current = activation.state.read().panelTabs;
+    if (current.get(id) !== tabs) activation.patch({ panelTabs: new Map(current).set(id, tabs) });
+  }, [activation, id, tabs]);
+  useLayoutEffect(() => () => {
+    const next = new Map(activation.state.read().panelTabs);
+    if (next.delete(id)) activation.patch({ panelTabs: next });
+  }, [activation, id]);
+  return null;
 }
 function CommandBinding({ activation, command }: { activation: Activation; command: PluginCommandDefinition }) {
   const action = command.useAction();
@@ -237,7 +252,10 @@ export function usePluginHeaderActions() {
     .filter(item => item.available?.({ view: sessionId ? "transcript" : "home" }) ?? true);
 }
 export function usePluginSidePanels(context: PluginUIContext) {
-  return usePlugins().available.flatMap(slot => slot.activation.contributions).filter(item => item.placement === "side-panel").filter(item => item.available?.(context) ?? true);
+  return usePlugins().available.flatMap(({ activation, state }) => activation.contributions
+    .filter(item => item.placement === "side-panel")
+    .filter(item => item.available?.(context) ?? true)
+    .map(item => ({ ...item, tabs: state.panelTabs.get(item.id) })));
 }
 export function usePluginWidgetLinks() {
   const { sessionId, available } = usePlugins();

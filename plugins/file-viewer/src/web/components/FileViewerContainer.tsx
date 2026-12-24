@@ -41,7 +41,7 @@ export function FileViewerContainer({ renderToolbar, RefreshAction }: PluginSide
         state={refreshing ? "loading" : failed ? "error" : "idle"} onRefresh={view.onRefresh}/>
     </>)}
     {!view.host.connected && <Text role="status" size="xs" c="dimmed" p="xs">Disconnected. Reconnect to read files or send comments.</Text>}
-    <FileBrowserLayout treeToolbar={treeToolbar} navigation={close=><FileNavigation state={state} organization={view.organization} connected={view.host.connected} onOrganizationChange={view.onOrganizationChange} onScanRetry={view.onScanRetry} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
+    <FileBrowserLayout treeToolbar={treeToolbar} navigation={(close,visible)=><FileNavigation visible={visible} readScroll={view.readScroll} saveScroll={view.saveScroll} onToggleCategory={view.onToggleCategory} state={state} organization={view.organization} connected={view.host.connected} onOrganizationChange={view.onOrganizationChange} onScanRetry={view.onScanRetry} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
       {()=><section aria-label="File viewer" className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-h-[62px] shrink-0 items-center justify-between gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-3 py-2">
           <div className="min-w-0 flex-1">{state.selected ? <FileIdentity path={state.selected}/> : <Text size="xs" c="dimmed">Select a file</Text>}</div>

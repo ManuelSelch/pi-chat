@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode, type Ref, type UIEventHandler } from "react";
 import { Text, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { fileKind, type FileKind } from "./file-kind.js";
@@ -9,15 +9,22 @@ import type { FileOrganization } from "./FileOrganizationControl.js";
 interface Props {
   files:readonly TreeFile[]; organization:FileOrganization; label:string; selected:string|null;
   initiallyCollapsedKinds?:readonly FileKind[];
+  expansion?:Readonly<Record<string,boolean>>;
+  onToggleExpansion?(key:string,initial:boolean):void;
+  navigationRef?:Ref<HTMLElement>;
+  onScroll?:UIEventHandler<HTMLElement>;
   onSelect(path:string):void; renderSuffix?(path:string):ReactNode; renderTotals?(files:readonly TreeFile[]):ReactNode;
 }
 /** Complete, already-discovered file sets; no filesystem or feature state ownership. */
-export function FileExplorer({files,organization,label,selected,onSelect,renderSuffix,renderTotals,initiallyCollapsedKinds=["Tests","Docs"]}:Props) {
-  const [expansion,setExpansion]=useState<Record<string,boolean>>({});
+export function FileExplorer({files,organization,label,selected,onSelect,renderSuffix,renderTotals,initiallyCollapsedKinds=["Tests","Docs"],expansion,onToggleExpansion,navigationRef,onScroll}:Props) {
+  const [localExpansion,setExpansion]=useState<Record<string,boolean>>({});
   const groups=useMemo(()=>groupFiles(files),[files]);
   const folders=useMemo(()=>buildFileTree(files),[files]);
-  function expanded(key:string,initial=true) {return expansion[key] ?? initial;}
-  function toggle(key:string,initial=true) {setExpansion(current=>({...current,[key]:!(current[key] ?? initial)}));}
+  function expanded(key:string,initial=true) {return (expansion ?? localExpansion)[key] ?? initial;}
+  function toggle(key:string,initial=true) {
+    if(onToggleExpansion) onToggleExpansion(key,initial);
+    else setExpansion(current=>({...current,[key]:!(current[key] ?? initial)}));
+  }
   function row(node:NavigationNode<TreeFile>,scope:string,kind?:FileKind):ReactNode {
     if(node.type==="file") return <FileTreeRow key={node.path} path={node.path} name={node.name}
       selected={node.path===selected} icon={<FileKindIcon kind={kind ?? fileKind(node.path)} muted/>}
@@ -30,7 +37,7 @@ export function FileExplorer({files,organization,label,selected,onSelect,renderS
       {expanded(key) && <div className="ml-2 border-l border-(--mantine-color-default-border) pl-[3px]">{node.children.map(child=>row(child,scope,kind))}</div>}
     </div>;
   }
-  return <nav tabIndex={-1} aria-label={label} className="min-h-0 flex-1 overflow-auto px-[7px] pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+  return <nav ref={navigationRef} onScroll={onScroll} tabIndex={-1} aria-label={label} className="min-h-0 flex-1 overflow-auto px-[7px] pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     {organization==="folders" ? folders.map(node=>row(node,"folders")) : groups.map(group=>{
       const key="category:"+group.kind;
       const initial=!initiallyCollapsedKinds.includes(group.kind);

@@ -32,6 +32,15 @@ export interface PluginSidePanelProps<View> extends PluginToolbarControls<View> 
   renderToolbar(actions: View): View;
 }
 
+/** Optional child tabs; the plugin owns their identity, selection, and lifecycle. */
+export interface PluginSidePanelTabs {
+  readonly tabs: readonly { readonly id: string; readonly label: string; readonly path?: string; readonly preview?: boolean }[];
+  readonly activeId: string | null;
+  select(id: string | null): void;
+  close(id: string): void;
+  keep?(id: string): void;
+}
+
 export type PluginUIContribution<View> = {
   readonly id: string;
 } & ({
@@ -40,6 +49,9 @@ export type PluginUIContribution<View> = {
 } | {
   readonly placement: "side-panel";
   readonly label: string;
+  /** Keep this entry visible without opening it from the plugin menu. */
+  readonly pinned?: boolean;
+  useTabs?(): PluginSidePanelTabs;
   readonly available?: (context: PluginUIContext) => boolean;
   Component(props: PluginSidePanelProps<View>): View;
   Icon(): View;

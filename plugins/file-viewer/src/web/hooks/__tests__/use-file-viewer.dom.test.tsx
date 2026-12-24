@@ -39,6 +39,33 @@ function comment(view:ReturnType<typeof setup>,body="Fix it") {
   act(()=>view.result.current.panel.onDraft(body));
   act(()=>view.result.current.panel.onSave());
 }
+it("reuses one preview, keeps tabs by canonical path and preserves a draft after closing",async()=>{
+  const view=setup();
+  await open(view);
+  act(()=>view.result.current.panel.onBegin(1));
+  act(()=>view.result.current.panel.onDraft("Keep this text"));
+  await open(view,"two.ts");
+  expect(view.result.current.panel.state.preview).toBe("two.ts");
+  expect(view.result.current.panel.state.kept).toEqual([]);
+
+  const scope=view.result.current.panel.scope!;
+  act(()=>view.result.current.store.keepTab(scope,"two.ts"));
+  await open(view);
+  expect(view.result.current.panel.state.preview).toBe("one.ts");
+  expect(view.result.current.panel.state.kept).toEqual(["two.ts"]);
+  act(()=>view.result.current.store.closeTab(scope,"one.ts"));
+  expect(view.result.current.panel.state.selected).toBe("two.ts");
+  expect(view.result.current.panel.state.preview).toBeNull();
+  await open(view);
+  expect(view.result.current.panel.state.editor?.body).toBe("Keep this text");
+
+  read.mockResolvedValueOnce({ok:true,value:{path:"two.ts",hash:"two",content:"other"}});
+  await act(async()=>view.result.current.openLink!({sessionId:"session",path:"/project/two.ts",line:1}));
+  expect(view.result.current.panel.state.selected).toBe("two.ts");
+  expect(view.result.current.panel.state.target?.line).toBe(1);
+  expect(view.result.current.panel.state.preview).toBe("one.ts");
+});
+
 it("opens canonical server paths and repeated line targets without losing review drafts",async()=>{
   const view=setup();
   await open(view);

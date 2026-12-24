@@ -4,10 +4,13 @@ import { emptyState, makeScope, useFileViewer } from "../stores/FileViewerProvid
 
 export function useFileViewerPanel() {
   const store=useFileViewer();
-  const {host,load,scan,change,begin,send,select,toggle,organization,setOrganization,registerSelectionReader}=store;
+  const {host,load,scan,change,begin,send,select,toggle,organization,setOrganization,registerSelectionReader,readTreeScroll,saveTreeScroll}=store;
   const scope=useMemo(()=>makeScope(host.activeSessionId,host.projectPath),[host.activeSessionId,host.projectPath]);
   const state=scope ? store.states[scope.key] ?? emptyState : emptyState;
   const path=state.selected;
+  const treeScrollKey=JSON.stringify([scope?.key,organization]);
+  const readScroll=useCallback(()=>readTreeScroll(treeScrollKey),[readTreeScroll,treeScrollKey]);
+  const saveScroll=useCallback((top:number)=>saveTreeScroll(treeScrollKey,top),[saveTreeScroll,treeScrollKey]);
   useEffect(()=>{if(scope && host.connected) void load(scope,"","directory");},[scope,host.connected,load]);
   const needsFile=!!path && !state.files[path] && !state.loading["file:"+path] && !state.errors["file:"+path];
   useEffect(()=>{if(scope && host.connected && path && needsFile) void load(scope,path,"file");},[scope,path,needsFile,host.connected,load]);
@@ -22,7 +25,8 @@ export function useFileViewerPanel() {
   const onBegin=useCallback((line:number)=>{if(scope) begin(scope,line);},[scope,begin]);
   const remove=(id:string)=>{if(scope) change(scope,state=>({...state,comments:state.comments.filter(comment=>comment.id!==id),editor:state.editor?.id===id ? null : state.editor}));};
   return {
-    host,scope,state,file,loading,stale,waiting,canSend,organization,registerSelectionReader,onOrganizationChange:setOrganization,
+    host,scope,state,file,loading,stale,waiting,canSend,organization,registerSelectionReader,readScroll,saveScroll,onOrganizationChange:setOrganization,
+    onToggleCategory:(key:string,initial:boolean)=>{if(scope) change(scope,state=>({...state,categoryExpansion:{...state.categoryExpansion,[key]:!(state.categoryExpansion[key] ?? initial)}}));},
     onScanRetry:()=>{if(scope && host.connected) void scan(scope);},
     onBegin,onRemove:remove,
     onSelect:(path:string)=>{if(scope) select(scope,path);},

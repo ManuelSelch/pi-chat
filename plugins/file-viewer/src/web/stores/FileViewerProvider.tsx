@@ -8,13 +8,16 @@ import { sendReview } from "@manuelselch/pi-code-review/delivery";
 
 export interface Scope {key:string;sessionId:string;projectPath:string}
 export interface ViewerState {
-  selected:string|null; target:{line:number;endLine?:number;revision:number}|null; expanded:string[]; directories:Record<string,FileEntry[]>;
+  selected:string|null; preview:string|null; kept:string[]; categoryExpansion:Record<string,boolean>; target:{line:number;endLine?:number;revision:number}|null; expanded:string[]; directories:Record<string,FileEntry[]>;
   files:Record<string,FileSnapshot>; loading:Record<string,boolean>; errors:Record<string,string>;
   categoryFiles:FileEntry[]|null; scanning:boolean; scanError:string|null;
   comments:FileComment[]; editor:CommentEditor|null; sending:boolean; error:string|null; wrap:boolean;
 }
-export const emptyState:ViewerState={selected:null,target:null,expanded:[],directories:{},categoryFiles:null,scanning:false,scanError:null,files:{},loading:{},errors:{},comments:[],editor:null,sending:false,error:null,wrap:true};
+export const emptyState:ViewerState={selected:null,preview:null,kept:[],categoryExpansion:{},target:null,expanded:[],directories:{},categoryFiles:null,scanning:false,scanError:null,files:{},loading:{},errors:{},comments:[],editor:null,sending:false,error:null,wrap:true};
 type Update=(state:ViewerState)=>ViewerState;
+function openTab(state:ViewerState,path:string):Pick<ViewerState,"selected"|"preview"> {
+  return {selected:path,preview:state.kept.includes(path) ? state.preview : path};
+}
 function useViewerStore(host:PluginUIHost) {
   const [organizations,setOrganizations]=useState<Record<string,FileOrganization>>({});
   const [states,setStates]=useState<Record<string,ViewerState>>({});
@@ -23,6 +26,9 @@ function useViewerStore(host:PluginUIHost) {
   const versions=useRef(new Map<string,number>());
   const navigationVersions=useRef(new Map<string,number>());
   const selectionReaders=useRef(new Map<string,()=>string>());
+  const treeScroll=useRef(new Map<string,number>());
+  const readTreeScroll=useCallback((key:string)=>treeScroll.current.get(key) ?? 0,[]);
+  const saveTreeScroll=useCallback((key:string,top:number)=>{treeScroll.current.set(key,top);},[]);
   const readSelection=useCallback((scope:Scope)=>selectionReaders.current.get(scope.key)?.() ?? "",[]);
   const registerSelectionReader=useCallback((scope:Scope,read:()=>string)=>{
     selectionReaders.current.set(scope.key,read);
@@ -75,28 +81,52 @@ function useViewerStore(host:PluginUIHost) {
       update(scope,state=>({...state,categoryFiles:null,scanError:error instanceof Error ? error.message : String(error)}));
     } finally {update(scope,state=>({...state,scanning:false}));}
   },[update]);
-  const select=useCallback((scope:Scope,path:string)=>{
-    navigationVersions.current.set(scope.key,(navigationVersions.current.get(scope.key) ?? 0)+1);
-    update(scope,state=>({...state,selected:path,target:null}));
-    void load(scope,path,"file");
-  },[load,update]);
-  const navigate=useCallback(async(scope:Scope,path:string,line?:number,endLine?:number,accept?:(file:FileSnapshot)=>boolean)=>{
-    if(current.current[scope.key]?.sending) throw new Error("Wait for review delivery before opening another file.");
+  const cancelNavigation=useCallback((scope:Scope)=>{
     const revision=(navigationVersions.current.get(scope.key) ?? 0)+1;
     navigationVersions.current.set(scope.key,revision);
+    return revision;
+  },[]);
+  const select=useCallback((scope:Scope,path:string|null)=>{
+    cancelNavigation(scope);
+    update(scope,state=>({...state,...(path===null ? {selected:null} : openTab(state,path)),target:null}));
+    if(path!==null) void load(scope,path,"file");
+  },[cancelNavigation,load,update]);
+  const keepTab=useCallback((scope:Scope,path:string)=>update(scope,state=>state.preview===path
+    ? {...state,kept:[...state.kept,path],preview:null} : state),[update]);
+  const closeTab=useCallback((scope:Scope,path:string)=>{
+    const state=current.current[scope.key] ?? emptyState;
+    if(state.selected===path) cancelNavigation(scope);
+    update(scope,state=>{
+      const paths=state.preview===null ? state.kept : [...state.kept,state.preview];
+      const index=paths.indexOf(path);
+      if(index===-1) return state;
+      const active=state.selected===path;
+      return {...state,kept:state.kept.filter(item=>item!==path),preview:state.preview===path ? null : state.preview,
+        selected:active ? paths[index-1] ?? null : state.selected,target:active ? null : state.target};
+    });
+  },[cancelNavigation,update]);
+  const navigate=useCallback(async(scope:Scope,path:string,line?:number,endLine?:number,accept?:(file:FileSnapshot)=>boolean)=>{
+    if(current.current[scope.key]?.sending) throw new Error("Wait for review delivery before opening another file.");
+    const previousPreview=current.current[scope.key]?.preview ?? null;
+    const revision=cancelNavigation(scope);
     const query="file:"+path;
     const requestKey=JSON.stringify([scope.key,query]);
     const version=(versions.current.get(requestKey) ?? 0)+1;versions.current.set(requestKey,version);
     const target=line!==undefined ? {line,endLine,revision} : null;
-    if(!accept) update(scope,state=>({...state,selected:path,target,
+    if(!accept) update(scope,state=>({...state,...openTab(state,path),target,
       loading:{...state.loading,[query]:true},errors:{...state.errors,[query]:""}}));
     try {
       const file=await read(scope,path);
       if(navigationVersions.current.get(scope.key)!==revision || (accept && (current.current[scope.key]?.sending || !accept(file)))) return;
       const parents=file.path.split("/").slice(0,-1).map((_,index,parts)=>parts.slice(0,index+1).join("/"));
-      update(scope,state=>({...state,selected:file.path,target,files:{...state.files,[file.path]:file},
-        expanded:[...new Set([...state.expanded,...parents])],
-        errors:{...state.errors,["file:"+file.path]:""}}));
+      update(scope,state=>{
+        const kept=[...new Set(state.kept.map(item=>!accept && item===path ? file.path : item))];
+        const preview=!accept && state.preview===path && kept.includes(file.path)
+          ? previousPreview!==null && !kept.includes(previousPreview) ? previousPreview : null
+          : state.preview;
+        return {...state,kept,...openTab({...state,kept,preview},file.path),target,files:{...state.files,[file.path]:file},
+          expanded:[...new Set([...state.expanded,...parents])],errors:{...state.errors,["file:"+file.path]:""}};
+      });
       for(const parent of parents) void load(scope,parent,"directory");
       return file;
     } catch(error) {
@@ -108,7 +138,7 @@ function useViewerStore(host:PluginUIHost) {
     } finally {
       if(versions.current.get(requestKey)===version) update(scope,state=>({...state,loading:{...state.loading,[query]:false}}));
     }
-  },[read,load,update]);
+  },[cancelNavigation,read,load,update]);
   const toggle=useCallback((scope:Scope,path:string)=>{
     const state=current.current[scope.key] ?? emptyState;
     update(scope,current=>({...current,expanded:current.expanded.includes(path) ? current.expanded.filter(value=>value!==path) : [...current.expanded,path]}));
@@ -153,7 +183,7 @@ function useViewerStore(host:PluginUIHost) {
     }
   },[read,update]);
   const project=host.projectPath ?? "";
-  return {host,states,load,scan,select,navigate,toggle,change,begin,send,readSelection,registerSelectionReader,organization:organizations[project] ?? "folders" as FileOrganization,
+  return {host,states,load,scan,select,keepTab,closeTab,navigate,toggle,change,begin,send,readSelection,registerSelectionReader,readTreeScroll,saveTreeScroll,organization:organizations[project] ?? "folders" as FileOrganization,
     setOrganization:(value:FileOrganization)=>setOrganizations(current=>({...current,[project]:value})),
   };
 }

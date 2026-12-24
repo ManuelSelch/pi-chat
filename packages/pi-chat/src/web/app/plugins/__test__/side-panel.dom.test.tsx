@@ -2,17 +2,45 @@
 import { useState, type ReactNode } from "react";
 import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
 import { afterEach, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { PluginProvider } from "../PluginProvider.js";
 import { SidePanelProvider, SidePanelToggle, PluginSidePanel, useSidePanel } from "../SidePanelProvider.js";
 import { host } from "./plugin-fixture.js";
 
 afterEach(cleanup);
+
+it("opens an available plugin from the launcher, reuses its tab, and remembers it after hiding the split", async () => {
+  const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: ReactNode }) => children, contributions: [
+    { id: "example.files", placement: "side-panel" as const, label: "Files", pinned: true, Icon: () => null, Component: () => <div>File explorer</div> },
+    { id: "example.terminal", placement: "side-panel" as const, label: "Terminal", Icon: () => null, Component: () => <div>Terminal content</div> },
+  ] } }];
+  render(<MantineProvider><PluginProvider plugins={plugins} host={host}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>);
+  const toggle = screen.getByRole("button", { name: "Toggle side panel" });
+  fireEvent.click(toggle);
+  expect(screen.queryByRole("tab", { name: "Terminal" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Open plugin tab" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Terminal" }));
+  expect(screen.getByRole("tab", { name: "Terminal", selected: true })).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect(screen.getByRole("tab", { name: "Terminal", selected: true })).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+  const launcher = screen.getByRole("button", { name: "Open plugin tab" });
+  fireEvent.click(launcher);
+  expect(launcher.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Terminal" }));
+  expect(screen.getAllByRole("tab", { name: "Terminal" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Close Terminal" }));
+  expect(screen.getByRole("tab", { name: "Files", selected: true })).toBeTruthy();
+  expect(screen.queryByRole("tab", { name: "Terminal" })).toBeNull();
+});
+
 it("renders only the selected panel's header actions beside its tabs and with a single contribution", () => {
   const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: React.ReactNode }) => children, contributions: [
-    { id: "example.one", placement: "side-panel" as const, label: "One", Icon: () => null, Header: () => <button>First action</button>, Component: () => <div>First content</div> },
-    { id: "example.two", placement: "side-panel" as const, label: "Two", Icon: () => null, Component: () => <div>Second content</div> },
+    { id: "example.one", placement: "side-panel" as const, label: "One", pinned: true, Icon: () => null, Header: () => <button>First action</button>, Component: () => <div>First content</div> },
+    { id: "example.two", placement: "side-panel" as const, label: "Two", pinned: true, Icon: () => null, Component: () => <div>Second content</div> },
   ] } }];
   const content = (registered = plugins) => <MantineProvider><PluginProvider plugins={registered} host={host}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>;
   const view = render(content());
@@ -23,13 +51,11 @@ it("renders only the selected panel's header actions beside its tabs and with a 
   const header = screen.getByRole("tablist").parentElement!;
   expect(header.contains(action)).toBe(true);
   expect(screen.getByRole("group", { name: "One toolbar" }).contains(action)).toBe(true);
-  expect(header.classList.contains("min-h-12")).toBe(true);
-  expect(header.classList.contains("border-b")).toBe(false);
-  const headerClasses = header.className;
+  expect(header.querySelector('[aria-selected="true"]')?.getAttribute("aria-label")).toBe("One");
   fireEvent.click(screen.getByRole("tab", { name: "Two" }));
 
   expect(screen.queryByRole("button", { name: "First action" })).toBeNull();
-  expect(screen.getByRole("tablist").parentElement!.className).toBe(headerClasses);
+  expect(screen.getByRole("tablist").parentElement).toBe(header);
 
   view.rerender(content([{ ...plugins[0]!, ui: { ...plugins[0]!.ui, contributions: [plugins[0]!.ui.contributions[0]!] } }]));
 
@@ -53,8 +79,8 @@ it("shows the panel's own refresh state in the toolbar and retries without losin
   }
   const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: ReactNode }) => children, contributions: [
     // eslint-disable-next-line @typescript-eslint/naming-convention -- SDK component field.
-    { id: "example.files", placement: "side-panel" as const, label: "Files", Icon: () => null, Component: Files },
-    { id: "example.other", placement: "side-panel" as const, label: "Other", Icon: () => null, Component: () => null },
+    { id: "example.files", placement: "side-panel" as const, label: "Files", pinned: true, Icon: () => null, Component: Files },
+    { id: "example.other", placement: "side-panel" as const, label: "Other", pinned: true, Icon: () => null, Component: () => null },
   ] } }];
   render(<MantineProvider><PluginProvider plugins={plugins} host={host}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>);
 
@@ -123,15 +149,15 @@ it("expands and restores any contributed panel without remounting its state",()=
 });
 it("composes generic panel tabs, does not block the composer and removes its toggle without contributions",()=>{
   const plugins = [{id:"example",ui:{Provider:({children}:{children:React.ReactNode})=>children,contributions:[
-    {id:"example.one",placement:"side-panel" as const,label:"One",Icon:()=>null,Component:()=> <div>First content</div>},
-    {id:"example.two",placement:"side-panel" as const,label:"Two",Icon:()=>null,Component:()=> <div>Second content</div>},
+    {id:"example.one",placement:"side-panel" as const,label:"One",pinned:true,Icon:()=>null,Component:()=> <div>First content</div>},
+    {id:"example.two",placement:"side-panel" as const,label:"Two",pinned:true,Icon:()=>null,Component:()=> <div>Second content</div>},
   ]}}];
   const content = (registered=plugins)=><MantineProvider><PluginProvider plugins={registered} host={host}><SidePanelProvider view="transcript"><SidePanelToggle/><textarea aria-label="Composer"/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>;
   const view = render(content());
 
   fireEvent.click(screen.getByRole("button",{name:"Toggle side panel"}));
   expect(screen.getByText("First content")).toBeTruthy();
-  expect(screen.getByRole("tab",{name:"One"}).style.borderBottomColor).toBe("");
+  expect(screen.getByRole("tab",{name:"One",selected:true})).toBeTruthy();
   fireEvent.click(screen.getByRole("tab",{name:"Two"}));
   const second = screen.getByText("Second content");
   fireEvent.click(screen.getByRole("button",{name:"Expand side panel"}));

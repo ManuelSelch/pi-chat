@@ -1,4 +1,5 @@
 import { createServer, type Server } from "node:http";
+import { launchPanelPlugin } from "./browser-panel-driver.js";
 import type { AddressInfo } from "node:net";
 import { expect, type Page } from "@playwright/test";
 
@@ -53,7 +54,7 @@ export class BrowserPreviewDriver {
 
   async open() {
     if (!await this.panel().isVisible()) await this.page.getByRole("button", { name: "Toggle side panel" }).click();
-    await this.panel().getByRole("tab", { name: "Browser", exact: true }).click();
+    await launchPanelPlugin(this.page, "Browser");
   }
   async visit(which: "first" | "second" | "blocked") {
     await this.edit();
@@ -148,7 +149,7 @@ export class BrowserPreviewDriver {
     }).toEqual(this.menuLayout);
     const headerBorder = await this.panel().getByRole("tablist").evaluate(element =>
       getComputedStyle(element.parentElement!).borderBottomWidth);
-    expect(headerBorder).toBe("0px");
+    expect(headerBorder).toBe("1px");
   }
   async switchTabs() {
     await this.panel().getByRole("tab", { name: "Files", exact: true }).click();

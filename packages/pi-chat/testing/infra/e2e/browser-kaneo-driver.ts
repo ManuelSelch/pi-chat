@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, type WebSocket } from "@playwright/test";
+import { launchPanelPlugin } from "./browser-panel-driver.js";
 import type { KaneoHttpFixture } from "../pi-chat/fixtures/kaneo-http-fixture.js";
 
 export type KaneoProject = "Pi Chat" | "StudioPilot";
@@ -55,7 +56,7 @@ export class BrowserKaneoDriver {
   async open(): Promise<void> {
     const toggle = this.page.getByRole("button", { name: "Toggle side panel", exact: true });
     if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
-    await this.panel().getByRole("tab", { name: "Tasks", exact: true }).click();
+    await launchPanelPlugin(this.page, "Tasks");
     await expect(this.tasks()).toBeVisible();
   }
   async saveProject(project: KaneoProject): Promise<void> {

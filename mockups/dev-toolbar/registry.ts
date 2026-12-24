@@ -18,6 +18,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'files-tab-strip', label: 'Files and shared tab strip (PIC-29)', path: '/files-tab-strip/', revision: '2', status: 'approved', approvedVariant: 'flat',
+    variants: [{ value: 'flat', label: 'Flat editor tabs' }],
+    states: [{ value: 'preview', label: 'One preview' }, { value: 'empty', label: 'No open files' }, { value: 'crowded', label: 'Crowded strip' }],
+    toggles: [],
+  },
+  {
     id: 'desktop-kaneo', label: 'Desktop plugin settings', path: '/desktop-kaneo/', revision: '2', status: 'approved', approvedVariant: 'plugin-settings',
     variants: [{ value: 'plugin-settings', label: 'Plugin settings' }],
     states: [{ value: 'unconfigured', label: 'Not configured' }, { value: 'saved', label: 'Key saved' }, { value: 'external', label: 'External server' }],

@@ -40,7 +40,7 @@ flowchart LR
 | Selected conversation, Home, optimistic navigation, transient notices | Chat [app state](../packages/pi-chat/src/web/app/stores/app-state.ts) | Browser page |
 | Composer and question drafts | Chat [session drafts](../packages/pi-chat/src/web/features/sessions/drafts/stores/SessionDraftProvider.tsx) / [prompt presentation](../packages/pi-chat/src/web/features/extensions/prompts/hooks/use-prompt-presentation.ts) | Browser page, not reload |
 | Later membership | Chat [Inbox lifecycle](../packages/pi-chat/src/web/features/sessions/inbox/hooks/use-inbox-lifecycle.ts) / [storage](../packages/pi-chat/src/web/features/sessions/inbox/lib/later-storage.ts) | Browser-local, scoped by endpoint |
-| Side-panel mode (closed/split/expanded) and selected tab | Chat [SidePanelProvider](../packages/pi-chat/src/web/app/plugins/SidePanelProvider.tsx), keyed by live session ID with separate Home state | Browser page, not reload; new sessions start closed |
+| Side-panel mode (closed/split/expanded), opened plugin tabs and active contribution | Chat [SidePanelProvider](../packages/pi-chat/src/web/app/plugins/SidePanelProvider.tsx), keyed by live session ID with separate Home state | Browser page, not reload; new sessions start closed |
 | Overlay, scroll/focus and widget collapse | Owning browser component/provider | Browser page |
 | Endpoint, density, Agentation and chime preferences | Browser-local feature storage | Across reloads in this origin/profile |
 | Browser-only plugin enablement | Chat [browser plugin manager](../packages/pi-chat/src/web/app/plugins/browser-plugin-manager.ts), keyed by endpoint | Browser-local, across reloads in this origin/profile |
