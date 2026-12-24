@@ -165,7 +165,7 @@ export class BrowserSettingsDriver {
     const headerBottom = header.y + header.height;
     if (layout === "wide") {
       expect(heading.y - headerBottom).toBeGreaterThanOrEqual(40);
-      expect(nav.y).toBeCloseTo(heading.y);
+      expect(nav.y - headerBottom).toBeCloseTo(24);
     } else {
       expect(nav.y - headerBottom).toBeGreaterThanOrEqual(16);
       expect(heading.y - content.y).toBeGreaterThanOrEqual(32);
