@@ -152,8 +152,9 @@ export class PiClient {
   enablePlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.enable", { pluginId }, undefined, options); }
   disablePlugin(pluginId: string, options: RequestOptions = {}) { return this.request("plugin.disable", { pluginId }, undefined, options); }
   rescanPlugins(options: RequestOptions = {}) { return this.request("plugin.rescan", {}, undefined, options); }
-  restartPlugin(pluginId: string, options: RequestOptions & { rebuild?: boolean } = {}) {
-    return this.request("plugin.restart", { pluginId, ...(options.rebuild ? { rebuild: true } : {}) }, undefined, options);
+  restartPlugin(pluginId: string, options: RequestOptions & { rebuild?: boolean; rollbackWebBuild?: string } = {}) {
+    const { rebuild, rollbackWebBuild } = options;
+    return this.request("plugin.restart", { pluginId, rebuild, rollbackWebBuild }, undefined, options);
   }
   restartServer() { return this.request("server.restart", {}); }
   async closeSession(id: string): Promise<void> { await this.request("session.close", {}, id); }

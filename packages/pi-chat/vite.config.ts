@@ -26,6 +26,7 @@ export default defineConfig({
         ws: true,
       },
       "/diagnostics": `http://127.0.0.1:${serverPort}`,
+      "/api/pi-chat/plugin-builds/": `http://127.0.0.1:${serverPort}`,
     },
   },
   build: {

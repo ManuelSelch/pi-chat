@@ -428,6 +428,10 @@ export class BrowserSettingsDriver {
     await expect(this.panel.getByText("Could not rebuild the plugin. Check the server logs. The previous build is still active.", { exact: true })).toBeVisible();
   }
 
+  async shouldShowPluginWebRollback(): Promise<void> {
+    await expect(this.panel.getByRole("alert").filter({ hasText: "The previous build was restored." })).toBeVisible();
+  }
+
   async disableAllPlugins(): Promise<void> {
     await this.selectSection("Plugins");
     const names = await this.panel.getByRole("group", { name: "Plugins", exact: true }).getByRole("switch", { name: /^Enable / }).evaluateAll(elements => elements.map(element => element.getAttribute("aria-label")!.replace(/^Enable /, "")));

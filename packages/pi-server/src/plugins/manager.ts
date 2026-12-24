@@ -4,10 +4,12 @@ import { createContractClient, createProvider, type Provider } from "./router.js
 export interface PluginMetadata { id: string; name: string; description: string; defaultEnabled: boolean }
 export class PluginDependencyError extends Error {}
 export class PluginReloadError extends Error {
-  constructor(active: boolean, cause: unknown, rebuilding = false) {
-    const message = rebuilding ? "Could not rebuild the plugin. Check the server logs."
+  constructor(active: boolean, cause: unknown, phase: "build" | "load" | "activate" | "restore" = "load") {
+    const message = phase === "build" ? "Could not rebuild the plugin. Check the server logs."
+      : phase === "activate" ? "Could not activate the new build. Fix plugin setup before retrying."
+      : phase === "restore" ? "Could not restore the previous plugin. Restart the server before retrying."
       : active ? "Could not load the new build." : "Could not load the plugin build.";
-    super(active ? `${message} The previous build is still active.` : message, { cause });
+    super(active ? `${message} The previous build ${phase === "activate" ? "was restored" : "is still active"}.` : message, { cause });
   }
 }
 
@@ -31,6 +33,7 @@ export interface PluginManagerOptions {
   buildFor?: (id: string) => (() => Promise<void>) | undefined;
 }
 interface PluginReloadCandidate {
+  build?(): Promise<void>;
   load(): Promise<Plugin>;
   applied(): void;
 }
@@ -140,7 +143,7 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
     return plugin;
   }
   async function prepare(record: RecordEntry): Promise<void> { record.plugin = await load(record); }
-  async function activate(record: RecordEntry, prepared = false): Promise<void> {
+  async function activate(record: RecordEntry, prepared = false, applied?: () => void): Promise<void> {
     if (closed || !desired[record.plugin.id] || record.view.status === "active") return;
     try {
       if (!prepared) await prepare(record);
@@ -183,6 +186,7 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
       for (const contract of record.plugin.provides ?? [])
         if (!activation.providers.has(contract.id)) throw new Error(`Declared contract unavailable: ${contract.id}`);
       for (const [id, provider] of activation.providers) providers.set(id, provider);
+      applied?.();
       record.view.status = "active";
       emit();
     } catch (error) {
@@ -275,10 +279,10 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
       if (record.poison) throw record.poison;
       assertUnblocked(record);
       if (rebuild) {
-        const build = options.buildFor?.(id);
+        const build = replacement?.build ?? options.buildFor?.(id);
         if (!build) throw new PluginDependencyError(`${id} does not support rebuilding on this server.`);
         try { await build(); }
-        catch (error) { throw new PluginReloadError(record.view.status === "active", error, true); }
+        catch (error) { throw new PluginReloadError(record.view.status === "active", error, "build"); }
         if (closed) throw new Error("Plugin manager is disposed.");
       }
       let plugin: Plugin;
@@ -289,15 +293,27 @@ export function createPluginManager(definitions: readonly Plugin[], options: Plu
         if (dependencies(candidate).some(item => item.view.status !== "active")) throw new Error("Required plugin is not active.");
       } catch (error) { throw new PluginReloadError(record.view.status === "active", error); }
       if (closed) throw new Error("Plugin manager is disposed.");
+      const previous = record.view.status === "active" ? record.plugin : undefined;
       try { await cleanup(record); }
-      catch (error) { record.view.status = "failed"; record.view.error = "Plugin cleanup failed; restart the server before retrying."; emit(); throw error; }
+      catch (error) {
+        record.view.status = "failed";
+        record.view.error = "Plugin cleanup failed; restart the server before retrying.";
+        emit();
+        throw new PluginReloadError(false, error, "restore");
+      }
       record.plugin = plugin;
       record.view.status = "disabled";
-      await activate(record, true);
-      if (replacement) {
-        if (!record.activation || record.activation.controller.signal.aborted) throw new Error("Plugin did not activate.");
-        replacement.applied();
+      try { await activate(record, true, replacement?.applied); }
+      catch (error) {
+        if (previous && !record.poison && !closed) {
+          record.plugin = previous;
+          try { await activate(record, true); }
+          catch (restoreError) { throw new PluginReloadError(false, new AggregateError([error, restoreError]), "restore"); }
+          throw new PluginReloadError(true, error, "activate");
+        }
+        throw new PluginReloadError(false, error, record.poison ? "restore" : "activate");
       }
+      if (replacement && (!record.activation || record.activation.controller.signal.aborted)) throw new Error("Plugin did not activate.");
     }));
     return rebuild ? result.finally(() => { rebuilding = false; }) : result;
   }

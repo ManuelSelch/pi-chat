@@ -25,11 +25,12 @@ interface ManagedPluginsProps {
   connect(listener: (snapshot: PluginSnapshot, connected: boolean, canRescan: boolean) => void): Promise<() => void>;
   operate(id: string, operation: Operation): Promise<PluginSnapshot>;
   rescan(): Promise<PluginSnapshot>;
+  rollback?(id: string, token: string): Promise<PluginSnapshot>;
   children: ReactNode;
 }
 
 /** Management remains outside optional roots so it works with every plugin disabled. */
-export function ManagedPlugins({ catalog, host, endpoint, connect, operate, rescan, children }: ManagedPluginsProps) {
+export function ManagedPlugins({ catalog, host, endpoint, connect, operate, rescan, rollback, children }: ManagedPluginsProps) {
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [rebuilding, setRebuilding] = useState<string>();
@@ -37,13 +38,35 @@ export function ManagedPlugins({ catalog, host, endpoint, connect, operate, resc
   const [notice, setNotice] = useState<string>();
   const [canRescan, setCanRescan] = useState(false);
   const { manager, warning } = useMemo(() => {
-    try { return { manager: createBrowserPluginManager(catalog, browserPluginPreferences(endpoint, window.localStorage)), warning: undefined }; }
+    const attempted = new Set<string>();
+    const options = { acceptsWebBuilds: !!rollback, onWebBuildFailure: (id: string, token: string) => {
+      if (!rollback || attempted.has(token)) return;
+      attempted.add(token);
+      void rollback(id, token).then(snapshot => {
+        manager.applyOperation(snapshot);
+        void manager.reconcile();
+        setNotice(undefined);
+        setError("The rebuilt browser plugin could not start. The previous build was restored. Check the browser console before rebuilding again.");
+      }, () => {
+        setNotice(undefined);
+        setError("The rebuilt browser plugin could not start. Verify the current plugin status and check the server logs before retrying.");
+      });
+    } };
+    function create(preferences: Parameters<typeof createBrowserPluginManager>[1]) {
+      return createBrowserPluginManager(catalog, preferences, options);
+    }
+    let manager: ReturnType<typeof createBrowserPluginManager>;
+    try {
+      manager = create(browserPluginPreferences(endpoint, window.localStorage));
+      return { manager, warning: undefined };
+    }
     catch {
       // Preserve corrupt/inaccessible storage and report it without crashing Settings.
       const warning = "Browser plugin preferences are unavailable. Repair browser storage before changing them.";
-      return { manager: createBrowserPluginManager(catalog, { read: () => ({}), write: () => { throw new Error(warning); } }), warning };
+      manager = create({ read: () => ({}), write: () => { throw new Error(warning); } });
+      return { manager, warning };
     }
-  }, [catalog, endpoint]);
+  }, [catalog, endpoint, rollback]);
   useEffect(() => { setError(warning); }, [warning]);
   const snapshot = useSyncExternalStore(manager.subscribe, manager.snapshot, manager.snapshot);
   const working = useRef(false);

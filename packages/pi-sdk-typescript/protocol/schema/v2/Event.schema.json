@@ -2122,6 +2122,10 @@
                     "type": "boolean",
                     "const": true
                   },
+                  "webBuild": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}$"
+                  },
                   "error": {
                     "type": "string",
                     "minLength": 1

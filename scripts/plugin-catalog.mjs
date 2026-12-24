@@ -56,7 +56,7 @@ export async function discoverPluginCatalog(root = workspaceRoot) {
 // but only entries with a web export are ever loaded in the browser.
 export function renderPluginCatalog(plugins, environment) {
   const listed = plugins.filter(({ metadata }) => environment === 'web' ? metadata.web || metadata.host : metadata.host);
-  const entries = listed.map(({ manifest, metadata }) => {
+  const entries = listed.map(({ directory, manifest, metadata }) => {
     const { id, name, description, defaultEnabled } = metadata;
     const data = { id, name, description, defaultEnabled, host: !!metadata.host, web: !!metadata.web };
     const specifier = metadata[environment] ? JSON.stringify(manifest.name + metadata[environment].slice(1)) : undefined;
@@ -64,6 +64,7 @@ export function renderPluginCatalog(plugins, environment) {
     if (environment === 'host') {
       data.specifier = JSON.parse(specifier);
       data.buildEntry = manifest.exports[metadata.host].import;
+      data.workspace = directory;
     }
     return `  { ...${JSON.stringify(data, null, 2)}${loader} }`;
   });

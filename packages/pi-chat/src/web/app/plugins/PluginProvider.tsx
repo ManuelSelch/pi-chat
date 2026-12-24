@@ -76,6 +76,7 @@ export const PluginProvider = memo(function PluginProvider({ plugins, host, chil
   });
   return <PluginContext.Provider value={context}>
     {slots.map(({ activation, active }) => <PluginBoundary key={JSON.stringify([activation.plugin.id, activation.plugin.generation ?? 0])} activation={activation} onPluginError={onPluginError}>
+      {active && activation.plugin.css && <style>{activation.plugin.css}</style>}
       <activation.plugin.ui.Provider host={host}><PluginBindings activation={activation} host={host} active={active} /></activation.plugin.ui.Provider>
     </PluginBoundary>)}
     {children}

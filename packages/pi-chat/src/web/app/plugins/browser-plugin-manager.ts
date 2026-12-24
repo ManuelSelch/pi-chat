@@ -9,6 +9,7 @@ export interface PluginRecord {
   status: PluginStatus;
   generation: number;
   rebuildable?: true;
+  webBuild?: string;
   error?: string;
   blockedBy?: readonly string[];
 }
@@ -21,7 +22,7 @@ export interface BrowserPluginEntry {
   defaultEnabled: boolean;
   host: boolean;
   web: boolean;
-  load?: () => Promise<LoadedPluginUI>;
+  load?: (webBuild?: string) => Promise<LoadedPluginUI>;
 }
 export interface PluginPreferences {
   read(): Record<string, boolean>;
@@ -34,13 +35,16 @@ export interface BrowserPluginSnapshot {
 }
 
 /** Catalog metadata survives disabling; only activations own loaded contributions. */
-export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[], preferences: PluginPreferences) {
+export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[], preferences: PluginPreferences, options: {
+  acceptsWebBuilds?: boolean;
+  onWebBuildFailure?(id: string, token: string): void;
+} = {}) {
   let desired = preferences.read();
   let connected = false;
   let server: PluginSnapshot = { revision: 0, plugins: [] };
   let drafts = new Set<string>();
   const loaded = new Map<string, ManagedPluginUI>();
-  const hostGenerations = new Map<string, number>();
+  const hostVersions = new Map<string, Pick<PluginRecord, "generation" | "webBuild">>();
   const states = new Map<string, { status: PluginStatus; generation: number; error?: string }>();
   const listeners = new Set<() => void>();
   let queue = Promise.resolve();
@@ -48,10 +52,19 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
   const localEnabled = (entry: BrowserPluginEntry) => desired[entry.id] ?? entry.defaultEnabled;
   const remote = (id: string) => server.plugins.find(item => item.id === id);
   const remoteOnly = () => server.plugins.filter(plugin => !catalog.some(entry => entry.id === plugin.id));
+  function matchingBuild(id: string) { return hostVersions.get(id)?.webBuild === remote(id)?.webBuild; }
+  function failedWebBuild(id: string) {
+    const token = hostVersions.get(id)?.webBuild;
+    if (connected && token && matchingBuild(id) && options.acceptsWebBuilds) options.onWebBuildFailure?.(id, token);
+  }
   function build(): BrowserPluginSnapshot {
     return {
       connected,
-      loaded: catalog.flatMap(entry => loaded.has(entry.id) ? [loaded.get(entry.id)!] : []),
+      loaded: catalog.flatMap(entry => {
+        const plugin = loaded.get(entry.id);
+        if (!plugin) return [];
+        return [entry.host && (!matchingBuild(entry.id) || remote(entry.id)?.status !== "active") ? { ...plugin, active: false } : plugin];
+      }),
       plugins: [...remoteOnly().map(plugin => ({
         ...plugin, host: true,
         ...(plugin.blockedBy?.length ? { blocker: `Required by ${plugin.blockedBy.join(", ")}. Disable it first.` } : {}),
@@ -63,7 +76,7 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
         return {
           id: entry.id, name: entry.name, description: entry.description, host: entry.host,
           enabled, status, generation: host?.generation ?? local?.generation ?? 0,
-          ...(host?.rebuildable ? { rebuildable: host.rebuildable } : {}),
+          ...(host?.rebuildable && (!entry.web || options.acceptsWebBuilds) ? { rebuildable: host.rebuildable } : {}),
           ...(local?.error || host?.error ? { error: local?.error ?? host?.error } : {}),
           ...(drafts.has(entry.id) ? { blocker: "Send or discard unsent work before disabling or restarting." } : host?.blockedBy?.length ? { blocker: `Required by ${host.blockedBy.join(", ")}. Disable it first.` } : {}),
         };
@@ -95,16 +108,22 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
   async function activate(entry: BrowserPluginEntry) {
     if (!entry.load) return;
     const generation = (states.get(entry.id)?.generation ?? 0) + 1;
+    const host = entry.host ? remote(entry.id) : undefined;
+    if (host) hostVersions.set(entry.id, { generation: host.generation, webBuild: host.webBuild });
     states.set(entry.id, { status: "starting", generation });
     publish();
     try {
-      const plugin = await entry.load();
+      if (host?.webBuild && !options.acceptsWebBuilds) throw new Error("Open this server’s own web app to use the rebuilt browser plugin.");
+      const plugin = await entry.load(host?.webBuild);
       if (disposed) return;
       loaded.set(entry.id, { ...plugin, active: true, generation });
-      if (entry.host) hostGenerations.set(entry.id, remote(entry.id)?.generation ?? 0);
       states.set(entry.id, { status: "active", generation });
-    } catch {
-      states.set(entry.id, { status: "failed", generation, error: "Could not load plugin. Retry to start it again." });
+    } catch (failure) {
+      if (host?.webBuild && options.acceptsWebBuilds) console.error(`Could not load rebuilt browser plugin ${entry.id}.`, failure);
+      const error = host?.webBuild ? options.acceptsWebBuilds ? "Could not load the rebuilt plugin. Check the browser console."
+        : "Open this server’s own web app to use the rebuilt plugin." : "Could not load plugin. Retry to start it again.";
+      states.set(entry.id, { status: "failed", generation, error });
+      failedWebBuild(entry.id);
     }
     publish();
   }
@@ -123,7 +142,7 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
         if (states.get(entry.id)?.status !== "failed") states.set(entry.id, { status: "disabled", generation: states.get(entry.id)?.generation ?? 0 });
         continue;
       }
-      if (current && entry.host && hostGenerations.get(entry.id) !== host?.generation && !drafts.has(entry.id)) {
+      if (entry.host && hostVersions.get(entry.id)?.generation !== host?.generation && !drafts.has(entry.id)) {
         loaded.delete(entry.id);
         await activate(entry);
       } else if (current && states.get(entry.id)?.status !== "failed") {
@@ -143,6 +162,7 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
       const next = new Set(ids);
       if (next.size === drafts.size && [...next].every(id => drafts.has(id))) return;
       drafts = next; publish();
+      void run(reconcileNow);
     },
     assertMutable,
     reconcile: () => run(reconcileNow),
@@ -173,6 +193,7 @@ export function createBrowserPluginManager(catalog: readonly BrowserPluginEntry[
       states.set(id, { status: "failed", generation: state?.generation ?? 0, error: "Plugin UI failed. Retry to start it again." });
       const current = loaded.get(id);
       if (current) loaded.set(id, { ...current, active: false });
+      failedWebBuild(id);
       publish();
     },
     dispose() { disposed = true; listeners.clear(); loaded.clear(); },

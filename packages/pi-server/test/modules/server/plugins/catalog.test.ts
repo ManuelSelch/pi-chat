@@ -99,6 +99,46 @@ it("keeps the active generation and reports a safe error if the build fails", as
   await catalog.runtime.dispose();
 });
 
+it("publishes a matching web build only on activation and restores the previous pair after failed setup", async () => {
+  const active = new Set<string>();
+  const host = (version: string, fail = false) => ({ createPlugin: () => ({
+    plugin: definePlugin({ id: "example", host: () => ({ setup(context) {
+      active.add(version);
+      context.onCleanup(() => { active.delete(version); });
+      if (fail) throw new Error("private setup failure");
+    } }) }), rpcContracts: [],
+  }) });
+  const rebuildPair = vi.fn()
+    .mockResolvedValueOnce({ host: host("first"), webBuild: "first" })
+    .mockResolvedValueOnce({ host: host("broken", true), webBuild: "broken" });
+  const catalog = await createCatalogRuntime([{ ...entry("example"), web: true, load: async () => host("bundled"), rebuildPair }], services);
+  await catalog.runtime.start();
+  const activeBuilds: (string | undefined)[] = [];
+  catalog.management.subscribe(snapshot => {
+    const plugin = snapshot.plugins[0]!;
+    if (plugin.status === "active") activeBuilds.push(plugin.webBuild);
+  });
+
+  await expect(catalog.management.restart("example", true)).resolves.toMatchObject({ plugins: [{ status: "active", webBuild: "first" }] });
+  expect([...active]).toEqual(["first"]);
+
+  await expect(catalog.management.restart("example", true)).rejects.toThrow("previous build was restored");
+  expect(catalog.management.snapshot().plugins[0]).toMatchObject({ status: "active", webBuild: "first" });
+  expect(activeBuilds).toEqual(["first", "first"]);
+  expect([...active]).toEqual(["first"]);
+
+  await catalog.management.disable("example");
+  await catalog.management.enable("example");
+  expect([...active]).toEqual(["first"]);
+
+  await expect(catalog.management.restart("example", false, "broken")).rejects.toThrow();
+  expect([...active]).toEqual(["first"]);
+  await catalog.management.restart("example", false, "first");
+  expect(catalog.management.snapshot().plugins[0]?.webBuild).toBeUndefined();
+  expect([...active]).toEqual(["bundled"]);
+  await catalog.runtime.dispose();
+});
+
 it("rejects rebuild requests for plugins without a build hook and for disabled plugins", async () => {
   const rebuild = vi.fn(async () => {});
   const catalog = await createCatalogRuntime([entry("installed"), { ...entry("disabled", false), rebuild }], services);

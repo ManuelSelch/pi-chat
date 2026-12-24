@@ -12,11 +12,12 @@ import type { BrowserPluginEntry, PluginSnapshot } from "./browser-plugin-manage
 interface CatalogEntry extends Omit<BrowserPluginEntry, "load"> { load?: () => Promise<{ plugin: Plugin<ReactNode> }> }
 const catalog: readonly BrowserPluginEntry[] = (pluginCatalog as readonly CatalogEntry[]).map(entry => ({
   ...entry,
-  load: entry.load ? async () => {
-    const module = await entry.load!();
+  load: entry.load ? async webBuild => {
+    const module = webBuild ? await (await import("./load-web-build.js")).loadWebBuild(webBuild) : { ...await entry.load!(), css: undefined };
+    if (module.plugin.id !== entry.id) throw new Error("Plugin web entry identity mismatch.");
     const loaded = await loadPluginUIs([module.plugin]);
     if (!loaded[0]) throw new Error("Plugin web entry did not provide UI.");
-    return loaded[0];
+    return { ...loaded[0], css: module.css };
   } : undefined,
 }));
 
@@ -63,5 +64,8 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     return client.restartPlugin(id, { rebuild: operation === "rebuild" });
   }), [request]);
   const rescan = useCallback(() => request(client => client.rescanPlugins()), [request]);
-  return <ManagedPlugins catalog={catalog} host={host} endpoint={chat.serverEndpoint.endpoint} connect={connect} operate={operate} rescan={rescan}>{children}</ManagedPlugins>;
+  const rollback = useCallback((id: string, token: string) => request(client => client.restartPlugin(id, { rollbackWebBuild: token })), [request]);
+  const server = new URL(chat.serverEndpoint.endpoint);
+  const localAssets = server.host === window.location.host && server.pathname === "/ws" && (server.protocol === "wss:") === (window.location.protocol === "https:");
+  return <ManagedPlugins catalog={catalog} host={host} endpoint={chat.serverEndpoint.endpoint} connect={connect} operate={operate} rescan={rescan} rollback={localAssets ? rollback : undefined}>{children}</ManagedPlugins>;
 }

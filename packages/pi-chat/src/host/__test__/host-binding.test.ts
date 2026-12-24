@@ -1,11 +1,11 @@
+import { createServer as createHttpServer } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { listen, createServer } = vi.hoisted(() => ({ listen: vi.fn(), createServer: vi.fn() }));
 vi.mock("@manuelselch/pi-server", () => ({
-  createPiServer: async (options: unknown) => { createServer(options); return { httpServer: { listen, on: vi.fn() } }; },
+  createPiServer: async (options: unknown) => { createServer(options); return { httpServer: Object.assign(createHttpServer(), { listen }) }; },
   createFileLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }));
-vi.mock("../lifecycle/instance-route.js", () => ({ installInstanceRoute: vi.fn() }));
 
 afterEach(() => {
   vi.restoreAllMocks();

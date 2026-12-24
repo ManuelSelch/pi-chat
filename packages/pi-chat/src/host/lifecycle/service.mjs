@@ -123,7 +123,7 @@ async function stop(directory, config) {
 }
 
 /** @param {string} directory @param {LaunchConfig} config @param {DesktopPluginSettings} [settings] */
-async function start(directory, config, settings) {
+async function start(directory, config, settings, npmCli) {
   const state = await probePort(config.port);
   if (state !== "free") throw new Error(`Port ${config.port} is occupied; refusing to launch another server.`);
   const id = randomUUID();
@@ -132,7 +132,7 @@ async function start(directory, config, settings) {
   try {
     child = spawn(config.nodePath, [join(config.home, "dist/host/index.js"), ...(config.prebuilt ? ["--desktop-plugin-control"] : []), ...(settings ? [pluginSettingsFlag] : [])], {
       cwd: config.home,
-      env: { ...process.env, PI_CHAT_PORT: String(config.port), PI_CHAT_CWD: config.cwd, PI_CHAT_INSTANCE_ID: id, PI_CHAT_DEV: "0", ...(config.prebuilt ? { PI_CHAT_HOST: "127.0.0.1", PI_CHAT_LOG_DIR: join(directory, "logs") } : {}) },
+      env: { ...process.env, npm_execpath: npmCli, PI_CHAT_PORT: String(config.port), PI_CHAT_CWD: config.cwd, PI_CHAT_INSTANCE_ID: id, PI_CHAT_DEV: "0", ...(config.prebuilt ? { PI_CHAT_HOST: "127.0.0.1", PI_CHAT_LOG_DIR: join(directory, "logs"), PI_CHAT_PLUGIN_CHECKOUT: config.cwd } : {}) },
       detached: true, stdio: [settings ? "pipe" : "ignore", log, log],
     });
   } finally { closeSync(log); }
@@ -224,7 +224,7 @@ export async function runOperation(job) {
     // Intent survives startup failure, without confusing the old child's identity.
     publish(directory, "config.json", config);
     update("starting", "Starting Pi Chat…");
-    const successor = await start(directory, config, config.prebuilt ? job.pluginSettings : undefined);
+    const successor = await start(directory, config, config.prebuilt ? job.pluginSettings : undefined, job.npmCli);
     if (config.prebuilt) rmSync(join(directory, "stopped.json"), { force: true });
     update("succeeded", `Pi Chat ${action === "restart" ? "restarted" : "is running"}: http://127.0.0.1:${config.port} (pid ${successor.pid})`);
   } catch (error) {

@@ -10,7 +10,7 @@ export interface PluginManagement {
   snapshot(): PluginSnapshot;
   enable(pluginId: string): Promise<PluginSnapshot>;
   disable(pluginId: string): Promise<PluginSnapshot>;
-  restart(pluginId: string, rebuild?: boolean): Promise<PluginSnapshot>;
+  restart(pluginId: string, rebuild?: boolean, rollbackWebBuild?: string): Promise<PluginSnapshot>;
   rescan?(): Promise<PluginSnapshot>;
   subscribe(listener: (snapshot: PluginSnapshot) => void): () => void;
 }
@@ -35,6 +35,8 @@ export interface HostPluginCatalogEntry extends PluginMetadata {
   load(fresh?: boolean): Promise<HostPluginModule>;
   /** Optional build of this operator-configured package before fresh loading. */
   rebuild?(): Promise<void>;
+  /** Stage host and browser output together without changing the live pair. */
+  rebuildPair?(): Promise<{ host: HostPluginModule; webBuild?: string }>;
 }
 
 /** Only pass safe operator-facing messages, never raw filesystem or plugin errors. */
@@ -52,9 +54,12 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
   const sessionTools = new Map<string, SessionToolContribution>();
   const definitions = catalog.map(entry => definePlugin({ id: entry.id, host: () => ({ setup() {} }) }));
   const appliedSettings = new Map(Object.entries(settings ?? {}));
-  async function load(id: string, fresh: boolean | undefined, values: HostPluginSettings | undefined) {
+  type Pair = { host: HostPluginModule; webBuild?: string };
+  const activePairs = new Map<string, Pair>();
+  const previousPairs = new Map<string, Pair>();
+  async function load(id: string, fresh: boolean | undefined, values: HostPluginSettings | undefined, candidate?: Pair) {
     const entry = entries.get(id)!;
-    const module = await entry.load(fresh);
+    const module = (candidate ?? activePairs.get(id))?.host ?? await entry.load(fresh);
     const declaration = module.createPlugin(services, values && Object.freeze({ ...values }));
     if (declaration.plugin.id !== entry.id) throw new Error("Plugin catalog identity mismatch.");
     for (const contract of declaration.rpcContracts) {
@@ -85,15 +90,27 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
     },
     load: (id, fresh) => load(id, fresh, appliedSettings.get(id)),
   });
+  async function replace(id: string, rebuild: boolean, values: HostPluginSettings | undefined, applied?: () => void) {
+    const entry = entries.get(id);
+    if (rebuild && entry?.rebuildPair) {
+      let candidate: Pair;
+      let previous: Pair;
+      await runtime.restart(id, true, {
+        async build() {
+          previous = activePairs.get(id) ?? { host: await entry.load() };
+          candidate = await entry.rebuildPair!();
+        },
+        load: () => load(id, false, values, candidate),
+        applied() { previousPairs.set(id, previous); activePairs.set(id, candidate); applied?.(); },
+      });
+    } else await runtime.restart(id, rebuild, { load: () => load(id, true, values), applied: () => applied?.() });
+  }
   async function reloadPluginSettings(id: string, values: HostPluginSettings | undefined, rebuild = false): Promise<void> {
     if (!entries.get(id)?.host) throw new Error("Plugin settings require a host plugin.");
     const candidate = values && Object.freeze({ ...values });
-    await runtime.restart(id, rebuild, {
-      load: () => load(id, true, candidate),
-      applied: () => {
-        if (candidate) appliedSettings.set(id, candidate);
-        else appliedSettings.delete(id);
-      },
+    await replace(id, rebuild, candidate, () => {
+      if (candidate) appliedSettings.set(id, candidate);
+      else appliedSettings.delete(id);
     });
   }
   const management: PluginManagement = {
@@ -101,12 +118,32 @@ export async function createCatalogRuntime(catalog: readonly HostPluginCatalogEn
       const snapshot = runtime.snapshot();
       return { revision: snapshot.revision, plugins: snapshot.plugins.map(plugin => {
         const entry = entries.get(plugin.id);
-        return entry?.host && entry.rebuild ? { ...plugin, rebuildable: true } : plugin;
+        const webBuild = activePairs.get(plugin.id)?.webBuild;
+        return {
+          ...plugin,
+          ...(entry?.host && (entry.rebuild || entry.rebuildPair) ? { rebuildable: true as const } : {}),
+          ...(webBuild ? { webBuild } : {}),
+        };
       }) };
     },
     enable: async id => { await runtime.enable(id); return management.snapshot(); },
     disable: async id => { await runtime.disable(id); return management.snapshot(); },
-    restart: async (id, rebuild) => { await runtime.restart(id, rebuild); return management.snapshot(); },
+    async restart(id, rebuild, rollbackWebBuild) {
+      if (rollbackWebBuild) {
+        let previous: Pair;
+        await runtime.restart(id, false, {
+          load() {
+            const pair = previousPairs.get(id);
+            if (!pair || activePairs.get(id)?.webBuild !== rollbackWebBuild) throw new Error("This build is no longer current.");
+            previous = pair;
+            return load(id, false, appliedSettings.get(id), pair);
+          },
+          applied() { activePairs.set(id, previous); previousPairs.delete(id); },
+        });
+      } else if (rebuild && entries.get(id)?.rebuildPair) await replace(id, true, appliedSettings.get(id));
+      else await runtime.restart(id, rebuild);
+      return management.snapshot();
+    },
     ...(discover ? { rescan() {
       const scan = scans.then(async () => {
         const discovered = await discover();

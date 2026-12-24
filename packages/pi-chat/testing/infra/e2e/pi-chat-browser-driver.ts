@@ -33,6 +33,7 @@ import { BrowserKaneoDriver } from "./browser-kaneo-driver.js";
 import { KaneoHttpFixture } from "../pi-chat/fixtures/kaneo-http-fixture.js";
 import { createKaneoPlugin, kaneoContract } from "@manuelselch/pi-plugin-kaneo/host";
 import { BrowserTerminalDriver } from "./browser-terminal-driver.js";
+import type { PluginRebuildFixture } from "./plugin-rebuild-fixture.js";
 
 /** Visible-browser application driver. Playwright types and selectors stay behind this API. */
 export class PiChatBrowserDriver {
@@ -93,7 +94,7 @@ export class PiChatBrowserDriver {
     this.widgets = new BrowserWidgetsDriver(page, this.extensions);
   }
 
-  static async start(page: Page, options: { extensions?: readonly ExtensionFactory[]; restart?: RestartService; projectName?: string; repositoryName?: string; projectBranch?: string; linkedWorktree?: boolean; probeThemeReconnect?: boolean; storedPreferences?: Record<string, boolean>; discoverPlugins?: DiscoverHostPlugins } = {}): Promise<PiChatBrowserDriver> {
+  static async start(page: Page, options: { extensions?: readonly ExtensionFactory[]; restart?: RestartService; projectName?: string; repositoryName?: string; projectBranch?: string; linkedWorktree?: boolean; probeThemeReconnect?: boolean; storedPreferences?: Record<string, boolean>; discoverPlugins?: DiscoverHostPlugins; pluginRebuild?: PluginRebuildFixture } = {}): Promise<PiChatBrowserDriver> {
     const widgetFixture = new WidgetExtensionFixture();
     const world = new TestWorld([...(options.extensions ?? []), widgetFixture.extension], true, options.projectName);
     const kaneoFixture = new KaneoHttpFixture();
@@ -110,22 +111,27 @@ export class PiChatBrowserDriver {
           execFileSync("git", ["-C", repository, "worktree", "add", "-b", options.projectBranch, world.projectPath], { stdio: "ignore" });
         }
       }
-      const createServer = () => createPiServer({
-        staticDirectory: resolve("dist/web"), runtimeFactory: managedTools => world.withManagedSessionTools(managedTools), restart: options.restart,
-        pluginCatalog: pluginCatalog.map(entry => entry.id === "attachments" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
-          const attachments = createAttachmentsPlugin(services, new UploadStore(join(world.projectPath, ".attachment-uploads")));
-          return { plugin: attachments.plugin, rpcContracts: [attachmentsContract], resolveAttachments: attachments.resolve };
-        } }) } : entry.id === "kaneo" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
-          return { plugin: createKaneoPlugin(services, { apiUrl: kaneoFixture.apiUrl, apiKey: kaneoFixture.apiKey, storageFile: world.ownedStorageFile("kaneo-mappings.json") }), rpcContracts: [kaneoContract] };
-        } }) } : entry),
-        discoverPlugins: options.discoverPlugins,
-        pluginPreferencesFile: join(world.projectPath, ".pi-chat", "plugins.json"),
-        catalogue: {
-          lister: { listAll: () => world.listSessions() },
-          sessionsDirectory: world.sessionDir,
-          metadataFile: join(world.projectPath, ".pi-chat", "projects.json"),
-        },
-      });
+      const rebuildPair = await options.pluginRebuild?.prepare(world);
+      const createServer = async () => {
+        const server = await createPiServer({
+          staticDirectory: resolve("dist/web"), runtimeFactory: managedTools => world.withManagedSessionTools(managedTools), restart: options.restart,
+          pluginCatalog: pluginCatalog.map(entry => entry.id === "attachments" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
+            const attachments = createAttachmentsPlugin(services, new UploadStore(join(world.projectPath, ".attachment-uploads")));
+            return { plugin: attachments.plugin, rpcContracts: [attachmentsContract], resolveAttachments: attachments.resolve };
+          } }) } : entry.id === "kaneo" ? { ...entry, load: async () => ({ createPlugin(services: ServerPluginServices) {
+            return { plugin: createKaneoPlugin(services, { apiUrl: kaneoFixture.apiUrl, apiKey: kaneoFixture.apiKey, storageFile: world.ownedStorageFile("kaneo-mappings.json") }), rpcContracts: [kaneoContract] };
+          } }) } : entry.id === "token-usage" && rebuildPair ? { ...entry, rebuildPair } : entry),
+          discoverPlugins: options.discoverPlugins,
+          pluginPreferencesFile: join(world.projectPath, ".pi-chat", "plugins.json"),
+          catalogue: {
+            lister: { listAll: () => world.listSessions() },
+            sessionsDirectory: world.sessionDir,
+            metadataFile: join(world.projectPath, ".pi-chat", "projects.json"),
+          },
+        });
+        options.pluginRebuild?.install(server.httpServer);
+        return server;
+      };
       server = await createServer();
       const listen = (port: number) => new Promise<void>((resolveListen, reject) => {
         server!.httpServer.once("error", reject);
@@ -145,7 +151,7 @@ export class PiChatBrowserDriver {
         try { await server!.close(); }
         finally {
           try { await kaneoFixture.dispose(); }
-          finally { await world.dispose(); }
+          finally { await options.pluginRebuild?.dispose(); await world.dispose(); }
         }
       }, async () => {
         await server!.close();
@@ -165,6 +171,7 @@ export class PiChatBrowserDriver {
     } catch (error) {
       await server?.close().catch(() => undefined);
       await kaneoFixture.dispose().catch(() => undefined);
+      await options.pluginRebuild?.dispose().catch(() => undefined);
       await world.dispose().catch(() => undefined);
       throw error;
     }
