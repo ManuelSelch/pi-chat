@@ -155,6 +155,23 @@ export class BrowserSettingsDriver {
     expect(await appearance(this.panel.getByRole("banner"), "Back", "Settings")).toEqual(workspace);
   }
 
+  async shouldSpaceContentBelowHeader(layout: "wide" | "narrow"): Promise<void> {
+    const main = this.panel.getByRole("main");
+    const heading = (await main.getByRole("heading", { level: 2 }).boundingBox())!;
+    const content = (await main.boundingBox())!;
+    const header = (await this.panel.getByRole("banner").boundingBox())!;
+    const nav = (await this.panel.getByRole("navigation", { name: "Settings sections" }).boundingBox())!;
+
+    const headerBottom = header.y + header.height;
+    if (layout === "wide") {
+      expect(heading.y - headerBottom).toBeGreaterThanOrEqual(40);
+      expect(nav.y).toBeCloseTo(heading.y);
+    } else {
+      expect(nav.y - headerBottom).toBeGreaterThanOrEqual(16);
+      expect(heading.y - content.y).toBeGreaterThanOrEqual(32);
+    }
+  }
+
   async shouldShowOnlyChatVersion(): Promise<void> {
     const footer = this.panel.getByLabel("Pi Chat version", { exact: true });
     await expect(footer).toContainText(/^Pi Chat (dev|.+)$/);

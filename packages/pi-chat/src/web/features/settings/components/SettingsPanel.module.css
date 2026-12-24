@@ -4,10 +4,11 @@
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--mantine-color-body);
+  --settings-top-spacing: clamp(32px, 4vw, 48px);
 }
 /* Route entry focuses the landmark, not an interactive control. */
 .page:focus { outline: none; }
-.header {
+.page .header {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -27,7 +28,7 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  padding: 17px 12px 6px;
+  padding: var(--settings-top-spacing) 12px 6px;
   background: var(--pi-sidebar-bg);
   border-right: 1px solid var(--mantine-color-default-border);
 }
@@ -58,7 +59,7 @@
   outline: 1px solid var(--mantine-color-anchor);
   outline-offset: -1px;
 }
-.main { min-width: 0; padding: clamp(24px, 5vw, 56px) clamp(18px, 5vw, 64px) 68px; }
+.main { min-width: 0; padding: var(--settings-top-spacing) clamp(18px, 5vw, 64px) 68px; }
 .content { max-width: 640px; margin-inline: auto; }
 .preferences { border-top: 1px solid var(--mantine-color-default-border); }
 .preferences :global(.mantine-Switch-root) { margin-top: 0; }
@@ -90,7 +91,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0;
-    padding: 7px 10px;
+    padding: 16px 10px 7px;
     border-right: 0;
     border-bottom: 1px solid var(--mantine-color-default-border);
   }
