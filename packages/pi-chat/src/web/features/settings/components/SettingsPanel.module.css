@@ -4,38 +4,30 @@
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--mantine-color-body);
-  --settings-header-height: 49px;
 }
 /* Route entry focuses the landmark, not an interactive control. */
 .page:focus { outline: none; }
-.header {
+.page .header {
   position: sticky;
   top: 0;
   z-index: 2;
-  height: var(--settings-header-height);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-inline: 15px;
-  background: var(--mantine-color-default);
-  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 .layout {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  min-height: calc(100dvh - var(--settings-header-height));
+  min-height: calc(100dvh - var(--app-shell-header-height));
 }
 .sidebar {
   position: sticky;
-  top: var(--settings-header-height);
+  top: var(--app-shell-header-height);
   align-self: start;
-  height: calc(100dvh - var(--settings-header-height));
+  height: calc(100dvh - var(--app-shell-header-height));
   overflow: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  padding: 17px 12px 6px;
+  padding: 24px 12px 6px;
   background: var(--pi-sidebar-bg);
   border-right: 1px solid var(--mantine-color-default-border);
 }
@@ -66,7 +58,7 @@
   outline: 1px solid var(--mantine-color-anchor);
   outline-offset: -1px;
 }
-.main { min-width: 0; padding: clamp(24px, 5vw, 56px) clamp(18px, 5vw, 64px) 68px; }
+.main { min-width: 0; padding: clamp(32px, 4vw, 48px) clamp(18px, 5vw, 64px) 68px; }
 .content { max-width: 640px; margin-inline: auto; }
 .preferences { border-top: 1px solid var(--mantine-color-default-border); }
 .preferences :global(.mantine-Switch-root) { margin-top: 0; }
@@ -98,7 +90,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0;
-    padding: 7px 10px;
+    padding: 16px 10px 7px;
     border-right: 0;
     border-bottom: 1px solid var(--mantine-color-default-border);
   }

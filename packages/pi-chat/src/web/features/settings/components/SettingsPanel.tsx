@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
-import { ActionIcon, Stack, Switch, Text, Title, UnstyledButton } from "@mantine/core";
+import { ActionIcon, AppShell, Stack, Switch, Text, Title, UnstyledButton } from "@mantine/core";
 import { IconAdjustmentsHorizontal, IconArrowLeft, IconEye, IconPlug, IconServer } from "@tabler/icons-react";
+import { WorkspaceHeader, WORKSPACE_HEADER_HEIGHT } from "../../../components/WorkspaceHeader.js";
 import classes from "./SettingsPanel.module.css";
 
 const sections = [
@@ -28,11 +29,11 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ section, onSectionChange, pageRef, onBack, serverSettings, versions, pluginFeatureToggles, agentAccess, plugins, transcriptDensity, setTranscriptDensity, agentationEnabled, setAgentationEnabled }: SettingsPanelProps) {
-  return <div ref={pageRef} tabIndex={-1} className={classes.page} role="region" aria-labelledby="settings-title">
-    <header className={classes.header} role="banner">
+  return <AppShell header={{ height: WORKSPACE_HEADER_HEIGHT }} ref={pageRef} tabIndex={-1} className={classes.page} role="region" aria-labelledby="settings-title">
+    <WorkspaceHeader className={classes.header}>
       <ActionIcon aria-label="Back" variant="subtle" color="gray" onClick={onBack}><IconArrowLeft size={18} /></ActionIcon>
-      <Title id="settings-title" order={1} size="sm">Settings</Title>
-    </header>
+      <Text component="h1" id="settings-title" size="xs">Settings</Text>
+    </WorkspaceHeader>
     <div className={classes.layout}>
       <div className={classes.sidebar}>
         <nav aria-label="Settings sections" className={classes.nav}>
@@ -67,5 +68,5 @@ export function SettingsPanel({ section, onSectionChange, pageRef, onBack, serve
         </div>
       </main>
     </div>
-  </div>;
+  </AppShell>;
 }

@@ -137,6 +137,42 @@ export class BrowserSettingsDriver {
     expect(geometry.height).toBe(geometry.viewportHeight);
   }
 
+  async shouldMatchWorkspaceHeader(): Promise<void> {
+    const appearance = async (header: Locator, action: string, title: string) => {
+      const button = header.getByRole("button", { name: action, exact: true });
+      const label = header.getByText(title, { exact: true });
+      return {
+        height: (await header.boundingBox())?.height,
+        background: await header.evaluate(node => getComputedStyle(node).backgroundColor),
+        divider: await header.evaluate(node => getComputedStyle(node).borderBottom),
+        button: await button.boundingBox(),
+        titleInset: (await label.boundingBox())?.x,
+        titleFont: await label.evaluate(node => getComputedStyle(node).font),
+      };
+    };
+    const workspace = await appearance(this.page.getByRole("banner"), "Sessions", "Home");
+    await this.open();
+
+    expect(await appearance(this.panel.getByRole("banner"), "Back", "Settings")).toEqual(workspace);
+  }
+
+  async shouldSpaceContentBelowHeader(layout: "wide" | "narrow"): Promise<void> {
+    const main = this.panel.getByRole("main");
+    const heading = (await main.getByRole("heading", { level: 2 }).boundingBox())!;
+    const content = (await main.boundingBox())!;
+    const header = (await this.panel.getByRole("banner").boundingBox())!;
+    const nav = (await this.panel.getByRole("navigation", { name: "Settings sections" }).boundingBox())!;
+
+    const headerBottom = header.y + header.height;
+    if (layout === "wide") {
+      expect(heading.y - headerBottom).toBeGreaterThanOrEqual(40);
+      expect(nav.y - headerBottom).toBeCloseTo(24);
+    } else {
+      expect(nav.y - headerBottom).toBeGreaterThanOrEqual(16);
+      expect(heading.y - content.y).toBeGreaterThanOrEqual(32);
+    }
+  }
+
   async shouldShowOnlyChatVersion(): Promise<void> {
     const footer = this.panel.getByLabel("Pi Chat version", { exact: true });
     await expect(footer).toContainText(/^Pi Chat (dev|.+)$/);

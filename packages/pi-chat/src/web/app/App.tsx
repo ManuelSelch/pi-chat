@@ -6,6 +6,7 @@ import { AgentationFeedback } from "../features/settings/components/AgentationFe
 import { AppShell } from "@mantine/core";
 import { useViewportSize } from "@mantine/hooks";
 import { ConfirmDialogProvider } from "../components/confirm/ConfirmDialogProvider.js";
+import { WORKSPACE_HEADER_HEIGHT as headerHeight } from "../components/WorkspaceHeader.js";
 import { MessageListContainer } from "../features/chat/transcript/components/MessageListContainer.js";
 import { WidgetDock } from "../features/extensions/widgets/components/WidgetDock.js";
 import { WidgetDisclosureProvider } from "../features/extensions/widgets/stores/WidgetDisclosureProvider.js";
@@ -72,7 +73,6 @@ function AppContent() {
   }, [settings, overlays.settingsOrigin, overlays.state.quickOpen]);
   const [footerHeight, setFooterHeight] = useState(170);
   const home = atHome(app);
-  const headerHeight = 58;
   const { width } = useViewportSize();
   const panel = useSidePanel();
   const layout = workspaceLayout(width, overlays.state.projects, panel.opened, panel.expanded, panel.keepChat);
