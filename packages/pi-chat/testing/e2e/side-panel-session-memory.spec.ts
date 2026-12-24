@@ -8,20 +8,25 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async () => { await app.dispose(); });
 
-test("shows icon-only sidebar tabs when narrow without losing selection or scrolling", async () => {
+test("scrolls labeled panel tabs independently of the launcher and toolbar", async () => {
   await app.browser.setViewport(1680);
   await app.sessions.create({ responses: [] });
   await app.projects.open();
   await app.projects.close();
   await app.files.open();
-  await app.panel.shouldShowTabLabel("Files", true);
+  await app.panel.shouldShowTabLabel("Files");
+  await app.panel.shouldFitTabsWithoutScrolling();
+  await app.panel.openPlugin("Activity");
+  await app.panel.openPlugin("Usage");
+  await app.panel.openPlugin("Activity");
+  await app.panel.shouldSelect("Activity");
+  await app.panel.shouldInsetTabContent("Usage");
+  await app.panel.shouldInsetTabContent("Activity");
+  await app.panel.select("Files");
 
   await app.browser.setViewport(1140);
-  await app.panel.shouldShowTabLabel("Files", false);
-  await app.panel.shouldCenterTabIcon("Files");
-  await app.panel.shouldCenterTabIcon("Changes");
+  await app.panel.shouldShowTabLabel("Files");
   await app.panel.shouldShowToolbarRefresh("Files", "Refresh files");
-  await app.panel.shouldFitTabsWithoutScrolling();
   await app.panel.shouldSelect("Files");
   await app.panel.select("Changes");
   await app.panel.shouldSelect("Changes");
@@ -29,9 +34,10 @@ test("shows icon-only sidebar tabs when narrow without losing selection or scrol
 
   await app.browser.setViewport(150);
   await app.panel.shouldScrollTabsWithoutScrollbar();
+  await app.panel.shouldKeepLauncherInView();
 
   await app.browser.setViewport(1680);
-  await app.panel.shouldShowTabLabel("Changes", true);
+  await app.panel.shouldShowTabLabel("Changes");
   await app.panel.shouldSelect("Changes");
 });
 

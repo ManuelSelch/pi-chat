@@ -4,7 +4,7 @@ import { IconListTree } from "@tabler/icons-react";
 import { FileTreeSeparator } from "./FileTreeSeparator.js";
 
 interface Props {
-  navigation(close:()=>void):ReactNode;
+  navigation(close:()=>void,visible:boolean):ReactNode;
   children(treeVisible:boolean):ReactNode;
   treeToolbar?:HTMLElement|null;
   variant?:"files"|"changes";
@@ -74,7 +74,7 @@ export function FileBrowserLayout({navigation,children,treeToolbar,variant="file
       className="absolute inset-0 z-20 bg-black/35!"/>}
     <div ref={navigationRef} id={navigationId} style={navigationWidth}
       className={(treeVisible ? "flex " : "hidden ")+"min-h-0 shrink-0 flex-col overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-(--pi-sidebar-bg) "+navigationClass}>
-      {navigation(close)}
+      {navigation(close,treeVisible)}
     </div>
     {!overlay && wideOpen && <FileTreeSeparator controls={navigationId} min={min} max={max} width={width} onResize={setPreferredWidth}/>}
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children(treeVisible)}</div>

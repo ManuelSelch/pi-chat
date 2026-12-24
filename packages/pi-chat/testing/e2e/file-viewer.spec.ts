@@ -1,6 +1,34 @@
 import {test} from "../infra/e2e/fixtures.js";
 import {PiChatBrowserDriver} from "../infra/e2e/pi-chat-browser-driver.js";
 
+test("previews replace one slot, keeping a file protects its tab and tree position",async({page})=>{
+  const app=await PiChatBrowserDriver.start(page);
+  try {
+    await app.files.prepareScrollableFiles();
+    await app.sessions.create({responses:[]});
+    await app.files.open();
+    await app.files.chooseSource();
+    await app.files.shouldPreview("src/main.ts");
+    await app.files.switchToReadme();
+    await app.files.shouldPreview("README.md");
+    await app.files.shouldNotHaveTab("src/main.ts");
+
+    await app.files.chooseSource();
+    await app.files.keepPreview("src/main.ts");
+    await app.files.beginComment("Keep this draft");
+    await app.files.switchToReadme();
+    await app.files.shouldPreview("README.md");
+    await app.files.rememberTreeScroll();
+    await app.files.switchPanelTabs("src/main.ts",false);
+    await app.files.shouldHaveDraft("Keep this draft");
+    await app.files.shouldRememberTreeScroll();
+    await app.files.closeFileTab("src/main.ts");
+    await app.files.shouldNotHaveTab("src/main.ts");
+    await app.files.chooseSource();
+    await app.files.shouldHaveDraft("Keep this draft");
+  } finally {await app.dispose();}
+});
+
 test("transcript file links open Files, scroll to line ranges and retain drafts",async({page})=>{
   const app=await PiChatBrowserDriver.start(page);
   try {
@@ -114,7 +142,7 @@ test("Markdown files render the complete document in Preview while source commen
     await app.files.selectMarkdownView("Source");
     await app.files.shouldRestoreSourceActions();
     await app.files.shouldHaveDraft("Handle the empty case.");
-    await app.files.switchPanelTabs();
+    await app.files.switchPanelTabs("docs/guide.md");
     await app.files.shouldHaveDraft("Handle the empty case.");
   } finally {await app.dispose();}
 });

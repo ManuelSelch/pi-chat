@@ -1,8 +1,10 @@
+import type { Ref, UIEventHandler } from "react";
 import { Text, Button } from "@mantine/core";
 import { FileTreeRow, FileKindIcon, fileKind } from "@manuelselch/pi-code-review/navigation";
 import type { FileEntry } from "../../contract.js";
 
 interface Props {
+  navigationRef?:Ref<HTMLElement>; onScroll?:UIEventHandler<HTMLElement>;
   directories:Record<string,FileEntry[]>; expanded:readonly string[]; selected:string|null;
   loading:Record<string,boolean>; errors:Record<string,string>;
   onSelect(path:string):void; onToggle(path:string):void; onRetry(path:string):void;
@@ -26,5 +28,5 @@ export function FileTree(props:Props) {
       </li>;
     });
   };
-  return <nav tabIndex={-1} aria-label="Project files" className="min-h-0 flex-1 overflow-auto px-[7px] py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><ul className="m-0 list-none p-0">{entries("")}</ul></nav>;
+  return <nav ref={props.navigationRef} onScroll={props.onScroll} tabIndex={-1} aria-label="Project files" className="min-h-0 flex-1 overflow-auto px-[7px] py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><ul className="m-0 list-none p-0">{entries("")}</ul></nav>;
 }

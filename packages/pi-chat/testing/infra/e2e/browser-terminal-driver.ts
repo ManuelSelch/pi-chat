@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { launchPanelPlugin } from "./browser-panel-driver.js";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -43,7 +44,7 @@ export class BrowserTerminalDriver {
   }
   async open(): Promise<void> {
     if (!await this.panel().isVisible()) await this.page.getByRole("button", { name: "Toggle side panel", exact: true }).click();
-    await this.panel().getByRole("tab", { name: "Terminal", exact: true }).click();
+    await launchPanelPlugin(this.page, "Terminal");
     await expect(this.terminal()).toBeVisible();
     await expect.poll(async () => await this.terminal().getByRole("button", { name: "Start terminal", exact: true }).isVisible() || (await this.rows().allTextContents()).some(row => /\$\s*$/.test(row))).toBe(true);
     await expect(this.terminal().getByText("Terminal unavailable", { exact: true })).toHaveCount(0);

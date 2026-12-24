@@ -10,6 +10,7 @@ export const diffViewerUI: PluginUI<ReactNode> = {
   useDraftPresence,
   contributions: [{
     id:"diff-viewer.changes",
+    pinned:true,
     placement:"side-panel",
     available:context=>context.view==="transcript",
     label:"Changes",
