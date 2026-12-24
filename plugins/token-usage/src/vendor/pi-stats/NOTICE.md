@@ -11,5 +11,6 @@ Local modifications:
 - Cache version 5 adds content-free recorded user/assistant message identities and tool-invocation records for Activity reports, independently of model usage. Invocation requests and results are paired without double-counting; pending requests are retained. Earlier cache versions are rebuilt.
 - ActivityMessageRecord.durationMs and ToolCallRecord.durationMs were added and populated from the durationMs Pi persists on assistant messages and tool results, so Activity can report model and execution time. Invalid values normalize to absent rather than zero, which leaves unsupported upstream callers unchanged.
 - Cache version 6 rebuilds caches written before those duration fields existed.
+- Cache version 7 preserves measured prompt tokens and known cost on assistant Activity records; older caches are rebuilt from local transcripts.
 
 Reconcile these local changes when re-syncing from upstream pi-stats.

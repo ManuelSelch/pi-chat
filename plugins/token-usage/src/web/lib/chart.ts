@@ -39,7 +39,7 @@ function hitRanges(count: number) {
  * and tool time: they share one work scale instead of adding up to a wall-clock total.
  */
 export function lineGeometry(series: readonly (Omit<ChartSeries, "values"> & { values: readonly (number | null)[] })[], count: number, showPoints = false) {
-  const maximum = Math.max(1, ...series.flatMap(entry => entry.values.map(value => value ?? 0)));
+  const maximum = series.reduce((max, entry) => entry.values.reduce<number>((peak, value) => Math.max(peak, value ?? 0), max), 1);
   const x = (index: number) => index / Math.max(count - 1, 1) * 700;
   const baseline = showPoints ? 137 : 140;
   const y = (value: number) => baseline - value / maximum * (baseline - 6);

@@ -88,6 +88,40 @@ describe("recorded activity edges", () => {
     }
   });
 
+  test("ranks five context projects by sampled sessions and retains the tail in Other", () => {
+    const sessions = Array.from({ length: 7 }, (_, project) => Array.from({ length: 7 - project }, (_, i) =>
+      session(`s${project}-${i}`, [message(`a${project}-${i}`, "assistant", [], time, {
+        usage: { input: project === 6 ? 128_000 : 16_000, cost: { total: i } },
+      })], `/repo/project-${project}`))).flat();
+
+    const context = report(sessions).context;
+
+    expect(context).toMatchObject({
+      kind: "distribution", sampled: 28, groups: ["project-0", "project-1", "project-2", "project-3", "project-4", "Other"],
+      bands: [
+        { label: "<16k", count: 0, counts: [0, 0, 0, 0, 0, 0], medianCost: null },
+        { label: "16–32k", count: 27, counts: [7, 6, 5, 4, 3, 2] },
+        { label: "32–64k", count: 0 },
+        { label: "64–128k", count: 0 },
+        { label: "128k+", count: 1, counts: [0, 0, 0, 0, 0, 1], medianCost: 0 },
+      ],
+    });
+  });
+
+  test("a fork contributes its new measured calls in aggregate scope and sees copies in session scope", () => {
+    const sample = (id: string, input: number, when = time) => message(id, "assistant", [], when, { usage: { input } });
+    const copied = sample("copy", 50_000);
+    const original = session("original", [copied]);
+    const fork = session("fork", [copied, sample("new", 10_000, time + 3_600_000)]);
+    fork.createdAt += 3_600_000;
+
+    const rollup = report([fork, original]).context;
+    const scoped = aggregateActivity(index([original, fork]), new Map(), { kind: "session", sessionPath: "/fork.jsonl" }, "today", now).context;
+
+    expect(rollup).toMatchObject({ kind: "distribution", sampled: 2, median: 30_000, medianCost: null });
+    expect(scoped).toMatchObject({ kind: "session", calls: [50_000, 10_000], peak: 50_000, cost: null });
+  });
+
   test("colors depend on identity, not rank or range", () => {
     const a = session("a", [message("a", "assistant", [call("r")])]);
     const b = session("b", [message("b", "assistant", [call("b", "bash")])], "/repo/server");

@@ -88,7 +88,7 @@ export class UsagePanelDriver {
   private activityTree() {
     return <MantineProvider env="test"><TokenUsageProvider host={this.activityHost!}><ActivityContainer {...toolbar}/></TokenUsageProvider></MantineProvider>;
   }
-  chooseReport(label: "Tools" | "Duration" | "Messages"): void { this.chooseMetric(label); }
+  chooseReport(label: "Tools" | "Duration" | "Messages" | "Context"): void { this.chooseMetric(label); }
   async chooseScope(label: "All projects" | "Current session" | "chat" | "server"): Promise<void> {
     const trigger = this.scopeTrigger();
     if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger);
@@ -175,7 +175,10 @@ export class UsagePanelDriver {
   }
   async shouldShowActivityState(state: "empty" | "loading" | "error" | "ready" | "noHistory"): Promise<void> {
     await waitFor(() => {
-      if (state === "ready") expect(screen.getByRole("region", { name: "Activity breakdown" })).toBeTruthy();
+      if (state === "ready") {
+        if (screen.queryByRole("radio", { name: "Context", checked: true })) expect(screen.getByRole("region", { name: "Context report" })).toBeTruthy();
+        else expect(screen.getByRole("region", { name: "Activity breakdown" })).toBeTruthy();
+      }
       else {
         const name = { empty: "No activity in this range", loading: "Loading activity", error: "Could not read activity", noHistory: "No recorded activity yet" }[state];
         expect(screen.getByText(name)).toBeTruthy();
@@ -189,6 +192,30 @@ export class UsagePanelDriver {
     expect(option.getAttribute("aria-disabled")).toBe("true");
     this.dismissScopePicker();
   }
+  shouldShowProjectLegend(names: string[]): void {
+    const legend = screen.queryByRole("list", { name: "Projects by sampled session count" });
+    if (!names.length) { expect(legend).toBeNull(); return; }
+    const items = within(legend!).getAllByRole("listitem");
+    expect(items.map(item => item.textContent)).toEqual(names);
+    const colors = items.map(item => item.querySelector("span")?.style.backgroundColor);
+    expect(colors.every(Boolean)).toBe(true);
+    expect(new Set(colors).size).toBe(items.length);
+  }
+  selectContextBand(band: string): void {
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${band} tokens,`) }));
+  }
+  shouldShowContextCost(value: string): void {
+    expect(within(screen.getByRole("status", { name: "Context cost" })).getByText(value)).toBeTruthy();
+  }
+  shouldShowContextMetric(label: string, value: string): void {
+    expect(within(screen.getByRole("group", { name: label })).getByText(value)).toBeTruthy();
+  }
+  inspectContextPoint(chart: string, description: string, readout: string): void {
+    const plot = screen.getByRole("group", { name: chart });
+    fireEvent.focus(within(plot).getByRole("img", { name: description }));
+    expect(screen.getByRole("status", { name: "Context chart value" }).textContent).toBe(readout);
+  }
+  shouldHaveNoContextSamples(): void { expect(screen.getByText("No recorded context samples in this range")).toBeTruthy(); }
   givenDurationActivity(kind: DurationFixture): void { this.durationKind = kind; }
   async shouldShowDurationTotals(agent: string, tool: string): Promise<void> {
     await waitFor(() => {

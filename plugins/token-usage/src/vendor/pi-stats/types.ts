@@ -45,6 +45,8 @@ export interface ActivityMessageRecord {
 	role: "user" | "assistant";
 	/** Recorded model-response duration, present for assistant messages only. */
 	durationMs?: number;
+	/** Prompt input (including cached tokens), absent for unmeasured assistant turns. */
+	context?: { tokens: number; cost?: number };
 }
 
 export interface ActivityInvocationRecord extends ToolCallRecord {
@@ -76,7 +78,7 @@ export interface CachedFileRecord {
 }
 
 export interface StatsCacheFile {
-	version: 6;
+	version: 7;
 	files: Record<string, CachedFileRecord>;
 }
 

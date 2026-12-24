@@ -1,7 +1,7 @@
 import type { ActivityTotals as Totals } from "../contract.js";
 import { activityCount, activityDuration, type ActivityReport, type ActivityTiming } from "../domain/view.js";
 
-function Metric({ label, value, centered = false }: { label: string; value: string; centered?: boolean }) {
+export function Metric({ label, value, centered = false }: { label: string; value: string; centered?: boolean }) {
   return <div role="group" aria-label={label} className={`flex flex-col gap-px bg-(--mantine-color-default) px-3 py-2.5${centered ? " items-center text-center" : ""}`}>
     <span className="text-[17px] leading-tight font-semibold tabular-nums">{value}</span>
     <span className="text-[10px] tracking-[0.06em] text-(--mantine-color-dimmed) uppercase">{label}</span>

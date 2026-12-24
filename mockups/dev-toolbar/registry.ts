@@ -193,6 +193,13 @@ export const mockupPages: MockupPage[] = [
     toggles: [{ id: 'sidebar', label: 'Session sidebar', defaultValue: true }],
   },
   {
+    id: 'activity-context', label: 'Activity: Context size', path: '/activity-context/', revision: '3', status: 'approved', approvedVariant: 'distribution',
+    variants: [{ value: 'distribution', label: 'Context distribution' }],
+    states: [{ value: 'populated', label: 'With samples' }, { value: 'empty', label: 'No samples' }],
+    options: [{ id: 'panel', label: 'Panel', choices: [{ value: 'expanded', label: 'Expanded' }, { value: 'split', label: 'Split' }] }],
+    toggles: [],
+  },
+  {
     id: 'activity-duration-polish', label: 'Activity duration polish', path: '/activity-duration-polish/', revision: '1', status: 'approved', approvedVariant: 'centered',
     variants: [{ value: 'centered', label: 'Centered equal columns' }],
     states: ['populated', 'unknown', 'empty', 'loading', 'error'].map(value => ({ value, label: value })),

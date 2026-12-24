@@ -1,6 +1,7 @@
 import { hourBuckets, dayBuckets, allBuckets, bucketIndex } from "../../domain/aggregate.js";
 import type { StatsIndex, ActivityInvocationRecord } from "../../vendor/pi-stats/types.js";
 import type { ActivityRange, ActivityScope, ActivitySnapshot } from "../contract.js";
+import { aggregateContext } from "./context.js";
 
 const palette = ["#8b9baf", "#7bbda4", "#e8a05b", "#eb969b", "#7f9bd0", "#b79be0", "#6fb3b8", "#c9a06a"];
 function color(key: string): string {
@@ -40,14 +41,16 @@ export function aggregateActivity(index: StatsIndex, keys: ReadonlyMap<string, s
   const buckets = range === "today" ? hourBuckets(now) : range === "all" ? allBuckets(now, earliest) : dayBuckets(now, range === "7d" ? 7 : 30);
   if (range === "7d") for (const bucket of buckets) bucket.label = new Date(bucket.start).toLocaleDateString("en-US", { weekday: "short" });
   const zeros = () => new Array<number>(buckets.length).fill(0);
+  const availableProjects = [...new Set(index.sessions.map(session => project(session.cwd)))].sort().map(key => ({ key, label: label(key) }));
+  const slot = (timestamp: number) => timestamp < buckets[0]!.start || timestamp > now ? -1 : range === "today" ? new Date(timestamp).getHours() : bucketIndex(timestamp, buckets);
   const value: ActivitySnapshot = {
     buckets: buckets.map(bucket => bucket.label), totals: { human: 0, assistant: 0, toolCalls: 0, failed: 0 },
     messages: { human: zeros(), assistant: zeros(), toolCalls: zeros() },
     durations: { agent: zeros(), tool: zeros(), missingAgent: 0, missingTool: 0 }, tools: [], projects: [],
-    availableProjects: [...new Set(index.sessions.map(session => project(session.cwd)))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).map(key => ({ key, label: label(key) })),
+    context: aggregateContext(sessions, scope, slot, buckets.length, project, availableProjects),
+    availableProjects,
     sessionCount: sessions.length, generatedAt: now,
   };
-  const slot = (timestamp: number) => timestamp < buckets[0]!.start || timestamp > now ? -1 : range === "today" ? new Date(timestamp).getHours() : bucketIndex(timestamp, buckets);
   for (const record of messages.values()) {
     const i = slot(record.timestamp);
     if (i < 0) continue;

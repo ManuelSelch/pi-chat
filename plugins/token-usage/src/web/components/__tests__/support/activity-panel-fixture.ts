@@ -1,4 +1,4 @@
-import type { ActivityRange, ActivityScope, ActivitySnapshot } from "../../../../activity/contract.js";
+import type { ActivityContext, ActivityRange, ActivityScope, ActivitySnapshot } from "../../../../activity/contract.js";
 
 export type DurationFixture = "complete" | "mixed" | "unknown" | "long";
 
@@ -73,7 +73,24 @@ export function activityPanelFixture(scope: ActivityScope, range: ActivityRange,
     totals: { human: sum(human), assistant: sum(assistant), toolCalls: sum(toolCalls), failed: tools.reduce((total, tool) => total + sum(tool.failed), 0) },
     messages: { human, assistant, toolCalls },
     durations: { agent: agentMs, tool: toolMs, missingAgent, missingTool },
+    context: contextFixture(scope, buckets, ten, includeCurrent),
     availableProjects: [{ key: "/repo/chat", label: "chat" }, { key: "/repo/server", label: "server" }],
     sessionCount: current || sibling ? 1 : 5, generatedAt: new Date(2026, 11, 8, 18).getTime(),
+  };
+}
+
+function contextFixture(scope: ActivityScope, buckets: string[], sampleBucket: number, hasSamples: boolean): ActivityContext {
+  if (scope.kind === "session") return { kind: "session", calls: hasSamples ? [12_000, 48_000, 21_000] : [], peak: hasSamples ? 48_000 : null, cost: hasSamples ? 1.24 : null };
+  const all = scope.kind === "all";
+  const groups = all ? ["chat", "server", "docs", "billing", "api", "Other"] : [];
+  return {
+    kind: "distribution", sampled: hasSamples ? all ? 12 : 4 : 0,
+    median: hasSamples ? 32_000 : null, p90: hasSamples ? 65_000 : null, medianCost: hasSamples ? .64 : null, groups,
+    bands: [
+      { label: "<16k", count: 0, medianCost: null, counts: groups.map(() => 0) },
+      { label: "16–32k", count: hasSamples ? all ? 7 : 3 : 0, medianCost: hasSamples ? .38 : null, counts: all ? [3, 1, 1, 1, 0, 1] : [] },
+      { label: "32–64k", count: hasSamples ? all ? 5 : 1 : 0, medianCost: hasSamples ? .91 : null, counts: all ? [1, 1, 1, 0, 1, 1] : [] },
+    ],
+    trend: buckets.map((_, i) => hasSamples && i === sampleBucket ? { count: all ? 12 : 4, mean: 38_000 } : { count: 0, mean: null }),
   };
 }

@@ -29,7 +29,7 @@ import { expect } from "vitest";
 import type { HostPluginContext } from "@manuelselch/pi-sdk/plugins";
 import { createTokenUsageHost } from "../../index.js";
 import { scanStats } from "../../../vendor/pi-stats/cache.js";
-import { activityContract, type ActivitySnapshot, type ActivityTotals, type ActivityRange } from "../../../activity/contract.js";
+import { activityContract, type ActivitySnapshot, type ActivityContext, type ActivityTotals, type ActivityRange } from "../../../activity/contract.js";
 export type ActivityScope = "all" | "current" | "fork" | "chat" | "server";
 type Input = ReturnType<typeof activityContract.methods.snapshot.input.parse>;
 type Result = ReturnType<typeof activityContract.methods.snapshot.output.parse>;
@@ -177,6 +177,35 @@ export class ActivityHostDriver {
       provide: (contract: { id: string }, implementation: unknown) => { if (contract.id === activityContract.id) this.rpc = implementation as typeof this.rpc; },
       onCleanup() {}, signal: { throwIfAborted() {} },
     } as unknown as HostPluginContext);
+  }
+  async givenContextHistory(): Promise<void> {
+    await this.givenHistory();
+    const recorded = (id: string, timestamp: number, usage: unknown) => msg(id, "assistant", "private response", timestamp, { usage });
+    const lead = [
+      recorded("early", at(7), { input: 5_000, cacheRead: 12_000, cacheWrite: 3_000, output: 100_000, cost: { total: 1 } }),
+      recorded("peak", at(8, 10), { input: 40_000, cost: { total: 2 } }),
+      recorded("latest", at(8, 11), { input: 10_000, cost: { total: 1 } }),
+      recorded("unknown", at(8, 12), { input: -1, cacheRead: 500_000 }),
+      recorded("synthetic", at(8, 13), { input: 0, cost: { total: 0 } }),
+      { type: "compaction", id: "summary", timestamp: at(), usage: { input: 200_000, cost: 50 } },
+    ];
+    const write = async (file: string, cwd: string, createdAt: number, records: unknown[]) => {
+      await writeFile(join(this.root, "sessions", file), [{ type: "session", id: file, cwd, timestamp: createdAt }, ...records].map(x => JSON.stringify(x)).join("\n"));
+    };
+    await write("current.jsonl", "/repo/chat/worktrees/activity", at(7, 9), lead);
+    await write("fork.jsonl", "/repo/chat", at(8, 12), lead);
+    await write("sibling.jsonl", "/repo/chat", at(7, 9), [recorded("short", at(7), { inputTokens: 8_000, costUsd: 0 })]);
+    await write("other.jsonl", "/repo/server", at(8, 9), [recorded("large", at(8, 10), { cacheRead: 80_000, cost: { total: 4 } })]);
+    await write("run-1/session.jsonl", "/repo/chat", at(8, 9), [recorded("child", at(8, 10), { input: 24_000 })]);
+  }
+  async appendMeasuredInput(): Promise<void> {
+    const record = msg("a7", "assistant", [], at(8, 17), { usage: { input: 90_000, cost: { total: 3 } } });
+    await appendFile(join(this.root, "sessions/current.jsonl"), "\n" + JSON.stringify(record) + "\n");
+  }
+  shouldHaveContext(expected: Partial<ActivityContext>): void { expect(this.snapshot().context).toMatchObject(expected); }
+  shouldHaveContextPeriod(label: string, expected: { count: number; mean: number | null }): void {
+    const { buckets, context } = this.snapshot();
+    expect(context.kind === "distribution" ? context.trend[buckets.indexOf(label)] : null).toEqual(expected);
   }
   private durations(): { agent: number; tool: number; missingAgent: number; missingTool: number } {
     const value = this.snapshot().durations;

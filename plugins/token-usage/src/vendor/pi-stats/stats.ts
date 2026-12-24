@@ -60,6 +60,22 @@ function normalizeUsage(value: unknown): UsageTotals | undefined {
 	};
 }
 
+/** Unlike Usage normalization, invalid input counters must not be interpreted as measured zero. */
+function recordedContext(value: unknown): ActivityMessageRecord["context"] {
+	const usage = object(value);
+	if (!usage) return undefined;
+	const components = [usage.input ?? usage.inputTokens, usage.cacheRead ?? usage.cacheReadTokens, usage.cacheWrite ?? usage.cacheWriteTokens];
+	let tokens = 0;
+	for (const component of components) {
+		if (component === undefined) continue;
+		if (typeof component !== "number" || !Number.isSafeInteger(component) || component < 0) return undefined;
+		tokens += component;
+	}
+	if (!Number.isSafeInteger(tokens) || tokens === 0) return undefined;
+	const cost = object(usage.cost)?.total ?? usage.costUsd ?? usage.cost;
+	return typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? { tokens, cost } : { tokens };
+}
+
 /** Persisted monotonic duration. Missing or invalid values stay unknown instead of becoming zero. */
 function executionDuration(value: unknown): number | undefined {
 	return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : undefined;
@@ -317,7 +333,10 @@ export function parseSessionText(filePath: string, text: string): ParseResult {
 				const id = typeof entryRecord?.id === "string" && entryRecord.id ? entryRecord.id : `${header.id}:${index}`;
 				const time = timestamp(message.timestamp, timestamp(entryRecord?.timestamp, headerTimestamp));
 				const durationMs = message.role === "assistant" ? executionDuration(message.durationMs) : undefined;
-				activityMessages.push({ fingerprint: id, timestamp: time, role: message.role, ...(durationMs === undefined ? {} : { durationMs }) });
+				const context = message.role === "assistant" ? recordedContext(message.usage) : undefined;
+				activityMessages.push({ fingerprint: id, timestamp: time, role: message.role,
+					...(durationMs === undefined ? {} : { durationMs }), ...(context === undefined ? {} : { context }),
+				});
 				if (message.role === "assistant" && Array.isArray(message.content)) {
 					for (const [partIndex, value] of message.content.entries()) {
 						const part = object(value);

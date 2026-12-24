@@ -14,6 +14,7 @@ type StackedAreaChartProps = {
   label?: string;
   hideReadout?: boolean;
   formatValue?(value: number): string;
+  describePoint?(index: number): string;
   activeIndex: number | null;
   onActiveChange(index: number | null): void;
 } & (
@@ -63,7 +64,7 @@ export function StackedAreaChart(props: StackedAreaChartProps) {
               data-bucket-index={index}
               x={hits[index]!.x} y={0} width={hits[index]!.width} height={140}
               fill="transparent" tabIndex={0} role="img"
-              aria-label={`${bucket}: ${lines ? lines.series.map(entry => `${entry.label} ${readout(entry.values[index])}`).join(", ") : format(totals[index] ?? 0)}`}
+              aria-label={props.describePoint?.(index) ?? `${bucket}: ${lines ? lines.series.map(entry => `${entry.label} ${readout(entry.values[index])}`).join(", ") : format(totals[index] ?? 0)}`}
               className="cursor-crosshair outline-none focus-visible:outline-1 focus-visible:-outline-offset-3 focus-visible:outline-dashed focus-visible:outline-(--mantine-color-dimmed)"
               onMouseEnter={() => onActiveChange(index)}
               onFocus={() => onActiveChange(index)}

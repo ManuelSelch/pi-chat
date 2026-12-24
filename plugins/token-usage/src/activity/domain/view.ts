@@ -1,6 +1,6 @@
 import type { ActivitySnapshot } from "../contract.js";
 
-export type ActivityReport = "tools" | "duration" | "messages";
+export type ActivityReport = "tools" | "duration" | "messages" | "context";
 export type ActivityMetric = "calls" | "rate";
 export type ActivityDimension = "tool" | "project";
 export interface ActivitySeries { key: string; label: string; color: string; values: number[] }
@@ -82,6 +82,7 @@ export function activityRateSeries(snapshot: ActivitySnapshot, dimension: Activi
 export type ActivityRateSeries = ReturnType<typeof activityRateSeries>[number];
 
 export function activitySeries(snapshot: ActivitySnapshot, report: ActivityReport, dimension: ActivityDimension): ActivitySeries[] {
+  if (report === "context") return [];
   // Both duration series are disjoint by definition: model time excludes tool execution.
   if (report === "duration") return [
     { key: "agent", label: "Agent (model)", color: "#8b9baf", values: snapshot.durations.agent },

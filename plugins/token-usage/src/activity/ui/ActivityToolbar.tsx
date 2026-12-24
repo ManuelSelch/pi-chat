@@ -12,7 +12,7 @@ export interface ActivityToolbarProps {
 export function ActivityToolbar(props: ActivityToolbarProps) {
   return <>
     <div>
-      <SegmentedControl size="xs" aria-label="Activity report" value={props.report} onChange={value => props.onReport(value as ActivityReport)} data={[{ label: "Tools", value: "tools" }, { label: "Duration", value: "duration" }, { label: "Messages", value: "messages" }]} />
+      <SegmentedControl size="xs" aria-label="Activity report" value={props.report} onChange={value => props.onReport(value as ActivityReport)} data={[{ label: "Tools", value: "tools" }, { label: "Duration", value: "duration" }, { label: "Messages", value: "messages" }, { label: "Context", value: "context" }]} />
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <SegmentedControl size="xs" aria-label="Time range" value={props.range} onChange={value => props.onRange(value as ActivityRange)} data={[{ label: "Today", value: "today" }, { label: "7d", value: "7d" }, { label: "30d", value: "30d" }, { label: "All", value: "all" }]} />

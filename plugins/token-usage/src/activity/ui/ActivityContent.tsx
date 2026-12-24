@@ -7,6 +7,7 @@ import { StackedAreaChart } from "../../web/components/StackedAreaChart.js";
 import { ActivityTotals } from "./ActivityTotals.js";
 import { ActivityBreakdown } from "./ActivityBreakdown.js";
 import { FailureRateBreakdown } from "./FailureRateBreakdown.js";
+import { ContextContent } from "./ContextContent.js";
 
 export interface ActivityContentProps {
   snapshot: ActivitySnapshot; range: ActivityRange; report: ActivityReport;
@@ -16,6 +17,7 @@ export interface ActivityContentProps {
 export function ActivityContent(props: ActivityContentProps) {
   const [active, setActive] = useState<number | null>(null);
   const { snapshot, range, report, series } = props;
+  if (report === "context") return <ContextContent context={snapshot.context} range={range} buckets={snapshot.buckets} />;
   const timing = activityTiming(snapshot);
   const isRate = report === "tools" && props.metric === "rate";
   const rateSeries = isRate ? activityRateSeries(snapshot, props.dimension) : [];

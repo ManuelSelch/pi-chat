@@ -6,7 +6,7 @@ import { makeIndex, parseSessionText, parseUsageSidecar } from "./stats.js";
 import type { CachedFileRecord, ScanDiagnostics, SessionRecord, StatsCacheFile, StatsIndex, UsageRecord } from "./types.js";
 
 /** Activity messages and invocations require reparsing older caches. */
-const CACHE_VERSION = 6 as const;
+const CACHE_VERSION = 7 as const;
 const SKIP_DIRECTORIES = new Set(["subagent-artifacts"]);
 /** Extensions record out-of-transcript model usage in <agentDir>/<extension>/usage.jsonl. */
 const USAGE_SIDECAR_NAMES = new Set(["usage.jsonl", "usage.jsonl.1"]);
@@ -174,7 +174,9 @@ function validSessionRecord(value: unknown): value is SessionRecord {
 		Array.isArray(session.usage) &&
 		session.usage.every(validUsageRecord) &&
 		Array.isArray(session.activityMessages) &&
-		session.activityMessages.every(record => typeof record.fingerprint === "string" && validNumber(record.timestamp) && (record.role === "user" || record.role === "assistant") && (record.durationMs === undefined || validNumber(record.durationMs))) &&
+		session.activityMessages.every(record => typeof record.fingerprint === "string" && validNumber(record.timestamp) && (record.role === "user" || record.role === "assistant") && (record.durationMs === undefined || validNumber(record.durationMs)) &&
+			(record.context === undefined || (record.role === "assistant" && record.context != null && Number.isSafeInteger(record.context.tokens) && record.context.tokens > 0 &&
+				(record.context.cost === undefined || validNumber(record.context.cost))))) &&
 		Array.isArray(session.activityInvocations) &&
 		session.activityInvocations.every(record => typeof record.fingerprint === "string" && validNumber(record.timestamp) && typeof record.toolName === "string" && typeof record.isError === "boolean" && typeof record.requested === "boolean" && (record.durationMs === undefined || validNumber(record.durationMs)))
 	);
