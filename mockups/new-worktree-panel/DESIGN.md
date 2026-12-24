@@ -1,10 +1,9 @@
-# New worktree panel
+# New worktree panel and launcher
 
-- Revision 2, **in review**. The earlier session-navigation mockups remain available for reference.
-- **Unified launcher:** ⌘K and ⌘O open the same search for sessions, actions, and Pi commands. A leading slash narrows the search to Pi commands; choosing one inserts it in the composer for argument completion rather than running it.
-- **Separate shortcuts:** ⌘K opens commands at the composer; ⌘O opens sessions and app actions. Both can find **New worktree** in this comparison. The panel after selection is identical.
-- Use **Start in a session** to compare shortcuts. `/review` and its branch suggestions, session search, and Settings are stand-ins; the mockup executes no extension commands. Escape from the composer’s command mode restores the existing draft.
-- Compact create popover from an existing session: one branch field, one Create action, and a non-interactive “Starts from main” line. No base selector or repeated source branch.
-- Keyboard: open **New worktree** in the command palette, type the branch in the focused field, and press Enter. Escape returns to the composer. Create opens a fresh session; the original checkout, conversation, and draft remain intact.
-- States: panel open, start in a session, and no local `main` (Create disabled; no fallback). The missing-main state assumes a literal local `main` for this draft. Confirm the policy for repositories that use another branch before implementation.
-- Create only: `/new`, Move conversation, and agent-managed Git workflows remain outside scope. All behavior is simulated; no Git commands or production changes.
+- Revision 3, **in review**. Use **Start in a session** to compare shortcuts or **Panel open** to compare creation directly. Changing toolbar selections resets the demo.
+- Both Quick Open variants preserve **All / Folders / Worktrees / Sessions / Actions**. Worktrees are checkout results; worktree operations are Actions. All seven existing operations are represented.
+- **Unified:** ⌘K and ⌘O open the same launcher. Search for **New worktree** or `/work`. Tab inserts `/worktree `; type a new branch and press Enter. Creation runs from local `main` and opens a fresh session. The source checkout, conversation, and draft stay intact. No second popup or base selector.
+- `/review` demonstrates a Pi command with existing branch suggestions. Tab fills a command or highlighted argument; Enter submits. The launcher stays open for missing or invalid values. Escape from the argument step returns to search.
+- Move takes a new branch argument. Push, merge, and remove show a confirmation in the same launcher; this mockup does not define or change their Git safety rules. `/new` typed in the composer still starts a fresh session here.
+- **Separate:** ⌘K opens composer completions; ⌘O opens Quick Open. New worktree uses the compact branch-only popover for comparison.
+- The missing-main fixture blocks creation without choosing a different base. Branches, folders, history, commands, and operations are simulated. No production changes or real Git operations.

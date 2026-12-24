@@ -36,12 +36,15 @@ function NewWorktreeForm({ noMain, onCancel, onCreate }: { noMain: boolean; onCa
 }
 
 function WorktreePanelMockup({ state }: { state: string | null }) {
-  const [panel, setPanel] = useState(state !== 'session');
-  const [palette, setPalette] = useState<Scope>();
+  const split = query.get('concept') === 'split';
+  const [panel, setPanel] = useState(split && state !== 'session');
+  const [palette, setPalette] = useState<Scope | undefined>(!split && state !== 'session' ? 'all' : undefined);
+  const [initial, setInitial] = useState<Entry | undefined>(!split && state !== 'session' ? 'worktree' : undefined);
+  const [notice, setNotice] = useState('');
+  const [originalBranch, setOriginalBranch] = useState('feat/worktree-session-management');
   const [command, setCommand] = useState<string>();
   const [settings, setSettings] = useState(false);
   const [alternate, setAlternate] = useState(false);
-  const split = query.get('concept') === 'split';
   const [branch, setBranch] = useState('');
   const [current, setCurrent] = useState(true);
   const [draft, setDraft] = useState('Keep the create action keyboard-friendly.');
@@ -62,6 +65,7 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
   }
   function create(newBranch: string) {
     setBranch(newBranch);
+    setNotice('');
     setAlternate(false);
     setCommand(undefined);
     setNewDraft('');
@@ -75,6 +79,7 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
       event.preventDefault();
       if (settings) return;
       setPanel(false);
+      setInitial(undefined);
       if (split && key === 'k') { setPalette(undefined); setActive(0); setCommand('/'); focusComposer(); }
       else setPalette(split ? 'open' : 'all');
     };
@@ -82,14 +87,33 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
     return () => window.removeEventListener('keydown', keydown);
   }, [split, settings]);
 
-  function pick(entry: Entry) {
+  const checkout = current ? originalBranch : branch;
+  function openLauncher(scope: Scope, entry?: Entry) {
+    setPanel(false);
+    setInitial(entry);
+    setPalette(scope);
+  }
+  function pick(entry: Entry, value?: string) {
     setPalette(undefined);
     setActive(0);
-    setCommand(entry === 'review' ? '/review ' : undefined);
-    if (entry === 'worktree') { setPanel(true); return; }
+    setNotice('');
+    setCommand(entry === 'review' && !value ? '/review ' : undefined);
+    if (entry === 'worktree') { if (value) create(value); else if (split) setPanel(true); else openLauncher('all', entry); return; }
     if (entry === 'settings') { setSettings(true); return; }
-    if (entry === 'new') create(current ? 'feat/worktree-session-management' : branch);
+    if (entry === 'new') create(checkout);
+    if (entry === 'main' || entry === 'folder') create('main');
+    if (entry === 'checkout') create('feat/worktree-session-management');
     if (entry === 'open') { setAlternate(true); setBranch('main'); setCurrent(false); setNewDraft(''); }
+    if (entry === 'move') {
+      if (!value) { openLauncher('all', entry); return; }
+      (current ? setOriginalBranch : setBranch)(value);
+      setNotice('Conversation moved. Original checkout unchanged.');
+    }
+    if (entry === 'merge' || entry === 'push' || entry === 'remove') {
+      if (palette === 'open') { openLauncher('all', entry); return; }
+      setNotice(entry === 'merge' ? 'Merge confirmed (simulated).' : entry === 'push' ? 'Push confirmed (simulated).' : 'Removal confirmed (simulated).');
+    }
+    if (entry === 'review' && value) setNotice('Review queued for ' + value + ' (simulated).');
     focusComposer();
   }
   const argument = command?.match(/^\/review (\S*)$/)?.[1];
@@ -103,19 +127,20 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
   }
   return <div className="worktree-demo">
     <header className="demo-header">
-      <div className="demo-location"><IconFolder size={16}/><span>pi-chat</span><IconGitBranch size={15}/><code>{current ? 'feat/worktree-session-management' : branch}</code></div>
+      <div className="demo-location"><IconFolder size={16}/><span>pi-chat</span><IconGitBranch size={15}/><code>{checkout}</code></div>
       <div className="demo-actions">
         {!current && <Button variant="subtle" color="gray" size="compact-sm" onClick={() => { setCurrent(true); focusComposer(); }}>Original session</Button>}
-        <ActionIcon variant="subtle" color="gray" aria-label="Open commands" onClick={() => { setPanel(false); setPalette(split ? 'open' : 'all'); }}><IconCommand size={17}/></ActionIcon>
+        <ActionIcon variant="subtle" color="gray" aria-label="Open commands" onClick={() => openLauncher(split ? 'open' : 'all')}><IconCommand size={17}/></ActionIcon>
         <Popover opened={panel} onChange={open => { setPanel(open); if (!open) focusComposer(); }}
           returnFocus={false} trapFocus position="bottom-end" offset={10} width="min(390px, calc(100vw - 24px))">
-          <Popover.Target><ActionIcon variant="default" aria-label="New worktree" aria-expanded={panel} onClick={() => panel ? closePanel() : setPanel(true)}><IconPlus size={18}/></ActionIcon></Popover.Target>
+          <Popover.Target><ActionIcon variant="default" aria-label="New worktree" aria-expanded={panel} onClick={() => split ? (panel ? closePanel() : setPanel(true)) : openLauncher('all', 'worktree')}><IconPlus size={18}/></ActionIcon></Popover.Target>
           <Popover.Dropdown className="worktree-popover"><NewWorktreeForm noMain={state === 'no-main'} onCancel={closePanel} onCreate={create}/></Popover.Dropdown>
         </Popover>
       </div>
     </header>
     <main className="demo-main">
       <div className="demo-transcript">
+        {notice && <p role="status">{notice}</p>}
         {current ? <>
           <div className="demo-message">Tighten up the worktree creation flow.</div>
           <p>The existing session and its draft stay here. Creating a worktree opens a separate session.</p>
@@ -141,7 +166,8 @@ function WorktreePanelMockup({ state }: { state: string | null }) {
           }}/>
       </div>
     </main>
-    {palette && <Launcher key={palette} scope={palette} onPick={pick} onClose={() => { setPalette(undefined); focusComposer(); }} />}
+    {palette && <Launcher key={palette + (initial ?? '')} scope={palette} initial={initial} noMain={state === 'no-main'} checkout={checkout}
+      onPick={pick} onClose={() => { setPalette(undefined); focusComposer(); }} />}
     <Modal opened={settings} onClose={() => { setSettings(false); focusComposer(); }} returnFocus={false} title="Settings" size="sm">
       <div className="form-context">Appearance &amp; keyboard</div>
     </Modal>
