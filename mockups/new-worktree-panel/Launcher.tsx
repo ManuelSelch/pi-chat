@@ -18,7 +18,7 @@ const choices = [
   { id: 'folder', label: 'pi-chat', group: 'Folders', icon: IconFolder },
   { id: 'checkout', label: 'feat/worktree-session-management', group: 'Worktrees', icon: IconGitBranch },
   { id: 'open', label: 'Review session navigation', group: 'Sessions', icon: IconMessage },
-  { id: 'review', label: '/review', group: 'Actions', icon: IconCommand, command: '/review', param: 'branch' },
+  { id: 'review', label: 'Review', group: 'Actions', icon: IconCommand, command: '/review', param: 'branch' },
 ] as const;
 type Choice = { id: Entry; label: string; group: Exclude<Category, 'All'>; icon: typeof IconCommand; command?: string; param?: string; confirm?: boolean };
 const entries: readonly Choice[] = choices;
@@ -99,8 +99,8 @@ export function Launcher({ scope, initial, slashFirst, noMain, checkout, onPick,
           const { id, label, icon: Icon, group } = row;
           return <Button key={id} type="button" className="launcher-row" aria-current={index === active || undefined}
             justify="space-between" variant={index === active ? 'light' : 'subtle'} color="gray" leftSection={<Icon size={16}/>}
-            rightSection={<small>{id === 'review' ? 'Pi command' : row.command ? label : group}</small>}
-            onClick={() => pick(row)}>{row.command ?? label}</Button>;
+            rightSection={<small>{id === 'review' ? 'Pi command' : group}</small>}
+            onClick={() => pick(row)}>{label}</Button>;
         })}
         {!matches.length && <span className="form-context">No matches</span>}
       </div>}
