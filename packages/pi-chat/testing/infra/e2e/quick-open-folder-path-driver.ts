@@ -32,7 +32,7 @@ export class QuickOpenFolderPathDriver {
     await this.shouldHaveSearch(`/${name}`);
   }
 
-  async completeCommand(): Promise<void> { await this.input().press("Tab"); }
+  async cycleCategory(): Promise<void> { await this.input().press("Tab"); }
 
   private session(title: string) {
     return this.page.getByRole("option").filter({ has: this.page.getByText(title, { exact: true }) });

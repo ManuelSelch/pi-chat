@@ -208,9 +208,11 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
    * `getRegisteredCommands()` never returns them.
    */
   private commands(): SlashCommand[] {
-    const registered = this.runtime.session.extensionRunner.getRegisteredCommands().map((command) => ({
+    const runner = this.runtime.session.extensionRunner;
+    const registered = runner.getRegisteredCommands().map((command) => ({
       name: command.invocationName,
       ...(command.description ? { description: command.description } : {}),
+      ...(runner.getCommand(command.invocationName)?.getArgumentCompletions ? { argumentHint: "<arguments>" } : {}),
       source: "extension" as const,
     }));
     const occupied = new Set([...registered, ...NATIVE_COMMANDS].map((command) => command.name));

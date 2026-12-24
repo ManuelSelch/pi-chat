@@ -18,7 +18,7 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
-    id: 'new-worktree-panel', label: 'New worktree panel', path: '/new-worktree-panel/', revision: '8', status: 'in-review',
+    id: 'new-worktree-panel', label: 'New worktree panel', path: '/new-worktree-panel/', revision: '8', status: 'approved', approvedVariant: 'unified',
     variants: [{ value: 'unified', label: '01 Unified launcher' }, { value: 'split', label: '02 Separate shortcuts' }],
     states: [{ value: 'open', label: 'Panel open' }, { value: 'session', label: 'Start in a session' }, { value: 'no-main', label: 'Main unavailable' }],
     toggles: [],

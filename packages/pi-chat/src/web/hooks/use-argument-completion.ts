@@ -18,10 +18,11 @@ export function useArgumentCompletion(sessionId: string, input: string, context:
     const abort = new AbortController();
     complete(sessionId, commandName, prefix, abort.signal).then(
       (items) => { if (!abort.signal.aborted && currentKey.current === key) setResult({ key, items }); },
-      () => { /* Completion failure does not fail the chat. */ },
+      () => { if (!abort.signal.aborted && currentKey.current === key) setResult({ key, items: [] }); },
     );
     return () => abort.abort();
   }, [key, sessionId, commandName, prefix, complete]);
 
-  return result && result.key === key ? result.items : [];
+  const current = result?.key === key ? result : undefined;
+  return { items: current?.items ?? [], loading: !!key && !current };
 }

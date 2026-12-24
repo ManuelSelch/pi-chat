@@ -138,7 +138,7 @@ it("gives exact extension commands precedence and retains their argument provide
   } });
   expect(skillCommands(adapter)).toEqual([]);
   expect(adapter.snapshot().actions.commands.filter(command => command.name === "skill:fixture")).toEqual([
-    { name: "skill:fixture", description: "Extension workflow", source: "extension" },
+    { name: "skill:fixture", description: "Extension workflow", argumentHint: "<arguments>", source: "extension" },
   ]);
   await adapter.prompt("/skill:fixture extension task");
   expect(received).toEqual(["extension task"]);

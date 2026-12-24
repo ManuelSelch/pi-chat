@@ -58,6 +58,18 @@ describe("argument completion", () => {
 });
 
 describe("slash command catalogue", () => {
+  it("advertises arguments for extensions that provide completion without calling the provider", () => {
+    const adapter = fakeAdapter([], [
+      { invocationName: "deploy:2", getArgumentCompletions: () => { throw new Error("Discovery must not complete arguments"); } },
+      { invocationName: "restart" },
+    ]);
+
+    const commands = adapter.snapshot().actions.commands;
+
+    expect(commands).toContainEqual({ name: "deploy:2", source: "extension", argumentHint: "<arguments>" });
+    expect(commands).toContainEqual({ name: "restart", source: "extension" });
+  });
+
   it("includes loaded skills, including explicit-only skills, with descriptions and sorted names", () => {
     const adapter = fakeAdapter([], [], [
       { name: "zebra", description: "Explicit workflow", disableModelInvocation: true },

@@ -73,7 +73,7 @@ function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitt
   const context = canSubmit && !menuDismissed && !composing && !home && !overlays.anyOpen && state.prompts.length === 0 && app.connection === "open" && selection.sessionId === app.activeSessionId
     ? argumentContext(input, selection.start, selection.end, state.actions.commands)
     : undefined;
-  const argumentItems = useArgumentCompletion(app.activeSessionId, input, context, chat.completeCommandArguments);
+  const { items: argumentItems } = useArgumentCompletion(app.activeSessionId, input, context, chat.completeCommandArguments);
   const matches: MenuItem[] = query === undefined
     ? argumentItems.map((item) => ({ ...item, kind: "argument" }))
     : filterCommands(menuItems(sessionActions, state.actions.commands), query);

@@ -16,9 +16,12 @@ for (const width of [1024, 390]) {
     await app.focus.typeWithoutRefocusing("Keep my source draft");
 
     await app.quickOpen.openCommands();
+    await app.quickOpen.cycleCategory();
+    await app.quickOpen.shouldHaveSearch("");
+    await app.quickOpen.openCommands();
     await app.quickOpen.typeCommand("worktree");
     await app.quickOpen.shouldHaveSelectedAction("New worktree");
-    await app.quickOpen.completeCommand();
+    await app.quickOpen.activateSelected();
 
     await app.sessions.shouldShowWorktreeForm("create");
     await app.quickOpen.shouldHaveSingleWorkspaceDialog();
