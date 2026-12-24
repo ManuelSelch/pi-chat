@@ -4,8 +4,8 @@ import AppKit
     let window: NSWindow
     let store: PluginSettingsStore
 
-    func edit(_ schema: PluginSettingsSchema) async {
-        let saved = store.publicValues(schema.id)
+    static func form(_ schema: PluginSettingsSchema, saved: PluginSettingsSchema.Values?)
+        -> (alert: NSAlert, edits: [(String, NSControl)], feedback: NSTextField) {
         let alert = NSAlert()
         alert.messageText = "\(schema.name) settings"
         alert.addButton(withTitle: "Save")
@@ -15,7 +15,9 @@ import AppKit
         let fields = NSStackView()
         fields.orientation = .vertical
         fields.alignment = .leading
-        fields.spacing = 6
+        fields.spacing = 12
+        fields.edgeInsets = NSEdgeInsets(top: 4, left: 0, bottom: 8, right: 0)
+        let formWidth: CGFloat = 330
         for field in schema.settings {
             if field.type == .boolean {
                 let checkbox = NSButton(checkboxWithTitle: field.label, target: nil, action: nil)
@@ -29,27 +31,37 @@ import AppKit
             input.isEditable = true
             input.isSelectable = true
             input.isBezeled = true
+            input.bezelStyle = .roundedBezel
             input.drawsBackground = true
             input.setAccessibilityLabel(field.label)
             if field.type == .secret, saved != nil { input.placeholderString = "Leave blank to keep saved value" }
             if field.type != .secret { input.stringValue = saved?[field.id]?.text ?? "" }
             fields.addArrangedSubview(label)
             fields.addArrangedSubview(input)
-            input.widthAnchor.constraint(equalToConstant: 330).isActive = true
+            fields.setCustomSpacing(4, after: label)
+            input.widthAnchor.constraint(equalToConstant: formWidth).isActive = true
             edits.append((field.id, input))
         }
         if schema.settings.contains(where: { $0.type == .secret }) {
             let note = NSTextField(labelWithString: "Secrets are stored in macOS Keychain.")
+            note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
             note.textColor = .secondaryLabelColor
             fields.addArrangedSubview(note)
         }
         let feedback = NSTextField(wrappingLabelWithString: "")
         feedback.textColor = .systemRed
-        feedback.preferredMaxLayoutWidth = 330
+        feedback.preferredMaxLayoutWidth = formWidth
         feedback.isHidden = true
         fields.addArrangedSubview(feedback)
+        feedback.widthAnchor.constraint(equalToConstant: formWidth).isActive = true
         alert.accessoryView = fields
         alert.window.initialFirstResponder = edits.first?.1
+        return (alert, edits, feedback)
+    }
+
+    func edit(_ schema: PluginSettingsSchema) async {
+        let saved = store.publicValues(schema.id)
+        let (alert, edits, feedback) = Self.form(schema, saved: saved)
         while true {
             let response = await present(alert)
             do {
@@ -84,8 +96,17 @@ import AppKit
         }
     }
 
+    static func layout(_ alert: NSAlert) {
+        if let fields = alert.accessoryView {
+            // NSAlert reserves the accessory's frame, not its Auto Layout fitting size.
+            fields.setFrameSize(fields.fittingSize)
+        }
+        alert.layout()
+    }
+
     private func present(_ alert: NSAlert) async -> NSApplication.ModalResponse {
-        await withCheckedContinuation { completed in
+        Self.layout(alert)
+        return await withCheckedContinuation { completed in
             alert.beginSheetModal(for: window) { response in completed.resume(returning: response) }
         }
     }

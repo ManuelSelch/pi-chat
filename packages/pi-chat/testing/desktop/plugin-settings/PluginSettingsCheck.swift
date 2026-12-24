@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 @MainActor private final class FakeKeychain: PluginSettingsSecrets {
     var items: [String: Data] = [:]
@@ -32,6 +32,8 @@ import Foundation
             .init(id: "key", label: "API key", type: .secret),
             .init(id: "enabled", label: "Enabled", type: .boolean),
         ])
+        checkForm(settings)
+
         let existing: PluginSettingsSchema.Values = [
             "server": .text("https://example.test/"), "key": .text("test-secret"), "enabled": .boolean(true),
         ]
@@ -72,5 +74,29 @@ import Foundation
         precondition(keychain.items.isEmpty && removed.values.isEmpty)
         precondition(reopened.status(settings, applied: receipt) == "pending")
         precondition(reopened.status(settings, applied: .init(pluginSettingsRevisions: removed.revisions)) == "unconfigured")
+    }
+
+    private static func checkForm(_ schema: PluginSettingsSchema) {
+        let (alert, edits, feedback) = PluginSettingsSheet.form(schema, saved: ["server": .text("https://example.test")])
+        PluginSettingsSheet.layout(alert)
+        let accessory = alert.accessoryView!
+        accessory.layoutSubtreeIfNeeded()
+
+        precondition(edits.map(\.0) == ["server", "key", "enabled"])
+        for (_, control) in edits {
+            precondition(!control.frame.isEmpty && accessory.bounds.contains(control.frame), "Settings fields must fit inside the alert accessory.")
+        }
+        precondition((edits[0].1 as? NSTextField)?.stringValue == "https://example.test")
+        precondition((edits[1].1 as? NSSecureTextField)?.stringValue == "")
+
+        let originalHeight = accessory.bounds.height
+        feedback.stringValue = "Enter an HTTP(S) URL without credentials, a query, or a fragment."
+        feedback.isHidden = false
+        PluginSettingsSheet.layout(alert)
+        accessory.layoutSubtreeIfNeeded()
+
+        precondition(accessory.bounds.height > originalHeight)
+        let feedbackRect = feedback.alignmentRect(forFrame: feedback.frame)
+        precondition(!feedbackRect.isEmpty && accessory.bounds.contains(feedbackRect))
     }
 }
