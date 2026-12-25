@@ -10,9 +10,8 @@ import { DiffViewer } from "./DiffViewer.js";
 import { useReview } from "../hooks/use-review.js";
 import { ReviewFooter } from "./ReviewFooter.js";
 
-export function DiffViewerContainer({ renderToolbar, RefreshAction }: PluginSidePanelProps<ReactNode>) {
+export function DiffViewerContainer({ active, renderToolbar, RefreshAction }: PluginSidePanelProps<ReactNode>) {
   const [wrap,setWrap] = useState(true);
-  const [treeToolbar,setTreeToolbar] = useState<HTMLSpanElement|null>(null);
   const [filterToolbar,setFilterToolbar] = useState<HTMLDivElement|null>(null);
   const [previewing,setPreviewing] = useState(false);
   const data = useDiffData();
@@ -44,14 +43,13 @@ export function DiffViewerContainer({ renderToolbar, RefreshAction }: PluginSide
   const failed = available && (context.status==="error" || (!!comparison && diff.status==="error"));
   const loading = available && (context.status==="loading" || (!!comparison && diff.status==="loading"));
   return <>
-    {renderToolbar(<span className="contents" ref={setTreeToolbar}/>, "start")}
     {renderToolbar(<>
       <ViewOptions wrap={wrap} onToggleWrap={()=>setWrap(current=>!current)} previewing={previewing}/>
       <RefreshAction label="Refresh changes" retryLabel="Retry changes" disabled={!available}
         state={failed ? "error" : loading ? "loading" : "idle"} onRefresh={data.refresh}/>
     </>)}
-    <ComparisonControls context={context} preferences={data.preferences} update={data.update} commits={commits} disabled={!available} filterToolbarRef={setFilterToolbar}/>
-    <DiffViewer treeToolbar={treeToolbar} filterToolbar={filterToolbar} key={JSON.stringify([host.activeSessionId,host.projectPath,comparison,snapshot?.baseCommit])} wrap={wrap} snapshot={snapshot} review={review} organization={data.organization} onOrganizationChange={data.setOrganization} loadDocument={loadDocument} onPreviewingChange={setPreviewing} message={message} error={failed} onRetry={data.refresh}/>
+    <DiffViewer panelActive={active} header={<ComparisonControls context={context} preferences={preferences} update={update} commits={commits}
+      disabled={!available} filterToolbarRef={setFilterToolbar}/>} filterToolbar={filterToolbar} scopeKey={JSON.stringify([host.activeSessionId,host.projectPath,comparison])} wrap={wrap} snapshot={snapshot} review={review} organization={data.organization} onOrganizationChange={data.setOrganization} loadDocument={loadDocument} onPreviewingChange={setPreviewing} message={message} error={failed} onRetry={data.refresh}/>
     <ReviewFooter review={review}/>
   </>;
 }

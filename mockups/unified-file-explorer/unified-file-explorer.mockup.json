@@ -1,0 +1,31 @@
+{
+  "label": "Files and Changes workspace",
+  "revision": "8",
+  "status": "approved",
+  "approvedVariant": "slim-rail",
+  "variants": [
+    {
+      "value": "slim-rail",
+      "label": "Slim left rail"
+    },
+    {
+      "value": "folder",
+      "label": "Folder beside Wrap"
+    }
+  ],
+  "states": [
+    {
+      "value": "expanded",
+      "label": "Expanded panel"
+    },
+    {
+      "value": "split",
+      "label": "Beside chat"
+    },
+    {
+      "value": "clean",
+      "label": "No changes"
+    }
+  ],
+  "toggles": []
+}

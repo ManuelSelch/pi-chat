@@ -11,6 +11,7 @@ export const diffViewerUI: PluginUI<ReactNode> = {
   contributions: [{
     id:"diff-viewer.changes",
     pinned:true,
+    keepMounted:true,
     placement:"side-panel",
     available:context=>context.view==="transcript",
     label:"Changes",

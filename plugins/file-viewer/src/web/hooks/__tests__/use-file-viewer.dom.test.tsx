@@ -39,31 +39,45 @@ function comment(view:ReturnType<typeof setup>,body="Fix it") {
   act(()=>view.result.current.panel.onDraft(body));
   act(()=>view.result.current.panel.onSave());
 }
-it("reuses one preview, keeps tabs by canonical path and preserves a draft after closing",async()=>{
+it("opens inside Files, keeps explicit tabs and restores the Files selection and draft",async()=>{
   const view=setup();
   await open(view);
   act(()=>view.result.current.panel.onBegin(1));
   act(()=>view.result.current.panel.onDraft("Keep this text"));
-  await open(view,"two.ts");
-  expect(view.result.current.panel.state.preview).toBe("two.ts");
-  expect(view.result.current.panel.state.kept).toEqual([]);
+  expect(view.result.current.panel.state.activeTab).toBeNull();
+  expect(view.result.current.panel.state.preview).toBeNull();
 
   const scope=view.result.current.panel.scope!;
-  act(()=>view.result.current.store.keepTab(scope,"two.ts"));
-  await open(view);
-  expect(view.result.current.panel.state.preview).toBe("one.ts");
-  expect(view.result.current.panel.state.kept).toEqual(["two.ts"]);
-  act(()=>view.result.current.store.closeTab(scope,"one.ts"));
-  expect(view.result.current.panel.state.selected).toBe("two.ts");
-  expect(view.result.current.panel.state.preview).toBeNull();
-  await open(view);
+  act(()=>view.result.current.panel.onOpenInTab());
+  expect(view.result.current.panel.state.activeTab).toBe("one.ts");
+  expect(view.result.current.panel.state.kept).toEqual(["one.ts"]);
+  await open(view,"two.ts");
+  expect(view.result.current.panel.state.activeTab).toBeNull();
+  act(()=>view.result.current.store.selectTab(scope,"one.ts"));
+  expect(view.result.current.panel.state.selected).toBe("one.ts");
   expect(view.result.current.panel.state.editor?.body).toBe("Keep this text");
-
-  read.mockResolvedValueOnce({ok:true,value:{path:"two.ts",hash:"two",content:"other"}});
-  await act(async()=>view.result.current.openLink!({sessionId:"session",path:"/project/two.ts",line:1}));
+  act(()=>view.result.current.store.closeTab(scope,"one.ts"));
+  expect(view.result.current.panel.state.activeTab).toBeNull();
   expect(view.result.current.panel.state.selected).toBe("two.ts");
-  expect(view.result.current.panel.state.target?.line).toBe(1);
+});
+
+it("keeps the existing replaceable preview for links without replacing the Files selection",async()=>{
+  const view=setup();
+  await open(view);
+  await act(async()=>view.result.current.openLink!({sessionId:"session",path:"two.ts",line:1}));
+  expect(view.result.current.panel.state.preview).toBe("two.ts");
+  expect(view.result.current.panel.state.activeTab).toBe("two.ts");
+
+  await act(async()=>view.result.current.openLink!({sessionId:"session",path:"one.ts",line:2}));
   expect(view.result.current.panel.state.preview).toBe("one.ts");
+  expect(view.result.current.panel.state.activeTab).toBe("one.ts");
+  expect(view.result.current.panel.state.target?.line).toBe(2);
+
+  const scope=view.result.current.panel.scope!;
+  act(()=>view.result.current.store.selectTab(scope,null));
+  expect(view.result.current.panel.state.activeTab).toBeNull();
+  expect(view.result.current.panel.state.selected).toBe("one.ts");
+  expect(view.result.current.panel.state.target).toBeNull();
 });
 
 it("opens canonical server paths and repeated line targets without losing review drafts",async()=>{
@@ -132,47 +146,47 @@ it("keeps file selection, comments and unfinished editors above panel mounts",as
   act(()=>view.result.current.panel.onSave());
   expect(view.result.current.panel.state.comments[0]).toMatchObject({line:2,excerpt:"second",body:"Unfinished"});
 });
-it("scans only on category selection, caches success, and preserves selection and drafts",async()=>{
+it("scans only on a path filter, caches success, and preserves selection and drafts",async()=>{
   const view=setup();
   await open(view);
   act(()=>view.result.current.panel.onBegin(1));
   act(()=>view.result.current.panel.onDraft("Keep draft"));
   expect(scan).not.toHaveBeenCalled();
 
-  act(()=>view.result.current.panel.onOrganizationChange("categories"));
-  await waitFor(()=>expect(view.result.current.panel.state.categoryFiles).toHaveLength(1));
+  act(()=>view.result.current.panel.onQuery("one"));
+  await waitFor(()=>expect(view.result.current.panel.state.searchFiles).toHaveLength(1));
 
   expect(scan).toHaveBeenCalledOnce();
   expect(view.result.current.panel.state.selected).toBe("one.ts");
   expect(view.result.current.panel.state.editor?.body).toBe("Keep draft");
 
-  act(()=>view.result.current.panel.onOrganizationChange("folders"));
-  act(()=>view.result.current.panel.onOrganizationChange("categories"));
+  act(()=>view.result.current.panel.onQuery(""));
+  act(()=>view.result.current.panel.onQuery("two"));
   expect(scan).toHaveBeenCalledOnce();
 
   act(()=>view.result.current.panel.onRefresh());
   await waitFor(()=>expect(scan).toHaveBeenCalledTimes(2));
 });
 
-it("retains scan errors until explicit retry and isolates project preferences",async()=>{
+it("retains scan errors until explicit retry and isolates project filters",async()=>{
   const view=setup();
-  scan.mockResolvedValueOnce({ok:false,error:{message:"Scan limit reached. Use Folders."}});
+  scan.mockResolvedValueOnce({ok:false,error:{message:"Scan limit reached. Clear the filter to browse folders."}});
 
-  act(()=>view.result.current.panel.onOrganizationChange("categories"));
+  act(()=>view.result.current.panel.onQuery("one"));
   await waitFor(()=>expect(view.result.current.panel.state.scanError).toContain("Scan limit"));
-  expect(view.result.current.panel.state.categoryFiles).toBeNull();
+  expect(view.result.current.panel.state.searchFiles).toBeNull();
   expect(scan).toHaveBeenCalledOnce();
 
   act(()=>view.result.current.panel.onScanRetry());
-  await waitFor(()=>expect(view.result.current.panel.state.categoryFiles).toHaveLength(1));
+  await waitFor(()=>expect(view.result.current.panel.state.searchFiles).toHaveLength(1));
 
   host={...host,projectPath:"/other-project"};
   view.rerender();
-  expect(view.result.current.panel.organization).toBe("folders");
-  expect(view.result.current.panel.state.categoryFiles).toBeNull();
+  expect(view.result.current.panel.state.query).toBe("");
+  expect(view.result.current.panel.state.searchFiles).toBeNull();
   host={...host,projectPath:"/project"};
   view.rerender();
-  expect(view.result.current.panel.organization).toBe("categories");
+  expect(view.result.current.panel.state.query).toBe("one");
   expect(scan).toHaveBeenCalledTimes(2);
 });
 

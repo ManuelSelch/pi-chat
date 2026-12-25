@@ -1,83 +1,89 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ActionIcon, Portal, UnstyledButton } from "@mantine/core";
-import { IconListTree } from "@tabler/icons-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ActionIcon, UnstyledButton } from "@mantine/core";
+import { IconFolder } from "@tabler/icons-react";
 import { FileTreeSeparator } from "./FileTreeSeparator.js";
 
-interface Props {
-  navigation(close:()=>void,visible:boolean):ReactNode;
-  children(treeVisible:boolean):ReactNode;
-  treeToolbar?:HTMLElement|null;
-  treeOnly?:boolean;
-  variant?:"files"|"changes";
+// Both plugins use the same mounted web library. The dock preference lasts for this app window.
+let dock={open:true,width:210};
+const listeners=new Set<()=>void>();
+function subscribe(listener:()=>void) {
+  listeners.add(listener);
+  return ()=>{listeners.delete(listener);};
+}
+const readDock=()=>dock;
+function updateDock(patch:Partial<typeof dock>) {
+  dock={...dock,...patch};
+  for(const listener of listeners) listener();
 }
 
-/** Container width, rather than viewport width, governs explorer visibility. */
-export function FileBrowserLayout({navigation,children,treeToolbar,treeOnly=false,variant="files"}:Props) {
+interface Props {
+  active?:boolean;
+  filter?:ReactNode;
+  navigation(close:()=>void,visible:boolean):ReactNode;
+  children(treeVisible:boolean,focusToggle:()=>void):ReactNode;
+}
+
+export function FileBrowserLayout({active=true,filter,navigation,children}:Props) {
+  const {open,width:preferredWidth}=useSyncExternalStore(subscribe,readDock,readDock);
   const [overlayOpen,setOverlayOpen]=useState(false);
-  const [wideOpen,setWideOpen]=useState(true);
-  const [preferredWidth,setPreferredWidth]=useState<number>();
-  const [measured,setMeasured]=useState({browser:0,navigation:0});
+  const [browserWidth,setBrowserWidth]=useState(0);
   const navigationId=useId();
   const browserRef=useRef<HTMLDivElement>(null);
   const toggleRef=useRef<HTMLButtonElement>(null);
   const navigationRef=useRef<HTMLDivElement>(null);
-  const changes=variant==="changes";
-  const overlay=!treeOnly && measured.browser<760;
-  const overlayVisible=overlay && overlayOpen;
-  const treeVisible=treeOnly || (overlay ? overlayOpen : wideOpen);
+  const overlay=browserWidth<760;
+  const overlayVisible=active && overlay && overlayOpen;
+  const treeVisible=active && (overlay ? overlayOpen : open);
   useLayoutEffect(()=>{
     const browser=browserRef.current;
-    const navigation=navigationRef.current;
-    if(!browser || !navigation) return;
-    function measure(browser:HTMLElement,navigation:HTMLElement) {
-      const browserWidth=browser.getBoundingClientRect().width;
-      const navigationWidth=navigation.offsetWidth;
-      setMeasured(current=>current.browser===browserWidth && current.navigation===navigationWidth ? current : {browser:browserWidth,navigation:navigationWidth});
+    if(!browser) return;
+    function measure(node:HTMLElement) {
+      const width=node.getBoundingClientRect().width;
+      if(width>0) setBrowserWidth(width);
     }
-    measure(browser,navigation);
+    measure(browser);
     if(typeof ResizeObserver==="undefined") return;
-    const observer=new ResizeObserver(()=>measure(browser,navigation));
+    const observer=new ResizeObserver(()=>measure(browser));
     observer.observe(browser);
-    observer.observe(navigation);
     return ()=>observer.disconnect();
   },[]);
   useEffect(()=>{
-    if(!overlay) setOverlayOpen(false);
-    else if(overlayOpen) navigationRef.current?.querySelector<HTMLElement>("button,input")?.focus();
-  },[overlay,overlayOpen]);
+    if(!active || !overlay) setOverlayOpen(false);
+    else if(overlayOpen) navigationRef.current?.querySelector<HTMLElement>("input:not(:disabled),button:not(:disabled)")?.focus();
+  },[active,overlay,overlayOpen]);
+  function focusToggle() {toggleRef.current?.focus();}
   function close() {
     if(!overlayVisible) return;
     setOverlayOpen(false);
-    toggleRef.current?.focus();
+    focusToggle();
   }
-  function toggleTree() {
-    if(!overlay) setWideOpen(current=>!current);
+  function toggle() {
+    if(!overlay) updateDock({open:!open});
     else if(overlayOpen) close();
     else setOverlayOpen(true);
   }
-  const min=changes ? 280 : 135;
-  const max=Math.max(min,Math.floor(measured.browser*(changes ? .45 : .4)));
-  const width=Math.min(max,Math.max(min,preferredWidth ?? measured.navigation));
-  const navigationWidth=preferredWidth===undefined ? undefined : {"--file-tree-width":preferredWidth+"px"} as CSSProperties;
-  const dockedClass=changes
-    ? "w-[var(--file-tree-width,390px)] min-w-[280px] max-w-[45%] @max-[1100px]/file-browser:w-[var(--file-tree-width,310px)]"
-    : "w-[var(--file-tree-width,160px)] min-w-[135px] max-w-[40%] min-[1400px]:w-[var(--file-tree-width,180px)]";
-  const overlayClass="absolute inset-y-0 left-0 z-30 shadow-xl "+(changes ? "w-[350px] max-w-[94%]" : "w-[210px] max-w-[80%]");
-  const navigationClass=treeOnly ? "min-w-0 flex-1" : overlay ? overlayClass : dockedClass;
+  const min=175;
+  const max=Math.max(min,Math.floor(browserWidth*.4));
+  const width=Math.min(max,Math.max(min,preferredWidth));
+  const rail=treeVisible ? "absolute top-0 left-0 z-40 w-8" : "w-8 shrink-0 bg-(--pi-sidebar-bg) shadow-[inset_-1px_0_var(--mantine-color-default-border)]";
+  const navigationClass=overlay ? "absolute inset-y-0 left-0 z-30 w-[210px] max-w-[84%] border-r border-(--mantine-color-default-border) shadow-xl" : "relative";
   return <div ref={browserRef} role="group" aria-label="File browser" className="@container/file-browser relative flex min-h-0 min-w-0 flex-1 has-[[data-dragging=true]]:select-none"
     onKeyDown={event=>{if(event.key!=="Escape" || !overlayVisible) return;event.stopPropagation();close();}}>
-    {!treeOnly && treeToolbar && <Portal target={treeToolbar}>
-      <ActionIcon ref={toggleRef} size={28} variant="subtle" color="gray"
-        aria-label={treeVisible ? "Hide file tree" : "Show file tree"} aria-expanded={treeVisible} aria-controls={navigationId} onClick={toggleTree}
-        className="shrink-0 aria-expanded:text-(--mantine-color-anchor)"><IconListTree size={17}/></ActionIcon>
-    </Portal>}
-    {overlayVisible && <UnstyledButton aria-label="Close file tree" tabIndex={-1} onClick={close}
-      className="absolute inset-0 z-20 bg-black/35!"/>}
-    <div ref={navigationRef} id={navigationId} style={navigationWidth}
-      className={(treeVisible ? "flex " : "hidden ")+"min-h-0 shrink-0 flex-col overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-(--pi-sidebar-bg) "+navigationClass}>
+    <div data-file-rail className={"flex justify-center pt-2 "+rail}>
+      <ActionIcon ref={toggleRef} size={28} variant={treeVisible ? "light" : "subtle"} color={treeVisible ? "blue" : "gray"}
+        aria-label={treeVisible ? "Hide file tree" : "Show file tree"} aria-expanded={treeVisible} aria-controls={navigationId} onClick={toggle}>
+        <IconFolder size={17} aria-hidden/>
+      </ActionIcon>
+    </div>
+    {overlayVisible && <UnstyledButton aria-label="Close file tree" tabIndex={-1} onClick={close} className="absolute inset-0 z-20 bg-black/35!"/>}
+    <div ref={navigationRef} id={navigationId} hidden={!treeVisible} style={overlay ? undefined : {width}}
+      className={"flex min-h-0 shrink-0 flex-col overflow-hidden bg-(--pi-sidebar-bg) [&[hidden]]:!hidden "+navigationClass}>
+      <div className="shrink-0 py-2 pr-2 pl-9">{filter ?? <div className="h-7"/>}</div>
       {navigation(close,treeVisible)}
     </div>
-    {!treeOnly && !overlay && wideOpen && <FileTreeSeparator controls={navigationId} min={min} max={max} width={width} onResize={setPreferredWidth}/>}
-    {!treeOnly && <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children(treeVisible)}</div>}
+    {!overlay && treeVisible && <FileTreeSeparator controls={navigationId} min={min} max={max} width={width} onResize={value=>updateDock({width:value})}/>}
+    <div className={"flex min-h-0 min-w-0 flex-1 flex-col"+(overlayVisible ? " ml-8" : "")}>
+      {children(treeVisible,focusToggle)}
+    </div>
   </div>;
 }
