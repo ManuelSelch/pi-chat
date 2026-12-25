@@ -82,8 +82,8 @@ test("Markdown preview renders whole revisions and preserves an unsent line comm
     await app.changes.selectMarkdownView("docs/review.md","Preview");
     await app.changes.shouldPreviewWholeMarkdownRevision("docs/review.md","After");
     await app.changes.shouldShowIconOnlyPreviewViews("docs/review.md");
-    await app.changes.shouldHideWrapInPreview();
     await app.changes.shouldKeepMarkdownControls();
+    await app.changes.shouldDisableWrapInPreview();
     await app.changes.selectMarkdownRevision("docs/review.md","Before");
     await app.changes.shouldPreviewWholeMarkdownRevision("docs/review.md","Before");
     await app.changes.selectMarkdownRevision("docs/review.md","After");
@@ -185,6 +185,7 @@ test("diff readability supports wrapping, fixed gutters and collapsed deleted fi
 
     await app.changes.shouldWrapLongLines();
     await app.changes.shouldUseCompactDiffLabels();
+    await app.changes.shouldUseSquareDiffHeaderCorners();
     await app.changes.shouldHighlightSyntax();
     await app.changes.toggleWrapping();
     await app.changes.shouldScrollWithConsistentBackgrounds();

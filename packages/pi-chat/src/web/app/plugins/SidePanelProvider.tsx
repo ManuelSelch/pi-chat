@@ -92,8 +92,12 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const panel = useSidePanel();
   const {panels,active,select,openedIds,closeTab} = panel;
   const id = useId();
-  const [target, setTarget] = useState<HTMLDivElement | null>(null);
-  const renderToolbar = useCallback((actions: ReactNode) => target ? createPortal(actions, target) : null, [target]);
+  const [startTarget, setStartTarget] = useState<HTMLDivElement | null>(null);
+  const [endTarget, setEndTarget] = useState<HTMLDivElement | null>(null);
+  const renderToolbar = useCallback((actions: ReactNode, placement: "start" | "end" = "end") => {
+    const target = placement === "start" ? startTarget : endTarget;
+    return target ? createPortal(actions, target) : null;
+  }, [startTarget, endTarget]);
   const noToolbar = useCallback(() => null, []);
   const selected = panels.find(item => item.id === active) ?? (panels.length===1 ? panels[0] : undefined);
   if (!panel.opened) return null;
@@ -127,14 +131,16 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const launcher = panels.filter(item=>!item.pinned).map(item=>({
     key:item.id,label:item.label,icon:<item.Icon/>,open:openedIds.includes(item.id),select:()=>select(item.id),
   }));
-  const toolbar = selected && <div ref={setTarget} role="group" aria-label={`${selected.label} toolbar`}
-    className={single
-      ? "flex h-[42px] shrink-0 items-center justify-end gap-0.5 border-b border-(--mantine-color-default-border) px-3 empty:hidden"
-      : "flex shrink-0 items-center gap-0.5 px-1 empty:hidden"}>
+  const leading = selected && <div ref={setStartTarget} role="group" aria-label={`${selected.label} navigation controls`}
+    className="flex shrink-0 items-center gap-0.5 border-r border-(--mantine-color-default-border) px-1 empty:hidden"/>;
+  const toolbar = selected && <div ref={setEndTarget} role="group" aria-label={`${selected.label} toolbar`}
+    className={`flex shrink-0 items-center gap-0.5 px-1 empty:hidden${single ? " ml-auto pr-3" : ""}`}>
     {Header && <Header key={selected?.id} renderToolbar={noToolbar} RefreshAction={ToolbarRefreshAction}/>}
   </div>;
   return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={single} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
-    {single ? toolbar : <SidePanelTabs id={id} tabs={tabs} active={activeKey} launcher={launcher}>{toolbar}</SidePanelTabs>}
+    {single
+      ? <div className="hidden h-[42px] shrink-0 border-b border-(--mantine-color-default-border) has-[>div:not(:empty)]:flex">{leading}{toolbar}</div>
+      : <SidePanelTabs id={id} tabs={tabs} active={activeKey} launcher={launcher} leading={leading}>{toolbar}</SidePanelTabs>}
     {selected && <div id={`${id}-content`} role={single ? undefined : "tabpanel"} aria-labelledby={!single && activeKey ? panelTabId(id,activeKey) : undefined}
       className="flex min-h-0 flex-1 flex-col">
       <selected.Component key={selected.id} renderToolbar={renderToolbar} RefreshAction={ToolbarRefreshAction}/>

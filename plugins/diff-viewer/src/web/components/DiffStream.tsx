@@ -50,11 +50,12 @@ function DiffStreamContent({files,wrap=true,review,organization,onOrganizationCh
     diffStyle:"unified",theme:diffTheme,themeType:"dark",overflow:wrap ? "wrap" : "scroll",
     tokenizeMaxLength:128_000,tokenizeMaxLineLength:4096,
     enableLineSelection:true,enableGutterUtility:!!canComment,stickyHeaders:true,
-    layout:{paddingTop:16,paddingBottom:20,gap:20},itemMetrics:{lineHeight:24},
+    layout:{paddingTop:16,paddingBottom:20,gap:20},itemMetrics:{lineHeight:24,diffHeaderHeight:38},
     ...(canComment ? {onGutterUtilityClick:(range,context)=>begin?.(context.item.id,range.side ?? "additions",range.start)} : {}),
     onPostRender:(node,_instance,_phase,context)=>{node.setAttribute("role","region");node.setAttribute("aria-label","Diff for "+context.item.id);},
     onLineEnter:line=>{(line.lineElement.getRootNode() as ShadowRoot).querySelector("[data-utility-button]")?.setAttribute("aria-label","Add line comment");},
-    unsafeCSS:diffCSS+`\n:host { outline:1px solid var(--mantine-color-default-border); border-radius:6px; }\n[data-diffs-header] { border-radius:6px 6px 0 0; }\n`,
+    // Square top corners keep scrolled content from showing through sticky headers.
+    unsafeCSS:diffCSS+`\n:host { outline:1px solid var(--mantine-color-default-border); border-radius:0 0 6px 6px; }\n[data-diffs-header] { border-radius:0; }\n`,
   }),[wrap,canComment,begin]);
   const complete = useCallback((action:()=>void)=>{action();viewer.current?.clearSelectedLines();},[]);
   const active = visibleFiles.some(file=>file.path===selected) ? selected : visibleFiles[0]?.path ?? "";

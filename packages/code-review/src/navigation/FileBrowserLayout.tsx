@@ -7,11 +7,12 @@ interface Props {
   navigation(close:()=>void,visible:boolean):ReactNode;
   children(treeVisible:boolean):ReactNode;
   treeToolbar?:HTMLElement|null;
+  treeOnly?:boolean;
   variant?:"files"|"changes";
 }
 
 /** Container width, rather than viewport width, governs explorer visibility. */
-export function FileBrowserLayout({navigation,children,treeToolbar,variant="files"}:Props) {
+export function FileBrowserLayout({navigation,children,treeToolbar,treeOnly=false,variant="files"}:Props) {
   const [overlayOpen,setOverlayOpen]=useState(false);
   const [wideOpen,setWideOpen]=useState(true);
   const [preferredWidth,setPreferredWidth]=useState<number>();
@@ -21,9 +22,9 @@ export function FileBrowserLayout({navigation,children,treeToolbar,variant="file
   const toggleRef=useRef<HTMLButtonElement>(null);
   const navigationRef=useRef<HTMLDivElement>(null);
   const changes=variant==="changes";
-  const overlay=measured.browser<760;
+  const overlay=!treeOnly && measured.browser<760;
   const overlayVisible=overlay && overlayOpen;
-  const treeVisible=overlay ? overlayOpen : wideOpen;
+  const treeVisible=treeOnly || (overlay ? overlayOpen : wideOpen);
   useLayoutEffect(()=>{
     const browser=browserRef.current;
     const navigation=navigationRef.current;
@@ -62,10 +63,10 @@ export function FileBrowserLayout({navigation,children,treeToolbar,variant="file
     ? "w-[var(--file-tree-width,390px)] min-w-[280px] max-w-[45%] @max-[1100px]/file-browser:w-[var(--file-tree-width,310px)]"
     : "w-[var(--file-tree-width,160px)] min-w-[135px] max-w-[40%] min-[1400px]:w-[var(--file-tree-width,180px)]";
   const overlayClass="absolute inset-y-0 left-0 z-30 shadow-xl "+(changes ? "w-[350px] max-w-[94%]" : "w-[210px] max-w-[80%]");
-  const navigationClass=overlay ? overlayClass : dockedClass;
+  const navigationClass=treeOnly ? "min-w-0 flex-1" : overlay ? overlayClass : dockedClass;
   return <div ref={browserRef} role="group" aria-label="File browser" className="@container/file-browser relative flex min-h-0 min-w-0 flex-1 has-[[data-dragging=true]]:select-none"
     onKeyDown={event=>{if(event.key!=="Escape" || !overlayVisible) return;event.stopPropagation();close();}}>
-    {treeToolbar && <Portal target={treeToolbar}>
+    {!treeOnly && treeToolbar && <Portal target={treeToolbar}>
       <ActionIcon ref={toggleRef} size={28} variant="subtle" color="gray"
         aria-label={treeVisible ? "Hide file tree" : "Show file tree"} aria-expanded={treeVisible} aria-controls={navigationId} onClick={toggleTree}
         className="shrink-0 aria-expanded:text-(--mantine-color-anchor)"><IconListTree size={17}/></ActionIcon>
@@ -76,7 +77,7 @@ export function FileBrowserLayout({navigation,children,treeToolbar,variant="file
       className={(treeVisible ? "flex " : "hidden ")+"min-h-0 shrink-0 flex-col overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-(--pi-sidebar-bg) "+navigationClass}>
       {navigation(close,treeVisible)}
     </div>
-    {!overlay && wideOpen && <FileTreeSeparator controls={navigationId} min={min} max={max} width={width} onResize={setPreferredWidth}/>}
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children(treeVisible)}</div>
+    {!treeOnly && !overlay && wideOpen && <FileTreeSeparator controls={navigationId} min={min} max={max} width={width} onResize={setPreferredWidth}/>}
+    {!treeOnly && <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children(treeVisible)}</div>}
   </div>;
 }

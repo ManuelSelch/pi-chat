@@ -1,6 +1,6 @@
-import { ActionIcon, Button, Menu, Text } from "@mantine/core";
+import { Button, Menu, Text } from "@mantine/core";
 import type { Ref } from "react";
-import { IconCheck, IconChevronDown, IconTextWrap } from "@tabler/icons-react";
+import { IconCheck, IconChevronDown } from "@tabler/icons-react";
 import type { CommitPage, RepositoryContext } from "../../contract.js";
 import type { Mode, Preferences } from "../stores/DiffViewerProvider.js";
 import type { QueryState } from "../hooks/use-remote-query.js";
@@ -9,7 +9,7 @@ import { comparisonButtonStyles, ReferencePicker } from "./ReferencePicker.js";
 interface Props {
   context: QueryState<RepositoryContext>; preferences: Preferences; update(patch:Partial<Preferences>):void;
   commits: QueryState<CommitPage>; filterToolbarRef?:Ref<HTMLDivElement>;
-  disabled:boolean; wrap:boolean; onToggleWrap():void; previewing:boolean;
+  disabled:boolean;
 }
 const modes: {value:Mode;label:string}[] = [{value:"branch",label:"Branch"},{value:"uncommitted",label:"Uncommitted"},{value:"commit",label:"Commit"}];
 export function ComparisonControls(p:Props) {
@@ -43,12 +43,6 @@ export function ComparisonControls(p:Props) {
           onSelect={commit=>p.update({commit,commitSubject:commitOptions.find(option=>option.value===commit)?.label ?? ""})}/>}
         {p.preferences.mode==="commit" && p.commits.status==="error" && <Text size="xs" c="red" role="alert">{p.commits.message}</Text>}
       </div>
-    </div>
-    <div className="ml-auto flex items-center gap-0.5 self-start">
-      {/* Markdown preview has no source lines to wrap; the slot stays so the toolbar does not shift. */}
-      <span className={p.previewing ? "invisible inline-flex" : "inline-flex"} aria-hidden={p.previewing || undefined}>
-        <ActionIcon variant={p.wrap ? "light" : "subtle"} color="gray" aria-label="Wrap lines" aria-pressed={p.wrap} disabled={p.previewing} onClick={p.onToggleWrap}><IconTextWrap size={17}/></ActionIcon>
-      </span>
     </div>
   </div>;
 }

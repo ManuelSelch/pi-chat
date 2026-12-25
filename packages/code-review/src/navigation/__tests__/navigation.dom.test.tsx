@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { FileIdentity } from "../FileIdentity.js";
 import { FileKindIcon, FileTreeRow } from "../FileTreeRow.js";
@@ -16,7 +16,23 @@ it("keeps filename and parent directory distinct, including root files",()=>{
   view.rerender(<MantineProvider><FileIdentity path="README.md"/></MantineProvider>);
 
   expect(screen.getByText("README.md")).toBeTruthy();
-  expect(screen.getByText("Project root")).toBeTruthy();
+  expect(screen.queryByText("Project root")).toBeNull();
+});
+
+it("keeps the path inline without a tooltip on hover",()=>{
+  vi.useFakeTimers();
+  try {
+    render(<MantineProvider env="test"><FileIdentity path="src/deep/main.ts"/></MantineProvider>);
+    const identity=screen.getByText("main.ts").parentElement!;
+
+    fireEvent.mouseEnter(identity);
+    act(()=>{vi.advanceTimersByTime(600);});
+
+    expect(screen.getByText("src/deep")).toBeTruthy();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("keeps selection, folder expansion, trailing status and callbacks accessible",()=>{

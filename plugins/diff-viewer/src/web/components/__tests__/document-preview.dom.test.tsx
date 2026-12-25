@@ -28,7 +28,7 @@ class PreviewDriver {
   async choose(side:DocumentSide) {fireEvent.click(this.revision(side));}
   async shouldShow(content:string) {await waitFor(()=>expect(screen.getByRole("article").textContent).toBe(content));}
   async shouldRequest(side:DocumentSide) {await waitFor(()=>expect(this.requests.at(-1)).toMatchObject({path:file.path,side}));}
-  shouldShowCommentGuidance() {expect(screen.getByText("Add comments in Diff")).toBeTruthy();}
+  shouldOmitCommentGuidance() {expect(screen.queryByText("Add comments in Diff")).toBeNull();}
   missing(side:DocumentSide) {this.content[side]=null;}
   async shouldShowMissingAfter() {await waitFor(()=>expect(screen.getByRole("status").textContent).toBe("File deleted in this change."));}
   async chooseAvailableRevision() {fireEvent.click(screen.getByRole("button",{name:"View Before"}));}
@@ -54,7 +54,7 @@ it("loads the complete After document on demand and switches to Before",async()=
 
   await preview.shouldRequest("before");
   await preview.shouldShow("Complete before document");
-  preview.shouldShowCommentGuidance();
+  preview.shouldOmitCommentGuidance();
   preview.returnToDiff();
 });
 it("offers the existing revision for a deleted file",async()=>{

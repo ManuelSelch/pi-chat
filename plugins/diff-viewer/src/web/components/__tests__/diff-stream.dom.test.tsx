@@ -74,6 +74,7 @@ it("separates virtualized file panels and keeps commenting in the gutter, not th
 
   expect(props.options?.layout).toEqual({paddingTop:16,paddingBottom:20,gap:20});
   expect(props.options?.stickyHeaders).toBe(true);
+  expect(props.options?.itemMetrics?.diffHeaderHeight).toBe(38);
   expect(props.options?.enableGutterUtility).toBe(true);
   expect(screen.queryByRole("button",{name:"Comment on first.ts"})).toBeNull();
   expect(screen.getByRole("button",{name:"Collapse first.ts"})).toBeTruthy();

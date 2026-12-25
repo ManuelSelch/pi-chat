@@ -69,6 +69,7 @@ it("shows the panel's own refresh state in the toolbar and retries without losin
     const [state, setState] = useState<"idle" | "loading" | "error">("idle");
     const [requests, setRequests] = useState(0);
     return <>
+      {renderToolbar(<button>Show file tree</button>, "start")}
       {renderToolbar(<RefreshAction label="Refresh files" retryLabel="Retry files" state={state} onRefresh={() => {
         setRequests(count => count + 1);
         setState("loading");
@@ -87,6 +88,10 @@ it("shows the panel's own refresh state in the toolbar and retries without losin
   fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
   const refresh = screen.getByRole("button", { name: "Refresh files" });
   expect(screen.getByRole("group", { name: "Files toolbar" }).contains(refresh)).toBe(true);
+  const tree = screen.getByRole("button", { name: "Show file tree" });
+  const tabs = screen.getByRole("tablist");
+  expect(tree.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(tabs.compareDocumentPosition(refresh) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   refresh.focus();
   fireEvent.click(refresh);
   fireEvent.click(refresh);
@@ -105,6 +110,7 @@ it("shows the panel's own refresh state in the toolbar and retries without losin
 
   fireEvent.click(screen.getByRole("tab", { name: "Other" }));
   expect(screen.queryByRole("button", { name: "Refresh files" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Show file tree" })).toBeNull();
 });
 
 it("does not open unavailable panels or change an existing selection", () => {
