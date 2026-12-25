@@ -1,5 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import { App } from "../../../src/web/app/App.js";
 import { FakeBrowserWebSocket as Socket } from "../fake-browser-websocket.js";
@@ -76,7 +76,8 @@ export class FolderPluginDriver {
   }
 
   async cancelPicker() {
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const picker = screen.getByRole("dialog", { name: "Open server folder" });
+    fireEvent.click(within(picker).getByRole("button", { name: "Close" }));
     await this.settleTransitions();
   }
 

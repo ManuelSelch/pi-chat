@@ -1,0 +1,51 @@
+{
+  "label": "Open server folder",
+  "revision": "9",
+  "status": "approved",
+  "approvedVariant": "compact-picker",
+  "variants": [
+    {
+      "value": "compact-picker",
+      "label": "Compact picker"
+    }
+  ],
+  "states": [
+    {
+      "value": "folders",
+      "label": "Folders"
+    },
+    {
+      "value": "empty",
+      "label": "Empty folder"
+    },
+    {
+      "value": "loading",
+      "label": "Loading"
+    },
+    {
+      "value": "error",
+      "label": "Browse error"
+    },
+    {
+      "value": "offline",
+      "label": "Disconnected"
+    }
+  ],
+  "options": [
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "choices": [
+        {
+          "value": "dark",
+          "label": "Dark"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        }
+      ]
+    }
+  ],
+  "toggles": []
+}

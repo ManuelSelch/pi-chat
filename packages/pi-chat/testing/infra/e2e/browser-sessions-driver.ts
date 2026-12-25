@@ -206,7 +206,7 @@ export class BrowserSessionsDriver {
       await this.page.getByRole("option", { name: /Action: Open folder/ }).click();
       const picker = this.page.getByRole("dialog", { name: "Open server folder", exact: true });
       await picker.getByRole("textbox", { name: "Server folder path", exact: true }).fill(path);
-      await picker.getByRole("button", { name: "Go", exact: true }).click();
+      await picker.getByRole("button", { name: "Go to path", exact: true }).click();
       await expect(picker.getByRole("button", { name: "Open", exact: true })).toBeEnabled();
       await picker.getByRole("button", { name: "Open", exact: true }).click();
       await expect(picker).not.toBeVisible();

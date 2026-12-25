@@ -11,7 +11,8 @@
 - Chat's generic outlet renders the overlay. No picker import, feature overlay field or browsing method is required in Chat's controller.
 - The action tries the optional host native-folder capability before opening the server picker. Only an unavailable capability opens the server picker; cancellation and stale native replies do not. Native failures are displayed without retrying.
 - The desktop host requires the page’s own WebSocket endpoint; its main-frame WebKit bridge checks the managed listener’s identity before and after the folder-only AppKit sheet. The web host binds the result to the original live SDK connection before it calls session creation.
-- Both pickers use the same host session creation/navigation and server path validation. The browsing RPC is only for the server picker. Success closes that picker; failure stays inline.
+- Both pickers use the same host session creation/navigation and server path validation. In the server picker, Enter in the path field browses without starting a session; Open starts it and closes on success. The header close control dismisses without starting. Failures stay inline.
+- The server picker requests the next cursor when the end of the scrollable list approaches. It appends results and stops automatic requests after an error until the user navigates or refreshes.
 - Connection/project updates preserve plugin state. Disconnect disables browsing/creation; reconnect refreshes through the current client.
 - Close/unmount aborts outdated local waits and ignores stale results; this does not cancel filesystem work remotely.
 
