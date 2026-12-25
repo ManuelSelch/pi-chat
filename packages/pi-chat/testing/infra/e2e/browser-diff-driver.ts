@@ -787,7 +787,7 @@ export class BrowserDiffDriver {
     await expect(this.page.getByRole("button",{name:/^Comment on /})).toHaveCount(0);
     const first=this.diff("one.ts");
     await expect(first).toHaveCSS("outline-style","solid");
-    await expect(first).toHaveCSS("border-radius","6px");
+    await expect(first).toHaveCSS("border-radius","0px 0px 6px 6px");
     await this.stream().evaluate(element=>{element.scrollTop=element.scrollHeight;});
     const second=this.diff("two.ts");
     await expect(second).toBeVisible();

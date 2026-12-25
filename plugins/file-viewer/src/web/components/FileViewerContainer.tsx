@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
-import { ActionIcon, Button, Group, Text } from "@mantine/core";
-import { IconCode, IconEye, IconFile, IconMessagePlus } from "@tabler/icons-react";
+import { Button, Text } from "@mantine/core";
+import { IconCode, IconEye, IconFile } from "@tabler/icons-react";
 import { FileBrowserLayout, FileIdentity, ViewOptions } from "@manuelselch/pi-code-review/navigation";
 import { MarkdownViewControl, isMarkdownPath, type MarkdownViewOption } from "@manuelselch/pi-code-review/markdown/view";
 import { useFileViewerPanel } from "../hooks/use-file-viewer.js";
@@ -28,28 +28,26 @@ export function FileViewerContainer({ renderToolbar, RefreshAction }: PluginSide
   useEffect(()=>{if(!markdown || state.target) setMode("source");},[markdown,state.target]);
   const currentComments=useMemo(()=>file ? state.comments.filter(comment=>comment.path===file.path && comment.hash===file.hash) : [],[file,state.comments]);
   if(!view.scope) return <Text size="sm" c="dimmed" p="md">Open a conversation to browse its project.</Text>;
+  const treeOnly=state.selected===null;
   const error=state.selected && state.errors["file:"+state.selected];
   const queries = ["directory:", ...state.expanded.map(path => "directory:" + path), ...(state.selected ? ["file:" + state.selected] : [])];
   const scanning = view.organization === "categories";
   const refreshing = (scanning && state.scanning) || queries.some(query => state.loading[query]);
   const failed = (scanning && !!state.scanError) || queries.some(query => !!state.errors[query]);
   return <div className="flex min-h-0 flex-1 flex-col">
-    {renderToolbar(<span className="contents" ref={setTreeToolbar}/>, "start")}
+    {!treeOnly && renderToolbar(<span className="contents" ref={setTreeToolbar}/>, "start")}
     {renderToolbar(<>
-      <ViewOptions wrap={state.wrap} onToggleWrap={view.onWrap} previewing={preview}/>
+      {!treeOnly && <ViewOptions wrap={state.wrap} onToggleWrap={view.onWrap} previewing={preview}/>}
       <RefreshAction label="Refresh files" retryLabel="Retry files"
         disabled={!view.host.connected || state.sending}
         state={refreshing ? "loading" : failed ? "error" : "idle"} onRefresh={view.onRefresh}/>
     </>)}
     {!view.host.connected && <Text role="status" size="xs" c="dimmed" p="xs">Disconnected. Reconnect to read files or send comments.</Text>}
-    <FileBrowserLayout treeToolbar={treeToolbar} navigation={(close,visible)=><FileNavigation visible={visible} readScroll={view.readScroll} saveScroll={view.saveScroll} onToggleCategory={view.onToggleCategory} state={state} organization={view.organization} connected={view.host.connected} onOrganizationChange={view.onOrganizationChange} onScanRetry={view.onScanRetry} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
+    <FileBrowserLayout treeOnly={treeOnly} treeToolbar={treeToolbar} navigation={(close,visible)=><FileNavigation visible={visible} readScroll={view.readScroll} saveScroll={view.saveScroll} onToggleCategory={view.onToggleCategory} state={state} organization={view.organization} connected={view.host.connected} onOrganizationChange={view.onOrganizationChange} onScanRetry={view.onScanRetry} onSelect={path=>{view.onSelect(path);close();}} onToggle={view.onToggle} onRetry={view.onRetry}/>}>
       {()=><section aria-label="File viewer" className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex min-h-[38px] shrink-0 items-center justify-between gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-2.5">
           <div className="min-w-0 flex-1">{state.selected ? <FileIdentity path={state.selected}/> : <Text size="xs" c="dimmed">Select a file</Text>}</div>
-          <Group gap={3} wrap="nowrap">
-            {markdown && <MarkdownViewControl<View> label="Markdown view" value={mode} data={viewOptions} onChange={setMode}/>}
-            {file && <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Add comment on first line" disabled={preview || state.sending || loading || !!state.editor} onClick={()=>view.onBegin(1)}><IconMessagePlus size={15}/></ActionIcon>}
-          </Group>
+          {markdown && <MarkdownViewControl<View> label="Markdown view" value={mode} data={viewOptions} onChange={setMode}/>}
         </header>
         {loading ? <Text role="status" size="xs" c="dimmed" p="md">Loading file…</Text> : error ? <div className="p-4"><Text role="alert" size="xs" c="red">{error}</Text><Button size="compact-xs" variant="subtle" disabled={!view.host.connected} onClick={view.onRefresh}>Retry</Button></div> : file ?
           <div ref={content} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -61,6 +59,6 @@ export function FileViewerContainer({ renderToolbar, RefreshAction }: PluginSide
           : <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-(--mantine-color-dimmed)"><IconFile size={28}/><Text size="sm">Open a file to take a look</Text><Text size="xs">Choose a file from the tree.</Text></div>}
       </section>}
     </FileBrowserLayout>
-    <ReviewFooter comments={state.comments} stale={view.stale} error={state.error} sending={state.sending} canSend={view.canSend} waiting={view.waiting} onSend={view.onSend} onRemove={view.onRemove}/>
+    {(!treeOnly || state.comments.length>0 || state.sending || state.error) && <ReviewFooter comments={state.comments} stale={view.stale} error={state.error} sending={state.sending} canSend={view.canSend} waiting={view.waiting} onSend={view.onSend} onRemove={view.onRemove}/>}
   </div>;
 }

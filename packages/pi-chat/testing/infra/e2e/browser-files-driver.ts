@@ -203,6 +203,17 @@ export class BrowserFilesDriver {
     await this.hideTree();
   }
   async close() {await this.page.getByRole("button",{name:"Toggle side panel",exact:true}).click();}
+  async returnToFiles() {
+    await this.page.getByRole("tab",{name:"Files",exact:true}).click();
+  }
+  async shouldShowFullWidthTree() {
+    const browser=this.page.getByRole("group",{name:"File browser",exact:true});
+    await expect(this.tree()).toBeVisible();
+    await expect(this.page.getByRole("region",{name:"File viewer",exact:true})).toHaveCount(0);
+    await expect(this.page.getByRole("button",{name:/^(Show|Hide) file tree$/})).toHaveCount(0);
+    await expect(this.page.getByRole("separator",{name:"Resize file tree",exact:true})).toHaveCount(0);
+    expect((await this.tree().boundingBox())!.width).toBeCloseTo((await browser.boundingBox())!.width,0);
+  }
   async chooseSource() {
     await this.showTree();
     const folder=this.tree().getByRole("button",{name:"src",exact:true});
@@ -263,7 +274,7 @@ export class BrowserFilesDriver {
   async shouldRenderWholeDocument(path:string) {
     const preview=this.preview(path);
     await expect(preview).toBeVisible();
-    await expect(preview).toContainText("Add comments in Source");
+    await expect(preview.getByText("Add comments in Source",{exact:true})).toHaveCount(0);
     await expect(preview.getByRole("heading",{name:"Review guide",exact:true})).toBeVisible();
     const code=preview.locator("pre code").filter({hasText:"const reviewCount: number = 42;"});
     await expect(code).toBeVisible();
@@ -277,11 +288,6 @@ export class BrowserFilesDriver {
     // The complete document renders while the source surface stays mounted but hidden.
     await expect(this.page.locator(`[aria-label="File viewer"] [inert] [aria-label=${JSON.stringify("Source for "+path)}]`)).toHaveCount(1);
   }
-  async beginFirstLineComment(body:string) {
-    await this.page.getByRole("button",{name:"Add comment on first line",exact:true}).click();
-    await this.page.getByRole("textbox",{name:"Review comment",exact:true}).fill(body);
-  }
-  async shouldDisableSourceCommentAction() {await expect(this.page.getByRole("button",{name:"Add comment on first line",exact:true})).toBeDisabled();}
   private async headerControlsBox() {
     const refresh=await this.page.getByRole("button",{name:"Refresh files",exact:true}).boundingBox();
     const mode=this.markdownView();
@@ -306,7 +312,6 @@ export class BrowserFilesDriver {
     await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-eye")).toBeVisible();
     await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-code")).toBeVisible();
   }
-  // The open comment draft keeps the first-line action disabled, so only the wrap action is asserted here.
   async shouldRestoreSourceActions() {
     await this.page.getByRole("button",{name:"View options",exact:true}).click();
     await expect(this.page.getByRole("menuitemcheckbox",{name:"Wrap long lines",exact:true})).toBeEnabled();
@@ -317,10 +322,14 @@ export class BrowserFilesDriver {
     const keyword=this.source().locator("[data-line] span").filter({hasText:/^export$/}).first();
     await expect(keyword).toBeVisible();
     await expect.poll(()=>keyword.evaluate(element=>getComputedStyle(element).color!==getComputedStyle(element.parentElement!).color)).toBe(true);
-    const gutter=this.source().locator("[data-column-number]").first();
+    await this.beginGutterComment(body);
+  }
+  async beginGutterComment(body:string,path?:string) {
+    const source=this.source(path);
+    const gutter=source.locator("[data-column-number]").first();
     await this.page.getByRole("button",{name:"View options",exact:true}).hover();
     await gutter.hover();
-    await this.source().getByRole("button",{name:"Add line comment",exact:true}).click();
+    await source.getByRole("button",{name:"Add line comment",exact:true}).click();
     await this.page.getByRole("textbox",{name:"Review comment",exact:true}).fill(body);
   }
   async saveComment() {await this.page.getByRole("button",{name:"Save comment",exact:true}).click();}

@@ -39,7 +39,6 @@ function open(overrides:Partial<ReturnType<typeof baseView>>={}) {
   panel.mockReturnValue(view);
   return {...render(<MantineProvider env="test"><FileViewerContainer {...toolbar}/></MantineProvider>),view};
 }
-const firstLineAction=()=>screen.getByRole("button",{name:"Add comment on first line"}) as HTMLButtonElement;
 const viewOptions=()=>screen.getByRole("button",{name:"View options"});
 const wrapAction=()=>screen.getByRole("menuitemcheckbox",{name:"Wrap long lines"}) as HTMLButtonElement;
 afterEach(()=>{cleanup();vi.clearAllMocks();});
@@ -56,7 +55,7 @@ it("offers Preview only for Markdown and renders the complete file instead of so
 
   await waitFor(()=>expect(screen.getByRole("article").textContent).toBe(file.content));
   expect(screen.getByRole("region",{name:"Markdown preview for "+file.path})).toBeTruthy();
-  expect(screen.getByText("Add comments in Source")).toBeTruthy();
+  expect(screen.queryByText("Add comments in Source")).toBeNull();
   expect(source.isConnected).toBe(true);
   expect(source.closest("[inert]")?.getAttribute("aria-hidden")).toBe("true");
 });
@@ -75,14 +74,13 @@ it("keeps the mounted source renderer and its comment draft while previewing",as
   await waitFor(()=>expect(screen.queryByRole("article")).toBeNull());
   expect(screen.getByTestId("source-renderer")).toBe(renderer);
 });
-it("disables the source comment action in Preview and restores it in Source",async()=>{
+it("disables wrapping in Preview and restores it in Source",async()=>{
   const {view}=open({state:{...baseView().state,editor:null}});
   await screen.findByTestId("source-renderer");
   const options=viewOptions();
 
   fireEvent.click(screen.getByRole("radio",{name:"Preview"}));
   await waitFor(()=>expect(screen.getByRole("article")).toBeTruthy());
-  expect(firstLineAction().disabled).toBe(true);
   expect(viewOptions()).toBe(options);
   fireEvent.click(options);
   expect(wrapAction().disabled).toBe(true);
@@ -90,7 +88,7 @@ it("disables the source comment action in Preview and restores it in Source",asy
 
   fireEvent.click(screen.getByRole("radio",{name:"Source"}));
 
-  await waitFor(()=>expect(firstLineAction().disabled).toBe(false));
+  await waitFor(()=>expect(screen.queryByRole("article")).toBeNull());
   fireEvent.click(options);
   expect(wrapAction().disabled).toBe(false);
   fireEvent.click(wrapAction());
@@ -102,6 +100,7 @@ it("shows plain source without a view control for non-Markdown files",()=>{
 
   expect(screen.getByRole("region",{name:"Source for src/main.ts"})).toBeTruthy();
   expect(screen.queryByRole("radio",{name:"Preview"})).toBeNull();
+  expect(screen.queryByRole("button",{name:"Add comment on first line"})).toBeNull();
 });
 it("returns to Source when another file without Markdown preview is selected",async()=>{
   const {rerender,view}=open();

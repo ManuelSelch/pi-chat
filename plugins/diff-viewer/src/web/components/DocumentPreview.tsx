@@ -34,6 +34,5 @@ export function DocumentPreview({file,side,onSide,onDiff,result,onRetry}:{file:C
           result.value.content===null ? <div className="flex flex-col items-center gap-3 p-10 text-center"><Text role="status" size="sm" c="dimmed">{side==="before" ? "File did not exist before this change." : "File deleted in this change."}</Text><Button size="xs" variant="default" onClick={()=>onSide(side==="before" ? "after" : "before")}>View {side==="before" ? "After" : "Before"}</Button></div> :
             <Suspense fallback={<Text role="status" size="xs" c="dimmed" className="p-6">Loading Markdown renderer…</Text>}><MarkdownPreview content={result.value.content}/></Suspense>}
     </div>
-    <Text size="xs" c="dimmed" className="shrink-0 border-t border-(--mantine-color-default-border) px-3 py-2">Add comments in Diff</Text>
   </section>;
 }
