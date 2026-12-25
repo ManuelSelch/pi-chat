@@ -172,9 +172,7 @@ export class BrowserSessionsDriver {
     await this.closePhoneNavigation();
     const release = this.world.reserveSession(options.responses, options);
     try {
-      const homeSearch = this.page.getByRole("main").getByRole("textbox", { name: "Search sessions and projects" });
-      if (await homeSearch.isVisible()) await homeSearch.press("Enter");
-      else await createSessionFromQuickSwitcher(this.page);
+      await createSessionFromQuickSwitcher(this.page);
       const composer = this.page.getByRole("textbox", { name: "Message Pi" });
       // Session creation may be slow; allow the full test timeout.
       await expect(composer).toBeVisible({ timeout: 15_000 });
@@ -288,7 +286,7 @@ export class BrowserSessionsDriver {
   async close(handle: BrowserSessionHandle): Promise<void> {
     await this.switchTo(handle);
     await this.page.getByRole("button", { name: "Close current session view", exact: true }).click();
-    await expect(this.page.getByRole("textbox", { name: "Search sessions and projects" })).toBeVisible();
+    await expect(this.page.getByRole("region", { name: "Session activity", exact: true })).toBeVisible();
   }
 
   async shouldShowWorktreeForm(mode: "create" | "move"): Promise<void> {

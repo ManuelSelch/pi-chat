@@ -1,5 +1,5 @@
 import { memo, useState, type ReactNode } from "react";
-import { Box, Button, Center, Paper, Stack, Text, Title } from "@mantine/core";
+import { Box, Button, Paper, Stack, Text } from "@mantine/core";
 import type { MessageImage } from "@manuelselch/pi-sdk";
 import { Notice } from "../../../../components/Notice.js";
 import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
@@ -134,15 +134,6 @@ export const MessageList = memo(function MessageList({ messages, draft, onLocalL
 
   return (
     <>
-      {messages.length === 0 && !draft ? (
-        <Center mt="20vh">
-          <Stack align="center" gap="xs">
-            <Title order={1} fw={500}>What would you like to explore?</Title>
-            <Text c="dimmed">A minimal local chat powered by your Pi session.</Text>
-          </Stack>
-        </Center>
-      ) : null}
-
       {/* One gap owns the rhythm: rows must not add their own margins, or a
           tool call between two messages gets counted twice. */}
       <Stack gap="md" component="section" aria-live="polite" className={compact ? "transcript-compact" : undefined}>

@@ -53,7 +53,7 @@ test("can open the Settings URL directly and go back to Home", async () => {
   await app.home.shouldBeVisible();
 });
 
-test("returns to the same Home search after opening Settings", async () => {
+test("returns to the same Quick Switcher opened from Home after Settings", async () => {
   await app.settings.openFromSwitcher();
   await app.settings.shouldShowOnlyChatVersion();
 

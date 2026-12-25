@@ -25,9 +25,10 @@ export class FolderPluginDriver {
   }
 
   async openPicker() {
-      fireEvent.click(screen.getByRole("textbox", { name: "Search sessions and projects" }));
-      fireEvent.click(screen.getByRole("button", { name: "/ Actions" }));
-      fireEvent.click(screen.getByRole("option", { name: /Action: Open folder/ }));
+    fireEvent.keyDown(document.body, { key: "o", code: "KeyO", metaKey: true });
+    await this.settleTransitions();
+    fireEvent.click(screen.getByRole("button", { name: "/ Actions" }));
+    fireEvent.click(screen.getByRole("option", { name: /Action: Open folder/ }));
 
     await this.settleTransitions();
   }

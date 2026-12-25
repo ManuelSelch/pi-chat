@@ -15,7 +15,6 @@ import { AppControllerProvider, useAppController } from "./AppControllerContext.
 import { atHome } from "./stores/app-state.js";
 import { AppOverlays } from "./overlays/AppOverlays.js";
 import { Home } from "../features/sessions/home/components/Home.js";
-import { QuickOpenContainer } from "../features/sessions/quick-open/components/QuickOpenContainer.js";
 import { InboxPageContainer } from "../features/sessions/inbox/components/InboxPageContainer.js";
 import { HeaderContainer } from "./components/HeaderContainer.js";
 import { ComposerContainer } from "../features/chat/composer/components/ComposerContainer.js";
@@ -61,16 +60,12 @@ function AppContent() {
   const overlays = useOverlays();
   const settings = overlays.state.settings;
   const previousSettings = useRef(settings);
-  const settingsOrigin = useRef(overlays.settingsOrigin);
   useLayoutEffect(() => {
     const returned = previousSettings.current && !settings;
-    const origin = settingsOrigin.current;
     previousSettings.current = settings;
-    settingsOrigin.current = overlays.settingsOrigin;
     if (!returned || overlays.state.quickOpen || hasVisibleDialog()) return;
-    if (origin === "home") document.querySelector<HTMLElement>("[data-home-quick-open]")?.focus({ preventScroll: true });
-    else if (!focusComposer()) document.querySelector<HTMLElement>("[data-projects-toggle]")?.focus({ preventScroll: true });
-  }, [settings, overlays.settingsOrigin, overlays.state.quickOpen]);
+    if (!focusComposer()) document.querySelector<HTMLElement>("[data-projects-toggle]")?.focus({ preventScroll: true });
+  }, [settings, overlays.state.quickOpen]);
   const [footerHeight, setFooterHeight] = useState(170);
   const home = atHome(app);
   const { width } = useViewportSize();
@@ -102,7 +97,7 @@ function AppContent() {
       <AppShell.Main inert={layout.panelStacked || undefined} style={layout.panelStacked ? {visibility:"hidden"} : undefined} ml={workspaceLeft} w={`calc(100% - ${workspaceLeft} - ${panelWidth}px)`} pb={home ? 0 : footerHeight + FOOTER_GAP} h={home ? `calc(100dvh - ${headerHeight}px)` : undefined}>
         <InboxNoticeContainer />
         {home ? (
-          <Home search={<QuickOpenContainer inline />}>
+          <Home>
             <InboxPageContainer />
           </Home>
         ) : (

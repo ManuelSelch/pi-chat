@@ -83,7 +83,7 @@ export class BrowserProjectsDriver {
   }
 
   async shouldCenterWorkspace(page: "home" | "transcript"): Promise<void> {
-    const content = page === "home" ? this.page.getByRole("heading", { name: "Lets cook" }) : this.page.getByRole("main").locator(".mantine-Container-root").first();
+    const content = page === "home" ? this.page.getByRole("region", { name: "Session activity", exact: true }) : this.page.getByRole("main").locator(".mantine-Container-root").first();
     const composer = this.page.locator("form").filter({ has: this.page.getByRole("textbox", { name: "Message Pi" }) });
     await expect.poll(async () => {
       const panel = await this.panel.boundingBox();

@@ -45,15 +45,6 @@ it("opens via Cmd+O from a session and Escape closes without changing sessions",
   expect(controller.openSession).not.toHaveBeenCalled();
 });
 
-it("focuses and expands the inline switcher on Home via Cmd+O", () => {
-  render(<MantineProvider><OverlayController><Harness /><ConfirmDialogProvider><SessionActionsProvider><QuickOpenContainer inline /></SessionActionsProvider></ConfirmDialogProvider></OverlayController></MantineProvider>);
-  fireEvent.keyDown(document.body, { key: "o", code: "KeyO", metaKey: true });
-  const input = screen.getByPlaceholderText("Search");
-  expect(document.activeElement).toBe(input);
-  expect(screen.getByRole("button", { name: "/ Actions" })).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toContain('"quickOpen":false');
-});
-
 function Harness() {
   return <RegisteredPlugins><HarnessContent /></RegisteredPlugins>;
 }

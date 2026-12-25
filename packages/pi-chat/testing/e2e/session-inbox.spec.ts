@@ -149,9 +149,7 @@ test("combined Home preserves drafts, searches history and opens the unchanged s
   await app.inbox.goHome();
   await app.inbox.shouldHaveNoPageNavigation();
   await app.inbox.shouldShowHomeActivity(["Inbox conversation"]);
-  await app.inbox.searchHome("Inbox conversation");
-  await app.inbox.shouldShowSearchResult("Inbox conversation");
-  await app.inbox.searchHome("");
+  await app.inbox.searchHistoryFromHome("Inbox conversation");
   await app.inbox.shouldShowHomeActivity(["Inbox conversation"]);
   await app.inbox.openFromInbox("Inbox conversation");
 

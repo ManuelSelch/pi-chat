@@ -25,7 +25,7 @@ export class BrowserSettingsDriver {
 
   async openFromSwitcher(): Promise<void> {
     await this.page.locator("body").press("Meta+o");
-    const search = this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
+    const search = this.page.getByRole("textbox", { name: "Search folders, worktrees, sessions and actions" });
     await this.page.getByRole("button", { name: "/ Actions", exact: true }).click();
     await search.fill("/set");
     await expect(this.page.getByRole("option", { name: /Action: Settings/ })).toHaveAttribute("aria-selected", "true");
@@ -94,7 +94,7 @@ export class BrowserSettingsDriver {
   }
 
   async shouldRestoreSwitcher(): Promise<void> {
-    const search = this.page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
+    const search = this.page.getByRole("dialog", { name: "Quick switcher" }).getByRole("textbox", { name: "Search folders, worktrees, sessions and actions" });
     await expect(search).toHaveValue("/set");
     await expect(search).toBeFocused();
     await expect(this.page.getByRole("button", { name: "/ Actions", exact: true })).toHaveAttribute("aria-pressed", "true");

@@ -122,7 +122,7 @@ async function installBrowserProbe(page: Page) {
       requestAnimationFrame(() => probe.inputs.push(performance.now() - start));
     }, true);
     const observer = new MutationObserver(() => {
-      if (!document.querySelector('[aria-label="Search sessions and projects"]')) return;
+      if (!document.querySelector('section[aria-label="Session activity"]')) return;
       probe.firstHomeMs = performance.now();
       observer.disconnect();
     });

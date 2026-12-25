@@ -6,8 +6,9 @@ import { Home } from "../components/Home.js";
 
 afterEach(cleanup);
 
-it("keeps the home search and activity together", () => {
-  render(<MantineProvider><Home search={<input aria-label="Search sessions and projects" />}><section aria-label="Ready">Ready conversations</section></Home></MantineProvider>);
-  expect(screen.getByRole("textbox", { name: "Search sessions and projects" })).toBeTruthy();
-  expect(screen.getByRole("region", { name: "Ready" })).toBeTruthy();
+it("shows activity without a page heading or inline search", () => {
+  render(<MantineProvider><Home><section aria-label="Ready">Ready conversations</section></Home></MantineProvider>);
+  expect(screen.getByRole("region", { name: "Session activity" }).contains(screen.getByRole("region", { name: "Ready" }))).toBe(true);
+  expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
 });
