@@ -1,21 +1,15 @@
-# macOS desktop prototype
+# Pi Make for macOS
 
-- From a trusted Pi Make checkout with Node/npm and Apple Command Line Tools installed, run `npm run desktop:install`. It installs `/Applications/Pi Make.app`. Open it from Finder or drag it to the Dock. This development app still needs that checkout and its local build state.
-- If `/Applications` is not writable, run `PI_CHAT_APPLICATIONS_DIR="$HOME/Applications" npm run desktop:install` to install for your user without `sudo`.
-- Upgrading from Pi Chat? Quit the old desktop app and install from the same checkout path and port to reuse its desktop state. After verifying your sessions are available in Pi Make, remove the old `Pi Chat.app` from Applications and replace its Dock shortcut. Do not remove the Pi session or app state directories.
-- Launch starts the last successful build on loopback or reuses a ready local Pi Make at port 8788. The native window has standard macOS controls without a visible title. It opens the existing workspace without creating a conversation or using Terminal.
-- Press **⌘H** (**Pi Make → Hide Pi Make**) to hide the app without closing the window. **⌥⌘H** hides other apps; **Pi Make → Show All** unhides them.
-- The native **Edit** menu provides standard macOS shortcuts for undo, redo, cut, copy, paste, and select all in text fields.
-- **Open folder…** shows the standard macOS folder sheet when this window is connected to its verified desktop-managed server. **Open** starts a session in the selected folder; **Cancel** leaves the workspace unchanged. Other listeners keep the server folder picker. A selection is discarded if the server or its connection changes while the sheet is open.
-- Press **⌘W** (**File → Close Window**) to close the window. Closing the window or quitting leaves the server and active runs going. Reopening Pi Make reconnects to its detached local server. A server started elsewhere is reused without taking ownership. Pi Make does not register a login item.
-- Use **Pi → Stop Server** to stop a managed server, or **Restart Server** to reuse the current build without compiling. Both confirm before interrupting an active run or when run status is unknown. An explicit stop stays stopped on reopen until you choose **Start Server**.
-- **Settings → Server** shows the managed server’s recent runtime log (or startup output if it has no runtime log yet). If startup fails before Settings is available, choose **Open Log File**.
-- **Settings → Plugins** shows a gear next to configurable plugins such as Kaneo. Save the settings and use the plugin row's **Reload** to apply them. Later Dock launches reuse the saved configuration; external servers keep their own configuration. See [desktop plugin settings](desktop-plugin-settings.md).
-- To test a code change in one bundled plugin, use **Settings → Plugins → Reload → Rebuild & reload**. It builds from the configured checkout, not the running desktop snapshot, and refreshes the plugin in place without interrupting the selected chat, draft or active response. See [checkout prerequisites](../../../docs/plugin-development.md#rebuild-a-bundled-plugin-while-chat-is-running).
-- To test without replacing the app in Applications or touching the default server, run `bash packages/pi-chat/desktop/install.sh 18788` and open the printed bundle. Each port has its own build state under `~/Library/Application Support/Pi Chat Desktop/`, outside the checkout.
-- **Pi → Reload UI** rebuilds the frontend from the configured checkout, including uncommitted changes. It keeps the window usable during the build, then reopens the selected conversation on the same desktop-managed server without interrupting active runs. Unsent drafts and transient UI state may reset.
-- If the frontend build fails, the current page stays open and **View Build Log** shows the error. Use **Rebuild & Restart** instead for server changes or changes that require both sides of the protocol to update.
-- **Pi → Rebuild & Restart** is available for the desktop-managed server. It snapshots current checkout files, including uncommitted changes, into a separate build directory. It clones dependencies when manifests match or installs from the lockfile. The previous workspace stays usable while it builds.
-- On success, the app restarts the server and reopens the currently selected saved conversation, without replaying runs. Failed builds leave the old server usable and offer **View Build Log**. If the new server fails to start after a successful build, Pi Make attempts to restore the previous build.
-- The prototype does not connect to remote servers or update the native shell. Quit the installed app and rerun `npm run desktop:install` to rebuild the shell and refresh its Dock icon. The installer keeps the last successful workspace build; use **Pi → Rebuild & Restart** to update that too. Pi's existing runtime config, credentials, and session locations remain unchanged.
-- To regenerate the checked-in Dock and Apple touch icons from the [favicon source](../public/pi.svg), run `bash packages/pi-chat/scripts/generate-icons.sh` on macOS with `rsvg-convert` installed.
+## Install or upgrade
+
+- From a trusted checkout with Node/npm and Apple Command Line Tools, run `npm run desktop:install`. Open `/Applications/Pi Make.app` or add it to the Dock. Keep the checkout: the app uses it for rebuilds.
+- To install without `sudo` if `/Applications` isn’t writable, run `PI_CHAT_APPLICATIONS_DIR="$HOME/Applications" npm run desktop:install`.
+- **Upgrading from Pi Chat:** Quit the old app and install from the same checkout path and port to keep desktop state. Confirm your sessions appear in Pi Make before removing `Pi Chat.app` and replacing its Dock shortcut. Leave the session and state directories in place.
+
+## Run and update
+
+- Closing the window or quitting leaves the server and active runs going. Use **Pi → Stop Server** to stop the managed server.
+- Use **Pi → Reload UI** for frontend changes without stopping active runs, or **Pi → Rebuild & Restart** for server changes. For native shell changes, quit and rerun the installer.
+- If a rebuild fails, use **View Build Log**. For startup errors, choose **Open Log File**, or see **Settings → Server** while the app is open.
+- For an isolated test install, run `bash packages/pi-chat/desktop/install.sh 18788` and open the printed bundle.
+- See [desktop plugin settings](desktop-plugin-settings.md) for plugin configuration and [plugin development](../../../docs/plugin-development.md#rebuild-a-bundled-plugin-while-chat-is-running) for rebuilding one plugin.
