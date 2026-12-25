@@ -1,11 +1,23 @@
 {
   "label": "Files and Changes workspace",
-  "revision": "4",
+  "revision": "5",
   "status": "in-review",
   "variants": [
     {
       "value": "shared-explorer",
-      "label": "Shared explorer"
+      "label": "Current: Tree"
+    },
+    {
+      "value": "left-sidebar",
+      "label": "Left sidebar"
+    },
+    {
+      "value": "sidebar-arrows",
+      "label": "Sidebar with arrows"
+    },
+    {
+      "value": "folder",
+      "label": "Folder"
     }
   ],
   "states": [

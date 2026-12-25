@@ -1,6 +1,7 @@
 # Files and Changes workspace
 
-- Revision 4, **in review**. Page `unified-file-explorer`, variant `shared-explorer`. No approval recorded.
+- Revision 5, **in review**. Page `unified-file-explorer`. No approval recorded.
+- Icon variants: current tree (`shared-explorer`), left sidebar (`left-sidebar`), sidebar with expand/collapse arrows (`sidebar-arrows`), and folder (`folder`). Same slot, active color and toggle behavior in every variant.
 - One leading tree button and one explorer layout across Files, Changes, and explicit file tabs. The explorer starts with the filter, with no heading or count badge. Share dock width, visibility and folder expansion. Keep selection, filters, and explorer scroll separate for Files and Changes.
 - Files and explicit file tabs always use folders. Only Changes retains the Folders / Categories switch, and its choice does not affect Files.
 - Changes shows a compact Git status on file rows. Change counts sit with the diff, not in every row. The comparison strip stays in the content pane so the explorer does not shift between views.
