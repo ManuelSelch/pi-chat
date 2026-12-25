@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Modal, TextInput } from '@mantine/core';
-import { IconArrowLeft, IconArrowRight, IconChevronRight, IconFolder, IconGitBranch, IconGitFork, IconSearch, IconTicket } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconChevronRight, IconFolder, IconGitBranch, IconGitFork, IconPlus, IconSearch, IconTicket } from '@tabler/icons-react';
 import { Picker, type PickerGroup } from './Picker';
 import { recentRepos, refsFor, repos } from './picker-data';
 
@@ -12,7 +12,7 @@ export const ticket = { id: 'PIC-42', title: 'Keep session drafts when switching
 export type Checkout = { repo: string; branch: string; base: string; linked: boolean };
 export const linkedCheckout: Checkout = { repo: 'pi-chat', branch: ticket.branch, base: 'main', linked: true };
 
-export function Launcher({ fromTask, onClose, onCreate }: { fromTask: boolean; onClose(): void; onCreate(value: Checkout): void }) {
+export function Launcher({ fromTask, fromSwitcher, onClose, onCreate }: { fromTask: boolean; fromSwitcher: boolean; onClose(): void; onCreate(value: Checkout): void }) {
   const [repoName, setRepo] = useState(repos[0].name);
   const repo = repos.find(item => item.name === repoName) ?? repos[0];
   const [branch, setBranch] = useState(fromTask ? ticket.branch : '');
@@ -34,9 +34,9 @@ export function Launcher({ fromTask, onClose, onCreate }: { fromTask: boolean; o
     } else setBase(value);
     setPicker(null);
   }
-  return <Modal opened withCloseButton={!picker} onClose={picker ? () => setPicker(null) : onClose} title={<span className="modal-title">
-    {picker ? <><button type="button" className="picker-back" onClick={() => setPicker(null)} aria-label="Back to new worktree"><IconArrowLeft size={18}/></button>{picker === 'Repository' ? 'Choose repository' : 'Choose base branch'}</> : <><IconGitFork size={19}/>New worktree</>}
-  </span>} size={460} classNames={{ content: 'dialog', header: 'dialog-header' }}>
+  return <Modal opened withCloseButton={!picker && !fromSwitcher} onClose={picker ? () => setPicker(null) : onClose} title={<span className="modal-title">
+    {picker ? <><button type="button" className="picker-back" onClick={() => setPicker(null)} aria-label="Back to new worktree"><IconArrowLeft size={18}/></button>{picker === 'Repository' ? 'Choose repository' : 'Choose base branch'}</> : <>{fromSwitcher ? <button type="button" className="picker-back" onClick={onClose} aria-label="Back to Quick Switcher"><IconArrowLeft size={18}/></button> : <IconGitFork size={19}/>}New worktree</>}
+  </span>} size={fromSwitcher ? 500 : 460} classNames={{ content: 'dialog', header: 'dialog-header' }}>
     {picker ? <Picker key={picker} kind={picker} groups={picker === 'Repository' ? repoGroups : refGroups} current={picker === 'Repository' ? repo.name : base} onSelect={select}/> : <form className="launcher" data-element="Shared worktree launcher" onSubmit={event => {
       event.preventDefault();
       if (name && !error) onCreate({ repo: repo.name, branch: name, base, linked: fromTask });
@@ -50,15 +50,20 @@ export function Launcher({ fromTask, onClose, onCreate }: { fromTask: boolean; o
   </Modal>;
 }
 
-export function Switcher({ onClose, onLaunch, onHome }: { onClose(): void; onLaunch(): void; onHome(): void }) {
-  const [query, setQuery] = useState('');
-  const terms = query.toLowerCase().trim().split(/\s+/);
+export function Switcher({ query, onQuery, onClose, onLaunch, onHome }: { query: string; onQuery(value: string): void; onClose(): void; onLaunch(): void; onHome(): void }) {
+  const actionScope = query.startsWith('/');
+  const search = actionScope ? query.slice(1).trimStart() : query;
+  const terms = search.toLowerCase().trim().split(/\s+/);
   const create = terms.every(term => 'new worktree create branch git'.includes(term));
-  const recent = terms.every(term => 'pi-chat main home'.includes(term));
+  const recent = !actionScope && terms.every(term => 'pi-chat main home'.includes(term));
   return <Modal opened onClose={onClose} title="Quick Switcher" size={500} classNames={{ content: 'dialog', header: 'dialog-header' }}>
     <form onSubmit={event => { event.preventDefault(); if (create) onLaunch(); else if (recent) onHome(); }} data-element="Quick Switcher">
-      <TextInput data-autofocus aria-label="Search Quick Switcher" placeholder="Search or run an action…" leftSection={<IconSearch size={16}/>} value={query} onChange={event => setQuery(event.currentTarget.value)}/>
-      {create && <div className="switch-group"><div className="section-label">Actions</div><button type="submit" className="switch-row"><IconGitFork size={18}/><span>New worktree</span><kbd>↵</kbd></button></div>}
+      <TextInput data-autofocus aria-label="Search Quick Switcher" placeholder="Search or run an action…" leftSection={<IconSearch size={16}/>} value={query} onChange={event => onQuery(event.currentTarget.value)}/>
+      <div className="switch-scopes" role="group" aria-label="Search scopes">
+        <button type="button" aria-pressed={!actionScope} onClick={() => onQuery(search)}>All</button>
+        <button type="button" aria-pressed={actionScope} onClick={() => onQuery(`/${search}`)}>/ Actions</button>
+      </div>
+      {create && <div className="switch-group"><div className="section-label">Actions</div><button type="submit" className="switch-row" data-element="Quick Open New worktree action"><IconPlus size={18}/><span>New worktree</span><kbd>↵</kbd></button></div>}
       {recent && <div className="switch-group"><div className="section-label">Recent</div><button type="button" className="switch-row recent" onClick={onHome}><IconFolder size={18}/><span>pi-chat</span><code>main</code></button></div>}
       {!create && !recent && <p className="no-match">No matching actions or workspaces.</p>}
     </form>

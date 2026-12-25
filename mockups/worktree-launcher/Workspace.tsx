@@ -1,29 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActionIcon, Badge, Button, CopyButton, Tabs, Textarea } from '@mantine/core';
-import { IconArrowLeft, IconArrowUpRight, IconCheck, IconCopy, IconFolder, IconGitBranch, IconGitFork, IconHome, IconMessage, IconPlus, IconSearch, IconTicket } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowUpRight, IconCheck, IconCopy, IconFolder, IconGitBranch, IconHome, IconMessage, IconPlus, IconSearch, IconTicket } from '@tabler/icons-react';
 import { Launcher, Switcher, linkedCheckout, ticket, type Checkout } from './Launcher';
 
 const draftText = `Work on ${ticket.id}: ${ticket.title}.\n\nKeep unsent text attached to its original conversation when switching checkouts, and restore it when returning.`;
 type Page = 'home' | 'tasks' | 'task' | 'chat';
-type Overlay = 'switcher' | 'create' | 'task-create';
+type Overlay = 'switcher' | 'create' | 'switcher-create' | 'task-create';
 
 export function Workspace({ initial }: { initial: string | null }) {
   const [page, setPage] = useState<Page>(initial === 'task' || initial === 'linked' ? 'task' : 'home');
-  const [overlay, setOverlay] = useState<Overlay | null>(null);
+  const [overlay, setOverlay] = useState<Overlay | null>(initial === 'quick-open' ? 'switcher' : null);
+  const [switcherQuery, setSwitcherQuery] = useState('');
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [linked, setLinked] = useState<Checkout | null>(initial === 'linked' ? linkedCheckout : null);
   const [drafts, setDrafts] = useState<Record<string, string>>(initial === 'linked' ? { [keyFor(linkedCheckout)]: draftText } : {});
+
+  const openSwitcher = useCallback(() => {
+    setSwitcherQuery('');
+    setOverlay('switcher');
+  }, []);
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'o') {
         event.preventDefault();
-        setOverlay('switcher');
+        openSwitcher();
       }
     }
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, []);
+  }, [openSwitcher]);
 
   function openCheckout(value: Checkout) {
     setCheckout(value);
@@ -45,11 +51,11 @@ export function Workspace({ initial }: { initial: string | null }) {
         <Button size="compact-sm" variant={page === 'home' ? 'light' : 'subtle'} leftSection={<IconHome size={16}/>} onClick={() => setPage('home')}>Home</Button>
         <Button size="compact-sm" variant={page === 'tasks' || page === 'task' ? 'light' : 'subtle'} leftSection={<IconTicket size={16}/>} onClick={() => setPage('tasks')}>Tasks</Button>
       </nav>
-      <button className="top-switcher" aria-label="Open Quick Switcher" onClick={() => setOverlay('switcher')} data-element="Open Quick Switcher"><IconSearch size={16}/><span>Quick Switcher</span><kbd>⇧⌘O</kbd></button>
+      <button className="top-switcher" aria-label="Open Quick Switcher" onClick={openSwitcher} data-element="Open Quick Switcher"><IconSearch size={16}/><span>Quick Switcher</span><kbd>⇧⌘O</kbd></button>
     </header>
     <main className="main">
       {page === 'home' && <section className="home">
-        <div className="page-heading"><h1>Home</h1><Button size="compact-sm" variant="light" leftSection={<IconGitFork size={16}/>} onClick={() => setOverlay('create')} data-element="Home New worktree button">New worktree</Button></div>
+        <div className="page-heading"><h1>Home</h1><ActionIcon size={28} variant="light" aria-label="New worktree" onClick={() => setOverlay('create')} data-element="Home New worktree plus"><IconPlus size={17}/></ActionIcon></div>
         <h2 className="section-label">Sessions</h2>
         <div className="session-list">
           {checkout && <button className="session-row" onClick={() => openCheckout(checkout)}><IconMessage size={17}/><span><strong>{checkout.linked ? ticket.title : 'New session'}</strong><small>{checkout.repo} <IconGitBranch size={13}/> {checkout.branch}</small></span><Badge variant="light" color="gray">Ready</Badge></button>}
@@ -68,8 +74,8 @@ export function Workspace({ initial }: { initial: string | null }) {
         }}/>{checkout.linked && <span className="draft-label">Unsent draft</span>}</div>
       </section>}
     </main>
-    {overlay === 'switcher' && <Switcher onClose={() => setOverlay(null)} onLaunch={() => setOverlay('create')} onHome={() => { setOverlay(null); setPage('home'); }}/>}
-    {(overlay === 'create' || overlay === 'task-create') && <Launcher fromTask={overlay === 'task-create'} onClose={() => setOverlay(null)} onCreate={createCheckout}/>}
+    {overlay === 'switcher' && <Switcher query={switcherQuery} onQuery={setSwitcherQuery} onClose={() => setOverlay(null)} onLaunch={() => setOverlay('switcher-create')} onHome={() => { setOverlay(null); setPage('home'); }}/>}
+    {(overlay === 'create' || overlay === 'switcher-create' || overlay === 'task-create') && <Launcher fromTask={overlay === 'task-create'} fromSwitcher={overlay === 'switcher-create'} onClose={() => setOverlay(overlay === 'switcher-create' ? 'switcher' : null)} onCreate={createCheckout}/>}
   </div>;
 }
 

@@ -75,7 +75,10 @@ h1 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.3; }
 .picker-row[aria-selected="true"] > svg:last-child { color: var(--blue); }
 .picker-empty { color: var(--muted); padding: 12px 8px; }
 .dialog-actions { display: flex; gap: 5px; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 12px; }
-.switch-group { margin-top: 14px; }
+.switch-scopes { display: flex; gap: 5px; margin-top: 8px; }
+.switch-scopes button { background: transparent; color: var(--muted); font: inherit; font-size: 12px; border: 0; border-radius: 4px; padding: 3px 7px; }
+.switch-scopes button:hover, .switch-scopes button[aria-pressed="true"] { background: #353535; color: var(--ink); }
+.switch-group { margin-top: 12px; }
 .switch-row { width: 100%; min-height: 38px; border-radius: 5px; padding: 5px 8px; background: #303030; }
 .switch-row:hover { background: #39414a; }
 .switch-row > span { flex: 1; text-align: left; }
