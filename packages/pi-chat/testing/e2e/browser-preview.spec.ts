@@ -53,6 +53,20 @@ test("keeps each session’s preview and chat draft through panel and session na
   } finally { await app.dispose(); }
 });
 
+test("leaves the plain-text iframe background transparent in both appearances", async ({ page }) => {
+  const app = await PiChatBrowserDriver.start(page);
+  try {
+    await app.preview.prepare();
+    await app.sessions.create({ responses: [] });
+    await app.preview.openUrl("plain");
+    for (const mode of ["light", "dark"] as const) {
+      await app.theme.setSystemAppearance(mode);
+      await app.theme.shouldFollowSystemAppearance(mode);
+      await app.preview.shouldShowPlainTextWithoutForcedBackground();
+    }
+  } finally { await app.dispose(); }
+});
+
 test("switches between named manual previews without resetting either iframe", async ({ page }) => {
   const app = await PiChatBrowserDriver.start(page);
   try {

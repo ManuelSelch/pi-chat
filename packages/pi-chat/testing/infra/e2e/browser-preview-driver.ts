@@ -3,7 +3,7 @@ import { launchPanelPlugin } from "./browser-panel-driver.js";
 import type { AddressInfo } from "node:net";
 import { expect, type Page } from "@playwright/test";
 
-type PreviewPage = "first" | "second" | "blocked";
+type PreviewPage = "first" | "second" | "blocked" | "plain";
 type PreviewAction = "Reload" | "Edit URL…" | "Open externally" | "Remove preview";
 
 /** Real cross-origin preview server and sidebar interactions. */
@@ -21,6 +21,11 @@ export class BrowserPreviewDriver {
       if (request.url === "/blocked") {
         response.writeHead(200, { "Content-Type": "text/html", "Content-Security-Policy": "frame-ancestors 'none'" });
         response.end("<h1>External only</h1>");
+        return;
+      }
+      if (request.url === "/plain") {
+        response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+        response.end("Plain-text dashboard");
         return;
       }
       response.writeHead(200, { "Content-Type": "text/html" });
@@ -76,6 +81,10 @@ export class BrowserPreviewDriver {
   }
   async shouldHaveClosedSidebar() { await expect(this.panel()).toBeHidden(); }
   async openUrl(which: PreviewPage) { await this.openAddress(this.urlFor(which)); }
+  async shouldShowPlainTextWithoutForcedBackground() {
+    await expect(this.frame().getByText("Plain-text dashboard")).toBeVisible();
+    await expect(this.iframe()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  }
   async openAddress(url: string) {
     await this.openSidebar();
     await launchPanelPlugin(this.page, "Open URL…");
