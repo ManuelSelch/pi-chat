@@ -199,7 +199,7 @@ export class ChatApplicationService {
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("Wait for the current session change to finish.");
   }
 
-  async prompt(sessionId: string, message: string, images: ImageContent[] = []): Promise<string> {
+  async prompt(sessionId: string, message: string, images: ImageContent[] = [], hiddenContext?: string): Promise<string> {
     this.assertMutable(sessionId);
     if (this.sessionMutations.has(sessionId)) throw new SessionBusyError("That session is being archived. Try again when it finishes.");
     if (images.length && /^[!\/]/.test(message.trimStart())) throw new Error("Send attachments separately from shell or slash commands.");
@@ -213,7 +213,8 @@ export class ChatApplicationService {
     const path = adapter.snapshot().sessionPath;
     this.pendingWork.set(sessionId, (this.pendingWork.get(sessionId) ?? 0) + 1);
     try {
-      await adapter.prompt(message, ...(images.length ? [images] as const : []));
+      if (hiddenContext) await adapter.prompt(message, images, hiddenContext);
+      else await adapter.prompt(message, ...(images.length ? [images] as const : []));
       const nextSessionId = adapter.snapshot().sessionId;
       if (nextSessionId !== sessionId) this.sessions.rekey(sessionId, nextSessionId);
       // Informational slash commands and /new do not resume the old task.

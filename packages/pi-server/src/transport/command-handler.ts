@@ -86,7 +86,7 @@ export async function executeOperation(command: Exclude<Request, Request<"server
         if (references.length && !resolveAttachments) throw new V2OperationError("unsupportedOperation", "Attachments are not enabled on this server.");
         const images = references.length ? await resolveAttachments!(command.sessionId, references) : [];
         return accepted(() => finishWork(async () => {
-          try { return await chat.prompt(raw!, command.params.message, images); }
+          try { return await chat.prompt(raw!, command.params.message, images, command.params.hiddenContext); }
           catch (error) {
             if (error instanceof ImagePromptError) throw new V2OperationError("invalidRequest", error.message);
             throw error;

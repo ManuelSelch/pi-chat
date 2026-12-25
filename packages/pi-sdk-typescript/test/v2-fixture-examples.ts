@@ -30,7 +30,7 @@ export const operationExamples: Record<Method, { params: object; result: object;
   "session.archive": { params: { path: "/p/history.jsonl", archived: true }, result: completed },
   "project.list": { params: {}, result: projects },
   "project.remove": { params: { path: "/p" }, result: completed },
-  "message.send": { sessionId: "runtime", params: { message: "Hello" }, result: accepted },
+  "message.send": { sessionId: "runtime", params: { message: "Hello", hiddenContext: "Background for the model" }, result: accepted },
   "run.abort": { sessionId: "runtime", params: {}, result: accepted },
   "prompt.answer": { sessionId: "runtime", params: { promptId: "prompt", result: { cancelled: false, value: true } }, result: completed },
   "model.select": { sessionId: "runtime", params: { model: "p/m" }, result: settings },

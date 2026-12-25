@@ -78,7 +78,7 @@ test("file tree and inline review survive navigation and deliver one batch witho
   try {
     await app.files.prepareFiles();
     const batch=await app.files.expectedReviewBatch();
-    await app.sessions.create({responses:[{prompt:batch,reply:"File feedback received."}]});
+    await app.sessions.create({responses:[{...batch,reply:"File feedback received."}]});
     await app.chat.editDraft("Keep this chat draft");
     await app.files.open();
     await app.files.chooseSource();

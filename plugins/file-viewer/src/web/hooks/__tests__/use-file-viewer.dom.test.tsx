@@ -185,7 +185,7 @@ it("validates every file before sending one captured-session batch and locks dup
   await waitFor(()=>expect(sendReview).toHaveBeenCalledOnce());
   expect(view.result.current.panel.state.comments).toHaveLength(2);
   expect(view.result.current.panel.state.sending).toBe(true);
-  expect(sendReview).toHaveBeenCalledWith(expect.anything(),"session",expect.stringContaining('"two.ts":1'));
+  expect(sendReview).toHaveBeenCalledWith(expect.anything(),"session",expect.objectContaining({ hiddenContext:expect.stringContaining('"path": "two.ts"') }));
   host={...host,activeSessionId:"other"};view.rerender();
   await act(async()=>delivered());
   expect(view.result.current.panel.state.comments).toHaveLength(0);

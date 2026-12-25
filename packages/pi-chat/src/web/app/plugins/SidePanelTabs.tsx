@@ -61,9 +61,9 @@ export function SidePanelTabs({ id, tabs, active, launcher, children }: {
             aria-label={tab.path ? `${tab.path}${tab.preview ? " (preview)" : ""}` : tab.label}
             tabIndex={selected || active === null && index === 0 ? 0 : -1}
             onClick={tab.select} onKeyDown={event => navigate(event, index)} onDoubleClick={tab.keep}
-            className="flex h-9 items-center gap-1.5 px-2.5! text-xs focus-visible:-outline-offset-2!">
+            className="flex h-9 items-center gap-1.5 px-2.5! focus-visible:-outline-offset-2!">
             <span aria-hidden="true" className="pointer-events-none flex shrink-0 items-center">{tab.icon}</span>
-            <span className={tab.preview ? "max-w-36 truncate italic" : "max-w-36 truncate"}>{tab.label}</span>
+            <span className={`max-w-36 truncate text-xs${tab.preview ? " italic" : ""}`}>{tab.label}</span>
           </UnstyledButton>
           {tab.close && <span className="mr-1 flex shrink-0 items-center">
             {tab.keep && <ActionIcon size={22} variant="subtle" color="gray" aria-label={`Keep ${tab.path ?? tab.label} open`} onClick={() => { tab.keep?.(); focusActive(); }}><IconPin size={13} /></ActionIcon>}

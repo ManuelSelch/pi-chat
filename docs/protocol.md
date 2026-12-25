@@ -74,6 +74,11 @@ Long-operation admission returns an `operationId`; subsequent
 queue consumption or completion of the ongoing run. Errors remain structured
 SDK/server errors; a command rejection must not falsely settle other active work.
 
+## Hidden prompt context
+
+- `prompt(sessionId, text, references, hiddenContext)` can add model-only text to an ordinary prompt in an idle session. The server appends a native Pi custom message with display off before starting the visible prompt. The context is saved in Pi history, but omitted from Chat events and snapshots.
+- Context cannot accompany shell/slash commands or an empty prompt. A later prompt failure can leave the hidden entry in history; admission is not an atomic history write.
+
 ## Image attachments
 
 - `prompt(sessionId, text, references)` adds up to four opaque `{ provider, id }` attachment references. Empty text is valid only with attachments; paths are not references. Image submissions require an embedding resolver.

@@ -20,6 +20,12 @@ export type MockupPage = {
 // Register pages here; the toolbar derives its controls and preview URL from this list.
 export const mockupPages: MockupPage[] = [
   {
+    id: 'review-transcript', label: 'Review comments in chat', path: '/review-transcript/', revision: '5', status: 'approved', approvedVariant: 'compact',
+    variants: [{ value: 'compact', label: 'Compact review message' }],
+    states: [{ value: 'diff', label: 'Diff viewer' }, { value: 'file', label: 'File viewer' }],
+    toggles: [],
+  },
+  {
     id: 'files-tab-strip', label: 'Files and shared tab strip (PIC-29)', path: '/files-tab-strip/', revision: '2', status: 'approved', archived: true, approvedVariant: 'flat',
     variants: [{ value: 'flat', label: 'Flat editor tabs' }],
     states: [{ value: 'preview', label: 'One preview' }, { value: 'empty', label: 'No open files' }, { value: 'crowded', label: 'Crowded strip' }],

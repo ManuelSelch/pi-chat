@@ -14,7 +14,7 @@ test("scrolls labeled panel tabs independently of the launcher and toolbar", asy
   await app.projects.open();
   await app.projects.close();
   await app.files.open();
-  await app.panel.shouldShowTabLabel("Files");
+  await app.panel.shouldShowCompactTabLabel("Files");
   await app.panel.shouldFitTabsWithoutScrolling();
   await app.panel.openPlugin("Activity");
   await app.panel.openPlugin("Usage");
@@ -25,7 +25,7 @@ test("scrolls labeled panel tabs independently of the launcher and toolbar", asy
   await app.panel.select("Files");
 
   await app.browser.setViewport(1140);
-  await app.panel.shouldShowTabLabel("Files");
+  await app.panel.shouldShowCompactTabLabel("Files");
   await app.panel.shouldShowToolbarRefresh("Files", "Refresh files");
   await app.panel.shouldSelect("Files");
   await app.panel.select("Changes");
@@ -37,7 +37,7 @@ test("scrolls labeled panel tabs independently of the launcher and toolbar", asy
   await app.panel.shouldKeepLauncherInView();
 
   await app.browser.setViewport(1680);
-  await app.panel.shouldShowTabLabel("Changes");
+  await app.panel.shouldShowCompactTabLabel("Changes");
   await app.panel.shouldSelect("Changes");
 });
 

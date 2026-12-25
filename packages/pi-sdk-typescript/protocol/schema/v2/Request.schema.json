@@ -901,6 +901,13 @@
                   "id"
                 ]
               }
+            },
+            "hiddenContext": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1048576,
+              "pattern": "\\S",
+              "x-pi-normalization": "trim"
             }
           },
           "required": [

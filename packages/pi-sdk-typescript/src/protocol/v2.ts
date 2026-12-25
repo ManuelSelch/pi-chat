@@ -97,7 +97,15 @@ export const operationSchemas = {
   "session.archive": server(z.object({ path: z.string().min(1), archived: z.boolean() }), completedSchema, "session.archive"),
   "project.list": server(empty, projectsSchema),
   "project.remove": server(z.object({ path: z.string().min(1) }), completedSchema, "project.remove"),
-  "message.send": session(z.object({ message: z.string().trim().max(1_048_576), attachments: z.array(attachmentReferenceSchema).max(4).optional() }).refine(value => value.message.length > 0 || (value.attachments?.length ?? 0) > 0, "A message or attachment is required."), acceptedSchema),
+  "message.send": session(z.object({
+    message: z.string().trim().max(1_048_576),
+    attachments: z.array(attachmentReferenceSchema).max(4).optional(),
+    hiddenContext: z.string().trim().min(1).max(1_048_576).optional(),
+  }).refine(value => value.message.length > 0 || (value.attachments?.length ?? 0) > 0, "A message or attachment is required.")
+    .refine(({ message, hiddenContext }) => !hiddenContext || (message.length > 0 && !/^[!/]/.test(message)),
+      "Hidden context requires an ordinary text prompt.")
+    .refine(({ message, hiddenContext }) => message.length + (hiddenContext?.length ?? 0) <= 1_048_576,
+      "Message and hidden context exceed the combined text limit."), acceptedSchema),
   "run.abort": session(empty, z.union([acceptedSchema, completedSchema])),
   "prompt.answer": session(z.object({ promptId: idSchema, result: promptResultSchema }), completedSchema),
   "model.select": session(z.object({ model: z.string().min(1) }), settingsSchema),

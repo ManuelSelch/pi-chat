@@ -55,9 +55,11 @@ export class BrowserPanelDriver {
       .getByRole("tab", { name: tab, exact: true }).click();
   }
   async openPlugin(name: string) { await launchPanelPlugin(this.page, name); }
-  async shouldShowTabLabel(name: string): Promise<void> {
+  async shouldShowCompactTabLabel(name: string): Promise<void> {
     const tab = this.page.getByRole("tablist", { name: "Panel views", exact: true }).getByRole("tab", { name, exact: true });
-    await expect(tab.getByText(name, { exact: true })).toBeVisible();
+    const label = tab.getByText(name, { exact: true });
+    await expect(label).toBeVisible();
+    await expect(label).toHaveCSS("font-size", "12px");
   }
   async shouldInsetTabContent(name: string): Promise<void> {
     const strip = this.page.getByRole("tablist", { name: "Panel views", exact: true });

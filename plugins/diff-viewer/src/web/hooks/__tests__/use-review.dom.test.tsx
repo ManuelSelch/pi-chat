@@ -59,7 +59,7 @@ it("sends once to the captured session and clears only that confirmed batch",asy
   let pending!:Promise<void>;
   act(()=>{pending=hook.result.current.send();void hook.result.current.send();});
   expect(sendReview).toHaveBeenCalledOnce();
-  expect(sendReview).toHaveBeenCalledWith(expect.anything(),"one",expect.stringContaining("Handle errors."));
+  expect(sendReview).toHaveBeenCalledWith(expect.anything(),"one",expect.objectContaining({ text:expect.stringContaining("> Handle errors.") }));
   host={...host,activeSessionId:"two"};
   hook.rerender({value:snapshot,base:comparison});
   act(()=>hook.result.current.begin("test.ts","deletions",1));
