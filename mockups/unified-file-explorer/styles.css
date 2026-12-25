@@ -35,6 +35,8 @@ body { margin: 0; background: var(--app); color: var(--text); }
 .extra-tab .view-tab > span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
 .browser { position: relative; display: flex; flex: 1; min-height: 0; isolation: isolate; }
 .browser[data-dragging=true] { cursor: col-resize; user-select: none; }
+.explorer-rail { flex: 0 0 32px; display: flex; align-items: center; flex-direction: column; padding-top: 6px; background: var(--explorer); }
+.explorer-rail[data-open=false] { box-shadow: inset -1px 0 var(--border); }
 .explorer-surface { flex: none; display: flex; min-height: 0; background: var(--explorer); }
 .explorer-surface[hidden] { display: none; }
 .explorer { flex: 1; min-width: 0; display: flex; flex-direction: column; }

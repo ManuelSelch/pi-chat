@@ -10,7 +10,7 @@ type View = "files" | "changes" | OtherView | `file:${string}`;
 const tabId = (view: View) => "tab-" + encodeURIComponent(view);
 const changed = files.filter(file => file.status);
 
-export function Workspace({ splitInitially, clean }: { splitInitially: boolean; clean: boolean }) {
+export function Workspace({ splitInitially, clean, slimRail }: { splitInitially: boolean; clean: boolean; slimRail: boolean }) {
   const [split, setSplit] = useState(splitInitially);
   const [view, setView] = useState<View>(clean ? "changes" : "files");
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -36,6 +36,7 @@ export function Workspace({ splitInitially, clean }: { splitInitially: boolean; 
   const otherView = view === "browser" || view === "terminal" ? view : null;
   const narrow = browserWidth === 0 ? splitInitially : browserWidth < 760;
   const treeVisible = !otherView && (narrow ? overlayOpen : dockOpen);
+  const railVisible = slimRail && !narrow && !otherView;
   const entries = changes ? (clean ? [] : changed) : files.filter(file => file.status !== "D");
   const path = view.startsWith("file:") ? view.slice(5) : changes ? selectedChange : selectedFile;
   const file = entries.find(item => item.path === path);
@@ -91,6 +92,12 @@ export function Workspace({ splitInitially, clean }: { splitInitially: boolean; 
     } else focusTab(view);
   }
 
+  const treeToggle = <ActionIcon ref={toggle} size={28} variant={treeVisible ? "light" : "subtle"} color={treeVisible ? "blue" : "gray"}
+    aria-label={treeVisible ? "Hide file tree" : "Show file tree"} aria-expanded={treeVisible} aria-controls="project-explorer"
+    onClick={() => narrow ? overlayOpen ? closeOverlay() : setOverlayOpen(true) : setDockOpen(!dockOpen)}>
+    <IconFolder size={17}/>
+  </ActionIcon>;
+
   return <main className="app-shell">
     <header className="app-bar">
       <strong>Pi Chat</strong><span className="project-label">pi-chat</span>
@@ -120,14 +127,11 @@ export function Workspace({ splitInitially, clean }: { splitInitially: boolean; 
           {!otherView && <div className="viewer-actions" role="group" aria-label="Viewer actions" data-element="Right-side viewer controls">
             <ActionIcon size={28} variant={wrap ? "light" : "subtle"} color={wrap ? "blue" : "gray"} aria-label="Wrap lines" aria-pressed={wrap}
               onClick={() => setWrap(!wrap)}><IconTextWrap size={17}/></ActionIcon>
-            <ActionIcon ref={toggle} size={28} variant={treeVisible ? "light" : "subtle"} color={treeVisible ? "blue" : "gray"}
-              aria-label={treeVisible ? "Hide file tree" : "Show file tree"} aria-expanded={treeVisible} aria-controls="project-explorer"
-              onClick={() => narrow ? overlayOpen ? closeOverlay() : setOverlayOpen(true) : setDockOpen(!dockOpen)}>
-              <IconFolder size={17}/>
-            </ActionIcon>
+            {!railVisible && treeToggle}
           </div>}
         </header>
         <div className="browser" data-narrow={narrow} data-dragging={dragging} ref={browser}>
+          {railVisible && <div className="explorer-rail" data-open={treeVisible} data-element="Slim file explorer rail">{treeToggle}</div>}
           {narrow && overlayOpen && <button className="scrim" tabIndex={-1} aria-label="Close file tree" onClick={closeOverlay}/>}
           <div className="explorer-surface" style={{ width: narrow ? 260 : actualWidth }} hidden={!treeVisible}>
             <Explorer navigationRef={navigation} changes={changes} files={entries} selected={path}

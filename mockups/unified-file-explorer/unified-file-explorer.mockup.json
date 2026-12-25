@@ -1,8 +1,12 @@
 {
   "label": "Files and Changes workspace",
-  "revision": "6",
+  "revision": "7",
   "status": "in-review",
   "variants": [
+    {
+      "value": "slim-rail",
+      "label": "Slim left rail"
+    },
     {
       "value": "folder",
       "label": "Folder beside Wrap"
