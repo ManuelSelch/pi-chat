@@ -1,0 +1,22 @@
+{
+  "label": "Full-width Files tab",
+  "revision": "1",
+  "status": "in-review",
+  "variants": [
+    {
+      "value": "tree",
+      "label": "Full-width tree"
+    }
+  ],
+  "states": [
+    {
+      "value": "expanded",
+      "label": "Expanded panel"
+    },
+    {
+      "value": "split",
+      "label": "Beside chat"
+    }
+  ],
+  "toggles": []
+}
