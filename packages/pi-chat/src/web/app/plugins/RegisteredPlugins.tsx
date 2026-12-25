@@ -7,6 +7,7 @@ import { useAppController } from "../AppControllerContext.js";
 import { focusComposer, useComposerFocusReturn } from "../../hooks/composer-focus.js";
 import { loadPluginUIs } from "./load-plugin-ui.js";
 import { ManagedPlugins } from "./ManagedPlugins.js";
+import { desktopFolderPicker } from "./desktop-folder-picker.js";
 import type { BrowserPluginEntry, PluginSnapshot } from "./browser-plugin-manager.js";
 
 interface CatalogEntry extends Omit<BrowserPluginEntry, "load"> { load?: () => Promise<{ plugin: Plugin<ReactNode> }> }
@@ -35,6 +36,7 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     projectPath: chat.state.projectPath || undefined,
     request,
     createSession: chat.createAndFocusSession,
+    openLocalFolderSession: desktopFolderPicker(chat.serverEndpoint.endpoint, request, chat.createAndFocusSession),
     focusSession: chat.focusTab,
     focusComposer: () => { focusComposer(); },
     useOverlayFocus: useComposerFocusReturn,

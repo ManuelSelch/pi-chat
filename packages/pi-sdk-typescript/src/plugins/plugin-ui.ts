@@ -96,6 +96,8 @@ export interface PluginUIHost {
   request<T>(invoke: (client: PiClient) => Promise<T>): Promise<T>;
   /** Creates a session and navigates to it; rejection leaves navigation unchanged. */
   createSession(path: string, signal?: CancellationSignal): Promise<string>;
+  /** Offers a system folder picker only for a verified shared filesystem. Unavailable permits server browsing; handled includes cancellation. */
+  openLocalFolderSession?(initialPath: string | undefined, signal: CancellationSignal): Promise<"unavailable" | "handled">;
   /** Selects an already-open session tab; ignores unknown ids. */
   focusSession(sessionId: string): void;
   /** Returns focus to the active session composer. */

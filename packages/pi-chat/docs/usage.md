@@ -2,7 +2,7 @@
 
 ## Sessions
 
-- From **Home**, press Enter in empty Search to start a chat, or search for a project, worktree, or conversation. Use **Open folder…** to start in another server folder.
+- From **Home**, press Enter in empty Search to start a chat, or search for a project, worktree, or conversation. Use **Open folder…** to start in another server folder. The [macOS app](desktop.md) uses the system picker for its managed local server.
 - Use **Sessions** or the **Quick Switcher** to return to a conversation. **Later** parks a saved chat; **Archive** hides it without deleting its transcript.
 - Open **Settings** from the gear or action menu to change preferences and manage plugins.
 

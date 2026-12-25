@@ -74,9 +74,17 @@ enum ServerConnection: String { case stopped, managed, external }
     }
 
     func connection() async throws -> ServerConnection {
+        try await connectionIdentity().kind
+    }
+
+    func managedServerID() async -> String? {
+        try? await connectionIdentity().managedID
+    }
+
+    private func connectionIdentity() async throws -> (kind: ServerConnection, managedID: String?) {
         let result: (Data, URLResponse)
         do { result = try await http.data(from: config.origin.appending(path: "api/pi-chat/instance")) }
-        catch let error as URLError where error.code == .cannotConnectToHost { return .stopped }
+        catch let error as URLError where error.code == .cannotConnectToHost { return (.stopped, nil) }
         catch { throw DesktopFailure("Could not check the local listener: \(error.localizedDescription)") }
 
         guard (result.1 as? HTTPURLResponse)?.statusCode == 200,
@@ -84,7 +92,8 @@ enum ServerConnection: String { case stopped, managed, external }
               await ready() else { throw DesktopFailure("The local port is in use, but it does not serve a ready Pi Chat workspace.") }
         let managed = (try? Data(contentsOf: config.lifecycle.appending(path: "running.json")))
             .flatMap { try? JSONDecoder().decode(Instance.self, from: $0) }
-        return instance.id != nil && instance == managed ? .managed : .external
+        guard let id = instance.id, instance == managed else { return (.external, nil) }
+        return (.managed, id)
     }
 
     func start() async throws {

@@ -24,6 +24,13 @@ import WebKit
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 760),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init()
+        web.configuration.userContentController.addScriptMessageHandler(FolderPickerBridge(origin: origin,
+            managedServerID: { await runtime.managedServerID() },
+            isBusy: { [weak self] in self?.hasSheet != false || runtime.lifecycleBusy },
+            choose: { [weak self] initialPath in
+                guard let self else { return nil }
+                return await FolderPickerBridge.chooseFolder(in: self.window, initialPath: initialPath)
+            }), contentWorld: .page, name: "piChatFolderPicker")
         web.configuration.userContentController.addScriptMessageHandler(PluginSettingsBridge(origin: origin,
             status: { try await runtime.settingsStatus() },
             edit: { [weak self] id in

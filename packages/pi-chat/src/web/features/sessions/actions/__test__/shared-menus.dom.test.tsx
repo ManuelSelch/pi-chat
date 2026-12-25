@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { pluginFixtureRequest } from "../../../../../../testing/infra/ui/plugin-client-fixture.js";
 import { MantineProvider } from "@mantine/core";
+import type { PiClient } from "@manuelselch/pi-sdk";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { initialAppState, type AppState } from "../../../../app/stores/app-state.js";
@@ -28,6 +29,7 @@ vi.mock("../../../../app/AppControllerContext.js", () => ({ useAppController: ()
 beforeEach(() => {
   vi.clearAllMocks();
   chat.request = pluginFixtureRequest;
+  chat.serverEndpoint = { endpoint: "ws://test/ws" };
   Object.defineProperty(document, "fonts", { configurable: true, value: { addEventListener: vi.fn(), removeEventListener: vi.fn() } });
   chat.app = { ...initialAppState, viewClosed: false, activeSessionId: "one", tabsKnown: true, connection: "open",
     tabs: [{ sessionId: "one", title: "One", projectPath: "/repo", projectName: "repo", status: "idle" }],
@@ -37,7 +39,7 @@ beforeEach(() => {
   chat.state = { ...initialChatState, status: "idle", projectPath: "/repo", sessionPath: "/sessions/one" };
   chat.inbox.later = [];
 });
-afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); delete window.__piChatDesktop; window.history.replaceState(null, "", "/"); });
 function Contents() {
   const overlays = useOverlays();
   return <SessionDraftProvider><SessionActionsProvider>
@@ -90,6 +92,79 @@ for (const menu of ["composer", "palette"] as const) {
     expect(chat.restartServer).not.toHaveBeenCalled();
   });
 }
+
+function desktopPicker(endpoint = `ws://${window.location.host}/ws`) {
+  const postMessage = vi.fn<(path: string | null) => Promise<unknown>>();
+  window.__piChatDesktop = true;
+  vi.stubGlobal("webkit", { messageHandlers: { piChatFolderPicker: { postMessage } } });
+  chat.serverEndpoint = { endpoint };
+  let connectionId = "first";
+  let client: PiClient;
+  chat.request = invoke => pluginFixtureRequest(base => {
+    client ??= { ...base, getState: () => ({ ...base.getState(), connectionId, serverInstanceId: "server" }) } as PiClient;
+    return invoke(client);
+  });
+  mount();
+  return { postMessage, reconnect: () => { connectionId = "second"; } };
+}
+
+it("opens a selected local folder through the existing session action", async () => {
+  const { postMessage } = desktopPicker();
+  postMessage.mockResolvedValue({ status: "selected", path: "/Users/demo/project" });
+
+  await select("palette", "Open folder…");
+
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith("/repo");
+  expect(chat.createAndFocusSession).toHaveBeenCalledExactlyOnceWith("/Users/demo/project", expect.any(AbortSignal));
+  expect(screen.queryByRole("dialog", { name: "Open server folder" })).toBeNull();
+});
+
+it.each(["cancelled", "reconnected"])("does not start a session when the native picker is %s", async outcome => {
+  const { postMessage, reconnect } = desktopPicker();
+  let reply!: (result: unknown) => void;
+  postMessage.mockImplementation(() => new Promise(resolve => { reply = resolve; }));
+
+  await select("palette", "Open folder…");
+  expect(postMessage).toHaveBeenCalledOnce();
+  await act(async () => {
+    if (outcome === "reconnected") reconnect();
+    reply(outcome === "cancelled" ? { status: "cancelled" } : { status: "selected", path: "/Users/demo/project" });
+  });
+
+  expect(chat.createAndFocusSession).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog", { name: "Open server folder" })).toBeNull();
+});
+
+it("browses server folders if the native shell cannot verify the server", async () => {
+  const { postMessage } = desktopPicker();
+  postMessage.mockResolvedValue({ status: "unavailable" });
+
+  await select("palette", "Open folder…");
+
+  expect(postMessage).toHaveBeenCalledOnce();
+  expect(await screen.findByRole("dialog", { name: "Open server folder" })).toBeTruthy();
+  expect(chat.createAndFocusSession).not.toHaveBeenCalled();
+});
+
+it("keeps remote WebSocket endpoints out of the native picker", async () => {
+  const { postMessage } = desktopPicker("ws://remote.example/ws");
+
+  await select("palette", "Open folder…");
+
+  expect(await screen.findByRole("dialog", { name: "Open server folder" })).toBeTruthy();
+  expect(postMessage).not.toHaveBeenCalled();
+});
+
+it("shows a failure from the selected folder without retrying session creation", async () => {
+  const { postMessage } = desktopPicker();
+  postMessage.mockResolvedValue({ status: "selected", path: "/Users/demo/project" });
+  chat.createAndFocusSession.mockRejectedValueOnce(new Error("Folder no longer exists"));
+
+  await select("palette", "Open folder…");
+
+  expect((await screen.findByRole("alert")).textContent).toContain("Folder no longer exists");
+  expect(chat.createAndFocusSession).toHaveBeenCalledOnce();
+});
 
 it("keeps Archive Session listed but disabled when the active session starts running", async () => {
   const view = mount();
