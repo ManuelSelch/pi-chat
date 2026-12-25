@@ -25,7 +25,7 @@ export function FileNavigation({files,selected,onSelect,organization,onOrganizat
   return <>
     <FileOrganizationControl value={organization} onChange={onOrganizationChange}/>
     <FileExplorer files={files} organization={organization} label="Changed files" selected={selected} onSelect={onSelect}
-      initiallyCollapsedKinds={["Tests","Docs","Config"]} renderTotals={metrics}
+      renderTotals={metrics}
       renderSuffix={path=>metrics([{path}],byPath.get(path)!.status)}/>
   </>;
 }

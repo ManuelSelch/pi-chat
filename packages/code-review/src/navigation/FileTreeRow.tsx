@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { UnstyledButton } from "@mantine/core";
-import { IconBook, IconChevronDown, IconChevronRight, IconCode, IconFolder, IconFolderOpen, IconSettings, IconTestPipe } from "@tabler/icons-react";
+import { IconBook, IconBrowser, IconChevronDown, IconChevronRight, IconCode, IconFolder, IconFolderOpen, IconSettings, IconTestPipe } from "@tabler/icons-react";
 import type { FileKind } from "./file-kind.js";
 
-const icons={Source:IconCode,Tests:IconTestPipe,Docs:IconBook,Config:IconSettings};
-const colors={Source:"text-(--mantine-color-blue-4)",Tests:"text-(--mantine-color-violet-4)",Docs:"text-(--mantine-color-yellow-5)",Config:"text-(--mantine-color-dimmed)"};
+const icons={Source:IconCode,Tests:IconTestPipe,Mockups:IconBrowser,Docs:IconBook,Config:IconSettings};
+const colors={Source:"text-(--mantine-color-blue-4)",Tests:"text-(--mantine-color-violet-4)",Mockups:"text-(--mantine-color-teal-4)",Docs:"text-(--mantine-color-yellow-5)",Config:"text-(--mantine-color-dimmed)"};
 
 export function FileKindIcon({kind,size=14,muted=false}:{kind:FileKind;size?:number;muted?:boolean}) {
   const Icon=icons[kind];

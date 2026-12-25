@@ -5,9 +5,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import { FileExplorer } from "../FileExplorer.js";
 import { FileOrganizationControl } from "../FileOrganizationControl.js";
 afterEach(cleanup);
-const files=["src/main.ts","src/__tests__/main.test.ts","docs/guide.md","package.json"].map(path=>({path}));
+const files=["src/main.ts","src/__tests__/main.test.ts","mockups/sidebar/main.tsx","docs/guide.md","package.json"].map(path=>({path}));
 
-it("collapses Tests and Docs by default without losing their counts or selected path",()=>{
+it("expands only Source by default and keeps the selected file when its category is expanded",()=>{
   render(<MantineProvider><FileExplorer files={files} organization="categories" label="Project files" selected="src/__tests__/main.test.ts" onSelect={vi.fn()}/></MantineProvider>);
 
   const navigation=screen.getByRole("navigation",{name:"Project files"});
@@ -15,9 +15,10 @@ it("collapses Tests and Docs by default without losing their counts or selected 
   navigation.focus();
   expect(document.activeElement).toBe(navigation);
   expect(screen.getByRole("button",{name:"Tests"}).tabIndex).toBe(0);
-  expect(screen.getByRole("button",{name:"Tests"}).getAttribute("aria-expanded")).toBe("false");
-  expect(screen.getByRole("button",{name:"Docs"}).getAttribute("aria-expanded")).toBe("false");
-  expect(screen.getByRole("button",{name:"Source"}).getAttribute("aria-expanded")).toBe("true");
+  const headers=screen.getAllByRole("button",{name:/^(Source|Tests|Mockups|Docs|Config)$/});
+  expect(headers.map(button=>[button.getAttribute("aria-label"),button.getAttribute("aria-expanded")])).toEqual([
+    ["Source","true"],["Tests","false"],["Mockups","false"],["Docs","false"],["Config","false"],
+  ]);
   expect(screen.queryByRole("button",{name:"src/__tests__/main.test.ts"})).toBeNull();
 
   fireEvent.click(screen.getByRole("button",{name:"Tests"}));

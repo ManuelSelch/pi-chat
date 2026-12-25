@@ -4,7 +4,7 @@ export type FileNode<T extends TreeFile> = { type:"file"; path:string; name:stri
 export type FolderNode<T extends TreeFile> = { type:"folder"; path:string; name:string; children:NavigationNode<T>[]; count:number };
 export type NavigationNode<T extends TreeFile> = FileNode<T> | FolderNode<T>;
 export interface FileGroup<T extends TreeFile> { kind:FileKind; files:T[]; nodes:NavigationNode<T>[] }
-const kinds:FileKind[] = ["Source","Tests","Docs","Config"];
+const kinds:FileKind[] = ["Source","Tests","Mockups","Docs","Config"];
 
 export function buildFileTree<T extends TreeFile>(files:readonly T[]):NavigationNode<T>[] {
   const root:FolderNode<T> = {type:"folder",path:"",name:"",children:[],count:files.length};

@@ -8,7 +8,6 @@ import type { FileOrganization } from "./FileOrganizationControl.js";
 
 interface Props {
   files:readonly TreeFile[]; organization:FileOrganization; label:string; selected:string|null;
-  initiallyCollapsedKinds?:readonly FileKind[];
   expansion?:Readonly<Record<string,boolean>>;
   onToggleExpansion?(key:string,initial:boolean):void;
   navigationRef?:Ref<HTMLElement>;
@@ -16,7 +15,7 @@ interface Props {
   onSelect(path:string):void; renderSuffix?(path:string):ReactNode; renderTotals?(files:readonly TreeFile[]):ReactNode;
 }
 /** Complete, already-discovered file sets; no filesystem or feature state ownership. */
-export function FileExplorer({files,organization,label,selected,onSelect,renderSuffix,renderTotals,initiallyCollapsedKinds=["Tests","Docs"],expansion,onToggleExpansion,navigationRef,onScroll}:Props) {
+export function FileExplorer({files,organization,label,selected,onSelect,renderSuffix,renderTotals,expansion,onToggleExpansion,navigationRef,onScroll}:Props) {
   const [localExpansion,setExpansion]=useState<Record<string,boolean>>({});
   const groups=useMemo(()=>groupFiles(files),[files]);
   const folders=useMemo(()=>buildFileTree(files),[files]);
@@ -40,7 +39,7 @@ export function FileExplorer({files,organization,label,selected,onSelect,renderS
   return <nav ref={navigationRef} onScroll={onScroll} tabIndex={-1} aria-label={label} className="min-h-0 flex-1 overflow-auto px-[7px] pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     {organization==="folders" ? folders.map(node=>row(node,"folders")) : groups.map(group=>{
       const key="category:"+group.kind;
-      const initial=!initiallyCollapsedKinds.includes(group.kind);
+      const initial=group.kind==="Source";
       const open=expanded(key,initial);
       const Chevron=open ? IconChevronDown : IconChevronRight;
       return <section key={group.kind} className="pb-1">

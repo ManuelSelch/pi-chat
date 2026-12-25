@@ -114,6 +114,12 @@ export const mockupPages: MockupPage[] = [
     toggles: [],
   },
   {
+    id: 'mockup-category', label: 'Mockups category', path: '/mockup-category/', revision: '1', status: 'approved', approvedVariants: ['changes', 'files'],
+    variants: [{ value: 'changes', label: 'Changes' }, { value: 'files', label: 'Files' }],
+    states: [{ value: 'populated', label: 'Sample files' }],
+    toggles: [],
+  },
+  {
     id: 'activity-other-projects', label: 'Activity: Project breakdown', path: '/activity-other-projects/', revision: '2', status: 'approved', archived: true, approvedVariant: 'individual',
     variants: [{ value: 'individual', label: 'Individual projects' }],
     states: [{ value: 'populated', label: 'Sample activity' }],
