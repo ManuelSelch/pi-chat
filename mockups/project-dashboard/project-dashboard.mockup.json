@@ -1,0 +1,12 @@
+{
+  "label": "Saved project dashboard",
+  "revision": "1",
+  "status": "in-review",
+  "variants": [{ "value": "saved-tab", "label": "Saved tab" }],
+  "states": [
+    { "value": "stopped", "label": "Not started" },
+    { "value": "ready", "label": "Dashboard running" },
+    { "value": "failed", "label": "Launch failed" }
+  ],
+  "toggles": []
+}
