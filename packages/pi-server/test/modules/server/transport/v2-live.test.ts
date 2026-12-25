@@ -21,8 +21,8 @@ function messages(socket: WebSocket) {
     });
   } };
 }
-async function connect(capabilities = ["presentation", "command.complete"]) {
-  const socket = new WebSocket(`ws://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}/ws`); sockets.push(socket);
+async function connect(capabilities = ["presentation", "command.complete"], origin?: string) {
+  const socket = new WebSocket(`ws://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}/ws`, { origin }); sockets.push(socket);
   const inbox = messages(socket); await once(socket, "open");
   const send = (method: string, requestId: string, params: object = {}, sessionId?: string) => socket.send(JSON.stringify({ version: 2, type: "request", requestId, method, params, ...(sessionId ? { sessionId } : {}) }));
   return { socket, inbox, send, async initialize() {
@@ -164,6 +164,61 @@ it("rejects foreign browser origins before opening a connection", async () => {
   const socket = new WebSocket(`ws://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}/ws`, { origin: "https://evil.example" });
   const status = await new Promise<number>(resolve => { socket.on("unexpected-response", (_request, response) => { resolve(response.statusCode!); response.resume(); socket.terminate(); }); socket.on("error", () => {}); });
   expect(status).toBe(403);
+});
+it("admits only the configured cross-origin browser workspace", async () => {
+  server = await createPiServer({ allowedBrowserOrigins: ["https://workspace.example"], runtime: new FakeRuntimeAdapter() });
+  server.httpServer.listen(0, "127.0.0.1"); await once(server.httpServer, "listening");
+  const endpoint = `ws://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}/ws`;
+  async function upgrade(origin: string) {
+    const socket = new WebSocket(endpoint, { origin });
+    return await new Promise<number>((resolve, reject) => {
+      socket.once("open", () => { socket.close(); resolve(101); });
+      socket.once("unexpected-response", (_request, response) => { response.resume(); resolve(response.statusCode!); socket.terminate(); });
+      socket.once("error", reject);
+    });
+  }
+  expect(await upgrade("https://workspace.example")).toBe(101);
+  expect(await upgrade("http://workspace.example")).toBe(403);
+  expect(await upgrade("https://workspace.example.evil.example")).toBe(403);
+  expect(await upgrade("null")).toBe(403);
+});
+it("finishes a remote turn with no client, then reattaches to the same runtime", async () => {
+  const origin = "https://workspace.example";
+  const runtime = new FakeRuntimeAdapter();
+  const prompt = runtime.prompt.bind(runtime);
+  let release!: () => void;
+  let finished!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  const completion = new Promise<void>(resolve => { finished = resolve; });
+  vi.spyOn(runtime, "prompt").mockImplementation(async (...args) => {
+    await wait;
+    await prompt(...args);
+    finished();
+  });
+  server = await createPiServer({ allowedBrowserOrigins: [origin], runtime });
+  server.httpServer.listen(0, "127.0.0.1"); await once(server.httpServer, "listening");
+  const client = await connect(undefined, origin);
+  const before = await client.initialize();
+  const sessionId = before.snapshots[0].sessionId;
+  client.send("message.send", "working", { message: "Finish offline" }, sessionId);
+  expect(await client.inbox.wait(message => message.requestId === "working")).toMatchObject({ ok: true, result: { state: "accepted" } });
+  const closed = once(client.socket, "close");
+  client.socket.close();
+  await closed;
+  release();
+  await completion;
+
+  const reopened = await (await connect(undefined, origin)).initialize();
+  expect(reopened.serverInstanceId).toBe(before.serverInstanceId);
+  expect(reopened.snapshots[0]).toMatchObject({ sessionId, messages: [
+    { role: "user", text: "Finish offline" },
+    { role: "assistant", text: "Hello from Pi Chat." },
+  ] });
+});
+it("rejects malformed or wildcard origin configuration", async () => {
+  for (const origin of ["*", "https://workspace.example/path", "https://user@workspace.example"]) {
+    await expect(createPiServer({ allowedBrowserOrigins: [origin] })).rejects.toThrow(/browser origin/i);
+  }
 });
 it("keeps both connections usable after a second client initializes", async () => {
   server = await createPiServer({ runtime: new FakeRuntimeAdapter() }); server.httpServer.listen(0, "127.0.0.1"); await once(server.httpServer, "listening");

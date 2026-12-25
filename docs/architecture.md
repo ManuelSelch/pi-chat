@@ -42,7 +42,7 @@ flowchart LR
 | Later membership | Chat [Inbox lifecycle](../packages/pi-chat/src/web/features/sessions/inbox/hooks/use-inbox-lifecycle.ts) / [storage](../packages/pi-chat/src/web/features/sessions/inbox/lib/later-storage.ts) | Browser-local, scoped by endpoint |
 | Side-panel mode (closed/split/expanded), opened plugin tabs and active contribution | Chat [SidePanelProvider](../packages/pi-chat/src/web/app/plugins/SidePanelProvider.tsx), keyed by live session ID with separate Home state | Browser page, not reload; new sessions start closed |
 | Overlay, scroll/focus and widget collapse | Owning browser component/provider | Browser page |
-| Endpoint, density, Agentation and chime preferences | Browser-local feature storage | Across reloads in this origin/profile |
+| Saved server profiles, endpoint, density, Agentation and chime preferences | Browser-local feature storage | Across reloads in this origin/profile |
 | Browser-only plugin enablement | Chat [browser plugin manager](../packages/pi-chat/src/web/app/plugins/browser-plugin-manager.ts), keyed by endpoint | Browser-local, across reloads in this origin/profile |
 | Host plugin enabled state | Server [PluginPreferenceStore](../packages/pi-server/src/plugins/preferences.ts) JSON file, applied through the [plugin manager](../packages/pi-server/src/plugins/manager.ts) | Server instance; shared by every connected client |
 | Available plugin metadata | Generated host/web catalogs, produced from `piPlugin` manifest fields | Build artifact; regenerated on manifest changes |

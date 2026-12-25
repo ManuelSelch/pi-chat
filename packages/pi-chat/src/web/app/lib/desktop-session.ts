@@ -22,8 +22,14 @@ interface SessionSource {
 }
 
 /** A one-shot navigation handoff; the native app never submits a prompt. */
-export function bindDesktopSession(store: SessionSource, page: DesktopPage): () => void {
+export function bindDesktopSession(store: SessionSource, page: DesktopPage, remote = false): () => void {
   if (!page.__piChatDesktop) return () => {};
+  if (remote) {
+    // Native controls act on the local backend. Never give them a remote path,
+    // and require confirmation because the local server may still have active work.
+    page.__piChatDesktopSession = { path: null, busy: true };
+    return () => { delete page.__piChatDesktopSession; };
+  }
   const key = "pi-chat:desktopResume";
   const publish = () => {
     const { app, openSession } = store.getSnapshot();

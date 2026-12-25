@@ -4,8 +4,8 @@ import { useInboxLifecycle } from "../../features/sessions/inbox/hooks/use-inbox
 import { usePromptPresentation } from "../../features/extensions/prompts/hooks/use-prompt-presentation.js";
 import { browserTransport } from "../lib/browser-transport.js";
 import { createDiagnosticsReporter } from "../lib/diagnostics-reporter.js";
-import { loadEndpoint } from "../../features/settings/server/index.js";
-import { defaultEndpoint } from "../../features/settings/server/utils/endpoint.js";
+import { defaultWorkspaceEndpoint } from "../../features/settings/server/lib/endpoint-store.js";
+import { serverEndpoint as toServerEndpoint } from "../../features/settings/server/lib/servers-store.js";
 import { bindDesktopSession } from "../lib/desktop-session.js";
 import { createChatStore, type ChatSnapshot } from "../stores/chat-store.js";
 import { selectInboxInput, selectPromptInput } from "../stores/chat-selectors.js";
@@ -29,10 +29,10 @@ function watchMainThreadStalls(report: (durationMs: number) => void): () => void
 }
 
 /** React owns the lifetime; one store coordinates SDK messages and browser presentation. */
-export function usePiChatStore() {
-  const [store] = useState(() => createChatStore(window.__piChatDesktop
-    ? { endpoint: defaultEndpoint(window.location), override: "", hasStoredOverride: false }
-    : loadEndpoint(window.location)));
+export function usePiChatStore(selectedOrigin?: string | null) {
+  const [store] = useState(() => createChatStore(selectedOrigin
+    ? { endpoint: toServerEndpoint(selectedOrigin), override: "", hasStoredOverride: false }
+    : defaultWorkspaceEndpoint()));
   const app = useChatSelector(store, selectInboxInput);
   const promptInput = useChatSelector(store, selectPromptInput);
   const { request, focusTab, serverEndpoint } = store.getSnapshot();
@@ -48,7 +48,7 @@ export function usePiChatStore() {
   useEffect(() => {
     const client = new PiClient({ endpoint: serverEndpoint.endpoint, transport: browserTransport });
     const unbind = store.bind(client);
-    const unbindDesktop = bindDesktopSession(store, window);
+    const unbindDesktop = bindDesktopSession(store, window, !!selectedOrigin);
     const diagnostics = createDiagnosticsReporter(serverEndpoint.endpoint, sendDiagnostics);
     const stopStalls = watchMainThreadStalls(durationMs => diagnostics.record({ kind: "mainThreadStall", durationMs, visibility: document.visibilityState }));
     const stopErrors = client.onError(error => {
@@ -57,7 +57,7 @@ export function usePiChatStore() {
     });
     client.start(); // SDK defers a tick, so StrictMode's probe never opens a socket.
     return () => { unbindDesktop(); unbind(); stopErrors(); stopStalls(); diagnostics.dispose(); client.dispose(); };
-  }, [store, serverEndpoint]);
+  }, [store, serverEndpoint, selectedOrigin]);
   return store;
 }
 

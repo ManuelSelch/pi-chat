@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ActionIcon, Alert, Box, Drawer, Group, ScrollArea, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronRight, IconClockPause, IconFolder, IconSettings, IconX } from "@tabler/icons-react";
 import type { InboxRow } from "../utils/inbox-model.js";
@@ -8,7 +8,7 @@ import styles from "./Inbox.module.css";
 
 export interface InboxViewProps {
   opened: boolean; presentation: "sidebar" | "drawer"; immediateExit?: boolean; activeSessionId: string; pending: boolean; error?: string;
-  rows: readonly InboxRow[]; later: readonly InboxRow[];
+  rows: readonly InboxRow[]; later: readonly InboxRow[]; serverMenu?: ReactNode;
   laterOpen: boolean; onLaterToggle(): void;
   onClose(): void; onCloseSession(id: string): void; onSettings(): void; onSelect(id: string): void; onOpenSaved(path: string): void; onPark(id: string): void; onArchive(path: string): void; onResume(path: string): void;
 }
@@ -50,7 +50,9 @@ export function InboxView(p: InboxViewProps) {
     });
   }
   const content = <div className="flex h-full min-h-0 flex-col gap-3 p-3">
-    {p.presentation === "drawer" && <Group justify="flex-end"><ActionIcon color="gray" variant="subtle" aria-label="Close sessions" onClick={p.onClose}><IconX size={18} /></ActionIcon></Group>}
+    {p.presentation === "drawer" ? <Group justify={p.serverMenu ? "space-between" : "flex-end"} wrap="nowrap">
+      {p.serverMenu}<ActionIcon color="gray" variant="subtle" aria-label="Close sessions" onClick={p.onClose}><IconX size={18} /></ActionIcon>
+    </Group> : p.serverMenu}
     {p.error && <Alert color="red" role="alert">{p.error}</Alert>}
     <ScrollArea className="min-h-0 flex-1">
       <Group justify="space-between" px={10} py={8}><Text size="10px" c="dimmed" tt="uppercase" lts="0.1em">Projects</Text><Text size="10px" c="dimmed">{projects.size}</Text></Group>

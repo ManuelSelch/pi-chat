@@ -8,6 +8,7 @@ import { PiClient } from "@manuelselch/pi-sdk";
 import { usePiChat } from "../hooks/use-pi-chat.js";
 import { AppControllerProvider, useAppController } from "../AppControllerContext.js";
 import { SessionActionsProvider } from "../../features/sessions/actions/stores/SessionActionsProvider.js";
+import { saveServers } from "../../features/settings/server/lib/servers-store.js";
 import { ComposerContainer } from "../../features/chat/composer/components/ComposerContainer.js";
 import { FakeBrowserWebSocket as Socket } from "../../../../testing/infra/fake-browser-websocket.js";
 import { snapshotData, coreEvent, summary } from "../../../../testing/infra/v2-fixtures.js";
@@ -210,6 +211,28 @@ it("restores a saved endpoint without appending the page query or hot switching"
   rerender();
   expect(Socket.instances).toHaveLength(1);
   expect(result.current.serverEndpoint.endpoint).toBe("ws://other:8788/ws?profile=saved");
+});
+it("uses only the selected server for retries, sessions and folder commands", () => {
+  const origin = "https://linux.example";
+  saveServers({ profiles: [{ origin, name: "Linux Box" }], selected: origin });
+  window.history.replaceState(null, "", "/?local=only");
+  const remote = renderHook(() => useAppController(), { wrapper: AppControllerProvider });
+  act(() => void vi.advanceTimersByTime(0));
+  act(() => Socket.current.refuseConnection());
+  act(() => void vi.advanceTimersByTime(250));
+  expect(Socket.instances.map(socket => socket.url)).toEqual(["wss://linux.example/ws", "wss://linux.example/ws"]);
+  const socket = connect([snapshotData({ sessionId: "remote" })]);
+  expect(remote.result.current.app.tabs.map(tab => tab.sessionId)).toEqual(["remote"]);
+  act(() => { remote.result.current.newSession("/remote/folder"); });
+  expect(socket.requests.at(-1)).toMatchObject({ method: "session.create", params: { projectPath: "/remote/folder" } });
+  remote.unmount();
+  expect(socket.requests.some(request => request.method === "session.close")).toBe(false);
+
+  saveServers({ profiles: [{ origin, name: "Linux Box" }], selected: null });
+  const local = renderHook(() => useAppController(), { wrapper: AppControllerProvider });
+  const localSocket = connect([snapshotData({ sessionId: "local" })]);
+  expect(localSocket.url).toBe("ws://localhost:3000/ws?local=only");
+  expect(local.result.current.app.tabs.map(tab => tab.sessionId)).toEqual(["local"]);
 });
 it("ignores invalid persisted endpoints without crashing initialization", () => {
   localStorage.setItem("pi-chat:serverEndpoint", "invalid secret");

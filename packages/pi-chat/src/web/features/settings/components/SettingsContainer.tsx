@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Text } from "@mantine/core";
 import { hasVisibleDialog } from "../../../hooks/composer-focus.js";
 import { selectSettings } from "../../../app/stores/chat-selectors.js";
+import { useServerProfiles } from "../../../app/ServerProfilesContext.js";
 import { useAppController } from "../../../app/AppControllerContext.js";
 import { useAgentation } from "../preferences/hooks/use-agentation.js";
 import { PluginUIOutlet } from "../../../app/plugins/PluginProvider.js";
@@ -18,6 +19,8 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
 }) {
   const chat = useAppController(selectSettings);
   const { app } = chat;
+  const profiles = useServerProfiles();
+  const namedServer = profiles?.servers.selected ? profiles.active : undefined;
   const agentation = useAgentation();
   const transcript = useTranscriptDensity();
   const [section, setSection] = useState<SettingsSection>("preferences");
@@ -55,11 +58,11 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
     onBack={onBack}
     agentationEnabled={agentation.enabled}
     setAgentationEnabled={agentation.setEnabled}
-    serverSettings={window.__piChatDesktop ? <DesktopServerSettings visible={section === "server"} /> : <ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} reload={reloadWorkspace} />}
+    serverSettings={namedServer ? <Text size="sm">Selected server: {namedServer.name}. Use the server switcher to change hosts.</Text> : window.__piChatDesktop ? <DesktopServerSettings visible={section === "server"} /> : <ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} reload={reloadWorkspace} />}
     versions={<VersionsContainer />}
     pluginFeatureToggles={<PluginUIOutlet placement="settings.feature-toggles" />}
     agentAccess={<PluginUIOutlet placement="settings.agent-access" fallback={<Text c="dimmed" size="xs" mt={4}>No controls available yet.</Text>} />}
-    plugins={<PluginSettingsContainer visible={section === "plugins"}/>}
+    plugins={<PluginSettingsContainer visible={section === "plugins"} localDesktop={!namedServer}/>}
     transcriptDensity={transcript.density}
     setTranscriptDensity={transcript.setDensity}
   />;

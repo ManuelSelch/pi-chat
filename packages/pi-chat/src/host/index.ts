@@ -40,6 +40,7 @@ const configDirectory = resolve(homedir(), ".pi/agent/pi-chat");
 const pluginSettings = process.argv.includes(pluginSettingsFlag) ? await readPluginSettings() : undefined;
 const desktopCatalog: { id: string }[] = desktopManaged ? JSON.parse(await readFile("src/generated/plugin-settings.json", "utf8")) : [];
 const server = await createPiServer({
+  allowedBrowserOrigins: process.env.PI_SERVER_ALLOWED_BROWSER_ORIGINS?.split(",").map(origin => origin.trim()).filter(Boolean),
   pluginSettings: pluginSettings?.values,
   staticDirectory: isDevelopment ? undefined : resolve("dist/web"), logger,
   pluginCatalog: pluginCatalogWithReload,

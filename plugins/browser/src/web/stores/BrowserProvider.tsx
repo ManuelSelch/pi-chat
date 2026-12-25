@@ -7,7 +7,9 @@ import { close, emptySession, reconcile, remove, show, updatePreview, type Sessi
 const pollInterval = 1000;
 
 function useBrowserStore(host: PluginUIHost) {
-  const { activeSessionId: sessionId, connected } = host;
+  const { activeSessionId: sessionId, connected, serverEndpoint } = host;
+  // Managed preview addresses are loopback on the execution host, not the browser.
+  const managedPreviews = !serverEndpoint || new URL(serverEndpoint).host === window.location.host;
   const latest = useRef(host);
   useLayoutEffect(() => { latest.current = host; }, [host]);
   const [sessions, setSessions] = useState(new Map<string, SessionPreviews>());
@@ -26,7 +28,7 @@ function useBrowserStore(host: PluginUIHost) {
   }, []);
 
   useEffect(() => {
-    if (!sessionId || !connected) return;
+    if (!sessionId || !connected || !managedPreviews) return;
     const target = sessionId;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -45,7 +47,7 @@ function useBrowserStore(host: PluginUIHost) {
     }
     void poll();
     return () => { live = false; clearTimeout(timer); };
-  }, [sessionId, connected, update]);
+  }, [sessionId, connected, managedPreviews, update]);
 
   const state = sessionId ? sessions.get(sessionId) ?? emptySession : emptySession;
   const change = (apply: (current: SessionPreviews) => SessionPreviews) => {

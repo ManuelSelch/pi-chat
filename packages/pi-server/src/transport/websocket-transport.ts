@@ -1,4 +1,4 @@
-import type { Server, IncomingMessage } from "node:http";
+import type { Server } from "node:http";
 import { randomUUID } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
 import { snapshotSchema, operationSchemas, type Capability, type ServerMessage, type Event, type Request } from "@manuelselch/pi-sdk/protocol";
@@ -14,28 +14,20 @@ import type { AttachmentResolver } from "../runtime/contracts.js";
 import type { PluginRpc } from "./plugin-rpc.js";
 import type { PluginManagement } from "../plugins/catalog.js";
 import { publicPluginSnapshot } from "./plugin-management.js";
+import { allowsBrowserOrigin } from "./browser-origin.js";
 
 type ExecutableRequest = Exclude<Request, Request<"server.initialize">>;
 const MAX_FRAME_BYTES = 16_777_216;
 const MAX_SEND_BYTES = 16_777_216;
-/** Only same-origin browsers may use this private, proxy-authenticated endpoint. */
-function validOrigin(request: IncomingMessage): boolean {
-  const origin = request.headers.origin;
-  if (!origin) return true; // Native/CLI clients do not send browser Origin.
-  try {
-    const url = new URL(origin);
-    return ["http:", "https:"].includes(url.protocol) && url.host.toLowerCase() === request.headers.host?.toLowerCase() && !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash;
-  } catch { return false; }
-}
 export class WebSocketTransport {
   private readonly server: WebSocketServer;
   private readonly connections = new Map<WebSocket, { connection: V2Connection; capabilities: readonly Capability[] }>();
   private readonly publisher: ServerPublisher;
   private readonly unsubscribe: () => void;
   private readonly unsubscribePlugins?: () => void;
-  constructor(httpServer: Server, private readonly chat: ChatApplicationService, private readonly logger?: FileLogger, private readonly pluginRpc?: PluginRpc, private readonly resolveAttachments?: AttachmentResolver, private readonly pluginManagement?: PluginManagement, private readonly slowRequestMs = DEFAULT_SLOW_REQUEST_MS) {
+  constructor(httpServer: Server, private readonly chat: ChatApplicationService, private readonly logger?: FileLogger, private readonly pluginRpc?: PluginRpc, private readonly resolveAttachments?: AttachmentResolver, private readonly pluginManagement?: PluginManagement, private readonly slowRequestMs = DEFAULT_SLOW_REQUEST_MS, allowedOrigins: ReadonlySet<string> = new Set()) {
     this.server = new WebSocketServer({ server: httpServer, path: "/ws", maxPayload: MAX_FRAME_BYTES,
-      verifyClient: ({ req }, done) => done(validOrigin(req), 403, "Browser origin is not allowed") });
+      verifyClient: ({ req }, done) => done(allowsBrowserOrigin(req.headers.origin, req.headers.host, allowedOrigins), 403, "Browser origin is not allowed") });
     this.publisher = new ServerPublisher(chat, event => this.publish(event), logger);
     this.unsubscribe = chat.subscribe((sessionId, event) => this.publisher.publish(sessionId, event));
     this.unsubscribePlugins = pluginManagement?.subscribe(snapshot => this.publish({ version: 2, type: "event", serverInstanceId: this.publisher.serverInstanceId, event: "server.plugins", data: publicPluginSnapshot(snapshot) }));

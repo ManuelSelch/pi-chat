@@ -94,6 +94,16 @@ test("opens all managed previews started between polls and reveals only the late
   expect(app.state.tabs.reveal?.token).toBe("managed:second");
 });
 
+test("does not embed another host's loopback preview, but keeps manual URLs available", async () => {
+  host = { ...host, serverEndpoint: "wss://remote.example/ws" };
+  list.mockResolvedValue(snapshot([site], site.id));
+  const app = setup();
+  await tick();
+  expect(list).not.toHaveBeenCalled();
+  expect(app.state.tabs.tabs).toEqual([]);
+  expect(app.state.tabs.launchers?.map(item => item.label)).toEqual(["Open URL…"]);
+});
+
 test("retains tabs on failed snapshots and removes disappeared managed previews on success", async () => {
   list.mockResolvedValueOnce(snapshot([site], site.id)).mockRejectedValueOnce(new Error("Offline"));
   const app = setup();

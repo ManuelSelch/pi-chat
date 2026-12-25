@@ -3,12 +3,12 @@ import { usePluginManagement } from "../../../../app/plugins/ManagedPlugins.js";
 import { desktopPluginSettings, pluginSettingsBridge, type DesktopPluginSettings } from "../desktop-plugin-settings.js";
 import { PluginSettings } from "./PluginSettings.js";
 
-export function PluginSettingsContainer({ visible }: { visible?: boolean }) {
+export function PluginSettingsContainer({ visible, localDesktop = true }: { visible?: boolean; localDesktop?: boolean }) {
   const plugins = usePluginManagement();
   const [desktopSettings, setDesktopSettings] = useState<DesktopPluginSettings>();
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsError, setSettingsError] = useState<string>();
-  const [bridge] = useState(pluginSettingsBridge);
+  const [bridge] = useState(() => localDesktop ? pluginSettingsBridge() : undefined);
   useEffect(() => {
     if (!bridge || !visible) return;
     let active = true;

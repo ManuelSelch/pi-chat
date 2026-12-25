@@ -55,6 +55,15 @@ The installation, repository and downstream build-tool environment must remain t
 | `PI_CHAT_LOG_MAX_BYTES` | Maximum size of the active log (default 5 MiB) |
 | `PI_CHAT_LOG_RETAINED_FILES` | Number of rotated log files to retain (default `3`) |
 
+## Saved servers
+
+- Run Pi Chat on each always-on host you want to use. Check out repositories and configure Pi, Git access and project dependencies on that host. Projects still come from that server's live and saved sessions; **Quick Open → Open folder…** starts a session in an existing folder on the selected server.
+- On the remote host, set `PI_SERVER_ALLOWED_BROWSER_ORIGINS` for the service and restart it once to apply. Use the exact origin of the workspace you open on your laptop, including its port when non-default. Example: `PI_SERVER_ALLOWED_BROWSER_ORIGINS=http://127.0.0.1:8788`. Multiple origins are comma-separated; omit paths, slashes at the end and wildcards. Unset means the existing same-host policy. Only add workspace origins you control and trust.
+- In the Sessions sidebar, open the server switcher, choose **Add server…**, and enter a name and the remote service's HTTP(S) origin. An HTTPS workspace requires an HTTPS remote; credentials and URL query strings are not accepted. The remote URL must be reachable over your VPN and the proxy must forward WebSocket upgrades.
+- The switcher saves names, origins and selection in this workspace's browser/app storage. Switching reloads the UI without stopping agents or moving sessions. It asks before discarding unsent drafts. Sessions, terminals and files use the selected server. Connection failures retry that server, not another host; if you reopen the client at Home, select the running session from the sidebar.
+- Keep the remote listener behind a trusted VPN firewall or authenticated proxy. An origin allowlist is not authentication. Desktop server lifecycle and native plugin controls refer to the local backend, not a named remote.
+- Managed preview URLs are local to the execution host, so the client doesn't embed them across hosts. Use **Previews → Open URL…** with an address you made reachable, for example through a separate SSH port forward.
+
 ## Backend endpoint
 
 Settings → **Backend server** lets you enter a complete WebSocket URL, such as
@@ -78,11 +87,9 @@ URL credentials and fragments are rejected. Avoid putting secrets in the URL:
 storage is not a credential vault. The editable field is the only endpoint
 display and contains the full saved URL, including its query string.
 
-This setting does **not** bypass pi-server's existing browser-origin protection.
-The supported deployment serves Pi Chat and the backend through the same
-browser-facing host/port, including behind a reverse proxy and VPN. A different
-host/port may be rejected. To use another server's bundled Pi Chat, open that
-server's own page URL instead. No trusted-origin allowlist is added. Proxy
+This setting does **not** bypass pi-server's browser-origin protection. Use the
+same browser-facing host/port, configure the destination as described under
+[Saved servers](#saved-servers), or open the other server's own web page. Proxy
 WebSocket upgrades correctly, retain VPN/proxy authentication, and keep the
 backend private.
 

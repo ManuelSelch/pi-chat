@@ -42,7 +42,7 @@ Chat extension points. The SDK's `/protocol` entry is the contract authority.
 session-action providers, global keyboard routing and responsive workspace.
 [Frontend organization](../packages/pi-chat/docs/development.md#frontend-organization) describes application composition, feature modules and shared folders.
 
-- [usePiChatStore](../packages/pi-chat/src/web/app/hooks/use-pi-chat.ts) owns one `PiClient` lifetime, endpoint, transport and browser lifecycle hooks; unmount disposes subscriptions/client state.
+- [usePiChatStore](../packages/pi-chat/src/web/app/hooks/use-pi-chat.ts) owns one `PiClient` lifetime, endpoint, transport and browser lifecycle hooks; unmount disposes subscriptions/client state. The server switcher reloads the workspace with one saved origin and isolated projections, not a merged catalogue. It never closes sessions on either server.
 - [Chat store](../packages/pi-chat/src/web/app/stores/chat-store.ts) provides stable commands that read current selection. Context holds the store, not changing application state.
 - [Cached selectors](../packages/pi-chat/src/web/app/stores/chat-selectors.ts) use `useSyncExternalStore`: text deltas update only the selected transcript, not Settings, navigation, composer or prompt reconciliation. Provider ancestry remains stable for drafts, panels and focus.
 - [bindPiChat](../packages/pi-chat/src/web/app/lib/sdk-binding.ts) coordinates SDK state and message delivery, preserving replacement/notice ordering. Components never independently subscribe to SDK events.

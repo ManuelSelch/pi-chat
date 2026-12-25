@@ -28,6 +28,11 @@ export function SessionDraftProvider({ children, handover }: { children: ReactNo
   return <DraftContext.Provider value={{ state, set }}>{children}</DraftContext.Provider>;
 }
 
+export function useHasSessionDrafts(): boolean {
+  const drafts = useContext(DraftContext)?.state.values;
+  return !!drafts && Object.values(drafts).some(Boolean);
+}
+
 export function useSessionDrafts(sessionId: string, path?: string) {
   const store = useContext(DraftContext);
   if (!store) throw new Error("Session drafts require SessionDraftProvider");

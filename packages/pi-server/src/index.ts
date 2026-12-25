@@ -15,6 +15,7 @@ import { ProjectMetadataStore } from "./projects/project-metadata-store.js";
 import type { ProjectSessionLister } from "./projects/catalogue-types.js";
 import type { WorktreeRepository } from "./projects/worktree-discovery.js";
 import { WebSocketTransport } from "./transport/websocket-transport.js";
+import { validatedBrowserOrigins } from "./transport/browser-origin.js";
 import type { AttachmentResolver, RuntimeAdapter, RuntimeAdapterFactory } from "./runtime/contracts.js";
 import type { FileLogger } from "./logging/file-logger.js";
 import { clientDiagnosticsRoute, monitorEventLoop } from "./logging/diagnostics.js";
@@ -75,6 +76,8 @@ export interface PiServerOptions {
   /** Custom runtimes may load managed tools alongside their own resources. */
   runtimeFactory?: RuntimeAdapterFactory | ((managedTools: ExtensionFactory | undefined) => RuntimeAdapterFactory);
   staticDirectory?: string;
+  /** Opt-in exact browser workspace origins in addition to the request host. Not authentication. */
+  allowedBrowserOrigins?: readonly string[];
   restart?: RestartService;
   logger?: FileLogger;
   catalogue?: CatalogueOptions;
@@ -159,6 +162,7 @@ async function cleanupResources(teardown: (() => void | Promise<void>)[]): Promi
 }
 
 export async function createPiServer(options: PiServerOptions = {}): Promise<PiServer> {
+  const allowedOrigins = validatedBrowserOrigins(options.allowedBrowserOrigins ?? []);
   const resources: ServerResources = { endedListeners: new Set() };
   const services = createPluginServices(resources);
   if ((options.pluginCatalog || options.discoverPlugins) && options.plugins) throw new Error("Choose pluginCatalog or explicit plugins, not both.");
@@ -214,7 +218,7 @@ export async function createPiServer(options: PiServerOptions = {}): Promise<PiS
     const chat = new ChatApplicationService(options.runtime, factory, projects, options.restart);
     resources.application = chat;
     teardown.push(() => { resources.application = undefined; return chat.dispose(); });
-    const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc, catalog?.resolveAttachments ?? options.resolveAttachments, catalog?.management, options.diagnostics?.slowRequestMs);
+    const connection = new WebSocketTransport(httpServer, chat, options.logger, pluginRpc, catalog?.resolveAttachments ?? options.resolveAttachments, catalog?.management, options.diagnostics?.slowRequestMs, allowedOrigins);
     if (options.logger) teardown.push(monitorEventLoop(options.logger, options.diagnostics?.eventLoopStallMs));
     resources.transport = connection;
     teardown.push(connection.onSessionEnded(sessionId => {
