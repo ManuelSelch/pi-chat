@@ -31,6 +31,7 @@ struct DesktopConfig {
 
     var currentFile: URL { state.appending(path: "current") }
     var buildLog: URL { state.appending(path: "build.log") }
+    var webBuildLog: URL { state.appending(path: "web-build.log") }
     var lifecycle: URL { state.appending(path: "lifecycle", directoryHint: .isDirectory) }
     var serverLog: URL { lifecycle.appending(path: "server.log") }
     var stoppedFile: URL { lifecycle.appending(path: "stopped.json") }
@@ -182,11 +183,39 @@ enum ServerConnection: String { case stopped, managed, external }
     }
 
     func build(_ version: UUID) async throws {
+        let success = try await buildSnapshot(version, from: config.savedVersion(), webOnly: false)
+        guard success else { throw DesktopFailure("Build failed. The previous build is still running.") }
+    }
+
+    func rebuildFrontend() async throws {
+        let version = try config.savedVersion()
+        guard let id = managedID(), try await connection() == .managed, managedID() == id else {
+            throw DesktopFailure("Reload UI requires the desktop-managed server.")
+        }
+        let candidate = UUID()
+        defer { discard(candidate) }
+        guard try await buildSnapshot(candidate, from: version, webOnly: true) else {
+            throw DesktopFailure("Frontend build failed. Still using the previous UI.")
+        }
+        guard try await connection() == .managed, managedID() == id, try config.savedVersion() == version else {
+            throw DesktopFailure("The server changed during the frontend build. Reload UI again.")
+        }
+
+        let web = "packages/pi-chat/dist/web"
+        let staged = config.state.appending(path: candidate.uuidString).appending(path: web)
+        let live = config.state.appending(path: version.uuidString).appending(path: web)
+        do { try WebAssets.publish(staged, to: live) }
+        catch { throw DesktopFailure("Could not publish the frontend. Still using the previous UI. \(error.localizedDescription)") }
+    }
+
+    private func buildSnapshot(_ version: UUID, from previous: UUID, webOnly: Bool) async throws -> Bool {
         let dest = config.state.appending(path: version.uuidString)
-        let previous = config.state.appending(path: try config.savedVersion().uuidString)
-        let process = try launch([config.builder.path, config.checkout.path, dest.path, config.npm, previous.path], cwd: config.checkout, log: config.buildLog)
+        let base = config.state.appending(path: previous.uuidString)
+        var arguments = [config.builder.path, config.checkout.path, dest.path, config.npm, base.path]
+        if webOnly { arguments.append("--web-only") }
+        let process = try launch(arguments, cwd: config.checkout, log: webOnly ? config.webBuildLog : config.buildLog)
         while process.isRunning { try await Task.sleep(for: .milliseconds(150)) }
-        guard process.terminationStatus == 0 else { throw DesktopFailure("Build failed. The previous build is still running.") }
+        return process.terminationStatus == 0
     }
 
     func discard(_ version: UUID) {

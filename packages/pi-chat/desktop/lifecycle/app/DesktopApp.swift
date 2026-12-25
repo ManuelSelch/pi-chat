@@ -8,6 +8,7 @@ import AppKit
     private var serverStatus: NSMenuItem!
     private var powerItem: NSMenuItem!
     private var restartItem: NSMenuItem!
+    private var reloadUIItem: NSMenuItem!
     private var rebuildItem: NSMenuItem!
     private var settingsItem: NSMenuItem!
 
@@ -51,6 +52,8 @@ import AppKit
         restartItem = piMenu.addItem(withTitle: "Restart Server", action: #selector(restartServer), keyEquivalent: "")
         restartItem.target = self
         piMenu.addItem(.separator())
+        reloadUIItem = piMenu.addItem(withTitle: "Reload UI", action: #selector(reloadUI), keyEquivalent: "")
+        reloadUIItem.target = self
         rebuildItem = piMenu.addItem(withTitle: "Rebuild & Restart", action: #selector(rebuild), keyEquivalent: "")
         rebuildItem.target = self
 
@@ -91,6 +94,8 @@ import AppKit
         powerItem.isEnabled = !busy && server != .external
         restartItem.isEnabled = !busy && server == .managed
         restartItem.isHidden = server == .external
+        reloadUIItem.isEnabled = !busy && server == .managed
+        reloadUIItem.isHidden = server == .external
         rebuildItem.isEnabled = !busy && server == .managed
         rebuildItem.isHidden = server == .external
         settingsItem.isEnabled = server != .stopped
@@ -158,6 +163,24 @@ import AppKit
                     workspace.status(nil)
                 }
             } catch { await lifecycleError(error) }
+        }
+    }
+
+    @objc private func reloadUI() {
+        guard !runningOperation, !workspace.hasSheet, server == .managed else { return }
+        workspace.show()
+        setBusy(true)
+        workspace.status("Building frontend…")
+        Task {
+            defer { setBusy(false) }
+            do {
+                try await runtime.rebuildFrontend()
+                let path = (await workspace.session()).path
+                workspace.open(resuming: path)
+                workspace.status(nil)
+            } catch {
+                workspace.status(error.localizedDescription) { NSWorkspace.shared.open(self.runtime.config.webBuildLog) }
+            }
         }
     }
 

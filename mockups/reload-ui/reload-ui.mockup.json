@@ -1,0 +1,14 @@
+{
+  "label": "Reload UI",
+  "revision": "2",
+  "status": "approved",
+  "approvedVariant": "pi-menu",
+  "variants": [{ "value": "pi-menu", "label": "Pi menu" }],
+  "states": [
+    { "value": "running", "label": "Active run" },
+    { "value": "build-fails", "label": "Build fails" },
+    { "value": "stopped", "label": "Explicitly stopped" },
+    { "value": "external", "label": "External server" }
+  ],
+  "toggles": []
+}

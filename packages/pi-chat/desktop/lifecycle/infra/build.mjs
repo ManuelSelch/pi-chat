@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
-const [checkout, destination, npmCli, previous] = process.argv.slice(2);
+const [checkout, destination, npmCli, previous, mode] = process.argv.slice(2);
+if (mode !== undefined && mode !== "--web-only") throw new Error("Unknown desktop build mode.");
 if (![checkout, destination, npmCli].every(path => path && isAbsolute(path)))
   throw new Error("Expected absolute checkout, destination and npm CLI paths.");
 
@@ -54,4 +55,9 @@ if (previous && existsSync(join(previous, "node_modules")) && same("package-lock
   }
 }
 if (!cloned) run(process.execPath, [npmCli, "ci", "--prefer-offline", "--no-audit", "--no-fund", "--ignore-scripts"], destination);
-run(process.execPath, [npmCli, "run", "build"], destination);
+if (mode === "--web-only") {
+  run(process.execPath, [npmCli, "run", "build:packages"], destination);
+  run(process.execPath, [npmCli, "exec", "--no", "-w", "pi-chat", "--", "vite", "build"], destination);
+} else {
+  run(process.execPath, [npmCli, "run", "build"], destination);
+}
