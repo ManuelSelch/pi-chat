@@ -1,7 +1,8 @@
 {
   "label": "Files and Changes workspace",
   "revision": "8",
-  "status": "in-review",
+  "status": "approved",
+  "approvedVariant": "slim-rail",
   "variants": [
     {
       "value": "slim-rail",
