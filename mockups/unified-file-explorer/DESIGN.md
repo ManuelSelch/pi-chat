@@ -1,7 +1,7 @@
 # Files and Changes workspace
 
-- Revision 7, **in review**. Page `unified-file-explorer`. Placement variants: `slim-rail` and `folder` (beside Wrap).
-- The user approved the Folder icon in revision 5 (“folder looks best. approved”). In the slim-rail variant, wide Files and Changes panes keep a 32 px left rail with only that button; its position stays fixed when the tree expands. In narrow panes the button moves next to Wrap to save room.
+- Revision 8, **in review**. Page `unified-file-explorer`. Placement variants: `slim-rail` and `folder` (beside Wrap).
+- The user approved the Folder icon in revision 5 (“folder looks best. approved”). In the slim-rail variant, collapsed Files and Changes show a 32 px rail at any panel width. When open, the Folder button keeps its position beside the filter and the rail takes up no separate column. The tree opens at 210 px by default and overlays content on narrow panels.
 - One explorer layout across Files, Changes, and explicit file tabs. The explorer starts with the filter, with no heading or count badge. Share dock width, visibility and folder expansion. Keep selection, filters, and explorer scroll separate for Files and Changes.
 - Files and explicit file tabs always use folders. Only Changes retains the Folders / Categories switch, and its choice does not affect Files.
 - Changes shows a compact Git status on file rows. Change counts sit with the diff, not in every row. The comparison strip stays in the content pane so the explorer does not shift between views.

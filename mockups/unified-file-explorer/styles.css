@@ -35,12 +35,14 @@ body { margin: 0; background: var(--app); color: var(--text); }
 .extra-tab .view-tab > span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
 .browser { position: relative; display: flex; flex: 1; min-height: 0; isolation: isolate; }
 .browser[data-dragging=true] { cursor: col-resize; user-select: none; }
-.explorer-rail { flex: 0 0 32px; display: flex; align-items: center; flex-direction: column; padding-top: 6px; background: var(--explorer); }
-.explorer-rail[data-open=false] { box-shadow: inset -1px 0 var(--border); }
+.explorer-rail { flex: 0 0 32px; display: flex; align-items: center; flex-direction: column; padding-top: 8px; }
+.explorer-rail[data-open=false] { background: var(--explorer); box-shadow: inset -1px 0 var(--border); }
+.explorer-rail[data-open=true] { position: absolute; z-index: 4; inset: 0 auto auto 0; width: 32px; }
 .explorer-surface { flex: none; display: flex; min-height: 0; background: var(--explorer); }
 .explorer-surface[hidden] { display: none; }
 .explorer { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .explorer-tools { flex: none; display: grid; gap: 6px; padding: 8px 9px; }
+.browser[data-rail=true] .explorer-tools > :first-child { margin-inline-start: 27px; min-width: 0; }
 .explorer-tools .mantine-Input-input { background: #232323; border-color: var(--border); }
 .explorer-tools .mantine-SegmentedControl-root { --sc-bg: #222; --sc-padding: 2px; }
 .explorer-tools .mantine-SegmentedControl-label { padding-inline: 5px; }
@@ -64,6 +66,7 @@ body { margin: 0; background: var(--app); color: var(--text); }
 .splitter::after { content: ''; position: absolute; inset: 0 -3px; }
 .splitter:hover, .splitter:focus-visible, .browser[data-dragging=true] .splitter { background: var(--blue); }
 .browser[data-narrow=true] .explorer-surface { position: absolute; z-index: 3; inset: 0 auto 0 0; max-width: 84%; border-right: 1px solid var(--border); box-shadow: 8px 0 24px #0005; }
+.browser[data-narrow=true]:has(.explorer-rail[data-open=true]) .document { margin-inline-start: 32px; }
 .scrim { position: absolute; z-index: 2; inset: 0; border: 0; background: #0006; }
 .document { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--editor); }
 .document-bar, .compare-bar { display: flex; align-items: center; flex: none; gap: 8px; min-height: 39px; padding: 0 12px; border-bottom: 1px solid var(--border); font-size: 12px; }

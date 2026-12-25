@@ -22,7 +22,7 @@ export function Workspace({ splitInitially, clean, slimRail }: { splitInitially:
   const [dockOpen, setDockOpen] = useState(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [browserWidth, setBrowserWidth] = useState(0);
-  const [treeWidth, setTreeWidth] = useState(236);
+  const [treeWidth, setTreeWidth] = useState(slimRail ? 210 : 236);
   const [dragging, setDragging] = useState(false);
   const [wrap, setWrap] = useState(false);
   const browser = useRef<HTMLDivElement>(null);
@@ -36,7 +36,7 @@ export function Workspace({ splitInitially, clean, slimRail }: { splitInitially:
   const otherView = view === "browser" || view === "terminal" ? view : null;
   const narrow = browserWidth === 0 ? splitInitially : browserWidth < 760;
   const treeVisible = !otherView && (narrow ? overlayOpen : dockOpen);
-  const railVisible = slimRail && !narrow && !otherView;
+  const railVisible = slimRail && !otherView;
   const entries = changes ? (clean ? [] : changed) : files.filter(file => file.status !== "D");
   const path = view.startsWith("file:") ? view.slice(5) : changes ? selectedChange : selectedFile;
   const file = entries.find(item => item.path === path);
@@ -130,10 +130,10 @@ export function Workspace({ splitInitially, clean, slimRail }: { splitInitially:
             {!railVisible && treeToggle}
           </div>}
         </header>
-        <div className="browser" data-narrow={narrow} data-dragging={dragging} ref={browser}>
+        <div className="browser" data-narrow={narrow} data-rail={railVisible} data-dragging={dragging} ref={browser}>
           {railVisible && <div className="explorer-rail" data-open={treeVisible} data-element="Slim file explorer rail">{treeToggle}</div>}
           {narrow && overlayOpen && <button className="scrim" tabIndex={-1} aria-label="Close file tree" onClick={closeOverlay}/>}
-          <div className="explorer-surface" style={{ width: narrow ? 260 : actualWidth }} hidden={!treeVisible}>
+          <div className="explorer-surface" style={{ width: narrow ? (slimRail ? 210 : 260) : actualWidth }} hidden={!treeVisible}>
             <Explorer navigationRef={navigation} changes={changes} files={entries} selected={path}
               query={query[mode]} onQuery={value => setQuery(current => ({ ...current, [mode]:value }))}
               organization={changes ? changesOrganization : "folders"} onOrganization={setChangesOrganization} expanded={expanded}
