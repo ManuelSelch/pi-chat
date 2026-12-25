@@ -7,7 +7,7 @@
 - `npm run dev` builds dependencies and watches SDK/plugin/Server compilation, the Chat backend and Vite.
 - `npm run build` builds SDK → shared library/plugins → Server → test harness → Chat once. `npm start` runs Chat from its package directory.
 - Chat's package-local `build` delegates to this root composition; `build:app` only compiles Chat. Tests and package verification consume existing artifacts without build hooks. No sibling checkout, candidate archive or Swift toolchain is required.
-- The root manifest is private and contains orchestration only. Runtime dependencies, the Pi extension declaration, configs, assets, examples, mockups, retained plans and application tests belong to `packages/pi-make`.
+- The root manifest is private and contains orchestration only. Runtime dependencies, the Pi extension declaration, configs, assets, examples, mockups and application tests belong to `packages/pi-make`.
 - [Workspace layout and history](monorepo.md), [Chat development](../packages/pi-make/docs/development.md), [Server](../packages/pi-server/README.md), [SDK](../packages/pi-sdk-typescript/README.md).
 
 ## Verification
