@@ -56,7 +56,7 @@ function resultTitle(item: QuickOpenItem): string {
 }
 
 function resultContext(item: QuickOpenItem): string {
-  if (item.kind === "action") return item.project;
+  if (item.kind === "action") return [item.action?.context?.repository, item.action?.context?.branch].filter(Boolean).join(", ");
   if (item.kind === "projectAction") return "New session";
   const checkout = item.branch ?? (item.detached ? `detached at ${item.commit?.slice(0, 7) ?? "unknown commit"}` : undefined);
   const project = item.repositoryName ?? item.project;
@@ -361,7 +361,7 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
                 ref={index === selectedIndex ? activeRef : undefined}
                 role="option"
                 className={classes.row}
-                aria-label={[`${resultTypes[item.kind]}: ${resultTitle(item)}`, resultContext(item), item.isOpen ? "Open" : ""].filter(Boolean).join(" · ")}
+                aria-label={[`${resultTypes[item.kind]}: ${resultTitle(item)}`, resultContext(item), item.isOpen ? "Open" : ""].filter(Boolean).join(item.kind === "action" ? ", " : " · ")}
                 aria-selected={index === selectedIndex}
                 disabled={item.disabled}
                 onPointerMove={(event) => onPointerMove(event, index, selectedIndex, setActive)}
@@ -374,15 +374,17 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
                     const Icon = resultIcons[item.kind];
                     return <Icon size={16} aria-hidden="true" style={iconStyle} />;
                   })()}
-                  <Stack gap={1} flex={1} style={{ minWidth: 0, overflow: "hidden" }}>
-                    <Text size={item.kind === "projectAction" ? "md" : "sm"} truncate>{resultTitle(item)}</Text>
-                    {item.action?.context ? <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+                  {item.kind === "action" ? <Group gap="xs" wrap="nowrap" flex={1} style={{ minWidth: 0 }}>
+                    <Text size="sm" maw={item.action?.context ? "65%" : "100%"} style={{ flexShrink: 0 }} truncate>{resultTitle(item)}</Text>
+                    {item.action?.context && <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
                       <Text size="xs" c="dimmed" truncate>{item.action.context.repository}</Text>
                       <IconGitBranch size={13} aria-hidden="true" style={iconStyle} />
                       <Text size="xs" c="dimmed" truncate>{item.action.context.branch}</Text>
-                    </Group> : <Text size="xs" c="dimmed" truncate>{resultContext(item)}</Text>}
-                  </Stack>
-                  {item.action?.context?.detail && <Text size="xs" c="dimmed" style={{ flexShrink: 0, border: "1px solid var(--mantine-color-default-border)", borderRadius: 4, padding: "2px 6px" }}>{item.action.context.detail}</Text>}
+                    </Group>}
+                  </Group> : <Stack gap={1} flex={1} style={{ minWidth: 0, overflow: "hidden" }}>
+                    <Text size={item.kind === "projectAction" ? "md" : "sm"} truncate>{resultTitle(item)}</Text>
+                    <Text size="xs" c="dimmed" truncate>{resultContext(item)}</Text>
+                  </Stack>}
                 </Group>
               </UnstyledButton>
             ))}

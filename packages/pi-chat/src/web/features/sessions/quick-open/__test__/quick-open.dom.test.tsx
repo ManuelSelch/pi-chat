@@ -37,6 +37,26 @@ it("preserves scope, query and keyboard selection only when returning from Setti
   expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
 });
 
+it("shows action targets without cluttering results with searchable descriptions or badges", () => {
+  const run = vi.fn();
+  render(<MantineProvider><QuickOpen opened initialQuery="/publish" catalogue={{ projects: [] }} tabs={[]}
+    actions={[
+      { id: "settings", name: "Settings", description: "Preferences and server", run: vi.fn() },
+      { id: "push", name: "Push", description: "Publish this checkout", context: { repository: "pi-chat", branch: "feature/search", detail: "Ready" }, run },
+    ]}
+    onClose={vi.fn()} onOpenSession={vi.fn()} onFocusSession={vi.fn()} onOpenProject={vi.fn()} onNewSession={vi.fn()} /></MantineProvider>);
+
+  const action = screen.getByRole("option", { name: "Action: Push, pi-chat, feature/search" });
+  expect(within(action).getByText("pi-chat")).toBeTruthy();
+  expect(within(action).getByText("feature/search")).toBeTruthy();
+  expect(within(action).queryByText("Ready")).toBeNull();
+  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+  expect(run).toHaveBeenCalledOnce();
+
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "/preferences" } });
+  expect(screen.getByRole("option", { name: "Action: Settings" }).textContent).toBe("Settings");
+});
+
 it("keeps Tab on categories and uses Enter for the branch argument", async () => {
   const submit = vi.fn(async (_branch: string) => {});
   const legacy = vi.fn();
