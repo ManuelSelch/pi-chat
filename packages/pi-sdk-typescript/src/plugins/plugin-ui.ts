@@ -90,7 +90,8 @@ export interface PluginCommand {
   /** Optional slash spelling in the shell launcher, without the leading slash. */
   readonly alias?: string;
   readonly argument?: { label: string; submit(value: string): Promise<void> };
-  readonly context?: { repository: string; branch: string; detail?: string };
+  /** Optional checkout metadata. Search-only context still participates in matching. */
+  readonly context?: { repository: string; branch: string; detail?: string; searchOnly?: boolean };
   run(): void;
   /** Open a follow-up that can return to the exact launcher query. */
   runFromSearch?(query: string): void;

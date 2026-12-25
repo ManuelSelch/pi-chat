@@ -1,6 +1,6 @@
 # Worktrees plugin
 
-- Optional plugin (ID `worktrees`, Settings name **Worktrees**) contributes contextual quickswitcher commands; the header branch button opens `/ worktree`. Cmd/Ctrl+O searches all scopes. There is no separate header plus or branch dropdown.
+- Optional plugin (ID `worktrees`, Settings name **Worktrees**) contributes contextual quickswitcher commands; the header branch button opens `/ worktree`. Cmd/Ctrl+O searches all scopes. Worktree action rows show only the action name and standard icon; repository and branch names are still searchable. There is no separate header plus or branch dropdown.
 - [Agent handoffs](../../packages/pi-chat/docs/usage.md#worktree-handoffs) move the current session or start a separate review in an existing checkout. Disabling Worktrees blocks these tools immediately; reload the session to refresh the tool list.
 - **Home +** and the **New worktree** Quick Switcher action open the same launcher, even without an existing session. It searches known Git repositories and local/remote-tracking bases. Git creates the checkout on the server; session setup can be retried without creating it again.
 - **New worktree** in a session header opens a fresh session in a new checkout; **Move session to worktree** retains the conversation and draft. **New session** stays in the current checkout; **New in main** uses the primary checkout, regardless of its branch name. Forms share the workspace modal; Back restores search and selection.

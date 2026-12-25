@@ -7,7 +7,7 @@ const keywords = ["worktree"] as const;
 function useCommand(action: Action) {
   const w = useWorktrees();
   const detail = action === "push" ? w.push.unavailable ?? (w.push.details?.upstream ? `${w.push.details.ahead ?? 0} commits to push` : "Set upstream") : undefined;
-  const context = useMemo(() => ({ repository: w.repository, branch: w.currentBranch, ...(detail ? { detail } : {}) }), [w.repository, w.currentBranch, detail]);
+  const context = useMemo(() => ({ repository: w.repository, branch: w.currentBranch, searchOnly: true, ...(detail ? { detail } : {}) }), [w.repository, w.currentBranch, detail]);
   const disabled = (!w.sessionId && action !== "create") || !w.host.connected || w.submitting || (action === "push" ? Boolean(w.push.unavailable) : (action === "merge" || action === "remove") && w.primary);
   const argument = w.sessionId && (action === "create" || action === "move") ? {
     label: "branch",

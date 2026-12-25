@@ -57,6 +57,18 @@ it("shows action targets without cluttering results with searchable descriptions
   expect(screen.getByRole("option", { name: "Action: Settings" }).textContent).toBe("Settings");
 });
 
+it("finds worktree actions by checkout context without rendering that context", () => {
+  const run = vi.fn();
+  const action = { id: "worktrees.push", name: "Push branch", description: "Publish this checkout", context: { repository: "pi-chat", branch: "feature/search", searchOnly: true }, run };
+  render(<MantineProvider><QuickOpen opened initialQuery="/feature/search" catalogue={{ projects: [] }} tabs={[]}
+    actions={[action, { ...action, id: "worktrees.remove", name: "Remove worktree", disabled: true }]}
+    onClose={vi.fn()} onOpenSession={vi.fn()} onFocusSession={vi.fn()} onOpenProject={vi.fn()} onNewSession={vi.fn()} /></MantineProvider>);
+  const result = screen.getByRole("option", { name: /^Action: Push branch$/ });
+  expect(result.textContent).toBe("Push branch");
+  expect(result.querySelectorAll("svg")).toHaveLength(1);
+  expect(screen.getByRole("option", { name: /^Action: Remove worktree$/ }).hasAttribute("disabled")).toBe(true);
+});
+
 it("hands a worktree search to the follow-up launcher without requiring a session", () => {
   const launch = vi.fn();
   const close = vi.fn();

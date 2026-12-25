@@ -139,13 +139,14 @@ export class QuickOpenFolderPathDriver {
     await expect(this.page.getByRole("dialog")).toBeVisible();
   }
 
-  async shouldShowWorktreeActionContext(context: { repository: string; branch: string }): Promise<void> {
+  async shouldShowWorktreeActionNamesOnly(): Promise<void> {
     for (const name of worktreeActionNames) {
       const action = this.action(name);
       await expect(action).toHaveCount(1);
       await expect(action).toBeVisible();
-      await expect(action.getByText(context.repository, { exact: true })).toBeVisible();
-      await expect(action.getByText(context.branch, { exact: true })).toBeVisible();
+      await expect(action).toHaveText(name);
+      await expect(action).toHaveAttribute("aria-label", `Action: ${name}`);
+      await expect(action.locator("svg")).toHaveCount(1);
     }
   }
 
