@@ -1,10 +1,9 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium, expect, type Locator } from "@playwright/test";
-import { assembleShowcaseHtml } from "./readme-showcase/assembly.js";
 import { resolveNpmCli } from "../src/shared/node/npm-command.js";
 
 // Resolve independently of the invoking shell's cwd. SDK imports happen only AFTER isolation.
@@ -26,19 +25,28 @@ const agentDir = await mkdtemp(join(tmpdir(), "pi-chat-showcase-agent-"));
 process.env.PI_CODING_AGENT_DIR = agentDir;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 let app: { dispose(): Promise<void> } | undefined;
-let preview: { url: string; dispose(): Promise<void> } | undefined;
+const widgetConfig = join(agentDir, "project-widgets.json");
+process.env.PI_CHAT_PROJECT_WIDGETS_FILE = widgetConfig;
 
 try {
   const { PiChatBrowserDriver } = await import("../testing/infra/e2e/pi-chat-browser-driver.js");
-  const { showcaseExtension, reviewPrompt, reviewReply, skill, startShowcasePreview } = await import("./readme-showcase/fixtures.js");
+  const { showcaseExtension, reviewPrompt, reviewReply, skill, dashboardName } = await import("./readme-showcase/fixtures.js");
   browser = await chromium.launch({ headless: true });
-  const viewport = { width: 1440, height: 1000 };
+  const viewport = { width: 1440, height: 800 };
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: "dark", reducedMotion: "reduce", locale: "en-US", timezoneId: "UTC" });
+  await context.addInitScript(() => {
+    // Demo profiles only. The capture opens the picker but never connects to these origins.
+    if (window.parent !== window) return;
+    localStorage.setItem("pi-chat:savedServers", JSON.stringify({ profiles: [
+      { name: "Linux build host", origin: "https://build.example" },
+      { name: "Team dev server", origin: "https://dev.example" },
+    ] }));
+  });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.setDefaultTimeout(20_000);
-  const driver = await PiChatBrowserDriver.start(page, { projectName: "pi-chat-demo", extensions: [showcaseExtension] });
+  const driver = await PiChatBrowserDriver.start(page, { projectName: "pi-chat-demo", extensions: [showcaseExtension(widgetConfig)] });
   app = driver;
   await mkdir(output, { recursive: true });
   // Invalidate a previous run's success marker before writing any new captures.
@@ -61,16 +69,7 @@ try {
     console.log(`Captured ${name}`);
   };
 
-  for (const note of [
-    { prompt: "Keyboard shortcuts", reply: "## Keyboard shortcuts\n\n- **⌘O** opens the Quick Switcher\n- **⌘B** toggles the Sessions sidebar\n- **Escape** stops the current run" },
-    { prompt: "Project navigation", reply: "## Keep your context\n\nUse the **Sessions** sidebar to resume a conversation. Park a session in **Later** when you want to return to it." },
-  ]) {
-    await driver.sessions.create({ responses: [note] });
-    await driver.chat.sendPrompt(note.prompt);
-    await expect(page.getByRole("heading", { name: note.reply.split("\n")[0].replace("## ", ""), exact: true })).toBeVisible();
-    await driver.chat.shouldBeIdle();
-  }
-  await driver.sessions.create({ projectName: "retry-review", skills: [skill], responses: [{ prompt: reviewPrompt, reply: reviewReply, readSkill: skill.name }] });
+  const review = await driver.sessions.create({ projectName: "retry-review", skills: [skill], responses: [{ prompt: reviewPrompt, reply: reviewReply, readSkill: skill.name }] });
   await driver.chat.sendPrompt(reviewPrompt);
   await driver.chat.shouldBeIdle();
   await expect(page.getByRole("heading", { name: "Keep retries in the same session" })).toBeVisible();
@@ -80,42 +79,37 @@ try {
   await expect(page.getByTestId("tool-card")).toBeVisible();
   await expect(page.locator("pre code .hljs-keyword").first()).toBeVisible();
   await expect(page.getByRole("table")).toBeVisible();
-  await driver.projects.open();
-  await driver.projects.shouldBeSidebar();
   await driver.theme.shouldFollowSystemAppearance("dark");
-  await screenshot("workspace");
-  await screenshot("projects", page.getByRole("navigation", { name: "Sessions", exact: true }));
-
-  await driver.projects.close();
   await driver.files.followTranscriptLink("Review the source");
   await driver.files.shouldShowLineTarget("src/main.ts", 2);
   await driver.files.beginComment("Keep the session-bound client outside the retry loop.");
   await driver.files.shouldHaveDraft("Keep the session-bound client outside the retry loop.");
   await expect(page.getByRole("region", { name: "Source for src/main.ts", exact: true })).toContainText("shouldRetry");
-  await screenshot("files");
+  await screenshot("workspace");
   await driver.files.close();
 
   await driver.changes.open();
+  await page.getByRole("button", { name: "Expand side panel", exact: true }).click();
   await driver.changes.addLineComment("src/main.ts", "Preserve the session client and bound transient retries.");
-  await expect(page.getByText("Preserve the session client and bound transient retries.", { exact: true })).toBeVisible();
-  await screenshot("changes");
+  await page.setViewportSize({ width: 1180, height: 630 });
+  const reviewPanel = page.getByRole("complementary", { name: "Side panel", exact: true });
+  const showFileTree = reviewPanel.getByRole("button", { name: "Show file tree", exact: true });
+  if (await showFileTree.isVisible()) await showFileTree.click();
+  await expect(reviewPanel.getByRole("separator", { name: "Resize file tree", exact: true })).toBeVisible();
+  const changedFiles = reviewPanel.getByRole("navigation", { name: "Changed files", exact: true });
+  await expect(changedFiles.getByRole("button", { name: "src/main.ts", exact: true })).toBeVisible();
+  await expect(reviewPanel.getByText("Preserve the session client and bound transient retries.", { exact: true })).toBeVisible();
+  await screenshot("changes", reviewPanel);
+  await page.setViewportSize(viewport);
+  await page.getByRole("button", { name: "Restore split view", exact: true }).click();
   await driver.changes.close();
 
-  preview = await startShowcasePreview();
-  await driver.preview.openAddress(preview.url);
-  const frame = page.frameLocator('iframe[aria-label="Session preview"]');
-  await expect(frame.getByRole("heading", { name: "Ready for the next request", exact: true })).toBeVisible();
-  await frame.getByRole("button", { name: "Run health check", exact: true }).click();
-  await expect(frame.getByRole("status")).toHaveText("All checks passed. Session identity preserved.");
-  await frame.locator("html").evaluate(async () => { await document.fonts.ready; });
-  await screenshot("browser");
-  await driver.preview.closeSidebar();
-
   await driver.chat.sendPrompt("/showcase-question ");
-  await expect(page.getByRole("dialog", { name: "Review the retry strategy", exact: true })).toBeVisible();
+  const prompt = page.getByRole("dialog", { name: "Review the retry strategy", exact: true });
+  await expect(prompt).toBeVisible();
   await driver.prompts.choose("Review the retry strategy", "Reuse the session client");
   await driver.prompts.shouldHaveChoice("Review the retry strategy", "Reuse the session client");
-  await screenshot("native-prompt");
+  await screenshot("native-prompt", prompt);
   await driver.prompts.minimize("Review the retry strategy");
   await driver.prompts.reopen("Review the retry strategy");
   await driver.prompts.shouldHaveChoice("Review the retry strategy", "Reuse the session client");
@@ -123,50 +117,49 @@ try {
   await driver.prompts.stop();
   await driver.waitUntilReady();
 
-  await page.setViewportSize({ width: 620, height: 820 });
-  await driver.quickOpen.open();
-  const switcher = page.getByRole("dialog");
-  await switcher.getByRole("button", { name: "@ Sessions", exact: true }).click();
-  const options = switcher.getByRole("option");
-  await expect(options).toHaveCount(3);
-  await driver.quickOpen.shouldShowSessionOnce("Review retry behavior");
-  for (const option of await options.all()) await expect(option).toBeInViewport({ ratio: 1 });
-  await screenshot("quick-switcher", switcher);
-  await driver.quickOpen.close();
-  await page.setViewportSize(viewport);
-  await driver.projects.open();
-  await driver.theme.setSystemAppearance("light");
-  await driver.theme.shouldFollowSystemAppearance("light");
-  await expect(page.getByRole("heading", { name: "Keep retries in the same session" })).toBeVisible();
-  await screenshot("light");
+  await driver.sessions.close(review);
+  await driver.sessions.openHomeWorktreeCreation();
+  const worktree = page.getByRole("dialog", { name: "New worktree", exact: true });
+  const branch = "fix/retry-dashboard";
+  await worktree.getByRole("textbox", { name: "Branch name" }).fill(branch);
+  await expect(worktree.getByRole("button", { name: "Choose repository" })).toHaveText("retry-review");
+  await expect(worktree.getByRole("button", { name: "Create & open" })).toBeEnabled();
+  await screenshot("worktrees", worktree);
+  const dashboardPrompt = "What should I check in the retry dashboard?";
+  const dashboardReply = `## Verify the retry behavior\n\nOpen **${dashboardName}** to run a health check in this worktree.\n\n- Confirm retries reuse the same session client.\n- Check that transient errors recover within three attempts.`;
+  const linked = await driver.sessions.createWorktree({ branch, responses: [{ prompt: dashboardPrompt, reply: dashboardReply }] });
+  await driver.chat.sendPrompt(dashboardPrompt);
+  await driver.chat.shouldBeIdle();
+  await expect(page.getByRole("heading", { name: "Verify the retry behavior" })).toBeVisible();
+  await driver.sessions.shouldBeSelected(linked);
+  await driver.preview.openSidebar();
+  const dashboardTab = page.getByRole("tab", { name: dashboardName, exact: true });
+  await dashboardTab.click();
+  await expect(dashboardTab).toHaveAttribute("aria-selected", "true");
+  const frame = page.frameLocator(`iframe[title="${dashboardName}"]`);
+  await expect(frame.getByRole("heading", { name: "Ready for the next request", exact: true })).toBeVisible();
+  await frame.getByRole("button", { name: "Run health check", exact: true }).click();
+  await expect(frame.getByRole("status")).toHaveText("All checks passed. Session identity preserved.");
+  await frame.locator("html").evaluate(async () => { await document.fonts.ready; });
+  await screenshot("managed-app");
+  await driver.preview.closeSidebar();
+  await page.getByRole("textbox", { name: "Message Pi", exact: true }).focus();
 
-  const embedded = async (name: string) => (await readFile(join(output, `${name}.png`))).toString("base64");
-  const html = assembleShowcaseHtml({ workspace: await embedded("workspace"), projects: await embedded("projects"), switcher: await embedded("quick-switcher"), light: await embedded("light") });
-  const assembly = await context.newPage();
-  assembly.on("pageerror", error => errors.push(error.message));
-  await assembly.setContent(html, { waitUntil: "load" });
-  await assembly.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all([...document.images].map(image => image.decode()));
-  });
-  await expect(assembly.locator(".switcher img")).toHaveCSS("object-fit", "contain");
-  await assembly.locator(".showcase").screenshot({ path: join(output, "pi-chat-showcase.png"), animations: "disabled" });
-  files.push("pi-chat-showcase.png");
-  if (errors.length) throw new Error(`Browser errors: ${errors.join("; ")}`);
-  await writeFile(join(output, "preview.html"), html);
+  await driver.quickOpen.openCommands();
+  await driver.quickOpen.typeCommand("switch server");
+  await page.getByRole("option", { name: /Action: Switch server/ }).click();
+  const servers = page.getByRole("dialog", { name: "Switch server", exact: true });
+  for (const name of ["Linux build host", "Team dev server"]) await expect(servers.getByRole("button", { name, exact: true })).toBeVisible();
+  await screenshot("saved-servers", servers);
   // Written last: a manifest means every image and its UI checks completed successfully.
   await writeFile(join(output, "manifest.json"), JSON.stringify({
-    layout: "Product first", mockModel: true, realUI: true, viewport, deviceScaleFactor: 2,
-    files: [...files, "preview.html"],
+    mockModel: true, realUI: true, viewport, deviceScaleFactor: 2, files,
   }, null, 2) + "\n");
   console.log(`Showcase written to ${output}`);
 } finally {
   try { await app?.dispose(); }
   finally {
     try { await browser?.close(); }
-    finally {
-      try { await preview?.dispose(); }
-      finally { await rm(agentDir, { recursive: true, force: true }); }
-    }
+    finally { await rm(agentDir, { recursive: true, force: true }); }
   }
 }

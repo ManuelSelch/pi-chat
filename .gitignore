@@ -14,4 +14,3 @@ coverage-e2e/
 /packages/pi-make/src/generated/plugin-settings.json
 *.log
 .DS_Store
-/packages/pi-make/docs/images/showcase/preview.html

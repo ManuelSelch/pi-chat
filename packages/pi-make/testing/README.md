@@ -76,7 +76,7 @@ change in question; historical counts/logs are not current verification.
 | Files, links, Markdown and edit/read/write rendering | [local links](../src/web/features/chat/markdown/__test__/local-link.test.ts), [file actions](../src/web/features/chat/markdown/__test__/file-actions.dom.test.tsx), [file content](../src/web/features/chat/tools/__test__/file-content.dom.test.tsx), [write content](../src/web/features/chat/tools/__test__/write-content.test.ts), [edit lifecycle](../src/web/features/chat/tools/__test__/edit-diff-lifecycle.test.ts) |
 | Rich prompts, answer drafts and explicit Stop | [prompt model](../src/web/features/extensions/prompts/__test__/prompt-drafts.test.ts), [presentation](../src/web/features/extensions/prompts/__test__/prompt-presentation.dom.test.tsx), [browser prompt workflows](e2e/prompt-presentation.spec.ts) |
 | Widgets/OSC 8, AppTheme and runtime-theme isolation | [widget DOM](../src/web/features/extensions/widgets/__test__/widget-panel.dom.test.tsx), [widget browser](e2e/widgets.spec.ts), [app theme](../src/web/lib/theme/__test__/app-theme.dom.test.tsx), [runtime cache isolation](../src/web/lib/theme/__test__/session-theme.dom.test.tsx), [browser themes](e2e/theme.spec.ts) |
-| Loopback safety and showcase composition | [fixture safety](infra-tests/loopback-fixture.test.ts), [showcase composition](infra-tests/readme-showcase.test.ts) |
+| Loopback safety and showcase isolation | [loopback fixtures](infra-tests/loopback-fixture.test.ts), [showcase fixtures](infra-tests/showcase-fixtures.test.ts) |
 
 ## Run
 

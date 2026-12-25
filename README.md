@@ -2,7 +2,7 @@
 
 Build, test, and review with Pi.
 
-[![Pi Make workspace, session navigation, Quick Switcher, and light mode](packages/pi-make/docs/images/showcase/pi-chat-showcase.png)](packages/pi-make/docs/images/showcase/pi-chat-showcase.png)
+[![Pi Make workspace with an active session, linked source code, and an inline review draft](packages/pi-make/docs/images/showcase/workspace.png)](packages/pi-make/docs/images/showcase/workspace.png)
 
 - [Pi Make](packages/pi-make/README.md): browser application and Pi launcher extension.
 - [Pi Server](packages/pi-server/README.md): HTTP/WebSocket hosting and Pi runtime integration.
@@ -13,30 +13,31 @@ Build, test, and review with Pi.
 - [Browser plugin](plugins/browser/README.md): session-scoped iframe previews beside chat.
 - [Terminal plugin](plugins/terminal/README.md): optional real session shells, services and nano beside chat.
 - [Folder opening plugin](plugins/folder-opening/README.md): isolated contract, browser UI and host logic.
+- [Saved Servers plugin](plugins/saved-servers/README.md): switch between named Pi Make hosts from Quick Open.
 
-## Files and inline comments
+## Files, changes, and inline review
 
-- Browse source files and review code beside the conversation.
+- Browse source and Git changes from the shared file explorer. Leave inline comments and send them to Pi together with their code context.
 
-![File viewer with an inline review comment](packages/pi-make/docs/images/showcase/files.png)
+![Changes tab showing the file explorer, a Git diff against main, and a saved inline comment](packages/pi-make/docs/images/showcase/changes.png)
 
-## Git diffs and review comments
+## Worktrees
 
-- Inspect Git changes and send contextual review comments to Pi.
+- Start from **Home → +**. Choose a repository and base branch, then create a worktree and open a fresh session in it.
 
-![Git diff viewer with a saved review comment](packages/pi-make/docs/images/showcase/changes.png)
+<img src="packages/pi-make/docs/images/showcase/worktrees.png" alt="New worktree dialog with a repository, new branch, and base branch selected" width="440">
 
-## Browser preview
+## Managed Apps
 
-- Interact with your app in a session-scoped browser panel without leaving chat.
+- Save a launch command once per repository. Open its named tab to start or reuse the app in the current worktree without asking Pi.
 
-![Interactive app preview beside the conversation](packages/pi-make/docs/images/showcase/browser.png)
+![Dashboard tab in a linked worktree showing a successful interactive health check beside the chat](packages/pi-make/docs/images/showcase/managed-app.png)
 
 ## Native prompts
 
 - Answer rich extension questions, or minimize them while inspecting your work.
 
-![Native question with Markdown and selectable answers](packages/pi-make/docs/images/showcase/native-prompt.png)
+<img src="packages/pi-make/docs/images/showcase/native-prompt.png" alt="Native Markdown question with one answer selected and a minimize control" width="600">
 
 ## Development
 

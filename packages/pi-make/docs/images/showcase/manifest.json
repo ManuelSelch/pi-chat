@@ -1,22 +1,17 @@
 {
-  "layout": "Product first",
   "mockModel": true,
   "realUI": true,
   "viewport": {
     "width": 1440,
-    "height": 1000
+    "height": 800
   },
   "deviceScaleFactor": 2,
   "files": [
     "workspace.png",
-    "projects.png",
-    "files.png",
     "changes.png",
-    "browser.png",
     "native-prompt.png",
-    "quick-switcher.png",
-    "light.png",
-    "pi-chat-showcase.png",
-    "preview.html"
+    "worktrees.png",
+    "managed-app.png",
+    "saved-servers.png"
   ]
 }
