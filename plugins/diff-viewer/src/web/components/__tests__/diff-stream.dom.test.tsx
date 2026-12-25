@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { afterEach, expect, it, vi } from "vitest";
 import type { CodeViewProps, CodeViewHandle } from "@pierre/diffs/react";
 import type { ReviewComment } from "../../../domain/review.js";
-import { DiffStream } from "../DiffStream.js";
+import { TestDiffStream as DiffStream } from "./TestDiffStream.js";
 import type { ChangedFile } from "../../../contract.js";
 import type { ReviewActions } from "../../hooks/use-review.js";
 
@@ -23,28 +23,26 @@ const files:ChangedFile[]=["first.ts","last.ts"].map(path=>({path,status:"M",pat
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it("uses the multi-file virtualized surface and navigates without replacing its items",()=>{
   render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files}/></MantineProvider>);
+  const toggle=screen.getByRole("button",{name:"Show file tree"});
+  fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button",{name:"last.ts"}));
   expect(scrollTo).toHaveBeenCalledWith({type:"item",id:"last.ts",align:"start",behavior:"instant"});
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(toggle);
   expect(screen.getByRole("button",{name:"last.ts"}).getAttribute("aria-pressed")).toBe("true");
   const props=received.mock.calls.at(-1)![0] as CodeViewProps<ReviewComment,undefined>;
   expect(props.items?.map(item=>item.id)).toEqual(["first.ts","last.ts"]);
   expect(props.options?.overflow).toBe("wrap");
 });
 it("shows each filename only in its diff header outside the file tree",()=>{
-  function ViewerWithToolbar() {
-    const [toolbar,setToolbar]=useState<HTMLDivElement|null>(null);
-    return <><div role="group" aria-label="Changes toolbar" ref={setToolbar}/>
-      <DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files} treeToolbar={toolbar}/>
-    </>;
-  }
-  const {container}=render(<MantineProvider><ViewerWithToolbar/></MantineProvider>);
+  const {container}=render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files}/></MantineProvider>);
+  const toggle=within(screen.getByRole("group",{name:"File browser"})).getByRole("button",{name:"Show file tree"});
+  fireEvent.click(toggle);
   const navigation=screen.getByRole("navigation",{name:"Changed files"});
   const filenames=screen.getAllByText("first.ts").filter(node=>!navigation.contains(node));
 
   expect(filenames).toHaveLength(1);
   expect(container.querySelector("[data-diff-file='first.ts']")?.contains(filenames[0]!)).toBe(true);
-  const toggle=within(screen.getByRole("group",{name:"Changes toolbar"})).getByRole("button",{name:"Show file tree"});
-  fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
 
   fireEvent.click(within(navigation).getByRole("button",{name:"last.ts"}));

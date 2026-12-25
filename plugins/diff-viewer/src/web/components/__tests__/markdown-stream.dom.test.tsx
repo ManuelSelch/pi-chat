@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CodeViewProps } from "@pierre/diffs/react";
 import type { ReviewComment } from "../../../domain/review.js";
 import type { ChangedFile } from "../../../contract.js";
-import { DiffStream } from "../DiffStream.js";
+import { TestDiffStream as DiffStream } from "./TestDiffStream.js";
 import type { LoadDocument } from "../DocumentPreview.js";
 
 const {mounts}=vi.hoisted(()=>({mounts:vi.fn()}));
@@ -33,9 +33,13 @@ class MarkdownStreamDriver {
   returnToDiff() {fireEvent.click(screen.getByRole("radio",{name:"Diff"}));}
   shouldPreserveRenderer() {expect(screen.getByTestId("code-view")).toBe(this.renderer);expect(mounts).toHaveBeenCalledOnce();}
   shouldShowDiff() {expect(screen.getByRole("region",{name:"All file diffs"})).toBeTruthy();}
-  choose(path:string) {fireEvent.click(screen.getByRole("button",{name:path}));}
+  choose(path:string) {this.showNavigation();fireEvent.click(screen.getByRole("button",{name:path}));}
   shouldNotLoadDocuments() {expect(this.load).not.toHaveBeenCalled();}
-  filter(path:string) {fireEvent.change(screen.getByRole("textbox",{name:"Filter files by path"}),{target:{value:path}});}
+  filter(path:string) {this.showNavigation();fireEvent.change(screen.getByRole("textbox",{name:"Filter files by path"}),{target:{value:path}});}
+  private showNavigation() {
+    const toggle=screen.queryByRole("button",{name:"Show file tree"});
+    if(toggle) fireEvent.click(toggle);
+  }
   shouldShowNoMatches() {expect(screen.getByText("No matching diffs")).toBeTruthy();}
 }
 let app:MarkdownStreamDriver;

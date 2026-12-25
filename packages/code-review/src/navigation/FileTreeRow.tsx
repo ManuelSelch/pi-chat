@@ -14,15 +14,15 @@ export function FileKindIcon({kind,size=14,muted=false}:{kind:FileKind;size?:num
 interface Props {
   path:string; name:string; icon?:ReactNode; onClick():void;
   expanded?:boolean; selected?:boolean; depth?:number; label?:string;
-  trailing?:ReactNode;
+  trailing?:ReactNode; description?:string;
 }
-export function FileTreeRow({path,name,icon,onClick,expanded,selected,depth=0,label,trailing}:Props) {
+export function FileTreeRow({path,name,icon,onClick,expanded,selected,depth=0,label,trailing,description}:Props) {
   const FolderIcon=expanded ? IconFolderOpen : IconFolder;
   const Chevron=expanded ? IconChevronDown : IconChevronRight;
-  return <UnstyledButton aria-label={label ?? path} aria-expanded={expanded}
+  return <UnstyledButton aria-label={label ?? path} aria-description={description} aria-expanded={expanded}
     aria-current={selected ? "page" : undefined} aria-pressed={expanded===undefined ? selected : undefined}
     onClick={onClick} fz={12} lh={1.35} px={6} style={depth ? {paddingLeft:6+depth*12} : undefined}
-    className="flex min-h-[25px] w-full min-w-0 items-center gap-[5px] rounded-sm text-(--mantine-color-text) hover:bg-(--mantine-color-default-hover)! aria-[current=page]:bg-[var(--pi-selected-bg,var(--mantine-color-blue-light))]!">
+    className="flex min-h-[27px] w-full min-w-0 items-center gap-[5px] rounded-sm text-(--mantine-color-text) hover:bg-(--mantine-color-default-hover)! aria-[current=page]:bg-[var(--pi-selected-bg,var(--mantine-color-blue-light))]! aria-[current=page]:shadow-[inset_2px_0_var(--mantine-color-blue-4)]">
     {expanded===undefined ? <><span className="w-[11px] shrink-0"/>{icon}</> : <>
       <Chevron size={11} className="shrink-0 text-(--mantine-color-dimmed)" aria-hidden/>
       <FolderIcon size={15} stroke={1.65} className="shrink-0 text-(--mantine-color-dimmed)" aria-hidden/>

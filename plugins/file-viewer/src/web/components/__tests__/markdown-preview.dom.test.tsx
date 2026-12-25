@@ -23,8 +23,8 @@ function baseView() {
   return {
     host:{connected:true,activeSessionId:"session",projectPath:"/project",sessions:[],request:vi.fn()},
     scope:{key:"s",sessionId:"session",projectPath:"/project"},
-    organization:"folders" as const,onOrganizationChange:vi.fn(),
-    state:{selected:file.path,expanded:[],directories:{},categoryFiles:null,scanning:false,scanError:null,files:{[file.path]:file},loading:{},errors:{},comments:[],editor:null as {id:string;body:string}|null,sending:false,error:null,wrap:true},
+    filtering:false,onQuery:vi.fn(),onOpenInTab:vi.fn(),
+    state:{selected:file.path,activeTab:null,expanded:[],directories:{},query:"",searchFiles:null,scanning:false,scanError:null,files:{[file.path]:file},loading:{},errors:{},comments:[],editor:null as {id:string;body:string}|null,sending:false,error:null,wrap:true},
     file,loading:false,stale:[],waiting:false,canSend:false,
     registerSelectionReader:vi.fn(),
     onScanRetry:vi.fn(),onBegin:vi.fn(),onRemove:vi.fn(),onSelect:vi.fn(),onToggle:vi.fn(),onRetry:vi.fn(),onRefresh:vi.fn(),onWrap:vi.fn(),onDraft:vi.fn(),onCancel:vi.fn(),onSave:vi.fn(),onEdit:vi.fn(),onSend:vi.fn(),

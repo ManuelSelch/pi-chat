@@ -13,7 +13,7 @@ type Selection = { mode: PanelMode; active: string | null; openedIds?: readonly 
 const initialSelection: Selection = { mode: "closed", active: null };
 function activate(selection: Selection, id: string | null, panels: readonly Panel[]): Selection {
   const ids = selection.openedIds ?? [];
-  return { ...selection, active:id, openedIds:id && !ids.includes(id) && panels.some(panel=>panel.id===id && !panel.pinned && !panel.tabOnly) ? [...ids,id] : ids };
+  return { ...selection, active:id, openedIds:id && !ids.includes(id) && panels.some(panel=>panel.id===id && (!panel.pinned || panel.keepMounted) && !panel.tabOnly) ? [...ids,id] : ids };
 }
 const PanelState = createContext<{opened:boolean; expanded:boolean; available:boolean; panels:readonly Panel[]; openedIds:readonly string[]; active:string | null; viewSessionId:string | null; keepChat:boolean; openBesideChat(id:string):boolean; select(id:string | null):void; closeTab(id:string):void; openPanel(id:string):boolean; toggle():void; expand():void; restore():void}>({ opened: false, expanded:false, available: false, panels:[], openedIds:[], active:null, viewSessionId:null, keepChat:false, openBesideChat(){ return false; }, select() {}, closeTab() {}, openPanel() { return false; }, toggle() {}, expand() {}, restore() {} });
 
@@ -123,7 +123,9 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   }, [startTarget, endTarget]);
   const noToolbar = useCallback(() => null, []);
   const selected = panels.find(item => item.id === active) ?? (panels.length===1 ? panels[0] : undefined);
-  const kept = panels.filter(item => item.keepMounted && (item.tabs?.tabs.length || item.id === active));
+  const kept = panels.filter(item => item.keepMounted && (item.pinned
+    ? panel.opened && (item.id === active || openedIds.includes(item.id))
+    : item.tabs?.tabs.length || item.id === active));
   if (!panel.opened && !kept.length) return null;
 
   const single = panels.length === 1 && !selected?.useTabs && !selected?.tabOnly;

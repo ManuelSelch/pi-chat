@@ -5,7 +5,7 @@ import { MantineProvider } from "@mantine/core";
 import { afterEach, expect, it, vi } from "vitest";
 import type { CodeViewProps } from "@pierre/diffs/react";
 import type { ReviewComment } from "../../../domain/review.js";
-import { DiffStream } from "../DiffStream.js";
+import { TestDiffStream as DiffStream } from "./TestDiffStream.js";
 import type { ChangedFile } from "../../../contract.js";
 
 const {received}=vi.hoisted(()=>({received:vi.fn()}));
@@ -22,6 +22,7 @@ function renderedPaths() {return (received.mock.calls.at(-1)![0] as CodeViewProp
 it("filters full paths, virtualized items and totals while preserving an unmatched filter",()=>{
   render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files}/></MantineProvider>);
 
+  fireEvent.click(screen.getByRole("button",{name:"Show file tree"}));
   fireEvent.change(screen.getByRole("textbox",{name:"Filter files by path"}),{target:{value:"LAST"}});
 
   expect(screen.queryByRole("button",{name:"first.ts"})).toBeNull();
@@ -46,6 +47,7 @@ it("uses identical kind/folder order for navigation and renderer items",()=>{
   const expected=["src/feature/a.ts","src/feature/z.ts","src/root.ts","tests/feature.test.ts","docs/guide.md","package.json"];
 
   expect(renderedPaths()).toEqual(expected);
+  fireEvent.click(screen.getByRole("button",{name:"Show file tree"}));
   fireEvent.click(screen.getByRole("button",{name:"Tests"}));
   fireEvent.click(screen.getByRole("button",{name:"Docs"}));
   fireEvent.click(screen.getByRole("button",{name:"Config"}));
@@ -54,6 +56,7 @@ it("uses identical kind/folder order for navigation and renderer items",()=>{
 it("collapsing navigation keeps every renderer item and total",()=>{
   render(<MantineProvider><DiffStream organization="categories" onOrganizationChange={vi.fn()} files={files}/></MantineProvider>);
 
+  fireEvent.click(screen.getByRole("button",{name:"Show file tree"}));
   fireEvent.click(screen.getByRole("button",{name:"Source"}));
 
   expect(screen.queryByRole("button",{name:"first.ts"})).toBeNull();

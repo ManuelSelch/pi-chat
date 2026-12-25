@@ -3,23 +3,22 @@ import type { PluginUIHost, PluginUIProviderProps } from "@manuelselch/pi-sdk/pl
 import type { FileEntry, FileSnapshot } from "../../contract.js";
 import { fileViewerContract } from "../../contract.js";
 import { createComment, formatReview, isStale, reviewScope, type FileComment, type CommentEditor } from "../../domain/review.js";
-import type { FileOrganization } from "@manuelselch/pi-code-review/navigation";
 import { sendReview } from "@manuelselch/pi-code-review/delivery";
 
 export interface Scope {key:string;sessionId:string;projectPath:string}
 export interface ViewerState {
-  selected:string|null; preview:string|null; kept:string[]; categoryExpansion:Record<string,boolean>; target:{line:number;endLine?:number;revision:number}|null; expanded:string[]; directories:Record<string,FileEntry[]>;
+  selected:string|null; workspacePath:string|null; activeTab:string|null; preview:string|null; kept:string[];
+  target:{line:number;endLine?:number;revision:number}|null; expanded:string[]; directories:Record<string,FileEntry[]>;
   files:Record<string,FileSnapshot>; loading:Record<string,boolean>; errors:Record<string,string>;
-  categoryFiles:FileEntry[]|null; scanning:boolean; scanError:string|null;
+  query:string; searchFiles:FileEntry[]|null; scanning:boolean; scanError:string|null;
   comments:FileComment[]; editor:CommentEditor|null; sending:boolean; error:string|null; wrap:boolean;
 }
-export const emptyState:ViewerState={selected:null,preview:null,kept:[],categoryExpansion:{},target:null,expanded:[],directories:{},categoryFiles:null,scanning:false,scanError:null,files:{},loading:{},errors:{},comments:[],editor:null,sending:false,error:null,wrap:true};
+export const emptyState:ViewerState={selected:null,workspacePath:null,activeTab:null,preview:null,kept:[],target:null,expanded:[],directories:{},query:"",searchFiles:null,scanning:false,scanError:null,files:{},loading:{},errors:{},comments:[],editor:null,sending:false,error:null,wrap:true};
 type Update=(state:ViewerState)=>ViewerState;
-function openTab(state:ViewerState,path:string):Pick<ViewerState,"selected"|"preview"> {
-  return {selected:path,preview:state.kept.includes(path) ? state.preview : path};
+function openPreview(state:ViewerState,path:string):Pick<ViewerState,"selected"|"activeTab"|"preview"> {
+  return {selected:path,activeTab:path,preview:state.kept.includes(path) ? state.preview : path};
 }
 function useViewerStore(host:PluginUIHost) {
-  const [organizations,setOrganizations]=useState<Record<string,FileOrganization>>({});
   const [states,setStates]=useState<Record<string,ViewerState>>({});
   const current=useRef(states);
   const hostRef=useRef(host);hostRef.current=host;
@@ -76,9 +75,9 @@ function useViewerStore(host:PluginUIHost) {
     try {
       const result=await hostRef.current.request(client=>client.plugin(fileViewerContract).scan({sessionId:scope.sessionId}));
       if(!result.ok) throw new Error(result.error.message);
-      update(scope,state=>({...state,categoryFiles:result.value}));
+      update(scope,state=>({...state,searchFiles:result.value}));
     } catch(error) {
-      update(scope,state=>({...state,categoryFiles:null,scanError:error instanceof Error ? error.message : String(error)}));
+      update(scope,state=>({...state,searchFiles:null,scanError:error instanceof Error ? error.message : String(error)}));
     } finally {update(scope,state=>({...state,scanning:false}));}
   },[update]);
   const cancelNavigation=useCallback((scope:Scope)=>{
@@ -86,23 +85,36 @@ function useViewerStore(host:PluginUIHost) {
     navigationVersions.current.set(scope.key,revision);
     return revision;
   },[]);
-  const select=useCallback((scope:Scope,path:string|null)=>{
+  const select=useCallback((scope:Scope,path:string)=>{
     cancelNavigation(scope);
-    update(scope,state=>({...state,...(path===null ? {selected:null} : openTab(state,path)),target:null}));
-    if(path!==null) void load(scope,path,"file");
+    const state=current.current[scope.key] ?? emptyState;
+    const parents=state.query.trim() ? path.split("/").slice(0,-1).map((_,index,parts)=>parts.slice(0,index+1).join("/")) : [];
+    update(scope,state=>({...state,selected:path,workspacePath:path,activeTab:null,target:null,expanded:[...new Set([...state.expanded,...parents])]}));
+    for(const parent of parents) if(!state.directories[parent] && !state.loading["directory:"+parent]) void load(scope,parent,"directory");
+    void load(scope,path,"file");
   },[cancelNavigation,load,update]);
+  const selectTab=useCallback((scope:Scope,path:string|null)=>{
+    const state=current.current[scope.key] ?? emptyState;
+    if(state.activeTab===path) return;
+    cancelNavigation(scope);
+    const selected=path ?? state.workspacePath;
+    update(scope,state=>({...state,selected,activeTab:path,target:null}));
+    if(selected!==null) void load(scope,selected,"file");
+  },[cancelNavigation,load,update]);
+  const openInTab=useCallback((scope:Scope,path:string)=>{
+    cancelNavigation(scope);
+    update(scope,state=>({...state,selected:path,activeTab:path,target:null,
+      kept:state.kept.includes(path) ? state.kept : [...state.kept,path],preview:state.preview===path ? null : state.preview}));
+  },[cancelNavigation,update]);
   const keepTab=useCallback((scope:Scope,path:string)=>update(scope,state=>state.preview===path
     ? {...state,kept:[...state.kept,path],preview:null} : state),[update]);
   const closeTab=useCallback((scope:Scope,path:string)=>{
     const state=current.current[scope.key] ?? emptyState;
-    if(state.selected===path) cancelNavigation(scope);
+    if(state.activeTab===path) cancelNavigation(scope);
     update(scope,state=>{
-      const paths=state.preview===null ? state.kept : [...state.kept,state.preview];
-      const index=paths.indexOf(path);
-      if(index===-1) return state;
-      const active=state.selected===path;
+      const active=state.activeTab===path;
       return {...state,kept:state.kept.filter(item=>item!==path),preview:state.preview===path ? null : state.preview,
-        selected:active ? paths[index-1] ?? null : state.selected,target:active ? null : state.target};
+        selected:active ? state.workspacePath : state.selected,activeTab:active ? null : state.activeTab,target:active ? null : state.target};
     });
   },[cancelNavigation,update]);
   const navigate=useCallback(async(scope:Scope,path:string,line?:number,endLine?:number,accept?:(file:FileSnapshot)=>boolean)=>{
@@ -113,7 +125,7 @@ function useViewerStore(host:PluginUIHost) {
     const requestKey=JSON.stringify([scope.key,query]);
     const version=(versions.current.get(requestKey) ?? 0)+1;versions.current.set(requestKey,version);
     const target=line!==undefined ? {line,endLine,revision} : null;
-    if(!accept) update(scope,state=>({...state,...openTab(state,path),target,
+    if(!accept) update(scope,state=>({...state,...openPreview(state,path),target,
       loading:{...state.loading,[query]:true},errors:{...state.errors,[query]:""}}));
     try {
       const file=await read(scope,path);
@@ -124,7 +136,7 @@ function useViewerStore(host:PluginUIHost) {
         const preview=!accept && state.preview===path && kept.includes(file.path)
           ? previousPreview!==null && !kept.includes(previousPreview) ? previousPreview : null
           : state.preview;
-        return {...state,kept,...openTab({...state,kept,preview},file.path),target,files:{...state.files,[file.path]:file},
+        return {...state,kept,...openPreview({...state,kept,preview},file.path),target,files:{...state.files,[file.path]:file},
           expanded:[...new Set([...state.expanded,...parents])],errors:{...state.errors,["file:"+file.path]:""}};
       });
       for(const parent of parents) void load(scope,parent,"directory");
@@ -182,10 +194,7 @@ function useViewerStore(host:PluginUIHost) {
       update(scope,state=>({...state,sending:false,error:error instanceof Error ? error.message : String(error)}));
     }
   },[read,update]);
-  const project=host.projectPath ?? "";
-  return {host,states,load,scan,select,keepTab,closeTab,navigate,toggle,change,begin,send,readSelection,registerSelectionReader,readTreeScroll,saveTreeScroll,organization:organizations[project] ?? "folders" as FileOrganization,
-    setOrganization:(value:FileOrganization)=>setOrganizations(current=>({...current,[project]:value})),
-  };
+  return {host,states,load,scan,select,selectTab,openInTab,keepTab,closeTab,navigate,toggle,change,begin,send,readSelection,registerSelectionReader,readTreeScroll,saveTreeScroll};
 }
 const Context=createContext<ReturnType<typeof useViewerStore>|null>(null);
 export function FileViewerProvider({host,children}:PluginUIProviderProps<ReactNode>) {

@@ -1,33 +1,28 @@
 import {test} from "../infra/e2e/fixtures.js";
 import {PiChatBrowserDriver} from "../infra/e2e/pi-chat-browser-driver.js";
 
-test("previews replace one slot, keeping a file protects its tab and tree position",async({page})=>{
+test("Files opens in place; explicit tabs preserve drafts and returning restores the workspace",async({page})=>{
   const app=await PiChatBrowserDriver.start(page);
   try {
     await app.files.prepareScrollableFiles();
     await app.sessions.create({responses:[]});
     await app.files.open();
-    await app.files.shouldShowFullWidthTree();
+    await app.files.shouldShowEmptyWorkspace();
     await app.files.chooseSource();
-    await app.files.shouldPreview("src/main.ts");
-    await app.files.returnToFiles();
-    await app.files.shouldShowFullWidthTree();
-    await app.files.chooseSource();
-    await app.files.switchToReadme();
-    await app.files.shouldPreview("README.md");
+    await app.files.shouldOpenInFiles("src/main.ts");
     await app.files.shouldNotHaveTab("src/main.ts");
-
-    await app.files.chooseSource();
-    await app.files.keepPreview("src/main.ts");
+    await app.files.openInTab("src/main.ts");
     await app.files.beginComment("Keep this draft");
     await app.files.switchToReadme();
-    await app.files.shouldPreview("README.md");
+    await app.files.shouldOpenInFiles("README.md");
+    await app.files.shouldNotHaveTab("README.md");
     await app.files.rememberTreeScroll();
-    await app.files.switchPanelTabs("src/main.ts",false);
+    await app.files.switchPanelTabs("src/main.ts",true);
     await app.files.shouldHaveDraft("Keep this draft");
     await app.files.shouldRememberTreeScroll();
     await app.files.closeFileTab("src/main.ts");
     await app.files.shouldNotHaveTab("src/main.ts");
+    await app.files.shouldOpenInFiles("README.md");
     await app.files.chooseSource();
     await app.files.shouldHaveDraft("Keep this draft");
   } finally {await app.dispose();}
@@ -160,28 +155,25 @@ test("Files hides hidden and ignored noise and distinguishes source, tests and d
     await app.files.shouldShowCleanCompactExplorer();
   } finally {await app.dispose();}
 });
-test("Files discovers categories on demand and preserves the open file and draft through organization and tab changes",async({page})=>{
+test("Files filters the whole project without switching to categories or losing the draft",async({page})=>{
   const app=await PiChatBrowserDriver.start(page);
   try {
     await app.files.prepareExplorerFiles();
     await app.sessions.create({responses:[]});
     await app.files.open();
     await app.files.chooseSource();
-    await app.files.beginComment("Keep category draft");
+    await app.files.beginComment("Keep filter draft");
 
-    await app.files.useCategories();
-    await app.files.shouldShowWholeProjectCategories();
-    await app.files.shouldHaveDraft("Keep category draft");
-    await app.files.useFolders();
-    await app.files.shouldHaveDraft("Keep category draft");
-    await app.files.useCategories();
+    await app.files.filterFiles("TESTS/MAIN");
+    await app.files.shouldShowFilteredProjectFiles();
+    await app.files.shouldHaveDraft("Keep filter draft");
     await app.files.switchPanelTabs();
 
-    await app.files.shouldRememberCategories();
-    await app.files.shouldHaveDraft("Keep category draft");
+    await app.files.shouldRememberFilter("TESTS/MAIN");
+    await app.files.shouldHaveDraft("Keep filter draft");
   } finally {await app.dispose();}
 });
-test("Files expands and gives source full width with overlay navigation on narrow panels",async({page})=>{
+test("Files keeps a slim rail beside its docked tree and narrow overlay",async({page})=>{
   const app=await PiChatBrowserDriver.start(page);
   try {
     await app.files.prepareFiles();

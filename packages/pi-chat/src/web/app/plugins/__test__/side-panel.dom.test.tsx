@@ -50,6 +50,28 @@ it("reveals a rootless tab, keeps its content mounted, and reopens it from the s
   expect(screen.getByRole("tab", { name: "Outline", selected: true })).toBeTruthy();
 });
 
+it("retains visited pinned content only while the panel stays open", () => {
+  const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: ReactNode }) => children, contributions: [
+    { id: "example.files", placement: "side-panel" as const, label: "Files", pinned: true, Icon: () => null, Component: () => null },
+    { id: "example.changes", placement: "side-panel" as const, label: "Changes", pinned: true, keepMounted: true, Icon: () => null, Component: () => <input aria-label="Filter changes" /> },
+  ] } }];
+  render(<MantineProvider><PluginProvider plugins={plugins} host={host}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>);
+
+  const toggle = screen.getByRole("button", { name: "Toggle side panel" });
+  fireEvent.click(toggle);
+  expect(screen.queryByLabelText("Filter changes")).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Changes" }));
+  const filter = screen.getByRole("textbox", { name: "Filter changes" });
+  fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+  expect(screen.queryByRole("textbox", { name: "Filter changes" })).toBeNull();
+  expect(filter.isConnected).toBe(true);
+  fireEvent.click(screen.getByRole("tab", { name: "Changes" }));
+  expect(screen.getByRole("textbox", { name: "Filter changes" })).toBe(filter);
+
+  fireEvent.click(toggle);
+  expect(filter.isConnected).toBe(false);
+});
+
 it("focuses a saved app with arrow navigation without starting it or offering a close action", () => {
   const selectApp = vi.fn();
   function useTabs() {

@@ -63,14 +63,14 @@ export class FileService {
     try {
       while(pending.length) {
         if(++directories>1000 || Date.now()>deadline)
-          throw new FileReadError("tooLarge","Category scan exceeds 1,000 folders or 15 seconds. Use Folders to browse this project.");
+          throw new FileReadError("tooLarge","File search exceeds 1,000 folders or 15 seconds. Clear the filter to browse folders.");
         const entries=await this.list(projectPath,pending.pop()!);
-        if(Date.now()>deadline) throw new FileReadError("tooLarge","Category scan exceeded 15 seconds. Use Folders to browse this project.");
+        if(Date.now()>deadline) throw new FileReadError("tooLarge","File search exceeded 15 seconds. Clear the filter to browse folders.");
         for(const entry of entries) {
           if(entry.kind==="directory") pending.push(entry.path);
           else files.push(entry);
           if(files.length>10000 || pending.length+directories>1000)
-            throw new FileReadError("tooLarge","Category scan exceeds 10,000 files or 1,000 folders. Use Folders to browse this project.");
+            throw new FileReadError("tooLarge","File search exceeds 10,000 files or 1,000 folders. Clear the filter to browse folders.");
         }
       }
       return files.sort((a,b)=>a.path.localeCompare(b.path));

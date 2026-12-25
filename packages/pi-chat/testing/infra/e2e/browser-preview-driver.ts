@@ -199,6 +199,7 @@ export class BrowserPreviewDriver {
     this.menuLayout = { y: box!.y, height: box!.height };
   }
   async shouldKeepMenuLayout() {
+    await expect(this.panel().getByRole("button",{name:/^(Show|Hide) file tree$/})).toHaveCount(0);
     expect(this.menuLayout).toBeDefined();
     await expect.poll(async () => {
       const box = await this.launcher().boundingBox();

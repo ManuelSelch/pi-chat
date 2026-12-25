@@ -1,39 +1,29 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { Button, Text } from "@mantine/core";
-import { FileExplorer, FileOrganizationControl, type FileOrganization } from "@manuelselch/pi-code-review/navigation";
+import { FileExplorer } from "@manuelselch/pi-code-review/navigation";
 import type { ViewerState } from "../stores/FileViewerProvider.js";
 import { FileTree } from "./FileTree.js";
 
 interface Props {
-  state:ViewerState; organization:FileOrganization; connected:boolean; visible:boolean;
-  readScroll():number; saveScroll(top:number):void; onToggleCategory(key:string,initial:boolean):void;
-  onOrganizationChange(value:FileOrganization):void; onSelect(path:string):void;
-  onToggle(path:string):void; onRetry(path:string):void; onScanRetry():void;
+  state:ViewerState; filtering:boolean; connected:boolean; visible:boolean;
+  readScroll():number; saveScroll(top:number):void;
+  onSelect(path:string):void; onToggle(path:string):void; onRetry(path:string):void; onScanRetry():void;
 }
-export function FileNavigation(props:Props) {
-  const {state,organization,visible,readScroll}=props;
-  const folderNav=useRef<HTMLElement>(null);
-  const categoryNav=useRef<HTMLElement>(null);
-  const discovering=state.scanning || (!state.categoryFiles && !state.scanError);
+export function FileNavigation({state,filtering,connected,visible,readScroll,saveScroll,onSelect,onToggle,onRetry,onScanRetry}:Props) {
+  const nav=useRef<HTMLElement>(null);
+  const query=state.query.trim().toLowerCase();
+  const files=useMemo(()=>state.searchFiles?.filter(file=>file.path.toLowerCase().includes(query)) ?? [],[state.searchFiles,query]);
+  const ready=!filtering || !state.scanError && state.searchFiles!==null;
   useLayoutEffect(()=>{
-    const nav=organization==="folders" ? folderNav.current : categoryNav.current;
-    if(visible && nav && (organization==="folders" || !discovering && !state.scanError)) nav.scrollTop=readScroll();
-  },[visible,organization,readScroll,discovering,state.scanError]);
-  return <>
-    <FileOrganizationControl value={organization} onChange={props.onOrganizationChange}/>
-    <div className={organization==="folders" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-      <FileTree navigationRef={folderNav} onScroll={event=>{if(visible && organization==="folders") props.saveScroll(event.currentTarget.scrollTop);}}
-        directories={state.directories} expanded={state.expanded} selected={state.selected}
-        loading={state.loading} errors={state.errors} onSelect={props.onSelect} onToggle={props.onToggle} onRetry={props.onRetry}/>
-    </div>
-    <div className={organization==="categories" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-      {discovering ? <Text role="status" size="xs" c="dimmed" p="xs">{props.connected ? "Scanning project…" : "Reconnect to discover categories."}</Text> :
-        state.scanError && <div className="p-2"><Text role="alert" size="xs" c="red">{state.scanError}</Text><Button size="compact-xs" variant="subtle" disabled={!props.connected} onClick={props.onScanRetry}>Retry scan</Button></div>}
-      <div className={!discovering && !state.scanError ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <FileExplorer files={state.categoryFiles ?? []} organization="categories" label="Project files" selected={state.selected} onSelect={props.onSelect}
-          expansion={state.categoryExpansion} onToggleExpansion={props.onToggleCategory} navigationRef={categoryNav}
-          onScroll={event=>{if(visible && organization==="categories") props.saveScroll(event.currentTarget.scrollTop);}}/>
-      </div>
-    </div>
-  </>;
+    if(visible && ready && nav.current) nav.current.scrollTop=readScroll();
+  },[visible,filtering,ready,readScroll]);
+  const onScroll=(event:React.UIEvent<HTMLElement>)=>{if(visible) saveScroll(event.currentTarget.scrollTop);};
+  if(!filtering) return <FileTree navigationRef={nav} onScroll={onScroll} directories={state.directories} expanded={state.expanded}
+    selected={state.selected} loading={state.loading} errors={state.errors} onSelect={onSelect} onToggle={onToggle} onRetry={onRetry}/>;
+  if(state.scanError) return <div className="p-2"><Text role="alert" size="xs" c="red">{state.scanError}</Text>
+    <Button size="compact-xs" variant="subtle" disabled={!connected} onClick={onScanRetry}>Retry scan</Button></div>;
+  if(!ready) return <Text role="status" size="xs" c="dimmed" p="xs">{connected ? "Scanning project…" : "Reconnect to filter files."}</Text>;
+  if(!files.length) return <Text role="status" size="xs" c="dimmed" p="xs">No matching files</Text>;
+  return <FileExplorer files={files} organization="folders" label="Project files" selected={state.selected}
+    navigationRef={nav} onScroll={onScroll} onSelect={onSelect}/>;
 }

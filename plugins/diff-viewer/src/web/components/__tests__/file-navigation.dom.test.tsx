@@ -43,42 +43,21 @@ it("starts with Config collapsed and reveals its files on expansion",()=>{
   expect(screen.getByRole("button",{name:path})).toBeTruthy();
 });
 
-it("shows file and aggregated folder LOC counts even when folders collapse",()=>{
+it("shows accessible Git statuses on compact file rows and keeps folder collapse",()=>{
   const files = [
     {path:"src/cart/pay.ts",status:"M" as const,binary:false,patch:"",added:84,removed:26},
     {path:"src/cart/refund.ts",status:"D" as const,binary:false,patch:"",added:0,removed:8},
   ];
-  render(<MantineProvider><FileNavigation organization="categories" onOrganizationChange={vi.fn()} files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
-  const folder = screen.getByRole("button",{name:"Folder src/cart"});
-  const row = screen.getByRole("button",{name:files[0]!.path});
-
-  expect(within(row).getByText("+84")).toBeTruthy();
-  expect(within(row).getByText("−26")).toBeTruthy();
-  expect(within(folder).getByText("+84")).toBeTruthy();
-  expect(within(folder).getByText("−34")).toBeTruthy();
-  expect(within(screen.getByRole("button",{name:"Source"})).getByText("−34")).toBeTruthy();
+  render(<MantineProvider><FileNavigation organization="folders" onOrganizationChange={vi.fn()} files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
+  const folder=screen.getByRole("button",{name:"Folder src/cart"});
+  const row=screen.getByRole("button",{name:files[0]!.path});
+  expect(row.getAttribute("aria-description")).toBe("Modified");
+  expect(within(row).getByText("M")).toBeTruthy();
+  expect(within(row).queryByText("+84")).toBeNull();
+  expect(screen.getByRole("button",{name:files[1]!.path}).getAttribute("aria-description")).toBe("Deleted");
+  expect(within(folder).queryByText("−34")).toBeNull();
 
   fireEvent.click(folder);
-
-  expect(screen.queryByRole("button",{name:files[0]!.path})).toBeNull();
-  expect(within(folder).getByText("−34")).toBeTruthy();
-});
-
-it("aggregates across categories in Folders view and preserves filtered totals",()=>{
-  const files = [
-    {path:"src/cart/pay.ts",status:"M" as const,binary:false,patch:"",added:84,removed:26},
-    {path:"src/cart/pay.test.ts",status:"A" as const,binary:false,patch:"",added:128,removed:4},
-  ];
-  const view=render(<MantineProvider><FileNavigation organization="folders" onOrganizationChange={vi.fn()} files={files} selected={files[0]!.path} onSelect={vi.fn()}/></MantineProvider>);
-  const folder=screen.getByRole("button",{name:"Folder src/cart"});
-
-  expect(within(folder).getByText("+212")).toBeTruthy();
-  expect(within(folder).getByText("−30")).toBeTruthy();
-  expect(screen.getByRole("button",{name:files[1]!.path})).toBeTruthy();
-
-  view.rerender(<MantineProvider><FileNavigation organization="folders" onOrganizationChange={vi.fn()} files={files.slice(1)} selected={files[1]!.path} onSelect={vi.fn()}/></MantineProvider>);
-
-  expect(within(screen.getByRole("button",{name:"Folder src/cart"})).getByText("+128")).toBeTruthy();
   expect(screen.queryByRole("button",{name:files[0]!.path})).toBeNull();
 });
 

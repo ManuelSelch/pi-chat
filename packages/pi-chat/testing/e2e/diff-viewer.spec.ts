@@ -164,7 +164,7 @@ test("large comparisons highlight on demand and keep generated files responsive"
   } finally { await app.dispose(); }
 });
 
-test("narrow Changes panels give content full width and retain selection through overlay navigation",async({page})=>{
+test("narrow Changes panels retain a slim rail and selection through overlay navigation",async({page})=>{
   const app=await PiChatBrowserDriver.start(page,{projectBranch:"feature"});
   try {
     await app.changes.prepareChanges();
@@ -224,7 +224,7 @@ test("plugin diffs scroll continuously beside chat and support named branch and 
     await app.changes.open();
 
     await app.changes.shouldShowEveryDiff();
-    await app.changes.shouldShowFilePanelsAndHotspots();
+    await app.changes.shouldShowFilePanelsAndStatuses();
     await app.changes.shouldScrollDiffWithoutScrollingChat();
     await app.changes.chooseFile("two.ts");
     await app.changes.shouldKeepSelected("two.ts");

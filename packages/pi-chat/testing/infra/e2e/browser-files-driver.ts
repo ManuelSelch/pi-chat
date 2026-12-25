@@ -149,38 +149,26 @@ export class BrowserFilesDriver {
     await expect(row).toHaveAttribute("aria-current","page");
     await expect(row.locator(".tabler-icon-code")).toBeVisible();
     expect(await row.evaluate(element=>getComputedStyle(element).fontSize)).toBe("12px");
-    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(26);
+    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(28);
     const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
     await expect(viewer.getByText("main.ts",{exact:true})).toBeVisible();
     await expect(viewer.getByText("src",{exact:true})).toBeVisible();
     await expect(this.tree().getByRole("switch")).toHaveCount(0);
     await this.hideTree();
   }
-  async useCategories() {
+  async filterFiles(query:string) {
     await this.showTree();
-    await this.page.getByRole("group",{name:"File browser",exact:true}).locator("label").filter({hasText:/^Categories$/}).click();
-    await expect(this.tree().getByRole("button",{name:"Source",exact:true})).toBeVisible();
-    await this.hideTree();
+    await this.page.getByRole("textbox",{name:"Filter files by path"}).fill(query);
   }
-  async useFolders() {
-    await this.showTree();
-    await this.page.getByRole("group",{name:"File browser",exact:true}).locator("label").filter({hasText:/^Folders$/}).click();
-    await this.hideTree();
-  }
-  async shouldShowWholeProjectCategories() {
-    await this.showTree();
-    await expect(this.tree().getByRole("button",{name:"Tests",exact:true})).toHaveAttribute("aria-expanded","false");
-    await expect(this.tree().getByRole("button",{name:"Docs",exact:true})).toHaveAttribute("aria-expanded","false");
-    await this.tree().getByRole("button",{name:"Tests",exact:true}).click();
+  async shouldShowFilteredProjectFiles() {
     await expect(this.tree().getByRole("button",{name:"tests/main.test.ts",exact:true})).toBeVisible();
-    await expect(this.tree().getByRole("button",{name:"src/main.ts",exact:true})).toHaveAttribute("aria-current","page");
+    await expect(this.tree().getByRole("button",{name:"src/main.ts",exact:true})).toHaveCount(0);
+    await expect(this.page.getByRole("radio",{name:"Categories",exact:true})).toHaveCount(0);
     await this.hideTree();
   }
-  async shouldRememberCategories() {
+  async shouldRememberFilter(query:string) {
     await this.showTree();
-    await expect(this.page.getByRole("radio",{name:"Categories",exact:true})).toBeChecked();
-    await expect(this.tree().getByRole("button",{name:"Source",exact:true})).toBeVisible();
-    await expect(this.tree().getByRole("button",{name:"Tests",exact:true})).toHaveAttribute("aria-expanded","true");
+    await expect(this.page.getByRole("textbox",{name:"Filter files by path"})).toHaveValue(query);
     await this.hideTree();
   }
   async expectedReviewBatch() {
@@ -206,13 +194,10 @@ export class BrowserFilesDriver {
   async returnToFiles() {
     await this.page.getByRole("tab",{name:"Files",exact:true}).click();
   }
-  async shouldShowFullWidthTree() {
+  async shouldShowEmptyWorkspace() {
     const browser=this.page.getByRole("group",{name:"File browser",exact:true});
-    await expect(this.tree()).toBeVisible();
-    await expect(this.page.getByRole("region",{name:"File viewer",exact:true})).toHaveCount(0);
-    await expect(this.page.getByRole("button",{name:/^(Show|Hide) file tree$/})).toHaveCount(0);
-    await expect(this.page.getByRole("separator",{name:"Resize file tree",exact:true})).toHaveCount(0);
-    expect((await this.tree().boundingBox())!.width).toBeCloseTo((await browser.boundingBox())!.width,0);
+    await expect(browser.getByRole("region",{name:"File viewer",exact:true}).getByText("Select a file",{exact:true})).toBeVisible();
+    await expect(browser.getByRole("button",{name:/^(Show|Hide) file tree$/}).locator(".tabler-icon-folder")).toBeVisible();
   }
   async chooseSource() {
     await this.showTree();
@@ -342,23 +327,24 @@ export class BrowserFilesDriver {
   private fileTab(path:string,preview:boolean) {
     return this.page.getByRole("tab",{name:path+(preview ? " (preview)" : ""),exact:true});
   }
-  async shouldPreview(path:string) {
-    await expect(this.fileTab(path,true)).toHaveAttribute("aria-selected","true");
-    await expect(this.page.getByRole("tab",{name:/ \(preview\)$/})).toHaveCount(1);
+  async shouldOpenInFiles(path:string) {
+    await expect(this.page.getByRole("tab",{name:"Files",exact:true})).toHaveAttribute("aria-selected","true");
+    await expect(this.source(path)).toBeVisible();
   }
   async shouldNotHaveTab(path:string) {
     await expect(this.fileTab(path,true).or(this.fileTab(path,false))).toHaveCount(0);
   }
-  async keepPreview(path:string) {
-    await this.page.getByRole("button",{name:`Keep ${path} open`,exact:true}).click();
+  async openInTab(path:string) {
+    await this.page.getByRole("button",{name:"Open in tab",exact:true}).click();
     await expect(this.fileTab(path,false)).toHaveAttribute("aria-selected","true");
   }
   async closeFileTab(path:string) {
     await this.page.getByRole("button",{name:`Close ${path}`,exact:true}).click();
   }
-  async switchPanelTabs(path="src/main.ts", preview=true) {
+  async switchPanelTabs(path="src/main.ts", explicit=false) {
     await this.page.getByRole("tab",{name:"Changes",exact:true}).click();
-    await this.fileTab(path,preview).click();
+    if(explicit) await this.fileTab(path,false).click();
+    else await this.returnToFiles();
     await expect(this.source(path)).toBeVisible();
   }
   async shouldHaveComment(body:string) {await expect(this.source().getByText(body,{exact:true})).toBeVisible();}
@@ -398,11 +384,11 @@ export class BrowserFilesDriver {
     await expect(divider).toBeVisible();
     await divider.press("Home");
 
-    await expect(divider).toHaveAttribute("aria-valuenow","135");
+    await expect(divider).toHaveAttribute("aria-valuenow","175");
     await divider.press("Shift+ArrowRight");
-    await expect(divider).toHaveAttribute("aria-valuenow","167");
+    await expect(divider).toHaveAttribute("aria-valuenow","207");
     const id=await divider.getAttribute("aria-controls");
-    await expect.poll(async()=>Math.round((await this.page.locator(`[id=${JSON.stringify(id)}]`).boundingBox())!.width)).toBe(167);
+    await expect.poll(async()=>Math.round((await this.page.locator(`[id=${JSON.stringify(id)}]`).boundingBox())!.width)).toBe(207);
     await expect(this.source()).toBeVisible();
   }
   async shouldHideAndRestoreWideTree() {
@@ -410,24 +396,19 @@ export class BrowserFilesDriver {
     const width=await divider.getAttribute("aria-valuenow");
     const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
     const source=await this.source().elementHandle();
-    const toolbar=this.page.getByRole("group",{name:"Files toolbar",exact:true});
-    const leading=this.page.getByRole("group",{name:"Files navigation controls",exact:true});
-    const hide=leading.getByRole("button",{name:"Hide file tree",exact:true});
-    await expect(hide.locator(".tabler-icon-list-tree")).toBeVisible();
+    const browser=this.page.getByRole("group",{name:"File browser",exact:true});
+    const hide=browser.getByRole("button",{name:"Hide file tree",exact:true});
+    await expect(hide.locator(".tabler-icon-folder")).toBeVisible();
     const slot=(await hide.boundingBox())!;
-    const refresh=(await toolbar.getByRole("button",{name:"Refresh files",exact:true}).boundingBox())!;
-    const panel=(await this.page.getByRole("complementary",{name:"Side panel",exact:true}).boundingBox())!;
-    expect(slot.x-panel.x).toBeLessThan(8);
-    expect(slot.x+slot.width).toBeLessThan(refresh.x);
-    expect(slot.height).toBe(refresh.height);
+    expect(slot.x-(await browser.boundingBox())!.x).toBeLessThan(8);
 
     await hide.click();
 
     await expect(this.tree()).toBeHidden();
     await expect(divider).toBeHidden();
-    expect((await viewer.boundingBox())!.width).toBeCloseTo((await this.page.getByRole("group",{name:"File browser",exact:true}).boundingBox())!.width);
+    expect((await browser.boundingBox())!.width-(await viewer.boundingBox())!.width).toBeCloseTo(32,0);
 
-    const show=leading.getByRole("button",{name:"Show file tree",exact:true});
+    const show=browser.getByRole("button",{name:"Show file tree",exact:true});
     expect(await show.boundingBox()).toEqual(slot);
     await show.click();
 
@@ -449,11 +430,14 @@ export class BrowserFilesDriver {
 
     await expect(this.tree()).toBeHidden();
     await expect(divider).toBeHidden();
+    const toggle=browser.getByRole("button",{name:/^(Show|Hide) file tree$/});
+    const slot=await toggle.boundingBox();
     await this.showTree();
 
     await expect(this.page.getByRole("button",{name:"Close file tree",exact:true})).toBeVisible();
     const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
-    expect((await viewer.boundingBox())!.width).toBeCloseTo(await width(),0);
+    expect(await toggle.boundingBox()).toEqual(slot);
+    expect(await width()-(await viewer.boundingBox())!.width).toBeCloseTo(32,0);
     await this.hideTree();
 
     await expect(this.tree()).toBeHidden();
