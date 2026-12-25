@@ -1,0 +1,23 @@
+{
+  "label": "Kaneo: Edit task status",
+  "revision": "2",
+  "status": "approved",
+  "approvedVariant": "quick-advance",
+  "variants": [
+    {
+      "value": "quick-advance",
+      "label": "Quick advance"
+    }
+  ],
+  "states": [
+    {
+      "value": "populated",
+      "label": "Project tasks"
+    },
+    {
+      "value": "save-error",
+      "label": "Save error"
+    }
+  ],
+  "toggles": []
+}

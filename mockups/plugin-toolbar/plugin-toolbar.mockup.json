@@ -1,0 +1,48 @@
+{
+  "label": "Plugin toolbar",
+  "revision": "2",
+  "status": "approved",
+  "archived": true,
+  "approvedVariant": "sidebar-row",
+  "variants": [
+    {
+      "value": "sidebar-row",
+      "label": "Sidebar row"
+    }
+  ],
+  "states": [
+    {
+      "value": "idle",
+      "label": "Ready"
+    },
+    {
+      "value": "loading",
+      "label": "Loading Files"
+    },
+    {
+      "value": "error",
+      "label": "Files refresh failed"
+    }
+  ],
+  "options": [
+    {
+      "id": "layout",
+      "label": "Sidebar width",
+      "choices": [
+        {
+          "value": "compact",
+          "label": "Compact tabs"
+        },
+        {
+          "value": "wide",
+          "label": "Labeled tabs"
+        },
+        {
+          "value": "narrow",
+          "label": "Narrow with scrolling"
+        }
+      ]
+    }
+  ],
+  "toggles": []
+}

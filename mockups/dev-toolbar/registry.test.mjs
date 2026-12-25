@@ -1,21 +1,46 @@
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { getPageLists, previewUrl, readSelection } from './registry.ts';
+import { createMockupRegistry } from './registry.ts';
 
-const active = { id: 'active' };
-const archived = { id: 'archived', archived: true };
-const pinned = { id: 'pinned', pinned: true };
-const pinnedReference = { id: 'reference', archived: true, pinned: true };
+const workspace = new URL('../', import.meta.url);
+const manifests = Object.fromEntries(readdirSync(workspace, { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .flatMap(folder => readdirSync(new URL(`${folder.name}/`, workspace))
+    .filter(name => name.endsWith('.mockup.json'))
+    .map(name => [`../${folder.name}/${name}`, JSON.parse(readFileSync(new URL(`${folder.name}/${name}`, workspace), 'utf8'))])));
+const sample = { label: 'Sample', revision: '1', status: 'in-review', variants: [{ value: 'sample', label: 'Sample' }], states: [{ value: 'default', label: 'Default' }], toggles: [] };
 
-test('pins appear first and archived pages stay out of Pages unless pinned', () => {
-  const lists = getPageLists([active, archived, pinned, pinnedReference]);
+test('sorts pins first, then lists pages alphabetically without archived entries', () => {
+  const { getPageLists, readSelection } = createMockupRegistry({
+    '../design/z.mockup.json': { ...sample, label: 'Zebra' },
+    '../design/a.mockup.json': { ...sample, label: 'Apple' },
+    '../design/old.mockup.json': { ...sample, label: 'Archive', archived: true },
+    '../design/pin.mockup.json': { ...sample, label: 'Pinned', archived: true, pinned: true },
+  });
 
-  assert.deepEqual(lists, { visible: [pinned, pinnedReference, active], archived: [archived] });
+  const { visible, archived } = getPageLists();
+  assert.deepEqual(visible.map(page => page.id), ['pin', 'a', 'z']);
+  assert.deepEqual(archived.map(page => page.id), ['old']);
+  assert.equal(readSelection('?page=missing').page, 'pin');
 });
 
-test('an archived page still resolves its existing review link', () => {
-  const selection = readSelection('?page=organization&variant=sidebar');
+test('rejects duplicate IDs even when they are in different folders', () => {
+  assert.throws(() => createMockupRegistry({ '../a/shared.mockup.json': sample, '../b/shared.mockup.json': sample }), /Duplicate mockup ID.*shared/);
+});
 
-  assert.ok(getPageLists().archived.some(item => item.id === selection.page));
-  assert.equal(previewUrl(selection), '/worktree-experience/?state=normal&sidebar=1&concept=sidebar&embed=1');
+test('rejects manifests with no selectable variant or state', () => {
+  for (const key of ['variants', 'states']) {
+    assert.throws(() => createMockupRegistry({ '../design/sample.mockup.json': { ...sample, [key]: [] } }), new RegExp(key));
+  }
+});
+
+test('every manifest has a preview page and existing links retain their routes', () => {
+  const { mockupPages, previewUrl, readSelection } = createMockupRegistry(manifests);
+
+  for (const page of mockupPages) {
+    assert.ok(existsSync(new URL(`${page.path.slice(1)}index.html`, workspace)), `Missing preview for ${page.id}: ${page.path}index.html`);
+  }
+  assert.equal(previewUrl(readSelection('?page=organization&variant=sidebar')), '/worktree-experience/?state=normal&sidebar=1&concept=sidebar&embed=1');
+  assert.equal(previewUrl(readSelection('?page=kaneo-copy-worktree-name')), '/kaneo/?state=populated&concept=copy-name&embed=1');
 });

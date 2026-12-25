@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host localhost"
+    "dev": "vite --host localhost",
+    "test": "node --experimental-strip-types --test dev-toolbar/*.test.mjs"
   },
   "dependencies": {
     "@mantine/core": "9.6.1",

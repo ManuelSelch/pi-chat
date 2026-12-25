@@ -1,0 +1,28 @@
+{
+  "label": "Pi server menu",
+  "revision": "2",
+  "status": "approved",
+  "archived": true,
+  "approvedVariant": "pi-menu",
+  "variants": [
+    {
+      "value": "pi-menu",
+      "label": "Pi menu"
+    }
+  ],
+  "states": [
+    {
+      "value": "running",
+      "label": "Active run"
+    },
+    {
+      "value": "stopped",
+      "label": "Explicitly stopped"
+    },
+    {
+      "value": "external",
+      "label": "External server"
+    }
+  ],
+  "toggles": []
+}

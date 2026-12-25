@@ -1,0 +1,41 @@
+{
+  "label": "Session organization",
+  "revision": "1",
+  "status": "superseded",
+  "archived": true,
+  "variants": [
+    {
+      "value": "minimal",
+      "label": "01 Switcher"
+    },
+    {
+      "value": "sidebar",
+      "label": "02 Feature sidebar"
+    },
+    {
+      "value": "overview",
+      "label": "03 Feature overview"
+    }
+  ],
+  "states": [
+    {
+      "value": "normal",
+      "label": "Normal"
+    },
+    {
+      "value": "create",
+      "label": "Create feature"
+    },
+    {
+      "value": "shared",
+      "label": "Shared worktree warning"
+    }
+  ],
+  "toggles": [
+    {
+      "id": "sidebar",
+      "label": "Session sidebar",
+      "defaultValue": true
+    }
+  ]
+}

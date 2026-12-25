@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DevToolbar } from './DevToolbar';
-import { previewUrl, readSelection, selectionParams, type Selection } from './registry';
+import { previewUrl, readSelection } from './pages';
+import { selectionParams, type Selection } from './registry';
 
 export function MockupPreview() {
   const [selection, setSelection] = useState(() => readSelection(location.search));

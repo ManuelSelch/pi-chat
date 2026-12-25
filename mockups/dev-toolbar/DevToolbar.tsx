@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { ActionIcon, Badge, Checkbox, Menu, Popover, Select } from '@mantine/core';
 import { IconAdjustmentsHorizontal, IconArchive, IconArrowLeft, IconCheck, IconBrowser, IconLayout, IconPin, IconPlayerPlay, IconTool, IconX } from '@tabler/icons-react';
-import { getPageLists, mockupPages, type Selection } from './registry';
+import { getPageLists, mockupPages } from './pages';
+import type { Selection } from './registry';
 
 type Panel = 'pages' | 'variants' | 'states' | 'options';
 function MenuAction({ label, icon, opened, onChange, children }: { label: string; icon: ReactNode; opened: boolean; onChange(open: boolean): void; children: ReactNode }) {

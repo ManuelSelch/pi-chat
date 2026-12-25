@@ -1,0 +1,28 @@
+{
+  "label": "Settings workspace (PIC-26)",
+  "revision": "1",
+  "status": "approved",
+  "archived": true,
+  "approvedVariant": "section-navigation",
+  "variants": [
+    {
+      "value": "section-navigation",
+      "label": "Section navigation"
+    }
+  ],
+  "states": [
+    {
+      "value": "settings",
+      "label": "Settings open"
+    },
+    {
+      "value": "conversation",
+      "label": "Conversation with draft"
+    },
+    {
+      "value": "disconnected",
+      "label": "Server disconnected"
+    }
+  ],
+  "toggles": []
+}

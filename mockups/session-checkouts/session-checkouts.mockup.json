@@ -1,0 +1,38 @@
+{
+  "label": "Sessions and worktrees",
+  "revision": "1",
+  "status": "in-review",
+  "variants": [
+    {
+      "value": "composer",
+      "label": "01 Composer picker"
+    },
+    {
+      "value": "dialog",
+      "label": "02 Setup dialog"
+    },
+    {
+      "value": "drawer",
+      "label": "03 Setup panel"
+    }
+  ],
+  "states": [
+    {
+      "value": "home",
+      "label": "Home"
+    },
+    {
+      "value": "shared",
+      "label": "Shared worktree"
+    },
+    {
+      "value": "move",
+      "label": "Move conversation"
+    },
+    {
+      "value": "missing",
+      "label": "Missing checkout"
+    }
+  ],
+  "toggles": []
+}

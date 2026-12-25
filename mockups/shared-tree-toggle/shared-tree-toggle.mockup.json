@@ -1,0 +1,35 @@
+{
+  "label": "Shared tree toggle",
+  "revision": "1",
+  "status": "approved",
+  "archived": true,
+  "approvedVariants": [
+    "changes",
+    "files"
+  ],
+  "variants": [
+    {
+      "value": "changes",
+      "label": "Changes"
+    },
+    {
+      "value": "files",
+      "label": "Files"
+    }
+  ],
+  "states": [
+    {
+      "value": "shown",
+      "label": "Wide tree shown"
+    },
+    {
+      "value": "hidden",
+      "label": "Wide tree hidden"
+    },
+    {
+      "value": "narrow",
+      "label": "Narrow overlay"
+    }
+  ],
+  "toggles": []
+}

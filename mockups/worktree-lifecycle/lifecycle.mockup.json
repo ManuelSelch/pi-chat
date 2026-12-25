@@ -1,0 +1,88 @@
+{
+  "label": "Worktree lifecycle",
+  "revision": "8",
+  "status": "approved",
+  "approvedVariant": "menu",
+  "variants": [
+    {
+      "value": "menu",
+      "label": "01 Header menu"
+    },
+    {
+      "value": "bar",
+      "label": "02 Action bar"
+    },
+    {
+      "value": "panel",
+      "label": "03 Side panel"
+    }
+  ],
+  "states": [
+    {
+      "value": "normal",
+      "label": "Normal"
+    },
+    {
+      "value": "main",
+      "label": "Discuss on main"
+    },
+    {
+      "value": "move",
+      "label": "Move"
+    },
+    {
+      "value": "move-error",
+      "label": "Move setup error"
+    },
+    {
+      "value": "create",
+      "label": "Create"
+    },
+    {
+      "value": "merge",
+      "label": "Merge"
+    },
+    {
+      "value": "remove",
+      "label": "Remove"
+    },
+    {
+      "value": "setup-error",
+      "label": "Setup error"
+    }
+  ],
+  "options": [
+    {
+      "id": "risk",
+      "label": "Git state",
+      "choices": [
+        {
+          "value": "clean",
+          "label": "Clean"
+        },
+        {
+          "value": "dirty",
+          "label": "Uncommitted changes"
+        },
+        {
+          "value": "conflict",
+          "label": "Merge conflict"
+        },
+        {
+          "value": "running",
+          "label": "Agent working"
+        }
+      ]
+    }
+  ],
+  "toggles": [
+    {
+      "id": "sidebar",
+      "label": "Session sidebar"
+    },
+    {
+      "id": "merged",
+      "label": "Already merged"
+    }
+  ]
+}

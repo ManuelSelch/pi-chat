@@ -1,0 +1,40 @@
+{
+  "label": "Activity: Context size",
+  "revision": "3",
+  "status": "approved",
+  "archived": true,
+  "approvedVariant": "distribution",
+  "variants": [
+    {
+      "value": "distribution",
+      "label": "Context distribution"
+    }
+  ],
+  "states": [
+    {
+      "value": "populated",
+      "label": "With samples"
+    },
+    {
+      "value": "empty",
+      "label": "No samples"
+    }
+  ],
+  "options": [
+    {
+      "id": "panel",
+      "label": "Panel",
+      "choices": [
+        {
+          "value": "expanded",
+          "label": "Expanded"
+        },
+        {
+          "value": "split",
+          "label": "Split"
+        }
+      ]
+    }
+  ],
+  "toggles": []
+}

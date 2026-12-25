@@ -1,0 +1,20 @@
+{
+  "label": "Activity failure rate",
+  "revision": "3",
+  "status": "approved",
+  "archived": true,
+  "approvedVariant": "tools",
+  "variants": [
+    {
+      "value": "tools",
+      "label": "Tools"
+    }
+  ],
+  "states": [
+    {
+      "value": "populated",
+      "label": "Sample activity"
+    }
+  ],
+  "toggles": []
+}

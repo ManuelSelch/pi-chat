@@ -1,0 +1,23 @@
+{
+  "label": "Review comments in chat",
+  "revision": "5",
+  "status": "approved",
+  "approvedVariant": "compact",
+  "variants": [
+    {
+      "value": "compact",
+      "label": "Compact review message"
+    }
+  ],
+  "states": [
+    {
+      "value": "diff",
+      "label": "Diff viewer"
+    },
+    {
+      "value": "file",
+      "label": "File viewer"
+    }
+  ],
+  "toggles": []
+}
