@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import { Group, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconCheck, IconFolder, IconGitBranch, IconSearch } from "@tabler/icons-react";
 
-export interface LaunchChoice { value: string; label: string; detail?: string }
+export interface LaunchChoice { value: string; label: string }
 export interface LaunchGroup { label: string; choices: readonly LaunchChoice[] }
 
 export function LaunchPicker({ kind, groups, current, onChoose }: {
@@ -13,7 +13,7 @@ export function LaunchPicker({ kind, groups, current, onChoose }: {
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const words = query.trim().toLowerCase().split(/\s+/);
-  const filtered = groups.map(group => ({ ...group, choices: group.choices.filter(item => words.every(word => `${item.label} ${item.detail ?? ""}`.toLowerCase().includes(word))) }));
+  const filtered = groups.map(group => ({ ...group, choices: group.choices.filter(item => words.every(word => item.label.toLowerCase().includes(word))) }));
   const choices = filtered.flatMap(group => group.choices);
   const positions = new Map(choices.map((choice, at) => [choice.value, at]));
   const Icon = kind === "repositories" ? IconFolder : IconGitBranch;
@@ -41,7 +41,7 @@ export function LaunchPicker({ kind, groups, current, onChoose }: {
             aria-selected={choice.value === current} onMouseDown={event => event.preventDefault()} onClick={() => onChoose(choice.value)}
             bg={at === index ? "var(--mantine-color-default-hover)" : undefined} className="w-full rounded-sm hover:bg-[var(--mantine-color-default-hover)]">
             <Group gap={8} wrap="nowrap" px="xs" py={7}><Icon size={16} className="shrink-0"/>
-              <div className="min-w-0 flex-1"><Text size="sm" className="break-all">{choice.label}</Text>{choice.detail && <Text size="xs" c="dimmed" className="break-all">{choice.detail}</Text>}</div>
+              <Text size="sm" className="min-w-0 flex-1 break-all">{choice.label}</Text>
               {choice.value === current && <IconCheck size={16} className="shrink-0"/>}
             </Group>
           </UnstyledButton>;

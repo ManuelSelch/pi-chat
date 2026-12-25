@@ -26,6 +26,9 @@ test("searches beyond recent repositories, preserves the branch and only retries
   fireEvent.change(screen.getByRole("textbox", { name: "Branch name" }), { target: { value: "feat/launcher" } });
   fireEvent.click(screen.getByRole("button", { name: "Choose repository" }));
   const search = screen.getByRole("combobox", { name: "Search repositories" });
+  expect(screen.getByRole("option", { name: "Project 24", exact: true }).textContent).toBe("Project 24");
+  fireEvent.change(search, { target: { value: "/project-24" } });
+  expect(screen.getByText("No matches")).toBeTruthy();
   fireEvent.change(search, { target: { value: "project 24" } });
   fireEvent.keyDown(search, { key: "Enter" });
   await screen.findByRole("button", { name: /Base branch trunk/ });

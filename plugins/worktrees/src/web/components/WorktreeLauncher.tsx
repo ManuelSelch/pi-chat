@@ -54,7 +54,7 @@ export function WorktreeLauncher({ host, task, initialProjectPath, fromSearch, o
         if (!project.exists || !project.repositoryPath) continue;
         const path = project.repositoryPath;
         const old = distinct.get(path);
-        if (!old || old.modified < project.modified) distinct.set(path, { value: path, label: project.repositoryName ?? project.name, detail: path, modified: project.modified });
+        if (!old || old.modified < project.modified) distinct.set(path, { value: path, label: project.repositoryName ?? project.name, modified: project.modified });
       }
       const previous = originalProject.current ?? projects.find(project => project.exists && project.quickChats)?.path;
       let chosen = projects.find(project => project.path === previous && project.exists)?.repositoryPath;
@@ -63,7 +63,7 @@ export function WorktreeLauncher({ host, task, initialProjectPath, fromSearch, o
         if (result?.ok) {
           const { repositoryPath, repositoryName } = result.value;
           chosen = repositoryPath;
-          distinct.set(repositoryPath, { value: repositoryPath, label: repositoryName, detail: repositoryPath, modified: Date.now() });
+          distinct.set(repositoryPath, { value: repositoryPath, label: repositoryName, modified: Date.now() });
         }
       }
       const sorted = [...distinct.values()].sort((a, b) => b.modified - a.modified);
