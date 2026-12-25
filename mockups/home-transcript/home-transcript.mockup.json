@@ -1,0 +1,12 @@
+{
+  "label": "Home and empty transcript",
+  "revision": "1",
+  "status": "in-review",
+  "variants": [{ "value": "activity-first", "label": "Activity first" }],
+  "states": [
+    { "value": "home", "label": "Home with activity" },
+    { "value": "empty-home", "label": "Home without activity" },
+    { "value": "empty-transcript", "label": "Empty transcript" }
+  ],
+  "toggles": []
+}
