@@ -1,0 +1,11 @@
+{
+  "label": "Remote servers",
+  "revision": "1",
+  "status": "in-review",
+  "variants": [{ "value": "host-switcher", "label": "Host switcher" }],
+  "states": [
+    { "value": "connected", "label": "Connected" },
+    { "value": "offline", "label": "Server unreachable" }
+  ],
+  "toggles": []
+}
