@@ -9,11 +9,12 @@ afterEach(async () => { await worktrees.dispose(); });
 describe("merge", () => {
   test("merges into the primary checkout's actual branch and archives only the current session", async () => {
     await worktrees.renamePrimaryBranch("develop");
-    await worktrees.givenLifecycleCheckout({ committedChange: true, siblingSessions: 1 });
+    await worktrees.givenLifecycleCheckout({ committedChange: true, siblingSessions: 1, diverged: true });
 
     await worktrees.requestMerge({ remove: false });
 
     await worktrees.shouldHaveMergedInto("develop");
+    worktrees.shouldHaveMergeCommitInto("develop");
     await worktrees.shouldHaveClosedAndArchivedSessions("current");
     await worktrees.shouldKeepSiblingSessionsUsable();
     await worktrees.shouldRetainFeatureBranchAndHistory();
@@ -27,6 +28,7 @@ describe("merge", () => {
     await worktrees.requestMerge({ remove: true });
 
     await worktrees.shouldHaveMergedInto("main");
+    worktrees.shouldHaveFastForwarded();
     await worktrees.shouldHaveClosedAndArchivedSessions("all");
     await worktrees.shouldRetainFeatureBranchAndHistory();
     await worktrees.shouldHaveLinkedWorktreeCount(0);
