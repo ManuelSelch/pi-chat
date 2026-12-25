@@ -10,7 +10,7 @@
 - Open `/` once. The bottom-right tool button expands/collapses four actionable icons: Pages, Variants, States, Options. No decorative icon or persistent page label.
 - Pages uses a single browser-window icon, not overlapping sheets. Menus match CSMM's `panel.tsx`: #1a1a1a background, no border, 16px corners, 8px padding, tight rows, muted headings, blue selection accents. Options uses an inline Git-state selector and compact toggles.
 - Each icon opens only its compact menu; only one menu is open at a time. Closing the toolbar closes its menus. No oversized all-in-one panel or hover tooltips.
-- Pages selects Worktree lifecycle or Session organization (superseded). Variants shows approval and revision context; States selects the review state.
+- Pages lists active mockups and pinned references. Archive opens the hidden list without changing the displayed mockup. Shared links still open archived pages. Variants shows approval and revision context; States selects the review state.
 - Options contains only page-specific settings and toggles. All selections update the same preview window.
 - No reload/reset button; browser reload remains available.
 - Selection is in the host URL for reload, sharing, and browser back/forward. Per-page selections are remembered in React state while switching pages; no browser storage.
@@ -19,7 +19,7 @@
 
 ## Implementation
 
-- `registry.ts` declares pages, variants, states, options, and toggles; registered query keys are forwarded to each mockup.
+- In [`registry.ts`](registry.ts), set `archived: true` at closeout to move a page out of Pages, or `pinned: true` to keep a reference at the top even if archived. These flags are independent of design approval and do not delete files. Omit the flags for a normal active page.
 - `DevToolbar.tsx` owns shared presentation. `MockupPreview.tsx` owns selection/history and a same-origin iframe.
 - Iframe isolation keeps the existing mockups' global CSS, React roots, Mantine themes, and Agentation instances from conflicting.
 - Changing a setting reloads the frame intentionally: local conversation interactions reset, while selected controls remain. No cross-frame messaging, backend, persistence, or application router.

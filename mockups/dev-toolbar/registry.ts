@@ -6,6 +6,8 @@ export type MockupPage = {
   path: string;
   revision: string;
   status: 'in-review' | 'approved' | 'superseded';
+  archived?: boolean;
+  pinned?: boolean;
   approvedVariant?: string;
   approvedVariants?: string[];
   approvedOptions?: Record<string, string>;
@@ -193,7 +195,7 @@ export const mockupPages: MockupPage[] = [
     toggles: [{ id: 'sidebar', label: 'Session sidebar' }, { id: 'merged', label: 'Already merged' }],
   },
   {
-    id: 'organization', label: 'Session organization', path: '/worktree-experience/', revision: '1', status: 'superseded',
+    id: 'organization', label: 'Session organization', path: '/worktree-experience/', revision: '1', status: 'superseded', archived: true,
     variants: [{ value: 'minimal', label: '01 Switcher' }, { value: 'sidebar', label: '02 Feature sidebar' }, { value: 'overview', label: '03 Feature overview' }],
     states: [{ value: 'normal', label: 'Normal' }, { value: 'create', label: 'Create feature' }, { value: 'shared', label: 'Shared worktree warning' }],
     toggles: [{ id: 'sidebar', label: 'Session sidebar', defaultValue: true }],
@@ -214,13 +216,21 @@ export const mockupPages: MockupPage[] = [
   },
 ];
 
+export function getPageLists(pages: readonly MockupPage[] = mockupPages) {
+  return {
+    visible: [...pages.filter(page => page.pinned), ...pages.filter(page => !page.pinned && !page.archived)],
+    archived: pages.filter(page => page.archived && !page.pinned),
+  };
+}
+
 export type Selection = { page: string; variant: string; state: string; options: Record<string, string>; toggles: Record<string, boolean> };
 function choice(value: string | null, choices: Choice[]) {
   return choices.find(item => item.value === value)?.value ?? choices[0]!.value;
 }
 export function readSelection(search: string): Selection {
   const params = new URLSearchParams(search);
-  const page = mockupPages.find(item => item.id === params.get('page')) ?? mockupPages[0]!;
+  const page = mockupPages.find(item => item.id === params.get('page'))
+    ?? mockupPages.find(item => !item.archived || item.pinned) ?? mockupPages[0]!;
   return {
     page: page.id, variant: choice(params.get('variant'), page.variants), state: choice(params.get('state'), page.states),
     options: Object.fromEntries((page.options ?? []).map(option => [option.id, choice(params.get(option.id), option.choices)])),

@@ -11,6 +11,7 @@ body { margin: 0; }
 .dev-divider { height: 18px; width: 1px; background: #ffffff26; }
 .dev-toggle { flex-shrink: 0; }
 .dev-menu, .dev-options, .dev-select-menu { color: #fff; background: #1a1a1a; border: 0; border-radius: 16px; padding: 8px; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px #0004; }
+.dev-menu { max-height: calc(100dvh - 88px); overflow-y: auto; }
 .dev-menu .mantine-Menu-label { padding: 4px 8px 8px; font-size: 12px; font-weight: 600; color: #ffffff8c; }
 .dev-menu .mantine-Menu-item { padding: 6px 8px; border-radius: 8px; font-size: 13px; color: #fff; }
 .dev-menu .mantine-Menu-item[data-hovered], .dev-select-menu .mantine-Select-option[data-combobox-selected], .dev-select-menu .mantine-Select-option[data-combobox-active] { background: #ffffff1f; }

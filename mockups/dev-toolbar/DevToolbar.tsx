@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ActionIcon, Badge, Checkbox, Menu, Popover, Select } from '@mantine/core';
-import { IconAdjustmentsHorizontal, IconCheck, IconBrowser, IconLayout, IconPlayerPlay, IconTool, IconX } from '@tabler/icons-react';
-import { mockupPages, type Selection } from './registry';
+import { IconAdjustmentsHorizontal, IconArchive, IconArrowLeft, IconCheck, IconBrowser, IconLayout, IconPin, IconPlayerPlay, IconTool, IconX } from '@tabler/icons-react';
+import { getPageLists, mockupPages, type Selection } from './registry';
 
 type Panel = 'pages' | 'variants' | 'states' | 'options';
 function MenuAction({ label, icon, opened, onChange, children }: { label: string; icon: ReactNode; opened: boolean; onChange(open: boolean): void; children: ReactNode }) {
@@ -14,6 +14,8 @@ export function DevToolbar({ selection, opened, onToggle, onPage, onChange }: {
   selection: Selection; opened: boolean; onToggle(): void; onPage(id: string): void; onChange(next: Selection): void;
 }) {
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [showArchive, setShowArchive] = useState(false);
+  const pages = getPageLists();
   const page = mockupPages.find(item => item.id === selection.page)!;
   const approvedOptionsMatch = Object.entries(page.approvedOptions ?? {}).every(([id, value]) => selection.options[id] === value);
   const isOpen = (id: Panel) => opened && panel === id;
@@ -22,9 +24,18 @@ export function DevToolbar({ selection, opened, onToggle, onPage, onChange }: {
   return <aside className="dev-dock" aria-label="Mockup developer toolbar">
     <div className="dev-pill" data-open={opened}>
       <div className="dev-tools" inert={!opened} aria-hidden={!opened}><div>
-        <MenuAction label="Pages" icon={<IconBrowser size={18}/>} opened={isOpen('pages')} onChange={togglePanel('pages')}>
-          <Menu.Label>Pages</Menu.Label>
-          {mockupPages.map(item => <Menu.Item key={item.id} rightSection={selected(item.id, selection.page)} onClick={() => onPage(item.id)}><div className="dev-menu-entry"><span>{item.label}</span>{item.status === 'superseded' && <small>Superseded</small>}</div></Menu.Item>)}
+        <MenuAction label="Pages" icon={<IconBrowser size={18}/>} opened={isOpen('pages')} onChange={open => { setShowArchive(false); togglePanel('pages')(open); }}>
+          <Menu.Label>{showArchive ? 'Archive' : 'Pages'}</Menu.Label>
+          {pages.archived.length > 0 && <Menu.Item closeMenuOnClick={false} onClick={() => setShowArchive(!showArchive)}
+            leftSection={showArchive ? <IconArrowLeft size={14}/> : <IconArchive size={14}/>}>
+            {showArchive ? 'Back to Pages' : `Archive (${pages.archived.length})`}
+          </Menu.Item>}
+          {(showArchive ? pages.archived : pages.visible).map(item => (
+            <Menu.Item key={item.id} rightSection={selected(item.id, selection.page)} onClick={() => onPage(item.id)}
+              leftSection={item.pinned ? <IconPin size={14} role="img" aria-label="Pinned"/> : undefined}>
+              <div className="dev-menu-entry"><span>{item.label}</span>{item.status === 'superseded' && <small>Superseded</small>}</div>
+            </Menu.Item>
+          ))}
         </MenuAction>
         <MenuAction label="Variants" icon={<IconLayout size={18}/>} opened={isOpen('variants')} onChange={togglePanel('variants')}>
           <Menu.Label>Variants / r{page.revision}</Menu.Label>
@@ -43,7 +54,7 @@ export function DevToolbar({ selection, opened, onToggle, onPage, onChange }: {
         </Popover>
         <span className="dev-divider"/>
       </div></div>
-      <ActionIcon className="dev-toggle" size={44} radius="xl" variant="transparent" color="gray" aria-label={opened ? 'Close dev toolbar' : 'Open dev toolbar'} aria-expanded={opened} onClick={() => { setPanel(null); onToggle(); }}>{opened ? <IconX size={18}/> : <IconTool size={20}/>}</ActionIcon>
+      <ActionIcon className="dev-toggle" size={44} radius="xl" variant="transparent" color="gray" aria-label={opened ? 'Close dev toolbar' : 'Open dev toolbar'} aria-expanded={opened} onClick={() => { setPanel(null); setShowArchive(false); onToggle(); }}>{opened ? <IconX size={18}/> : <IconTool size={20}/>}</ActionIcon>
     </div>
   </aside>;
 }
