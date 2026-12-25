@@ -73,12 +73,9 @@ export class BrowserSessionsDriver {
   async createWorktree(options: CreateWorktreeSessionOptions): Promise<BrowserSessionHandle> {
     const release = this.world.reserveSession(options.responses, options);
     try {
-      const input = this.worktreeInput();
-      await input.fill(`/worktree ${options.branch}`);
       const before = this.selectedSessionId;
       assert(before, "Create a source session before opening worktree creation");
-      await input.press("Enter");
-      await expect(this.page.getByRole("dialog", { name: "Quick switcher" })).not.toBeVisible();
+      await this.submitWorktreeBranch("/worktree ", options.branch);
       const id = await this.waitForSelectionChange(before);
       const handle = Object.freeze({ [handleBrand]: true as const });
       this.ids.set(handle, id);
@@ -91,11 +88,20 @@ export class BrowserSessionsDriver {
     const before = this.ids.get(session);
     assert(before, "Unknown session handle");
     if (this.pendingMoveTitle !== undefined) this.titles.set(session, this.pendingMoveTitle);
+    await this.submitWorktreeBranch("/worktree-move ", target.branch);
+    this.ids.set(session, await this.waitForSelectionChange(before));
+  }
+
+  private async submitWorktreeBranch(prefix: string, branch: string): Promise<void> {
     const input = this.worktreeInput();
-    await input.fill(`/worktree-move ${target.branch}`);
+    await expect(input).toHaveValue(prefix);
+    // Quick switcher places the caret after the prefix on the next frame.
+    // Append only the argument so it can't race a full-field replacement.
+    await input.press("End");
+    await this.page.keyboard.insertText(branch);
+    await expect(input).toHaveValue(prefix + branch);
     await input.press("Enter");
     await expect(this.page.getByRole("dialog", { name: "Quick switcher" })).not.toBeVisible();
-    this.ids.set(session, await this.waitForSelectionChange(before));
   }
 
   async shouldRetainMovedTitle(session: BrowserSessionHandle): Promise<void> {

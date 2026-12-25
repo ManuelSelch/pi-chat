@@ -14,6 +14,7 @@ test.beforeEach(async ({ page }) => {
   await app.chat.sendPrompt("Long conversation");
   await app.chat.shouldShowAssistantReply(latestReply);
   await app.chat.shouldBeIdle();
+  await app.chat.shouldShowLatestReplyInViewport(latestReply);
 });
 
 test.afterEach(async () => { await app.dispose(); });
