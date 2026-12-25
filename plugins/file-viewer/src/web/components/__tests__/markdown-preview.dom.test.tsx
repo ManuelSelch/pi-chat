@@ -31,16 +31,17 @@ function baseView() {
   };
 }
 const toolbar: PluginSidePanelProps<ReactNode> = {
-  renderToolbar: actions => <div role="group" aria-label="Files toolbar">{actions}</div>,
+  renderToolbar: (actions, placement) => <div role="group" aria-label={placement==="start" ? "Files navigation controls" : "Files toolbar"}>{actions}</div>,
   RefreshAction: ({ label, disabled, onRefresh }) => <button aria-label={label} disabled={disabled} onClick={onRefresh}/>,
 };
 function open(overrides:Partial<ReturnType<typeof baseView>>={}) {
   const view={...baseView(),...overrides};
   panel.mockReturnValue(view);
-  return {...render(<MantineProvider><FileViewerContainer {...toolbar}/></MantineProvider>),view};
+  return {...render(<MantineProvider env="test"><FileViewerContainer {...toolbar}/></MantineProvider>),view};
 }
 const firstLineAction=()=>screen.getByRole("button",{name:"Add comment on first line"}) as HTMLButtonElement;
-const wrapAction=()=>screen.queryByRole("button",{name:"Wrap lines"});
+const viewOptions=()=>screen.getByRole("button",{name:"View options"});
+const wrapAction=()=>screen.getByRole("menuitemcheckbox",{name:"Wrap long lines"}) as HTMLButtonElement;
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 
 it("offers Preview only for Markdown and renders the complete file instead of source lines",async()=>{
@@ -75,20 +76,25 @@ it("keeps the mounted source renderer and its comment draft while previewing",as
   expect(screen.getByTestId("source-renderer")).toBe(renderer);
 });
 it("disables the source comment action in Preview and restores it in Source",async()=>{
-  open({state:{...baseView().state,editor:null}});
+  const {view}=open({state:{...baseView().state,editor:null}});
   await screen.findByTestId("source-renderer");
+  const options=viewOptions();
 
   fireEvent.click(screen.getByRole("radio",{name:"Preview"}));
   await waitFor(()=>expect(screen.getByRole("article")).toBeTruthy());
   expect(firstLineAction().disabled).toBe(true);
-  // Wrap is out of the way in Preview but keeps its header slot so controls do not shift.
-  expect(wrapAction()).toBeNull();
-  expect(document.querySelector('[aria-label="Wrap lines"]')?.parentElement?.className).toContain("invisible");
+  expect(viewOptions()).toBe(options);
+  fireEvent.click(options);
+  expect(wrapAction().disabled).toBe(true);
+  fireEvent.click(options);
 
   fireEvent.click(screen.getByRole("radio",{name:"Source"}));
 
   await waitFor(()=>expect(firstLineAction().disabled).toBe(false));
-  expect(wrapAction()).toBeTruthy();
+  fireEvent.click(options);
+  expect(wrapAction().disabled).toBe(false);
+  fireEvent.click(wrapAction());
+  expect(view.onWrap).toHaveBeenCalledOnce();
 });
 it("shows plain source without a view control for non-Markdown files",()=>{
   const plain:FileSnapshot={path:"src/main.ts",hash:"hash",content:"export const value = 1;"};

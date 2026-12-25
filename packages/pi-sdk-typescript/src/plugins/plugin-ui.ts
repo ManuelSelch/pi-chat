@@ -28,8 +28,8 @@ export interface PluginToolbarControls<View> {
 }
 
 export interface PluginSidePanelProps<View> extends PluginToolbarControls<View> {
-  /** Render the returned view from the panel to share its state with the sidebar toolbar. */
-  renderToolbar(actions: View): View;
+  /** Render the returned view in the sidebar toolbar. Start actions precede the tabs; end is the default. */
+  renderToolbar(actions: View, placement?: "start" | "end"): View;
 }
 
 /** Optional child tabs; the plugin owns their identity, selection, and lifecycle. */

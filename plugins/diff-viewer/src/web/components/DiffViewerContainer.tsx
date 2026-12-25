@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
+import { ViewOptions } from "@manuelselch/pi-code-review/navigation";
 import { diffViewerContract } from "../../contract.js";
 import type { LoadDocument } from "./DocumentPreview.js";
 import { useDiffData } from "../hooks/use-diff-data.js";
@@ -43,13 +44,13 @@ export function DiffViewerContainer({ renderToolbar, RefreshAction }: PluginSide
   const failed = available && (context.status==="error" || (!!comparison && diff.status==="error"));
   const loading = available && (context.status==="loading" || (!!comparison && diff.status==="loading"));
   return <>
+    {renderToolbar(<span className="contents" ref={setTreeToolbar}/>, "start")}
     {renderToolbar(<>
-      <span className="contents" ref={setTreeToolbar}/>
+      <ViewOptions wrap={wrap} onToggleWrap={()=>setWrap(current=>!current)} previewing={previewing}/>
       <RefreshAction label="Refresh changes" retryLabel="Retry changes" disabled={!available}
         state={failed ? "error" : loading ? "loading" : "idle"} onRefresh={data.refresh}/>
     </>)}
-    <ComparisonControls wrap={wrap} onToggleWrap={()=>setWrap(current=>!current)} context={context}
-      preferences={data.preferences} update={data.update} commits={commits} disabled={!available} previewing={previewing} filterToolbarRef={setFilterToolbar}/>
+    <ComparisonControls context={context} preferences={data.preferences} update={data.update} commits={commits} disabled={!available} filterToolbarRef={setFilterToolbar}/>
     <DiffViewer treeToolbar={treeToolbar} filterToolbar={filterToolbar} key={JSON.stringify([host.activeSessionId,host.projectPath,comparison,snapshot?.baseCommit])} wrap={wrap} snapshot={snapshot} review={review} organization={data.organization} onOrganizationChange={data.setOrganization} loadDocument={loadDocument} onPreviewingChange={setPreviewing} message={message} error={failed} onRetry={data.refresh}/>
     <ReviewFooter review={review}/>
   </>;

@@ -284,11 +284,12 @@ export class BrowserFilesDriver {
   async shouldDisableSourceCommentAction() {await expect(this.page.getByRole("button",{name:"Add comment on first line",exact:true})).toBeDisabled();}
   private async headerControlsBox() {
     const refresh=await this.page.getByRole("button",{name:"Refresh files",exact:true}).boundingBox();
-    const view=await this.markdownView().boundingBox();
-    return {refresh,view};
+    const mode=this.markdownView();
+    const header=await mode.locator("xpath=ancestor::header[1]").boundingBox();
+    expect(header!.height).toBeLessThanOrEqual(40);
+    return {refresh,view:await mode.boundingBox()};
   }
   async rememberHeaderControls() {this.controls=await this.headerControlsBox();}
-  // A collapsed wrap slot used to shift these controls by a whole icon width; sub-pixel drift is invisible.
   async shouldKeepHeaderControls() {
     const now=await this.headerControlsBox();
     for(const key of ["refresh","view"] as const) {
@@ -297,20 +298,27 @@ export class BrowserFilesDriver {
       expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(2);
     }
   }
-  async shouldHideSourceOnlyActions() {
-    await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toHaveCount(0);
+  async shouldDisableWrappingInPreview() {
+    const options=this.page.getByRole("button",{name:"View options",exact:true});
+    await options.click();
+    await expect(this.page.getByRole("menuitemcheckbox",{name:"Wrap long lines",exact:true})).toBeDisabled();
+    await this.page.keyboard.press("Escape");
     await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-eye")).toBeVisible();
     await expect(this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).locator(".tabler-icon-code")).toBeVisible();
   }
   // The open comment draft keeps the first-line action disabled, so only the wrap action is asserted here.
-  async shouldRestoreSourceActions() {await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toBeVisible();}
+  async shouldRestoreSourceActions() {
+    await this.page.getByRole("button",{name:"View options",exact:true}).click();
+    await expect(this.page.getByRole("menuitemcheckbox",{name:"Wrap long lines",exact:true})).toBeEnabled();
+    await this.page.keyboard.press("Escape");
+  }
   async beginComment(body:string) {
     // Worker highlighting replaces the initial plain rows; wait before targeting a gutter.
     const keyword=this.source().locator("[data-line] span").filter({hasText:/^export$/}).first();
     await expect(keyword).toBeVisible();
     await expect.poll(()=>keyword.evaluate(element=>getComputedStyle(element).color!==getComputedStyle(element.parentElement!).color)).toBe(true);
     const gutter=this.source().locator("[data-column-number]").first();
-    await this.page.getByRole("button",{name:"Wrap lines",exact:true}).hover();
+    await this.page.getByRole("button",{name:"View options",exact:true}).hover();
     await gutter.hover();
     await this.source().getByRole("button",{name:"Add line comment",exact:true}).click();
     await this.page.getByRole("textbox",{name:"Review comment",exact:true}).fill(body);
@@ -394,11 +402,14 @@ export class BrowserFilesDriver {
     const viewer=this.page.getByRole("region",{name:"File viewer",exact:true});
     const source=await this.source().elementHandle();
     const toolbar=this.page.getByRole("group",{name:"Files toolbar",exact:true});
-    const hide=toolbar.getByRole("button",{name:"Hide file tree",exact:true});
+    const leading=this.page.getByRole("group",{name:"Files navigation controls",exact:true});
+    const hide=leading.getByRole("button",{name:"Hide file tree",exact:true});
     await expect(hide.locator(".tabler-icon-list-tree")).toBeVisible();
     const slot=(await hide.boundingBox())!;
     const refresh=(await toolbar.getByRole("button",{name:"Refresh files",exact:true}).boundingBox())!;
-    expect(slot.x+slot.width).toBeCloseTo(refresh.x-2);
+    const panel=(await this.page.getByRole("complementary",{name:"Side panel",exact:true}).boundingBox())!;
+    expect(slot.x-panel.x).toBeLessThan(8);
+    expect(slot.x+slot.width).toBeLessThan(refresh.x);
     expect(slot.height).toBe(refresh.height);
 
     await hide.click();
@@ -407,7 +418,7 @@ export class BrowserFilesDriver {
     await expect(divider).toBeHidden();
     expect((await viewer.boundingBox())!.width).toBeCloseTo((await this.page.getByRole("group",{name:"File browser",exact:true}).boundingBox())!.width);
 
-    const show=toolbar.getByRole("button",{name:"Show file tree",exact:true});
+    const show=leading.getByRole("button",{name:"Show file tree",exact:true});
     expect(await show.boundingBox()).toEqual(slot);
     await show.click();
 

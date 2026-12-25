@@ -50,7 +50,7 @@ function DiffStreamContent({files,wrap=true,review,organization,onOrganizationCh
     diffStyle:"unified",theme:diffTheme,themeType:"dark",overflow:wrap ? "wrap" : "scroll",
     tokenizeMaxLength:128_000,tokenizeMaxLineLength:4096,
     enableLineSelection:true,enableGutterUtility:!!canComment,stickyHeaders:true,
-    layout:{paddingTop:16,paddingBottom:20,gap:20},itemMetrics:{lineHeight:24},
+    layout:{paddingTop:16,paddingBottom:20,gap:20},itemMetrics:{lineHeight:24,diffHeaderHeight:38},
     ...(canComment ? {onGutterUtilityClick:(range,context)=>begin?.(context.item.id,range.side ?? "additions",range.start)} : {}),
     onPostRender:(node,_instance,_phase,context)=>{node.setAttribute("role","region");node.setAttribute("aria-label","Diff for "+context.item.id);},
     onLineEnter:line=>{(line.lineElement.getRootNode() as ShadowRoot).querySelector("[data-utility-button]")?.setAttribute("aria-label","Add line comment");},

@@ -16,7 +16,7 @@ it("keeps filename and parent directory distinct, including root files",()=>{
   view.rerender(<MantineProvider><FileIdentity path="README.md"/></MantineProvider>);
 
   expect(screen.getByText("README.md")).toBeTruthy();
-  expect(screen.getByText("Project root")).toBeTruthy();
+  expect(screen.queryByText("Project root")).toBeNull();
 });
 
 it("keeps selection, folder expansion, trailing status and callbacks accessible",()=>{

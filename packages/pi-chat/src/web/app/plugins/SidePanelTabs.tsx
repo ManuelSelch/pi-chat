@@ -23,8 +23,8 @@ const reveal = (list: HTMLElement) => {
   else if (tab.right > bounds.right) list.scrollLeft += tab.right - bounds.right;
 };
 
-export function SidePanelTabs({ id, tabs, active, launcher, children }: {
-  id: string; tabs: readonly PanelTab[]; active: string | null; launcher: readonly LauncherItem[]; children: ReactNode;
+export function SidePanelTabs({ id, tabs, active, launcher, leading, children }: {
+  id: string; tabs: readonly PanelTab[]; active: string | null; launcher: readonly LauncherItem[]; leading: ReactNode; children: ReactNode;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -52,6 +52,7 @@ export function SidePanelTabs({ id, tabs, active, launcher, children }: {
     document.getElementById(tabId(tab.key))?.focus();
   }
   return <div className="flex min-h-9 min-w-0 shrink-0 items-stretch border-b border-(--mantine-color-default-border)">
+    {leading}
     <div ref={listRef} role="tablist" aria-label="Panel views" className="flex min-w-0 flex-1 items-stretch overflow-x-auto scrollbar-none">
       {tabs.map((tab, index) => {
         const selected = active === tab.key;
