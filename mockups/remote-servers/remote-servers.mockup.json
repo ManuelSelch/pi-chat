@@ -1,7 +1,8 @@
 {
   "label": "Remote servers",
   "revision": "4",
-  "status": "in-review",
+  "status": "approved",
+  "approvedVariant": "host-switcher",
   "variants": [{ "value": "host-switcher", "label": "Host switcher" }],
   "states": [
     { "value": "connected", "label": "Connected" },

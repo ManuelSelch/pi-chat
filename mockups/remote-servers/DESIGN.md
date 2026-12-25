@@ -1,9 +1,8 @@
 # Remote servers
 
-- **Revision:** 4 / host-switcher / in review.
+- **Revision:** 4 / host-switcher / approved. The user explicitly approved this revision in chat.
 - **Goal:** Pick an always-on server, work in a folder there, and return to the same agent after closing the client.
 - **Layout:** One server per workspace. A compact, borderless sidebar switcher shows the active host and connection dot. Its menu lists saved hosts, marks the active host, and has one separate **Add server…** action. The session header keeps its execution host visible even when the sidebar is hidden. Match Pi Chat’s system-aware app theme and 288 px sidebar at desktop widths below 1400 px; omit the sidebar brand and standalone folder button.
 - **Preserve Pi Chat’s project model:** The sidebar groups the selected server’s sessions by their folder. It isn’t a separate project inventory. Use Quick Open (Cmd/Ctrl+O), then **Open folder…** to start a session in a folder on that host. For example, StudioPilot already exists on the sample Linux filesystem but only appears under Projects after you open a session there. Existing repository/worktree grouping is unchanged in intent and not simulated here. No project registration or clone flow in this revision.
 - **Review:** Use **Laptop asleep** in the review toolbar, then **Wake & reconnect** to see completed activity in the same sample session. Review controls stay out of the server menu. **Server unreachable** is a distinct starting state: show the last known session without asserting that it's still running, and never fall back to another server automatically.
 - **Prototype only:** Sample hosts, folder browsing, agent progress, sleep, and connections are simulated. No servers, credentials, Git, files, or persistence. Saved history, local host lifecycle and existing navigation behavior outside this slice are not redesigned.
-- **Question:** Is the execution host clear without changing how Pi Chat discovers projects?
