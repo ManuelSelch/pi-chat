@@ -35,12 +35,21 @@ test('rejects manifests with no selectable variant or state', () => {
   }
 });
 
-test('every manifest has a preview page and existing links retain their routes', () => {
+test('preview URLs forward default and explicit toggle values', () => {
+  const { previewUrl, readSelection } = createMockupRegistry({
+    '../design/sample.mockup.json': { ...sample, toggles: [{ id: 'sidebar', label: 'Sidebar', defaultValue: true }] },
+  });
+
+  assert.equal(previewUrl(readSelection('?page=sample')), '/design/?state=default&sidebar=1&concept=sample&embed=1');
+  assert.equal(previewUrl(readSelection('?page=sample&sidebar=0')), '/design/?state=default&sidebar=0&concept=sample&embed=1');
+});
+
+test('every manifest has a preview page and retained links preserve their routes', () => {
   const { mockupPages, previewUrl, readSelection } = createMockupRegistry(manifests);
 
   for (const page of mockupPages) {
     assert.ok(existsSync(new URL(`${page.path.slice(1)}index.html`, workspace)), `Missing preview for ${page.id}: ${page.path}index.html`);
   }
-  assert.equal(previewUrl(readSelection('?page=organization&variant=sidebar')), '/worktree-experience/?state=normal&sidebar=1&concept=sidebar&embed=1');
+  assert.equal(previewUrl(readSelection('?page=worktree-launcher&state=task')), '/worktree-launcher/?state=task&concept=shared&embed=1');
   assert.equal(previewUrl(readSelection('?page=kaneo-copy-worktree-name')), '/kaneo/?state=populated&concept=copy-name&embed=1');
 });
