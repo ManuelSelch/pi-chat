@@ -9,18 +9,27 @@ export function useTranscriptSelection(sessionId: string, connected: boolean) {
     const transcript = transcriptRef.current;
     if (!transcript || !connected) return;
     let mouseDown = false;
+    let holding = false;
+
+    function hold(next: boolean): void {
+      if (holding === next) return;
+      holding = next;
+      setHeldSession(next ? sessionId : null);
+    }
 
     const update = () => {
+      // Streaming is already held for the gesture. Read the final range on
+      // release rather than inspecting intermediate ranges on every movement.
+      if (mouseDown) return;
       const selection = document.getSelection();
-      const hasRange = selection && !selection.isCollapsed && selection.rangeCount > 0
-        && selection.getRangeAt(0).intersectsNode(transcript);
-      setHeldSession(mouseDown || hasRange ? sessionId : null);
+      hold(!!selection && !selection.isCollapsed && selection.rangeCount > 0
+        && selection.getRangeAt(0).intersectsNode(transcript));
     };
 
     function start(event: MouseEvent): void {
       if (event.button !== 0) return;
       mouseDown = true;
-      update();
+      hold(true);
     }
 
     function end(): void {

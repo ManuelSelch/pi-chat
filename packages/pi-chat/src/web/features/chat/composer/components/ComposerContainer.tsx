@@ -104,6 +104,9 @@ function ComposerContent({ onHeightChange, widgetsDocked, submitting, setSubmitt
   }
 
   function selectionChanged(): void {
+    // Only slash argument completion depends on caret coordinates. Let the
+    // native textarea handle ordinary selection without rerendering it.
+    if (!input.startsWith("/")) return;
     const textarea = composerRef.current;
     if (!textarea) return;
     if (selection.sessionId === app.activeSessionId && selection.start === textarea.selectionStart && selection.end === textarea.selectionEnd) return;

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
+import { Profiler, type ProfilerOnRenderCallback } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionDraftProvider } from "../../../sessions/drafts/stores/SessionDraftProvider.js";
@@ -26,8 +27,9 @@ vi.mock("../../../../app/overlays/OverlayController.js", () => ({ useOverlays: (
 function ComposerContainer(props: { onHeightChange: (height: number) => void; widgetsDocked: boolean }) {
   return <SessionDraftProvider><SessionActionsProvider><ActualComposerContainer {...props} /></SessionActionsProvider></SessionDraftProvider>;
 }
-function mount() {
-  return render(<MantineProvider><ComposerContainer widgetsDocked={false} onHeightChange={() => {}} /></MantineProvider>);
+function mount(onRender?: ProfilerOnRenderCallback) {
+  const composer = <ComposerContainer widgetsDocked={false} onHeightChange={() => {}} />;
+  return render(<MantineProvider>{onRender ? <Profiler id="composer" onRender={onRender}>{composer}</Profiler> : composer}</MantineProvider>);
 }
 function type(input: string, caret = input.length) {
   const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
@@ -120,6 +122,21 @@ describe("composer session actions", () => {
     fireEvent.mouseDown(later);
     expect(chat.inbox.park).toHaveBeenCalledWith("s1");
   });
+});
+
+it("leaves plain-draft selection to the focused textarea without rerendering the composer", () => {
+  const onRender = vi.fn();
+  mount(onRender);
+  const textarea = type("Select this draft");
+  expect(document.activeElement).toBe(textarea);
+  onRender.mockClear();
+
+  textarea.setSelectionRange(0, 6);
+  fireEvent.keyUp(textarea, { key: "ArrowLeft", shiftKey: true });
+  fireEvent.click(textarea);
+
+  expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe("Select");
+  expect(onRender).not.toHaveBeenCalled();
 });
 
 describe("composer argument completion", () => {
