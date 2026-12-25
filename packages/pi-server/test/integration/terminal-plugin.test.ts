@@ -48,7 +48,7 @@ test("Output reads are bounded and non-destructive without blocking chat or othe
   await app.shouldBoundOutputAndReportHistoryGap();
   await app.shouldPreserveUnicodeAndAnsiAcrossChunks();
   await app.shouldGiveTwoReadersIndependentCursors();
-});
+}, 20_000);
 
 for (const action of ["session-close", "session-replace", "plugin-disable", "plugin-restart", "server-shutdown"] as const) {
   test(`Terminal releases its shell and child processes on ${action}`, async () => {

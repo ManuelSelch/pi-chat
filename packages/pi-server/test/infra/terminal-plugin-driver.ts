@@ -22,6 +22,17 @@ class Runtime extends FakeRuntimeAdapter {
   override snapshot() { return { ...super.snapshot(), projectPath: this.directory }; }
 }
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const outputDone = "OUTPUT_DONE";
+const outputPhaseTimeoutMs = 5000;
+
+async function withinOutputPhase<T>(phase: string, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const signal = AbortSignal.timeout(outputPhaseTimeoutMs);
+  try { return await run(signal); }
+  catch (error) {
+    if (!signal.aborted) throw error;
+    throw new Error(`Timed out ${phase} after ${outputPhaseTimeoutMs}ms`, { cause: error });
+  }
+}
 
 export class TerminalPluginDriver {
   private server?: PiServer;
@@ -39,6 +50,8 @@ export class TerminalPluginDriver {
   private inputCalls = 0;
   private previousGeneration = "";
   private waiting?: Promise<unknown>;
+  private readSettled = false;
+  private completedOutputCursor = 0;
   private outputReads: TerminalRead[] = [];
   private shutdown = false;
   private orphanPid = 0;
@@ -107,8 +120,8 @@ export class TerminalPluginDriver {
     this.shellPids.set(session, Number(await readFile(this.path(session, "shell.pid"), "utf8")));
   }
   private async write(session: Session, data: string) { return unwrap(await this.rpc.write({ ...this.target(session), data })); }
-  private async read(session: Session): Promise<TerminalRead> {
-    const result = unwrap(await this.rpc.read({ ...this.target(session), cursor: this.cursors.get(session) ?? 0, wait: true }));
+  private async read(session: Session, signal?: AbortSignal): Promise<TerminalRead> {
+    const result = unwrap(await this.rpc.read({ ...this.target(session), cursor: this.cursors.get(session) ?? 0, wait: true }, { signal }));
     this.cursors.set(session, result.cursor);
     this.outputs.set(session, (this.outputs.get(session) ?? "") + result.data);
     return result;
@@ -193,38 +206,60 @@ export class TerminalPluginDriver {
   }
   async shouldKeepOtherSessionUsable(): Promise<void> { await this.shouldUseNamedProject("second"); }
   async beginWaitingForOutput(): Promise<void> {
-    while ((await this.read("first")).data) { /* drain before installing an idle read */ }
-    this.waiting = this.rpc.read({ ...this.target("first"), cursor: this.cursors.get("first")!, wait: true }).catch(error => error);
+    await withinOutputPhase("draining terminal output before an idle read", async signal => {
+      while ((await this.read("first", signal)).data) { /* drain before installing an idle read */ }
+    });
+    this.readSettled = false;
+    this.waiting = this.rpc.read({ ...this.target("first"), cursor: this.cursors.get("first")!, wait: true })
+      .catch(error => error).finally(() => { this.readSettled = true; });
   }
   async shouldCompleteOtherRequestsWhileReadWaits(): Promise<void> {
-    const started = Date.now();
     await this.client!.request("session.snapshot", {}, this.ids.get("second")!);
+    expect(this.readSettled, "chat snapshot should finish before the idle read").toBe(false);
+    const state = unwrap(await this.rpc.open({ sessionId: this.ids.get("first")! }));
+    expect(this.readSettled, "reopening the terminal should finish before the idle read").toBe(false);
+    expect(state.generation).toBe(this.states.get("first")!.generation);
     await this.write("first", "printf 'nonblocking\\n'\r");
-    expect(Date.now() - started).toBeLessThan(800);
   }
   async produceOutputBeyondRetentionLimit(): Promise<void> {
     await this.waiting;
-    await writeFile(this.path("first", "output.cjs"), `process.stdout.write('🧪é\\x1b[32mOK\\x1b[0m\\n'.repeat(50000)+'OUTPUT_DONE\\n')`);
+    const line = "🧪é\u001b[32mOK\u001b[0m\n";
+    const repetitions = Math.ceil(MAX_HISTORY_BYTES / Buffer.byteLength(line)) + 1024;
+    // Keep the command in the foreground so the shell cannot append a prompt during replay.
+    await writeFile(this.path("first", "output.cjs"), `process.stdout.write(${JSON.stringify(line)}.repeat(${repetitions}) + ${JSON.stringify(outputDone)}); process.stdin.resume();`);
     await this.write("first", `${quote(process.execPath)} output.cjs\r`);
     // Read an independent cursor so the stale cursor remains available for the gap assertion.
-    let cursor = this.cursors.get("first")!;
-    await expect.poll(async () => {
-      const output = unwrap(await this.rpc.read({ ...this.target("first"), cursor, wait: true })); cursor = output.cursor;
-      return output.data;
-    }, { timeout: 5000 }).toContain("OUTPUT_DONE");
+    await withinOutputPhase(`waiting for ${outputDone}`, async signal => {
+      let cursor = this.cursors.get("first")!;
+      let tail = "";
+      for (;;) {
+        const output = unwrap(await this.rpc.read({ ...this.target("first"), cursor, wait: true }, { signal }));
+        cursor = output.cursor;
+        const data = (output.historyGap ? "" : tail) + output.data;
+        if (data.includes(outputDone)) {
+          this.completedOutputCursor = cursor;
+          return;
+        }
+        tail = data.slice(1 - outputDone.length);
+      }
+    });
   }
   async shouldBoundOutputAndReportHistoryGap(): Promise<void> {
     this.outputReads = [];
-    let cursor = 0;
-    do {
-      const output = unwrap(await this.rpc.read({ ...this.target("first"), cursor, wait: true }));
-      this.outputReads.push(output);
-      expect(Buffer.byteLength(output.data)).toBeLessThanOrEqual(MAX_READ_BYTES);
-      expect(output.cursor).toBeGreaterThanOrEqual(cursor);
-      cursor = output.cursor;
-    } while (!this.outputReads.at(-1)!.data.includes("OUTPUT_DONE"));
+    await withinOutputPhase("replaying retained terminal output", async signal => {
+      let cursor = 0;
+      while (cursor < this.completedOutputCursor) {
+        const output = unwrap(await this.rpc.read({ ...this.target("first"), cursor, wait: false }, { signal }));
+        this.outputReads.push(output);
+        expect(Buffer.byteLength(output.data)).toBeLessThanOrEqual(MAX_READ_BYTES);
+        expect(output.cursor, "retained output should advance the read cursor").toBeGreaterThan(cursor);
+        cursor = output.cursor;
+      }
+    });
     expect(this.outputReads[0]!.historyGap).toBe(true);
-    expect(Buffer.byteLength(this.outputReads.map(value => value.data).join(""))).toBeLessThanOrEqual(MAX_HISTORY_BYTES);
+    const data = this.outputReads.map(value => value.data).join("");
+    expect(data).toContain(outputDone);
+    expect(Buffer.byteLength(data)).toBeLessThanOrEqual(MAX_HISTORY_BYTES);
   }
   async shouldPreserveUnicodeAndAnsiAcrossChunks(): Promise<void> {
     const data = this.outputReads.map(value => value.data).join("");
