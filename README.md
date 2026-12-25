@@ -1,8 +1,10 @@
-# Pi workspace
+# Pi Make
 
-[![Pi Chat workspace, session navigation, Quick Switcher, and light mode](packages/pi-chat/docs/images/showcase/pi-chat-showcase.png)](packages/pi-chat/docs/images/showcase/pi-chat-showcase.png)
+Build, test, and review with Pi.
 
-- [Pi Chat](packages/pi-chat/README.md): browser application and Pi launcher extension.
+[![Pi Make workspace, session navigation, Quick Switcher, and light mode](packages/pi-chat/docs/images/showcase/pi-chat-showcase.png)](packages/pi-chat/docs/images/showcase/pi-chat-showcase.png)
+
+- [Pi Make](packages/pi-chat/README.md): browser application and Pi launcher extension.
 - [Pi Server](packages/pi-server/README.md): HTTP/WebSocket hosting and Pi runtime integration.
 - [TypeScript SDK](packages/pi-sdk-typescript/README.md): protocol, client transport and synchronized state.
 - [Diff viewer plugin](plugins/diff-viewer/README.md): read-only Git comparisons in the optional right side panel.

@@ -89,7 +89,7 @@ enum ServerConnection: String { case stopped, managed, external }
 
         guard (result.1 as? HTTPURLResponse)?.statusCode == 200,
               let instance = try? JSONDecoder().decode(Instance.self, from: result.0), instance.pid > 0,
-              await ready() else { throw DesktopFailure("The local port is in use, but it does not serve a ready Pi Chat workspace.") }
+              await ready() else { throw DesktopFailure("The local port is in use, but it does not serve a ready Pi Make workspace.") }
         let managed = (try? Data(contentsOf: config.lifecycle.appending(path: "running.json")))
             .flatMap { try? JSONDecoder().decode(Instance.self, from: $0) }
         guard let id = instance.id, instance == managed else { return (.external, nil) }
@@ -130,7 +130,7 @@ enum ServerConnection: String { case stopped, managed, external }
             .appending(path: "packages/pi-chat/src/generated/plugin-settings.json")
         do { return try JSONDecoder().decode([PluginSettingsSchema].self, from: Data(contentsOf: path)) }
         catch let error as CocoaError where error.code == .fileReadNoSuchFile { return [] }
-        catch { throw DesktopFailure("Could not read the desktop plugin settings catalog. Rebuild Pi Chat and retry.") }
+        catch { throw DesktopFailure("Could not read the desktop plugin settings catalog. Rebuild Pi Make and retry.") }
     }
 
     func settingsStatus() async throws -> [String: String] {

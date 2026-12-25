@@ -1,6 +1,6 @@
 # Package releases
 
-- SDK and Server remain separately packable packages in the Pi Chat workspace.
+- SDK and Server remain separately packable packages in the Pi Make workspace.
 - Install once at the monorepo root: `npm ci --ignore-scripts`.
 - Run the complete root Pi pipeline, including `verify:packages` and `verify:protocol`.
 - `verify:packages` builds SDK → Server and tests both tarballs in isolated consumers, without workspace links or frontend dependencies.

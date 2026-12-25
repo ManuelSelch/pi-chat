@@ -4,7 +4,7 @@
 |---|---|---|
 | pi-server workspace | Server behavior, public exports/CLI, compiled loopback fixture, isolation and shutdown receipt | `npm test`, `npm run typecheck`, `npm run verify:package` |
 | [pi-sdk-swift](https://github.com/ManuelSelch/pi-sdk-swift/tree/main/integration) | Swift unit/probe tests and real URLSession compatibility against its locked published npm server | Root `swift build` / `swift test`; separate integration npm install/test |
-| Pi Chat | Web/Node application and installed-dependency acceptance | Chat unit, browser, build and lifecycle suites; no Swift harness or SDK bundle |
+| Pi Make | Web/Node application and installed-dependency acceptance | Chat unit, browser, build and lifecycle suites; no Swift harness or SDK bundle |
 
 The fixture is a public **compiled server export**, not Swift source. It owns the
 private canonical workspace, fake deterministic runtime, ephemeral loopback

@@ -2,7 +2,7 @@
 
 - Start with the [architecture map](architecture.md); this page explains the retained behavior and lifecycle details.
 
-Pi Chat consists of a browser application and the Chat backend, a thin Node.js wrapper around Pi Server.
+Pi Make consists of a browser application and the Chat backend, a thin Node.js wrapper around Pi Server.
 Chat, Server, feature plugins and the TypeScript SDK share this [npm workspace](monorepo.md), while retaining separate package APIs. The server runs Pi sessions; the TypeScript SDK owns the v2
 wire contract, transport and synchronized session projections. The browser owns
 navigation, drafts, focus and presentation. There is no v1 compatibility path.

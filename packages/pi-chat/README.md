@@ -1,4 +1,4 @@
-# Pi Chat
+# Pi Make
 
 A local browser workspace for [Pi](https://github.com/earendil-works/pi), using your existing credentials, extensions, tools, and persistent sessions.
 

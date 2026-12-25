@@ -1,9 +1,9 @@
 # Follow-up Review
 
-- Optional bundled Pi Chat plugin. Enable **Follow-up Review** in Settings → Plugins, then open its side panel in a worktree session.
+- Optional bundled Pi Make plugin. Enable **Follow-up Review** in Settings → Plugins, then open its side panel in a worktree session.
 - The host runs the local worktree-analysis bridge (`plugin_review.py`), not a second classifier. Install the existing worktree-analysis scripts and native Jev checkout on the host. The default script is `$PI_CODING_AGENT_DIR/scripts/worktree-analysis/plugin_review.py` (default agent directory `~/.pi/agent`); a trusted admin can set `PI_FOLLOW_UP_REVIEW_BRIDGE` to an absolute path.
 - The bridge runs `/usr/bin/python3` by default and requires Python 3.10+. If the system Python is older or absent, set `PI_FOLLOW_UP_REVIEW_PYTHON` to an absolute path in a trusted Python installation. The bridge looks up Node beside the running host's Node executable and in system directories, not on the inherited `PATH`.
-- Start the Pi Chat host with Node 24+, `OPENROUTER_API_KEY`, and `PI_FOLLOW_UP_MODEL` set to the OpenRouter model slug for explanations. Jev still uses `JEV_PROVIDER` (OpenRouter by default; TypeSafe requires its own key). The explanation model must support JSON object output.
+- Start the Pi Make host with Node 24+, `OPENROUTER_API_KEY`, and `PI_FOLLOW_UP_MODEL` set to the OpenRouter model slug for explanations. Jev still uses `JEV_PROVIDER` (OpenRouter by default; TypeSafe requires its own key). The explanation model must support JSON object output.
 - **Scan worktree** reads local sessions. Review the frozen batch, both destinations, and the potential explanation excerpts, then approve once. Jev ranks up to 40 packets. Only its top five get explanation calls. No send happens during prepare or Cancel. Source locations are not included as metadata in provider requests; excerpts themselves are unredacted.
 - Inline citations reveal excerpts and their local source location. The plugin never changes a session or instructions, edits labels in source history, or starts a fix. Manual marks and active results are held in memory for the active view; leaving the session or restarting the host clears them.
 - Explanation failures retain their source excerpts. A failed Jev batch produces no partial ranking; rescan and reapprove before retrying.

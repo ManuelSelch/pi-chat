@@ -23,7 +23,7 @@ afterEach(async () => { await app?.dispose(); app = undefined; });
 
 it("retains the conversation after reconnect", async () => {
   app = await PiChatDriver.start({
-    responses: [{ prompt: "Hello", reply: "Hello from Pi Chat." }],
+    responses: [{ prompt: "Hello", reply: "Hello from Pi Make." }],
   });
 
   await app.chat.sendPrompt("Hello");
@@ -33,7 +33,7 @@ it("retains the conversation after reconnect", async () => {
   app.browser.shouldBeUsable();
   app.chat.shouldContainMessages([
     { role: "user", text: "Hello" },
-    { role: "assistant", text: "Hello from Pi Chat." },
+    { role: "assistant", text: "Hello from Pi Make." },
   ]);
   app.chat.shouldHaveMessageCount(2);
   app.chat.shouldHaveNoDuplicateMessages();

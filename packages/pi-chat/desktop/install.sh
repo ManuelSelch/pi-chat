@@ -22,7 +22,8 @@ umask 077
 destination="${destination:-$state}"
 mkdir -p "$state" "$destination"
 destination="$(cd "$destination" && pwd -P)"
-bundle="$destination/Pi Chat.app"
+app_name="Pi Make"
+bundle="$destination/$app_name.app"
 if [[ -L "$bundle" ]]; then
   echo "Refusing to replace a symbolic link at $bundle." >&2
   exit 1
@@ -36,7 +37,7 @@ if [[ -e "$bundle" ]]; then
 fi
 check_not_running() {
   if /bin/ps -Aww -o command= | /usr/bin/grep -Fx "$bundle/Contents/MacOS/PiChat" >/dev/null; then
-    echo "Quit this copy of Pi Chat before reinstalling: $bundle" >&2
+    echo "Quit this copy of $app_name before reinstalling: $bundle" >&2
     exit 1
   fi
 }
@@ -50,7 +51,8 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
-contents="$temp/Pi Chat.app/Contents"
+staged_bundle="$temp/$app_name.app"
+contents="$staged_bundle/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 cp "$desktop/lifecycle/infra/"*.mjs "$contents/Resources/"
 cp "$desktop/../src/host/lifecycle/"{service,worker,plugin-settings-pipe,desktop-plugin-control}.mjs "$contents/Resources/"
@@ -60,7 +62,7 @@ cp "$desktop/resources/PiChat.icns" "$contents/Resources/PiChat.icns"
   "$desktop"/lifecycle/{app,infra,ui}/*.swift "$desktop"/plugin-settings/*.swift -o "$contents/MacOS/PiChat"
 
 /usr/bin/plutil -create xml1 "$contents/Info.plist"
-for entry in CFBundleExecutable:PiChat CFBundleName:"Pi Chat" CFBundleIdentifier:"com.manuelselch.pi-chat.desktop.$port" CFBundlePackageType:APPL CFBundleVersion:1; do
+for entry in CFBundleExecutable:PiChat CFBundleName:"$app_name" CFBundleDisplayName:"$app_name" CFBundleIdentifier:"com.manuelselch.pi-chat.desktop.$port" CFBundlePackageType:APPL CFBundleVersion:1; do
   /usr/bin/plutil -insert "${entry%%:*}" -string "${entry#*:}" "$contents/Info.plist"
 done
 for key in Checkout NodePath NpmPath StatePath; do
@@ -75,7 +77,7 @@ done
 /usr/bin/plutil -insert CFBundleIconFile -string PiChat.icns "$contents/Info.plist"
 /usr/bin/plutil -insert Port -integer "$port" "$contents/Info.plist"
 /usr/bin/plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$contents/Info.plist"
-/usr/bin/codesign --force --sign - "$temp/Pi Chat.app"
+/usr/bin/codesign --force --sign - "$staged_bundle"
 
 if [[ ! -s "$state/current" ]]; then
   version="$(/usr/bin/uuidgen)"
@@ -88,7 +90,7 @@ if [[ ! -s "$state/current" ]]; then
 fi
 check_not_running
 if [[ -e "$bundle" ]]; then mv "$bundle" "$temp/previous.app"; fi
-if ! mv "$temp/Pi Chat.app" "$bundle"; then
+if ! mv "$staged_bundle" "$bundle"; then
   if [[ -e "$temp/previous.app" && ! -e "$bundle" && ! -L "$bundle" ]]; then
     mv "$temp/previous.app" "$bundle"
   fi

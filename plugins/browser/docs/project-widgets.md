@@ -2,7 +2,7 @@
 
 ## Configure a Managed App
 
-- On the Pi Chat host, create `~/.pi/pi-chat/plugins/browser/project-widgets.json`. A host can override the file with `PI_CHAT_PROJECT_WIDGETS_FILE`.
+- On the Pi Make host, create `~/.pi/pi-chat/plugins/browser/project-widgets.json`. A host can override the file with `PI_CHAT_PROJECT_WIDGETS_FILE`.
 - From the repository, run `git rev-parse --path-format=absolute --git-common-dir`. Use the canonical path (resolve symlinks) as the key. Linked worktrees print the same Git common directory; separate clones have different keys.
 - Add one entry per widget. Example for a Vite app whose package has a `dev` script:
 
@@ -27,6 +27,6 @@
 
 ## Ownership and limits
 
-- Definitions are trusted host-local configuration. No repository file or browser RPC can register a command. Only configure repos and commands you trust: they run with the Pi Chat host user's permissions. Logs are bounded, held in memory, and available to clients of that host.
+- Definitions are trusted host-local configuration. No repository file or browser RPC can register a command. Only configure repos and commands you trust: they run with the Pi Make host user's permissions. Logs are bounded, held in memory, and available to clients of that host.
 - The tab is shared at the repository level; the process and status are keyed by canonical worktree and widget ID. Sessions in one checkout reuse an instance, and stopping it in one session stops it for that checkout only. Host/plugin shutdown stops owned processes; the host does not replay starts on restart.
 - Managed Apps require a POSIX host with `lsof` and `ps` to verify that the expected process group owns the responding port. The browser must be able to reach the host's loopback app and the app must allow iframe embedding. Managed App tabs are hidden when the workspace connects to a different backend host/port. No proxy or remote port forwarding is provided.

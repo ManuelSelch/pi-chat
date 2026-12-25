@@ -1,8 +1,8 @@
 # Pi Server Protocol — V2
 
-**Implemented wire version: `2`. The coordinated server, TypeScript SDK and Pi Chat cutover is complete; v1 is unsupported.**
+**Implemented wire version: `2`. The coordinated server, TypeScript SDK and Pi Make cutover is complete; v1 is unsupported.**
 
-The authoritative Zod protocol, domain schemas, generated JSON Schemas and fixtures live in the `packages/pi-sdk-typescript` workspace. Chat consumes its public `@manuelselch/pi-sdk/protocol` entry and `/protocol/schema/**` and `/protocol/fixtures/**` artifacts. This document retains the server-side v2 protocol reference; no v1 negotiation or compatibility path exists. The historical cutover verification remains in Pi Chat's Git history.
+The authoritative Zod protocol, domain schemas, generated JSON Schemas and fixtures live in the `packages/pi-sdk-typescript` workspace. Chat consumes its public `@manuelselch/pi-sdk/protocol` entry and `/protocol/schema/**` and `/protocol/fixtures/**` artifacts. This document retains the server-side v2 protocol reference; no v1 negotiation or compatibility path exists. The historical cutover verification remains in Pi Make's Git history.
 
 ## 1. Boundaries
 
@@ -10,7 +10,7 @@ The authoritative Zod protocol, domain schemas, generated JSON Schemas and fixtu
 - **SDK:** transport, typed requests/results, session projections and reconnect.
 - **Application:** tabs, focus, navigation, layout and input drafts. These have no protocol messages.
 - The client chooses which saved session to open, or creates a new one. Selecting a project's latest session is not a server operation.
-- Closing a Pi Chat tab removes the local view, not the runtime. The runtime remains available in the session sidebar and can keep working. Hiding a view or disconnecting also leaves runtimes alive. Explicit `session.close` tears down the shared runtime and notifies every connected client.
+- Closing a Pi Make tab removes the local view, not the runtime. The runtime remains available in the session sidebar and can keep working. Hiding a view or disconnecting also leaves runtimes alive. Explicit `session.close` tears down the shared runtime and notifies every connected client.
 
 ## 2. Connection
 

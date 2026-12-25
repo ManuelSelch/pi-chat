@@ -23,7 +23,7 @@ import AppKit
         app.setActivationPolicy(.regular)
         guard let config = DesktopConfig() else {
             let alert = NSAlert()
-            alert.messageText = "Pi Chat installation is incomplete"
+            alert.messageText = "Pi Make installation is incomplete"
             alert.informativeText = "Run the desktop installer again."
             alert.runModal()
             return
@@ -118,7 +118,7 @@ import AppKit
         Task {
             defer { setBusy(false) }
             while true {
-                workspace.status("Starting Pi Chat…")
+                workspace.status("Starting Pi Make…")
                 do {
                     server = try await runtime.connection()
                     if server == .stopped {
@@ -188,7 +188,7 @@ import AppKit
         guard !runningOperation, !workspace.hasSheet, server == .managed else { return }
         workspace.show()
         setBusy(true)
-        workspace.status("Building Pi Chat…")
+        workspace.status("Building Pi Make…")
         Task {
             let candidate = UUID()
             do { try await runtime.build(candidate) }
@@ -201,7 +201,7 @@ import AppKit
             defer { setBusy(false) }
             let session = await workspace.session()
             if session.busy {
-                guard await workspace.ask("Restart Pi Chat?",
+                guard await workspace.ask("Restart Pi Make?",
                     "Restarting may interrupt active runs. Saved conversations are kept.", accept: "Restart", cancel: "Not Now") else {
                     runtime.discard(candidate)
                     workspace.status(nil)
@@ -211,12 +211,12 @@ import AppKit
             do {
                 let previous = try runtime.config.savedVersion()
                 let path = (await workspace.session()).path
-                workspace.status("Restarting Pi Chat…")
+                workspace.status("Restarting Pi Make…")
                 do {
                     try await runtime.replace(with: candidate)
                     try Data(candidate.uuidString.utf8).write(to: runtime.config.currentFile, options: .atomic)
                     workspace.open(resuming: path)
-                    workspace.status("Pi Chat updated")
+                    workspace.status("Pi Make updated")
                     runtime.discard(previous)
                 } catch {
                     // Restore through the same verified controller; never delete a build unless its process was replaced.

@@ -1,8 +1,8 @@
 # Pi Server Protocol — V2
 
-**Implemented wire version: `2`. The coordinated server, TypeScript SDK and Pi Chat cutover is complete; v1 is unsupported.**
+**Implemented wire version: `2`. The coordinated server, TypeScript SDK and Pi Make cutover is complete; v1 is unsupported.**
 
-The shared protocol is owned by this repository: [Zod source](src/protocol/v2.ts), reusable [domain schemas](src/protocol/models.ts), generated [JSON Schemas](protocol/schema/v2/) and [fixtures](protocol/fixtures/v2/). The server exposes v2 only, with no v1 negotiation or compatibility path. Pi Chat retains the historical cutover verification.
+The shared protocol is owned by this repository: [Zod source](src/protocol/v2.ts), reusable [domain schemas](src/protocol/models.ts), generated [JSON Schemas](protocol/schema/v2/) and [fixtures](protocol/fixtures/v2/). The server exposes v2 only, with no v1 negotiation or compatibility path. Pi Make retains the historical cutover verification.
 
 ## 1. Boundaries
 
@@ -10,7 +10,7 @@ The shared protocol is owned by this repository: [Zod source](src/protocol/v2.ts
 - **SDK:** transport, typed requests/results, session projections and reconnect.
 - **Application:** tabs, focus, navigation, layout and input drafts. These have no protocol messages.
 - The client chooses which saved session to open, or creates a new one. Selecting a project's latest session is not a server operation.
-- Pi Chat currently closes a runtime when its tab closes. That remains an application policy: call `session.close`, then remove the local tab. Failure retains/restores the tab. Hiding a view or disconnecting does not itself close anything.
+- Pi Make currently closes a runtime when its tab closes. That remains an application policy: call `session.close`, then remove the local tab. Failure retains/restores the tab. Hiding a view or disconnecting does not itself close anything.
 
 ## 2. Connection
 

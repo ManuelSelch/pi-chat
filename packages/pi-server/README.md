@@ -1,7 +1,7 @@
 # Pi Server
 
 - Local HTTP/WebSocket host for Pi coding-agent sessions, with a compiled CLI, embedding API, extension integration and v2 protocol support.
-- Source lives in the [Pi Chat monorepo](../../docs/monorepo.md), with independent public exports and packability.
+- Source lives in the [Pi Make monorepo](../../docs/monorepo.md), with independent public exports and packability.
 - Requires Node >=22.19 (CI: Node 24). Standalone restart requires POSIX `/bin/sh`.
 - No built-in authentication: keep it on loopback or behind a trusted authenticated TLS proxy. Tools run with the host user's permissions.
 

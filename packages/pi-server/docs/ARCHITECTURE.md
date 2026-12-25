@@ -23,7 +23,7 @@ The composition roots are [`src/index.ts`](../src/index.ts) (embedding API) and
 
 External boundaries, intentionally not diagram boxes:
 
-- Clients (including Pi Chat and native SDK consumers) connect to HTTP `/health` and WebSocket `/ws`. Optional static assets and SPA fallback are supplied explicitly; the package contains no frontend.
+- Clients (including Pi Make and native SDK consumers) connect to HTTP `/health` and WebSocket `/ws`. Optional static assets and SPA fallback are supplied explicitly; the package contains no frontend.
 - `@manuelselch/pi-sdk/protocol` owns wire schemas. It is a package dependency, not copied server protocol source.
 - `@earendil-works/pi-coding-agent` supplies agent runtimes, session persistence, providers and extension loading; the runtime factory enables codemode, tool search and MCP.
 - Local disk holds Pi session histories and separate project metadata (by default `getAgentDir()/pi-chat/projects.json`). Catalogue reads do not turn metadata operations into rewrites of original Pi histories.

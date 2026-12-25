@@ -58,7 +58,7 @@ import WebKit
                 try await runtime.reloadSettings(schema, rebuild: rebuild)
                 return try await runtime.settingsStatus()
             }), contentWorld: .page, name: "piChatPluginSettings")
-        window.title = "Pi Chat"
+        window.title = "Pi Make"
         window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 520, height: 400)
@@ -151,7 +151,7 @@ import WebKit
 
     func startupFailure(_ error: Error, log: URL) async -> Bool {
         let alert = NSAlert(error: error)
-        alert.messageText = "Pi Chat couldn’t start"
+        alert.messageText = "Pi Make couldn’t start"
         alert.informativeText = error.localizedDescription
         alert.buttons.first?.title = "Retry"
         alert.addButton(withTitle: "Open Log File")

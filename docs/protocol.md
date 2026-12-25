@@ -1,6 +1,6 @@
 # Protocol integration boundary
 
-Pi Chat consumes **wire version 2 only** through `PiClient` and
+Pi Make consumes **wire version 2 only** through `PiClient` and
 `@manuelselch/pi-sdk/protocol`. Package versions and wire versions are different.
 The [TypeScript SDK](../packages/pi-sdk-typescript/README.md) owns the
 Zod schemas, domain models, generated JSON Schemas and fixtures. Its public
@@ -105,7 +105,7 @@ There is no offline mutation queue, replay journal or implicit heartbeat.
 Open/create theme metadata is required. Snapshot, reload and initialization do
 not provide replacement palettes. The SDK retains eligible same-server runtime
 cache entries across reconnect, and clears them on runtime removal/replacement
-or server-instance changes. Pi Chat's application theme is independent
+or server-instance changes. Pi Make's application theme is independent
 of this cache; see [themes](../packages/pi-chat/docs/configuration.md#pi-themes).
 
 ## Verification ownership

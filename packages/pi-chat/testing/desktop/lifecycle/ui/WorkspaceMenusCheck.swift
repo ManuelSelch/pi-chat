@@ -4,6 +4,11 @@ import AppKit
     static func main() {
         let app = NSApplication.shared
         let appMenu = makeApplicationMenu(settingsItem: NSMenuItem())
+        guard appMenu.title == "Pi Make",
+              ["About Pi Make", "Hide Pi Make", "Quit Pi Make"].allSatisfy({ appMenu.item(withTitle: $0) != nil }) else {
+            FileHandle.standardError.write(Data("Missing Pi Make application menu branding\n".utf8))
+            exit(1)
+        }
         checkShortcut(in: appMenu, key: "h", modifiers: .command, action: "hide:", target: app)
         checkShortcut(in: appMenu, key: "h", modifiers: [.command, .option], action: "hideOtherApplications:", target: app)
         checkShortcut(in: appMenu, key: "q", modifiers: .command, action: "terminate:", target: app)

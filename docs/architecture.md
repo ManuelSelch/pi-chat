@@ -1,6 +1,6 @@
 # Architecture map
 
-- Pi Chat is a browser shell over Pi, not a second agent engine.
+- Pi Make is a browser shell over Pi, not a second agent engine.
 - Chat backend and Pi Server run in **one Node.js process**. The browser connects over WebSocket; the SDK is a library, not another service.
 - Read [core scope](core.md) for capability classification and [architecture details](architecture-details.md) only when a specific behavior needs explanation.
 

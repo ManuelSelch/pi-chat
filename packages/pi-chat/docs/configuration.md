@@ -25,9 +25,9 @@ package with `pi install ./packages/pi-chat`. This registers these Pi commands:
 runs the compiled backend with Node. Generated `dist/` artifacts are local and
 are not committed. See [Development](../../../docs/development.md) for the watch-mode workflow.
 
-## Pi Chat version
+## Pi Make version
 
-- Settings shows a small Pi Chat build identifier at its bottom-left edge: the exact Git tag for a clean tagged frontend build, otherwise **dev** (no commit hash).
+- Settings shows a small Pi Make build identifier at its bottom-left edge: the exact Git tag for a clean tagged frontend build, otherwise **dev** (no commit hash).
 - Tag detection uses system Git at `/usr/bin/git` on macOS/Linux, never `PATH`; unavailable Git also yields **dev**.
 - Server and SDK package versions remain internal packaging metadata. Settings does not display or fetch them; Chat’s former `/api/pi-chat/version` route is removed.
 
@@ -38,7 +38,7 @@ npm CLI installed alongside the running Node executable on macOS/Linux. Standard
 Homebrew and Node/npm distributions may use a sibling `npm` symlink. Missing or
 unsupported layouts fail clearly rather than searching `PATH` or trusting
 `npm_execpath`; a failed restart build leaves the current server running. Install
-npm alongside the Node installation used to launch Pi Chat to resolve this error.
+npm alongside the Node installation used to launch Pi Make to resolve this error.
 The installation, repository and downstream build-tool environment must remain trusted.
 
 ## Environment variables
@@ -57,10 +57,10 @@ The installation, repository and downstream build-tool environment must remain t
 
 ## Saved servers
 
-- Run Pi Chat on each always-on host you want to use. Check out repositories and configure Pi, Git access and project dependencies on that host. Projects still come from that server's live and saved sessions; **Quick Open → Open folder…** starts a session in an existing folder on the selected server.
+- Run Pi Make on each always-on host you want to use. Check out repositories and configure Pi, Git access and project dependencies on that host. Projects still come from that server's live and saved sessions; **Quick Open → Open folder…** starts a session in an existing folder on the selected server.
 - On the remote host, set `PI_SERVER_ALLOWED_BROWSER_ORIGINS` for the service and restart it once to apply. Use the exact origin of the workspace you open on your laptop, including its port when non-default. Example: `PI_SERVER_ALLOWED_BROWSER_ORIGINS=http://127.0.0.1:8788`. Multiple origins are comma-separated; omit paths, slashes at the end and wildcards. Unset means the existing same-host policy. Only add workspace origins you control and trust.
 - Enable the browser-only **Saved Servers** plugin (on by default). In **Quick Open → Switch server…**, choose **Add server…** and enter a name and the remote service's HTTP(S) origin. An HTTPS workspace requires an HTTPS remote; credentials and URL query strings are not accepted. The remote URL must be reachable over your VPN and the proxy must forward WebSocket upgrades.
-- The plugin saves names and origins in this workspace's browser/app storage. Pi Chat separately owns the active endpoint. Switching reloads the UI without stopping agents or moving sessions and asks before discarding unsent drafts. Sessions, terminals and files use the selected server; reopening the client at Home lets you select the running session again.
+- The plugin saves names and origins in this workspace's browser/app storage. Pi Make separately owns the active endpoint. Switching reloads the UI without stopping agents or moving sessions and asks before discarding unsent drafts. Sessions, terminals and files use the selected server; reopening the client at Home lets you select the running session again.
 - An unreachable server does not trigger automatic fallback. Use **Back to This Mac** (or the original server's label) in the switcher. If the plugin is disabled, use **Settings → Server → Back to This Mac**. Returning leaves the original endpoint configuration intact.
 - Keep the remote listener behind a trusted VPN firewall or authenticated proxy. An origin allowlist is not authentication. Desktop server lifecycle and native plugin controls refer to the local backend, not a named remote.
 - Managed preview URLs are local to the execution host, so the client doesn't embed them across hosts. Use **Previews → Open URL…** with an address you made reachable, for example through a separate SSH port forward.
@@ -145,7 +145,7 @@ loopback/private so clients cannot bypass proxy authentication.
 
 ## Troubleshooting WebSocket connections
 
-Pi Chat writes structured server logs to `~/.pi/agent/logs/pi-chat.log`. The active
+Pi Make writes structured server logs to `~/.pi/agent/logs/pi-chat.log`. The active
 file is limited to 5 MiB, with three rotated files retained alongside it.
 
 Follow new events with:

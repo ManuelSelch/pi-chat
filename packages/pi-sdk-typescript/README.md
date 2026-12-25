@@ -3,7 +3,7 @@
 Licensed under the [MIT License](LICENSE).
 
 UI-independent TypeScript client for the Pi Server v2 protocol. The coordinated
-Pi Chat server, SDK and application cutover is complete. **V2 only:** v1 envelopes
+Pi Make server, SDK and application cutover is complete. **V2 only:** v1 envelopes
 are rejected; no compatibility or automatic mutation replay is implemented.
 
 ## Connect and initialize
@@ -177,7 +177,7 @@ npm run typecheck -w @manuelselch/pi-sdk
 npm run verify:package -w @manuelselch/pi-sdk
 ```
 
-`@manuelselch/pi-sdk/protocol` imports no client state/transport. Generated artifacts remain available at `/protocol/schema/v2/*.schema.json` and `/protocol/fixtures/v2/*.json`. The old `/contract` entry is intentionally not exported. Runtime dependencies contain only Zod; this package builds/tests without importing Chat or Swift sources. Source and history now live in the [Pi Chat monorepo](../../docs/monorepo.md), with one root lockfile.
+`@manuelselch/pi-sdk/protocol` imports no client state/transport. Generated artifacts remain available at `/protocol/schema/v2/*.schema.json` and `/protocol/fixtures/v2/*.json`. The old `/contract` entry is intentionally not exported. Runtime dependencies contain only Zod; this package builds/tests without importing Chat or Swift sources. Source and history now live in the [Pi Make monorepo](../../docs/monorepo.md), with one root lockfile.
 
 `npm run probe:swift:generate` writes a portable probe to `protocol/swift/GeneratedModels.swift`, never into a sibling repository. Swift imports pinned artifacts explicitly using its own synchronization script; TypeScript remains the sole protocol authority. Swift client/probe tests live in the separate `pi-sdk-swift` repository. Real-server cross-language compatibility tests also belong to the separate Swift repository.
 

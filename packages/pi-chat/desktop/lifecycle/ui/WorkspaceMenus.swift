@@ -1,14 +1,14 @@
 import AppKit
 
 @MainActor func makeApplicationMenu(settingsItem: NSMenuItem) -> NSMenu {
-    let menu = NSMenu(title: "Pi Chat")
+    let menu = NSMenu(title: "Pi Make")
     menu.autoenablesItems = false
-    let about = menu.addItem(withTitle: "About Pi Chat", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+    let about = menu.addItem(withTitle: "About Pi Make", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
     about.target = NSApp
     menu.addItem(.separator())
     menu.addItem(settingsItem)
     menu.addItem(.separator())
-    let hide = menu.addItem(withTitle: "Hide Pi Chat", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+    let hide = menu.addItem(withTitle: "Hide Pi Make", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
     hide.target = NSApp
     let hideOthers = menu.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
     hideOthers.keyEquivalentModifierMask = [.command, .option]
@@ -16,7 +16,7 @@ import AppKit
     let showAll = menu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
     showAll.target = NSApp
     menu.addItem(.separator())
-    let quit = menu.addItem(withTitle: "Quit Pi Chat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    let quit = menu.addItem(withTitle: "Quit Pi Make", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     quit.target = NSApp
     return menu
 }
