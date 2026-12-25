@@ -81,8 +81,8 @@ export function Explorer(props: Props) {
     <div className="explorer-tools">
       <Input size="xs" value={query} onChange={event => props.onQuery(event.currentTarget.value)}
         placeholder="Filter files" aria-label="Filter files" leftSection={<IconSearch size={14}/>}/>
-      <SegmentedControl fullWidth size="xs" aria-label="Organize files" value={organization} onChange={props.onOrganization}
-        data={[{ label:"Folders", value:"folders" }, { label:"Categories", value:"categories" }]}/>
+      {changes && <SegmentedControl fullWidth size="xs" aria-label="Organize files" value={organization} onChange={props.onOrganization}
+        data={[{ label:"Folders", value:"folders" }, { label:"Categories", value:"categories" }]}/>}
     </div>
     <nav ref={props.navigationRef} className="tree-scroll" aria-label={changes ? "Changed files" : "Project files"}
       onScroll={event => props.onScroll(event.currentTarget.scrollTop)} data-element="File tree rows">

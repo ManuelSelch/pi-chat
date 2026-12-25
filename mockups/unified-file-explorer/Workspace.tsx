@@ -16,7 +16,7 @@ export function Workspace({ splitInitially, clean }: { splitInitially: boolean; 
   const [selectedChange, setSelectedChange] = useState(firstChange);
   const [tabs, setTabs] = useState<string[]>([]);
   const [query, setQuery] = useState({ files:"", changes:"" });
-  const [organization, setOrganization] = useState<Organization>("folders");
+  const [changesOrganization, setChangesOrganization] = useState<Organization>("folders");
   const [expanded, setExpanded] = useState(new Set(["folders/src", "folders/src/review", "folders/tests", "categories/Source", "categories/Source/src", "categories/Source/src/review", "categories/Tests", "categories/Tests/tests"]));
   const [dockOpen, setDockOpen] = useState(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -126,7 +126,7 @@ export function Workspace({ splitInitially, clean }: { splitInitially: boolean; 
           <div className="explorer-surface" style={{ width: narrow ? 260 : actualWidth }} hidden={!treeVisible}>
             <Explorer navigationRef={navigation} changes={changes} files={entries} selected={path}
               query={query[mode]} onQuery={value => setQuery(current => ({ ...current, [mode]:value }))}
-              organization={organization} onOrganization={setOrganization} expanded={expanded}
+              organization={changes ? changesOrganization : "folders"} onOrganization={setChangesOrganization} expanded={expanded}
               onScroll={top => { if (treeVisible) scroll.current[mode] = top; }}
               onToggle={key => setExpanded(current => {
                 const next = new Set(current);
