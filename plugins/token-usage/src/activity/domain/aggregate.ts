@@ -41,7 +41,10 @@ export function aggregateActivity(index: StatsIndex, keys: ReadonlyMap<string, s
   const buckets = range === "today" ? hourBuckets(now) : range === "all" ? allBuckets(now, earliest) : dayBuckets(now, range === "7d" ? 7 : 30);
   if (range === "7d") for (const bucket of buckets) bucket.label = new Date(bucket.start).toLocaleDateString("en-US", { weekday: "short" });
   const zeros = () => new Array<number>(buckets.length).fill(0);
-  const availableProjects = [...new Set(index.sessions.map(session => project(session.cwd)))].sort().map(key => ({ key, label: label(key) }));
+  // Project keys keep their existing UTF-16 order regardless of locale.
+  const availableProjects = [...new Set(index.sessions.map(session => project(session.cwd)))]
+    .sort((a, b) => a < b ? -1 : a > b ? 1 : 0)
+    .map(key => ({ key, label: label(key) }));
   const slot = (timestamp: number) => timestamp < buckets[0]!.start || timestamp > now ? -1 : range === "today" ? new Date(timestamp).getHours() : bucketIndex(timestamp, buckets);
   const value: ActivitySnapshot = {
     buckets: buckets.map(bucket => bucket.label), totals: { human: 0, assistant: 0, toolCalls: 0, failed: 0 },

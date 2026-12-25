@@ -88,6 +88,14 @@ describe("recorded activity edges", () => {
     }
   });
 
+  test("a session without measured context has no peak", () => {
+    const history = index([session("s", [message("a", "assistant")])]);
+
+    const context = aggregateActivity(history, new Map(), { kind: "session", sessionPath: "/s.jsonl" }, "today", now).context;
+
+    expect(context).toEqual({ kind: "session", calls: [], peak: null, cost: null });
+  });
+
   test("ranks five context projects by sampled sessions and retains the tail in Other", () => {
     const sessions = Array.from({ length: 7 }, (_, project) => Array.from({ length: 7 - project }, (_, i) =>
       session(`s${project}-${i}`, [message(`a${project}-${i}`, "assistant", [], time, {

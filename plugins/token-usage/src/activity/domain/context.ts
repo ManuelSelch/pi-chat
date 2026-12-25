@@ -70,7 +70,7 @@ export function aggregateContext(
   if (scope.kind === "session") {
     const ordered = Array.from(entries, ({ call }) => call).sort((a, b) => a.timestamp - b.timestamp);
     const calls = ordered.map(call => call.tokens);
-    return { kind: "session", calls, peak: calls.length ? calls.reduce((a, b) => Math.max(a, b)) : null, cost: recordedCost(ordered) };
+    return { kind: "session", calls, peak: calls.length ? calls.reduce((a, b) => Math.max(a, b), 0) : null, cost: recordedCost(ordered) };
   }
 
   const peaks = sessionPeaks(entries, projectKey);
