@@ -1,0 +1,12 @@
+{
+  "label": "Saved Servers plugin",
+  "revision": "1",
+  "status": "in-review",
+  "variants": [{ "value": "quick-open", "label": "Quick Open" }],
+  "states": [
+    { "value": "ready", "label": "Quick Open" },
+    { "value": "offline", "label": "Remote unreachable" },
+    { "value": "disabled", "label": "Plugin disabled while remote is unreachable" }
+  ],
+  "toggles": []
+}
