@@ -34,7 +34,7 @@ for (const overlay of ["settings", "sessions", "folder picker", "quick open"] as
       if (overlay === "folder picker") {
         // This also exercises handover: the older drawer exits while a new modal opens.
         await app.focus.openFolderFromMenu();
-        await app.focus.dismissDialog("Open server folder", "Cancel");
+        await app.focus.dismissDialog("Open server folder", "Close");
       } else { await app.inbox.open(); await app.inbox.close(); }
     } else {
       await app.focus.openQuickOpen();
@@ -49,6 +49,8 @@ for (const overlay of ["settings", "sessions", "folder picker", "quick open"] as
 test("returns focus after accepting the folder picker and creating a session", async () => {
   await app.sessions.create({ responses: [] });
   await app.focus.openFolderFromMenu();
+  await app.focus.browseProjectPathWithEnter();
+  await app.sessions.shouldHaveCount(1);
   await app.focus.openFolderAsSession();
   await app.sessions.shouldHaveCount(2);
   await app.focus.typeWithoutRefocusing("New folder session draft");

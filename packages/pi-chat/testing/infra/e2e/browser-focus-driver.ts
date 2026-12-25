@@ -71,7 +71,7 @@ export class BrowserFocusDriver {
     await expect(this.page.getByRole("textbox", { name: "Search folders, worktrees, sessions and actions" })).toHaveCount(0);
   }
 
-  async dismissDialog(name: string, via: "Escape" | "Cancel" | "Keep open" = "Escape"): Promise<void> {
+  async dismissDialog(name: string, via: "Escape" | "Cancel" | "Close" | "Keep open" = "Escape"): Promise<void> {
     const dialog = this.page.getByRole("dialog", { name, exact: true });
     if (via === "Escape") await this.page.keyboard.press("Escape");
     else await dialog.getByRole("button", { name: via, exact: true }).click();
@@ -87,6 +87,15 @@ export class BrowserFocusDriver {
 
   async waitForPromptToClose(title: string): Promise<void> {
     await expect(this.page.getByRole("dialog", { name: title, exact: true })).toHaveCount(0);
+  }
+
+  async browseProjectPathWithEnter(): Promise<void> {
+    const picker = this.page.getByRole("dialog", { name: "Open server folder", exact: true });
+    const path = picker.getByRole("textbox", { name: "Server folder path", exact: true });
+    await path.fill(this.world.projectPath + "/.");
+    await path.press("Enter");
+    await expect(path).toHaveValue(this.world.projectPath);
+    await expect(picker).toBeVisible();
   }
 
   async openFolderAsSession(): Promise<void> {
