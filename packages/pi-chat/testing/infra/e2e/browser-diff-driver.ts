@@ -32,7 +32,13 @@ export class BrowserDiffDriver {
   async shouldUseBundledWorkers() { expect(this.workers.some(url=>url.includes("highlight.worker"))).toBe(true); }
   async expectedReviewBatch() {
     const sha=execFileSync("git",["-C",this.projectPath,"merge-base","HEAD","main"],{encoding:"utf8"}).trim();
-    return 'Please address these diff review comments.\nComparison: refs/heads/main\n\n"one.ts":1 (old)\nBase: '+sha+'\n> before 0\nHandle the empty case.\n\n"two.ts":1 (old)\nBase: '+sha+'\n> before\nKeep validation.';
+    return "Please address these code review comments.\n\n"+JSON.stringify({
+      reviewVersion:1,kind:"diff",comparison:"refs/heads/main",
+      comments:[
+        {path:"one.ts",line:1,side:"old",baseCommit:sha,excerpt:"before 0",body:"Handle the empty case."},
+        {path:"two.ts",line:1,side:"old",baseCommit:sha,excerpt:"before",body:"Keep validation."},
+      ],
+    },null,2);
   }
   async beginCommentDraft(path:string,body:string) {
     await this.chooseFile(path);
@@ -88,10 +94,13 @@ export class BrowserDiffDriver {
   }
   async sendComments() { await this.page.getByRole("button",{name:"Send comments",exact:true}).click(); }
   async shouldClearSubmittedComments() { await expect(this.page.getByRole("button",{name:"Send comments",exact:true})).toHaveCount(0); }
-  async shouldShowBatchOnce(text:string) {
-    const batch=this.page.locator("[data-pi-user-message]").filter({hasText:"Please address these diff review comments."});
+  async shouldShowCompactBatchOnce() {
+    const batch=this.page.locator("[data-pi-user-message]").filter({hasText:"Handle the empty case."});
     await expect(batch).toHaveCount(1);
-    for (const line of text.split("\n").filter(Boolean)) await expect(batch).toContainText(line.replace(/^> /,""));
+    await expect(batch.getByRole("heading")).toHaveText(["one.ts","two.ts"]);
+    await expect(batch.locator("blockquote")).toHaveText(["Handle the empty case.","Keep validation."]);
+    await expect(batch).toHaveText("one.tsHandle the empty case.two.tsKeep validation.");
+    await expect(batch.getByRole("button")).toHaveCount(0);
   }
 
 

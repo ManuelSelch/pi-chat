@@ -156,6 +156,22 @@ html::-webkit-scrollbar {
 /* Keep user-message markdown aligned with its message color. */
 [data-pi-user-message] .markdown { color: inherit; }
 
+/* Code-review prompts keep their anchors out of the visible transcript. */
+[data-pi-user-message] { --pi-review-message-width: 82%; }
+@media (max-width: 32rem) {
+  [data-pi-user-message] { --pi-review-message-width: 100%; }
+}
+.review-transcript { overflow-wrap: anywhere; }
+.review-transcript section + section { margin-block-start: .875rem; }
+.review-transcript-comments { list-style: none; margin: .25rem 0 0; padding: 0; }
+.review-transcript-comments li + li { margin-block-start: .375rem; }
+.review-transcript-comments blockquote {
+  margin: 0;
+  padding-inline-start: .625rem;
+  border-inline-start: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  white-space: pre-wrap;
+}
+
 /* Streaming cursor. */
 .stream-cursor {
   display: inline-block;

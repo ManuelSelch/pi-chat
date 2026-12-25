@@ -7,7 +7,11 @@ it("anchors full-file comments to their exact content and keeps context in the b
   expect(isStale(comment,{...file,hash:"b"})).toBe(true);
   expect(isStale(comment,undefined)).toBe(true);
   expect(isStale(comment,file)).toBe(false);
-  expect(formatReview([comment])).toContain('"src/main.ts":2\nContent SHA-256: a\n> second\nCheck this.');
+  const text=formatReview([comment]);
+  expect(JSON.parse(text.slice(text.indexOf("\n\n")+2))).toEqual({
+    reviewVersion:1,kind:"file",source:"current working-tree files (not a Git diff)",
+    comments:[{path:"src/main.ts",line:2,contentSha256:"a",excerpt:"second",body:"Check this."}],
+  });
 });
 it("rejects invalid anchors and isolates session/project scopes",()=>{
   for(const line of [0,-1,99,1.5]) expect(()=>createComment("one",file,line)).toThrow();

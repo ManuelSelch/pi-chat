@@ -28,6 +28,10 @@
       "types": "./dist/delivery/send-review.d.ts",
       "import": "./dist/delivery/send-review.js"
     },
+    "./review-prompt": {
+      "types": "./dist/delivery/review-prompt.d.ts",
+      "import": "./dist/delivery/review-prompt.js"
+    },
     "./markdown": {
       "types": "./dist/markdown/index.d.ts",
       "import": "./dist/markdown/index.js"

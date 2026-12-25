@@ -1,3 +1,4 @@
+import { formatReviewPrompt } from "@manuelselch/pi-code-review/review-prompt";
 import type { Comparison, DiffSnapshot } from "../contract.js";
 import { parsePatch } from "./parse-patch.js";
 
@@ -25,7 +26,11 @@ export function isCommentStale(comment:ReviewComment,snapshot:DiffSnapshot):bool
 }
 export function formatReview(comments:readonly ReviewComment[],comparison:Comparison):string {
   const against = comparison.kind==="branch" ? comparison.ref : comparison.kind==="commit" ? comparison.sha : "HEAD / working tree";
-  return "Please address these diff review comments.\nComparison: "+against+"\n\n"+comments.map(comment=>
-    JSON.stringify(comment.path)+":"+comment.line+" ("+(comment.side==="deletions" ? "old" : "new")+")\nBase: "+comment.baseCommit+"\n> "+comment.excerpt+"\n"+comment.body,
-  ).join("\n\n");
+  return formatReviewPrompt({
+    kind: "diff",
+    comparison: against,
+    comments: comments.map(({path,line,excerpt,body,side,baseCommit})=>({
+      path,line,side:side==="deletions" ? "old" : "new",baseCommit,excerpt,body,
+    })),
+  });
 }

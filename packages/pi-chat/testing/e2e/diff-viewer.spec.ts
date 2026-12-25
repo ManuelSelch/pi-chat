@@ -60,7 +60,7 @@ test("inline comments survive panel toggles and send one contextual batch withou
     await app.changes.sendComments();
 
     await app.changes.shouldClearSubmittedComments();
-    await app.changes.shouldShowBatchOnce(batch);
+    await app.changes.shouldShowCompactBatchOnce();
     await app.chat.shouldShowAssistantReply("Feedback received.");
     await app.chat.shouldHaveDraft("Keep my chat draft");
   } finally { await app.dispose(); }

@@ -24,9 +24,8 @@ it("marks changed patches, missing files and changed bases stale without moving 
 it("formats one contextual batch using saved text and original code",()=>{
   const comment = {...createReviewComment("one",snapshot,"test.ts","deletions",3),body:"Keep the validation."};
   const text = formatReview([comment],{kind:"branch",ref:"refs/heads/main"});
-  expect(text).toContain("refs/heads/main");
-  expect(text).toContain('"test.ts":3 (old)');
-  expect(text).toContain("> old value");
-  expect(text).toContain("Keep the validation.");
-  expect(text).toContain(snapshot.baseCommit);
+  expect(JSON.parse(text.slice(text.indexOf("\n\n")+2))).toEqual({
+    reviewVersion:1,kind:"diff",comparison:"refs/heads/main",
+    comments:[{path:"test.ts",line:3,side:"old",baseCommit:snapshot.baseCommit,excerpt:"old value",body:"Keep the validation."}],
+  });
 });

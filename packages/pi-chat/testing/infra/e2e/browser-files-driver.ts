@@ -186,7 +186,10 @@ export class BrowserFilesDriver {
   async expectedReviewBatch() {
     const bytes=await readFile(join(this.projectPath,"src","main.ts"));
     const hash=createHash("sha256").update(bytes).digest("hex");
-    return 'Please address these file review comments.\nSource: current working-tree files (not a Git diff).\n\n"src/main.ts":1\nContent SHA-256: '+hash+'\n> export const value = "hello";\nHandle empty values.';
+    return "Please address these code review comments.\n\n"+JSON.stringify({
+      reviewVersion:1,kind:"file",source:"current working-tree files (not a Git diff)",
+      comments:[{path:"src/main.ts",line:1,contentSha256:hash,excerpt:'export const value = "hello";',body:"Handle empty values."}],
+    },null,2);
   }
   async open() {
     const toggle = this.page.getByRole("button", { name: "Toggle side panel", exact: true });
@@ -342,13 +345,18 @@ export class BrowserFilesDriver {
   async sendComments() {await this.page.getByRole("button",{name:"Send comments",exact:true}).click();}
   async shouldClearCommentsAndShowBatchOnce() {
     await expect(this.page.getByText("0 comments",{exact:true})).toBeVisible();
-    await expect(this.page.locator("[data-pi-user-message]").filter({hasText:"Please address these file review comments."})).toHaveCount(1);
+    const batch=this.page.locator("[data-pi-user-message]").filter({hasText:"Handle empty values."});
+    await expect(batch).toHaveCount(1);
+    await expect(batch.getByRole("heading")).toHaveText("main.ts");
+    await expect(batch.locator("blockquote")).toHaveText("Handle empty values.");
+    await expect(batch).toHaveText("main.tsHandle empty values.");
+    await expect(batch.getByRole("button")).toHaveCount(0);
   }
   async changeSource() {await writeFile(join(this.projectPath,"src","main.ts"),'export const value = "changed";\n');}
   async shouldBlockStaleComments() {
     await expect(this.page.getByRole("alert").filter({hasText:"Remove outdated comments"}).first()).toBeVisible();
     await expect(this.page.getByRole("button",{name:"Send comments",exact:true})).toBeDisabled();
-    await expect(this.page.locator("[data-pi-user-message]").filter({hasText:"Please address these file review comments."})).toHaveCount(0);
+    await expect(this.page.locator("[data-pi-user-message]")).toHaveCount(0);
   }
   async removeOutdatedComment() {await this.page.getByRole("button",{name:"Delete",exact:true}).click();}
   async removeSourceAndRefresh() {

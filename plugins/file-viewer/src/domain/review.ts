@@ -1,3 +1,4 @@
+import { formatReviewPrompt } from "@manuelselch/pi-code-review/review-prompt";
 import type { FileSnapshot } from "../contract.js";
 export interface FileComment {id:string;path:string;hash:string;line:number;excerpt:string;body:string}
 export interface CommentEditor {id:string;body:string}
@@ -9,7 +10,9 @@ export function createComment(id:string,file:FileSnapshot,line:number):FileComme
 }
 export function isStale(comment:FileComment,file:FileSnapshot|undefined) {return !file || comment.hash!==file.hash;}
 export function formatReview(comments:readonly FileComment[]) {
-  return "Please address these file review comments.\nSource: current working-tree files (not a Git diff).\n\n"+comments.map(comment=>
-    JSON.stringify(comment.path)+":"+comment.line+"\nContent SHA-256: "+comment.hash+"\n> "+comment.excerpt+"\n"+comment.body,
-  ).join("\n\n");
+  return formatReviewPrompt({
+    kind: "file",
+    source: "current working-tree files (not a Git diff)",
+    comments: comments.map(({path,line,hash,excerpt,body})=>({path,line,contentSha256:hash,excerpt,body})),
+  });
 }
