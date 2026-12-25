@@ -1,7 +1,8 @@
 {
   "label": "Saved project dashboard",
   "revision": "1",
-  "status": "in-review",
+  "status": "approved",
+  "approvedVariant": "saved-tab",
   "variants": [{ "value": "saved-tab", "label": "Saved tab" }],
   "states": [
     { "value": "stopped", "label": "Not started" },
