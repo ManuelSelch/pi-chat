@@ -14,7 +14,9 @@ type Server = { id: string; name: string; address: string; folders: string[] };
 type Session = { id: string; serverId: string; folder: string; title: string };
 type View = 'connected' | 'away' | 'unreachable';
 const params = new URLSearchParams(location.search);
-const initiallyOffline = params.get('state') === 'offline';
+const reviewState = params.get('state');
+const initiallyOffline = reviewState === 'offline';
+const initialView: View = initiallyOffline ? 'unreachable' : reviewState === 'asleep' ? 'away' : 'connected';
 const remote: Server = { id: 'linux', name: 'Linux Box', address: 'https://linux-box.vpn', folders: ['~/projects/pi-chat', '~/projects/studiopilot'] };
 const mac: Server = { id: 'mac', name: 'This Mac', address: 'Local server', folders: ['~/projects/pi-chat', '~/projects/studiopilot', '~/notes'] };
 const seedSessions: Session[] = [
@@ -35,17 +37,16 @@ function HostIcon({ server }: { server: Server }) {
   return server.id === 'mac' ? <IconDeviceLaptop size={16} /> : <IconServer size={16} />;
 }
 
-function ServerMenu({ servers, server, view, switchTo, onAdd, onSleep }: { servers: Server[]; server: Server; view: View; switchTo: (id: string) => void; onAdd: () => void; onSleep: () => void }) {
-  return <Menu position="bottom-start" width={252} shadow="md">
-    <Menu.Target><UnstyledButton className="server-picker" aria-label={`Switch server, current server ${server.name}`} data-element="Saved server switcher">
-      <span className="host-tile"><HostIcon server={server} /></span><span className="server-summary"><strong>{server.name}</strong><small><i className="dot" data-status={view} />{view === 'connected' ? 'Connected' : view === 'away' ? 'Client disconnected' : 'Unreachable'}</small></span><IconChevronDown className="muted" size={14} />
+function ServerMenu({ servers, server, view, switchTo, onAdd }: { servers: Server[]; server: Server; view: View; switchTo: (id: string) => void; onAdd: () => void }) {
+  const status = view === 'connected' ? 'Connected' : view === 'away' ? 'Client disconnected' : 'Unreachable';
+  return <Menu position="bottom-start" width={200} offset={4} shadow="sm" classNames={{ dropdown: 'server-menu', item: 'server-menu-item', itemSection: 'server-menu-icon', divider: 'server-menu-divider' }}>
+    <Menu.Target><UnstyledButton className="server-picker" aria-label={`Switch server, ${server.name}, ${status}`} data-element="Saved server switcher">
+      <i className="dot" data-status={view} aria-hidden="true" /><span className="server-name">{server.name}</span><IconChevronDown className="muted" size={13} aria-hidden="true" />
     </UnstyledButton></Menu.Target>
-    <Menu.Dropdown>
-      <Menu.Label>Servers</Menu.Label>
-      {servers.map(item => <Menu.Item key={item.id} leftSection={<HostIcon server={item} />} rightSection={item.id === server.id ? <IconCheck size={14} /> : undefined} onClick={() => switchTo(item.id)}>{item.name}</Menu.Item>)}
+    <Menu.Dropdown aria-label="Saved servers" data-element="Saved server menu">
+      {servers.map(item => <Menu.Item key={item.id} leftSection={<HostIcon server={item} />} rightSection={item.id === server.id ? <IconCheck size={13} aria-hidden="true" /> : undefined} aria-current={item.id === server.id ? 'true' : undefined} onClick={() => switchTo(item.id)}>{item.name}</Menu.Item>)}
       <Menu.Divider />
-      <Menu.Item leftSection={<IconPlus size={16} />} onClick={onAdd}>Add server</Menu.Item>
-      {server.id === remote.id && view === 'connected' && <Menu.Item leftSection={<IconMoon size={16} />} onClick={onSleep}>Simulate laptop sleep</Menu.Item>}
+      <Menu.Item leftSection={<IconPlus size={16} />} onClick={onAdd}>Add server…</Menu.Item>
     </Menu.Dropdown>
   </Menu>;
 }
@@ -95,15 +96,14 @@ function Workspace() {
   const [selectedId, setSelectedId] = useState(remote.id);
   const [sessions, setSessions] = useState(seedSessions);
   const [selectedSessions, setSelectedSessions] = useState<Record<string, string>>({ linux: 'recovery', mac: 'shortcuts' });
-  const [view, setView] = useState<View>(initiallyOffline ? 'unreachable' : 'connected');
+  const [view, setView] = useState<View>(initialView);
   const [dialog, setDialog] = useState<'server' | 'folder' | 'quick-open' | null>(null);
   useHotkeys([
     ['mod+O', () => { if (!dialog) setDialog('quick-open'); }],
     ['mod+shift+O', () => { if (!dialog) setDialog('quick-open'); }],
     ['mod+K', () => { if (!dialog) setDialog('quick-open'); }],
   ]);
-  const [started, setStarted] = useState(Date.now);
-  const [elapsed, setElapsed] = useState(0);
+  const [resumed, setResumed] = useState(false);
   const [nav, setNav] = useState(true);
   const [draft, setDraft] = useState('');
   const [prompts, setPrompts] = useState<Record<string, string[]>>({});
@@ -113,9 +113,10 @@ function Workspace() {
   const folders = [...new Set(serverSessions.map(item => item.folder))];
   const project = session && folderName(session.folder);
   const sampleSession = session?.id === 'recovery';
-  const shownActivity = Math.min(activity.length, 2 + Math.floor(elapsed / 5_000));
+  const shownActivity = resumed ? activity.length : 2;
   const sessionKey = session?.id ?? '';
   function switchTo(id: string) {
+    if (id === selectedId) return;
     setSelectedId(id);
     setView(id === remote.id && initiallyOffline ? 'unreachable' : 'connected');
     setDraft('');
@@ -132,7 +133,7 @@ function Workspace() {
   }
   return <div className="workspace" data-nav={nav}>
     {nav && <aside className="sidebar">
-      <ServerMenu servers={servers} server={server} view={view} switchTo={switchTo} onAdd={() => setDialog('server')} onSleep={() => { setStarted(Date.now()); setView('away'); }} />
+      <ServerMenu servers={servers} server={server} view={view} switchTo={switchTo} onAdd={() => setDialog('server')} />
       <div className="section-label">Projects</div>
       {folders.length === 0 && <p className="no-projects">No sessions on this server</p>}
       {folders.map(folder => <section key={folder} className="session-group" aria-label={folderName(folder)}>
@@ -152,7 +153,7 @@ function Workspace() {
         {view === 'away' ? <IconMoon size={28} /> : <IconCloudOff size={28} />}
         <h1>{view === 'away' ? 'Laptop asleep' : `${server.name} is unreachable`}</h1>
         <p>{view === 'away' ? `This client is disconnected. Running agents stay on ${server.name}.` : 'Check your VPN connection and that the server is running.'}</p>
-        <Button size="compact-sm" onClick={() => { if (view === 'away') setElapsed(current => current + Math.max(Date.now() - started, 5_000)); setView('connected'); }}>{view === 'away' ? 'Wake & reconnect' : 'Retry connection'}</Button>
+        <Button size="compact-sm" onClick={() => { if (view === 'away') setResumed(true); setView('connected'); }}>{view === 'away' ? 'Wake & reconnect' : 'Retry connection'}</Button>
       </div> : !session ? <div className="empty"><IconFolder size={28} /><h1>No sessions on {server.name}</h1><p>Open Quick Open with <kbd>{quickOpenShortcut}</kbd> to start a session.</p></div> : <>
         <section className="transcript" aria-label="Session transcript">
           <div className="session-heading"><h1>{session.title}</h1>{sampleSession && <span className="agent-status" role="status"><i className="dot" data-status={shownActivity === activity.length ? 'connected' : 'running'} />{shownActivity === activity.length ? 'Finished' : 'Running'}</span>}</div>

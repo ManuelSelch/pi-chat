@@ -1,10 +1,11 @@
 {
   "label": "Remote servers",
-  "revision": "3",
+  "revision": "4",
   "status": "in-review",
   "variants": [{ "value": "host-switcher", "label": "Host switcher" }],
   "states": [
     { "value": "connected", "label": "Connected" },
+    { "value": "asleep", "label": "Laptop asleep" },
     { "value": "offline", "label": "Server unreachable" }
   ],
   "toggles": []
