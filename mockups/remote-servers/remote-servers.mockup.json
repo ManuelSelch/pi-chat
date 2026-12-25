@@ -1,6 +1,6 @@
 {
   "label": "Remote servers",
-  "revision": "1",
+  "revision": "2",
   "status": "in-review",
   "variants": [{ "value": "host-switcher", "label": "Host switcher" }],
   "states": [
