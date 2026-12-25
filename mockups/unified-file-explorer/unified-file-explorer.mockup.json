@@ -1,0 +1,26 @@
+{
+  "label": "Files and Changes workspace",
+  "revision": "1",
+  "status": "in-review",
+  "variants": [
+    {
+      "value": "shared-explorer",
+      "label": "Shared explorer"
+    }
+  ],
+  "states": [
+    {
+      "value": "expanded",
+      "label": "Expanded panel"
+    },
+    {
+      "value": "split",
+      "label": "Beside chat"
+    },
+    {
+      "value": "clean",
+      "label": "No changes"
+    }
+  ],
+  "toggles": []
+}

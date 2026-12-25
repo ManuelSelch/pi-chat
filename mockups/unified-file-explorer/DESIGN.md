@@ -1,0 +1,9 @@
+# Files and Changes workspace
+
+- Revision 1, **in review**. Page `unified-file-explorer`, variant `shared-explorer`. No approval recorded.
+- One leading tree button and one explorer layout across Files, Changes, and explicit file tabs. Share dock width, visibility, grouping and expansion. Keep selection, filters, and explorer scroll separate for Files and Changes.
+- Changes shows a compact Git status on file rows. Change counts sit with the diff, not in every row. The comparison strip stays in the content pane so the explorer does not shift between views.
+- Files opens source in place, including the initial empty viewer. The file header's **Open in tab** action creates a separate tab intentionally. Returning to Files restores its selection. In an explicit file tab, browsing to another file returns to the Files workspace and leaves the explicit tab open.
+- At narrow panel widths, the same control opens an overlay; selection, Escape or the backdrop dismisses it without changing the remembered dock preference.
+- Review states: Expanded panel, Beside chat, No changes. Layout switch lives in the app header. Shared preview settings reload the iframe and reset local interactions.
+- Fake project and diff; no I/O, comparison switching, Markdown rendering, comments, delivery, or live chat. Their omission is not a request to remove those behaviors. Existing external file/line-link routing is not modeled.
