@@ -48,6 +48,25 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
+it("keeps a task link across sessions and restarts without changing Kaneo status", async () => {
+  const h = await mapped();
+  execFileSync("git", ["-C", root, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--allow-empty", "-qm", "init"]);
+  const linked = join(root, "first");
+  const second = join(root, "second");
+  execFileSync("git", ["-C", root, "worktree", "add", "-qb", "first", linked]);
+  execFileSync("git", ["-C", root, "worktree", "add", "-qb", "second", second]);
+  const scope = { sessionId: "s", projectId: "p", taskId: "t1" };
+  expect(await h["worktree-link"](scope)).toEqual({ ok: true, value: null });
+  expect(await h["save-worktree-link"]({ ...scope, checkout: { projectPath: root, branch: "first" } })).toMatchObject({ ok: false, error: { code: "not-worktree" } });
+  expect(await h["save-worktree-link"]({ ...scope, checkout: { projectPath: linked, branch: "first" } })).toMatchObject({ ok: true, value: { branch: "first" } });
+  expect(await h["save-worktree-link"]({ ...scope, checkout: { projectPath: second, branch: "second" } })).toMatchObject({ ok: false, error: { code: "already-linked" } });
+  expect(await host(linked)["worktree-link"]({ ...scope, sessionId: "other-session" })).toMatchObject({ ok: true, value: { branch: "first" } });
+  expect(requests.every(entry => !entry.init?.method || entry.init.method === "GET")).toBe(true);
+  execFileSync("git", ["-C", root, "worktree", "remove", linked]);
+  expect(await h["worktree-link"](scope)).toEqual({ ok: true, value: null });
+  expect(await h["save-worktree-link"]({ ...scope, checkout: { projectPath: second, branch: "second" } })).toMatchObject({ ok: true, value: { branch: "second" } });
+});
+
 describe("repository mapping", () => {
   it("starts unmapped, validates and persists only IDs across linked worktrees and restart", async () => {
     expect(await host().context({ sessionId: "s" })).toMatchObject({ ok: true, value: { mapping: null } });

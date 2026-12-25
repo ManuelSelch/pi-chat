@@ -84,9 +84,9 @@ connection and busy state. Menu clearing/dismissal stays with each menu.
 Extension commands keep their native Pi path. Restart is available through
 the `/pi-chat restart` backend command.
 
-⌘O opens normal Quick Switcher search; ⌘K opens the same switcher with `/` prefilled. Tab and Shift+Tab always cycle categories. Enter fills a highlighted argument, runs a complete command, or immediately runs a command without arguments. Results show action titles, not aliases. The argument view keeps the input, hints and suggestions; Escape returns to the previous results. Direct composer commands, including `/new`, stay available.
+⌘O opens normal Quick Switcher search; ⌘K opens the same switcher with `/` prefilled. Tab and Shift+Tab always cycle categories. Enter accepts a highlighted argument or runs the command. Results show action titles, not aliases. The argument view keeps the input, hints and suggestions; Escape returns to the previous results. Direct composer commands, including `/new`, stay available.
 
-The switcher and composer share Pi argument completion, but each owns its input. The server advertises an argument hint for extensions that provide completion. Requests capture session, input and caret; a new context invalidates stale suggestions. Choosing a completion inserts it without executing or changing the other input.
+The switcher and composer share Pi argument completion, but each owns its input. The server advertises an argument hint, not an argument count. When a suggestion is accepted at the end of the Quick Switcher input, the switcher checks for follow-up suggestions with a trailing space. An empty response runs the command; follow-up suggestions keep the editor open. Failed checks leave the completed text available for manual submission. The composer still inserts suggestions without running the command.
 
 ### Session navigation and drafts
 
@@ -171,7 +171,7 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 ### Transcript streaming and scrolling
 
 - [Transcript presentation](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-streaming-transcript.ts) throttles intermediate text/reasoning to one update per 50 ms. The SDK still consumes all events immediately; the first chunk, run changes and finalization normally appear immediately.
-- [Native transcript selection](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-transcript-selection.ts) pauses visual updates and auto-follow from mouse-down through any retained selection, so finalization cannot replace selected text before it is copied. Releasing without a selection or clearing it shows the latest state. Session changes and disconnects bypass the hold.
+- [Native transcript selection](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-transcript-selection.ts) pauses visual updates and auto-follow from mouse-down without inspecting intermediate drag ranges. At release, a retained selection keeps the hold so finalization cannot replace text before it is copied. Releasing without a selection or clearing it shows the latest state. Session changes and disconnects bypass the hold.
 - [Settled transcript messages](../packages/pi-chat/src/web/features/chat/transcript/components/MessageList.tsx) opt into inline Mermaid; streaming drafts stay as source. The [shared renderer](../packages/code-review/src/markdown/MermaidDiagram.tsx) loads Mermaid on demand, displays transcript diagrams as static SVG images, and falls back to the original source for unsupported or invalid diagrams.
 - Pending presentation deadlines are cancelled on replacement, disconnect, selection and unmount. [DOM scenarios](../packages/pi-chat/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover timing, selection stability and stale-partial prevention, not browser frame rates.
 

@@ -65,7 +65,7 @@ function validatePluginUIs(plugins: readonly LoadedPluginUI[]): void {
       if (commandIds.has(command.id)) throw new Error(`Duplicate command: ${command.id}`);
       commandIds.add(command.id);
       for (const placement of command.placements)
-        if (placement !== "menus" && placement !== "projects") throw new Error(`Unknown command placement: ${placement}`);
+        if (placement !== "menus" && placement !== "projects" && placement !== "home") throw new Error(`Unknown command placement: ${placement}`);
     }
   }
 }

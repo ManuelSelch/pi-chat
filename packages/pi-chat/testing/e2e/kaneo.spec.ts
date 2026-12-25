@@ -1,7 +1,7 @@
 import { test } from "../infra/e2e/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
-// Approved read-only slice: existing session/panel drivers exercise real Chat, RPC and Git.
+// Existing session/panel drivers exercise real Chat, RPC and Git.
 // Only upstream Kaneo HTTP is an isolated fixture; these scenarios do not access real accounts.
 let app: PiChatBrowserDriver;
 
@@ -10,6 +10,27 @@ test.beforeEach(async ({ page }) => {
   await app.kaneo.prepareService();
 });
 test.afterEach(async () => { await app?.dispose(); });
+
+test("Start work links the task, prepares a draft and reopens the existing worktree", async () => {
+  const prior = await app.sessions.create({ responses: [] });
+  await app.kaneo.open();
+  await app.kaneo.saveProject("Pi Chat");
+  await app.kaneo.selectTask("PIC-42");
+  const branch = "pic-42-bring-kaneo-into-the-workspace";
+  await app.kaneo.startWork(branch);
+  const checkout = await app.sessions.createWorktree({ branch, responses: [] });
+  const draft = "Work on PIC-42: Bring Kaneo into the workspace\n\nBrowse project tasks beside the conversation.\n\n## Acceptance criteria\n- One project mapping per repository, including all worktrees.\n- Show Todo, In progress, In review and Backlog.";
+  await app.focus.shouldHaveDraft(draft);
+  await app.chat.shouldHaveMessageCount(0);
+  await app.kaneo.shouldHaveStatusWrites("PIC-42", []);
+  await app.sessions.switchTo(prior);
+  await app.kaneo.open();
+  await app.kaneo.selectTask("PIC-42");
+  await app.kaneo.openLinkedWorktree();
+  await app.sessions.shouldBeSelected(checkout);
+  await app.focus.shouldHaveDraft(draft);
+  await app.sessions.shouldHaveCount(2);
+});
 
 test("one saved repository project follows new worktrees and survives backend restart", async () => {
   const primary = await app.sessions.create({ responses: [{ prompt: "Save primary session", reply: "Primary session saved" }] });

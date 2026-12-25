@@ -7,6 +7,8 @@ interface PanelTab {
   label: string;
   path?: string;
   preview?: boolean;
+  manualActivation?: boolean;
+  indicator?: { tone: "neutral" | "busy" | "success" | "error"; label: string };
   icon: ReactNode;
   select(): void;
   close?(): void;
@@ -48,7 +50,7 @@ export function SidePanelTabs({ id, tabs, active, launcher, leading, children }:
     const tab = next === null ? undefined : tabs[next];
     if (!tab) return;
     event.preventDefault();
-    tab.select();
+    if (!tab.manualActivation) tab.select();
     document.getElementById(tabId(tab.key))?.focus();
   }
   return <div className="flex min-h-9 min-w-0 shrink-0 items-stretch border-b border-(--mantine-color-default-border)">
@@ -60,12 +62,15 @@ export function SidePanelTabs({ id, tabs, active, launcher, leading, children }:
           className="flex shrink-0 items-center border-r border-(--mantine-color-default-border) text-(--mantine-color-dimmed) hover:bg-(--mantine-color-default-hover) data-[active=true]:bg-(--mantine-color-body) data-[active=true]:text-(--mantine-color-text) data-[active=true]:shadow-[inset_0_2px_var(--mantine-color-anchor)]">
           <UnstyledButton id={tabId(tab.key)} role="tab" type="button" aria-controls={`${id}-content`} aria-selected={selected}
             aria-label={tab.path ? `${tab.path}${tab.preview ? " (preview)" : ""}` : tab.label}
+            aria-describedby={tab.indicator ? `${tabId(tab.key)}-status` : undefined}
             tabIndex={selected || active === null && index === 0 ? 0 : -1}
             onClick={tab.select} onKeyDown={event => navigate(event, index)} onDoubleClick={tab.keep}
             className="flex h-9 items-center gap-1.5 px-2.5! focus-visible:-outline-offset-2!">
             <span aria-hidden="true" className="pointer-events-none flex shrink-0 items-center">{tab.icon}</span>
             <span className={`max-w-36 truncate text-xs${tab.preview ? " italic" : ""}`}>{tab.label}</span>
+            {tab.indicator && <span aria-hidden="true" data-tone={tab.indicator.tone} className="size-1.5 shrink-0 rounded-full bg-(--mantine-color-dimmed) data-[tone=busy]:bg-(--mantine-color-yellow-6) data-[tone=success]:bg-(--mantine-color-green-6) data-[tone=error]:bg-(--mantine-color-red-6)" />}
           </UnstyledButton>
+          {tab.indicator && <span className="sr-only" id={`${tabId(tab.key)}-status`}>{tab.indicator.label}</span>}
           {tab.close && <span className="mr-1 flex shrink-0 items-center">
             {tab.keep && <ActionIcon size={22} variant="subtle" color="gray" aria-label={`Keep ${tab.path ?? tab.label} open`} onClick={() => { tab.keep?.(); focusActive(); }}><IconPin size={13} /></ActionIcon>}
             <ActionIcon size={22} variant="subtle" color="gray" aria-label={`Close ${tab.path ?? tab.label}`} onClick={() => { tab.close?.(); focusActive(); }}><IconX size={13} /></ActionIcon>

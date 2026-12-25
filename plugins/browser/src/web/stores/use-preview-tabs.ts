@@ -2,7 +2,9 @@ import { useMemo } from "react";
 import type { PluginSidePanelTabs } from "@manuelselch/pi-sdk/plugins";
 import { useBrowser } from "./BrowserProvider.js";
 
-export function usePreviewTabs(): PluginSidePanelTabs {
+type PreviewTabs = PluginSidePanelTabs & Required<Pick<PluginSidePanelTabs, "close">>;
+
+export function usePreviewTabs(): PreviewTabs {
   const browser = useBrowser();
   return useMemo(() => {
     const { previews, openIds, activeId, reveal } = browser.state;

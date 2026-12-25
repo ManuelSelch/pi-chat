@@ -42,6 +42,7 @@ describe("server host binding", () => {
     ]));
     expect(entries.flatMap(entry => entry.rpcContracts)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "browser.previews", version: 1 }),
+      expect.objectContaining({ id: "browser.project-widgets", version: 1 }),
       expect.objectContaining({ id: "file-opening", version: 1 }),
       expect.objectContaining({ id: "folder-opening", version: 1 }),
       expect.objectContaining({ id: "diff-viewer", version: 3 }),
@@ -49,8 +50,8 @@ describe("server host binding", () => {
       expect.objectContaining({ id: "follow-up-review", version: 1 }),
       expect.objectContaining({ id: "file-viewer", version: 1 }),
       expect.objectContaining({ id: "attachments", version: 1 }),
-      expect.objectContaining({ id: "worktrees", version: 1 }),
-      expect.objectContaining({ id: "kaneo", version: 3 }),
+      expect.objectContaining({ id: "worktrees", version: 2 }),
+      expect.objectContaining({ id: "kaneo", version: 4 }),
       expect.objectContaining({ id: "terminal", version: 1 }),
     ]));
     expect(options.pluginPreferencesFile).toContain("plugins.json");

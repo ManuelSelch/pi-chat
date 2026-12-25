@@ -1,8 +1,10 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { SessionReplacement } from "../../../../app/stores/app-state.js";
 
 interface DraftState { values: Record<string, string>; paths: Record<string, string> }
-const DraftContext = createContext<{ state: DraftState; set: React.Dispatch<React.SetStateAction<DraftState>> } | undefined>(undefined);
+type WriteDrafts = React.Dispatch<React.SetStateAction<DraftState>>;
+const DraftContext = createContext<{ state: DraftState; set: WriteDrafts } | undefined>(undefined);
+const DraftWriteContext = createContext<WriteDrafts | undefined>(undefined);
 
 /** Moves a draft from the replaced runtime/saved path onto the continuation. */
 function transferDraft(state: DraftState, handover: SessionReplacement): DraftState {
@@ -25,7 +27,19 @@ export function SessionDraftProvider({ children, handover }: { children: ReactNo
     applied.current = handover.revision;
     set(previous => transferDraft(previous, handover));
   }, [handover]);
-  return <DraftContext.Provider value={{ state, set }}>{children}</DraftContext.Provider>;
+  return <DraftWriteContext.Provider value={set}><DraftContext.Provider value={{ state, set }}>{children}</DraftContext.Provider></DraftWriteContext.Provider>;
+}
+
+export function useSeedSessionDraft() {
+  const set = useContext(DraftWriteContext);
+  return useCallback((sessionId: string, text: string) => {
+    if (!sessionId || !text) return;
+    set?.(previous => {
+      const key = previous.paths[sessionId] ?? `runtime:${sessionId}`;
+      if (previous.values[key]) return previous;
+      return { ...previous, values: { ...previous.values, [key]: text } };
+    });
+  }, [set]);
 }
 
 export function useHasSessionDrafts(): boolean {

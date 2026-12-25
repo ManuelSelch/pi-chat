@@ -1,0 +1,14 @@
+{
+  "label": "Worktree launcher",
+  "revision": "3",
+  "status": "approved",
+  "approvedVariant": "shared",
+  "variants": [{ "value": "shared", "label": "Shared launcher" }],
+  "states": [
+    { "value": "home", "label": "Home" },
+    { "value": "quick-open", "label": "Quick Open" },
+    { "value": "task", "label": "Kaneo task" },
+    { "value": "linked", "label": "Task already linked" }
+  ],
+  "toggles": []
+}

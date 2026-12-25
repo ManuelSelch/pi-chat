@@ -25,6 +25,7 @@ export function SidePanelProvider({children,view}:{children:ReactNode; view:Plug
   const {mode,active,openedIds,keepChat} = selections.get(key) ?? initialSelection;
   const fallback = (panels.find(panel=>panel.pinned && !panel.tabOnly) ?? panels.find(panel=>!panel.tabOnly) ?? panels[0])?.id ?? null;
   const revealed = useRef(new Map<string, string>());
+  const previousTabs = useRef<{ key: typeof key; populated: Set<string> } | null>(null);
   const updateSelection = useCallback((update: (selection: Selection) => Selection) => {
     setSelections(previous => {
       const current = previous.get(key) ?? initialSelection;
@@ -44,6 +45,15 @@ export function SidePanelProvider({children,view}:{children:ReactNode; view:Plug
         return current.active && !availableIds.has(current.active) ? activate(next,fallback,panels) : next;
       });
   },[panels,active,openedIds,mode,fallback,updateSelection]);
+  useEffect(() => {
+    const previous = previousTabs.current;
+    previousTabs.current = { key, populated: new Set(panels.filter(panel => panel.tabOnly && panel.tabs?.tabs.length).map(panel => panel.id)) };
+    const selected = panels.find(panel => panel.id === active);
+    if (!selected?.tabOnly || previous?.key !== key || !previous.populated.has(selected.id) || selected.tabs?.tabs.length !== 0) return;
+    updateSelection(current => current.active === selected.id
+      ? { ...activate(current, fallback === selected.id ? null : fallback, panels), mode: "closed", keepChat: false }
+      : current);
+  }, [active, fallback, key, panels, updateSelection]);
   useEffect(() => {
     if (!key) return;
     for (const panel of panels) {
@@ -137,7 +147,7 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
     ...visible.flatMap(item => item.tabs?.tabs.map(tab => ({
       ...tab,key:childKey(item.id,tab.id),icon:item.tabOnly ? <item.Icon/> : <IconFile size={15}/>,
       select:()=>{item.tabs?.select(tab.id);select(item.id);},
-      close:()=>item.tabs?.close(tab.id),
+      close:item.tabs?.close ? ()=>item.tabs?.close?.(tab.id) : undefined,
       keep:tab.preview && item.tabs?.keep ? ()=>item.tabs?.keep?.(tab.id) : undefined,
     })) ?? []),
     ...opened.map(rootTab),

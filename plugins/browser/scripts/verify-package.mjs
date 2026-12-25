@@ -10,13 +10,16 @@ assert.equal(browserPlugin.web(), browserUI);
 assert.equal(browserUI.contributions[0].placement, 'side-panel');
 
 const { createPlugin } = await import('@manuelselch/pi-plugin-browser/catalog/host');
-const { previewContract } = await import('@manuelselch/pi-plugin-browser/contract');
+const { previewContract, projectWidgetContract } = await import('@manuelselch/pi-plugin-browser/contract');
 const host = await import('@manuelselch/pi-plugin-browser/host');
 assert.equal(host.previewContract, previewContract);
 const entry = createPlugin({ getSession: async () => ({ projectPath: '.' }), onSessionEnded: () => () => {} });
 assert.equal(entry.plugin.id, browserPlugin.id);
 assert.equal(typeof entry.plugin.host().setup, 'function');
-assert.deepEqual(entry.rpcContracts, [previewContract]);
+assert.deepEqual(entry.rpcContracts, [previewContract, projectWidgetContract]);
+assert.equal(projectWidgetContract.id, 'browser.project-widgets');
+assert.deepEqual(Object.keys(projectWidgetContract.methods), ['list', 'start', 'stop', 'details']);
+assert.equal(projectWidgetContract.methods.start.input.safeParse({ sessionId: 'session', id: 'dashboard', command: 'unexpected' }).success, false);
 assert.equal(previewContract.id, 'browser.previews');
 assert.deepEqual(Object.keys(previewContract.methods), ['list', 'stop']);
 assert.equal(typeof entry.sessionTools, 'function');

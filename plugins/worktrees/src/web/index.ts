@@ -27,3 +27,4 @@ export const worktreesPlugin = definePlugin({
 });
 
 export * from "../contract.js";
+export { WorktreeLauncher } from "./components/WorktreeLauncher.js";

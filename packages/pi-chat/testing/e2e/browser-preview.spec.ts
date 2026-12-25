@@ -53,6 +53,20 @@ test("keeps each session’s preview and chat draft through panel and session na
   } finally { await app.dispose(); }
 });
 
+test("leaves the plain-text iframe background transparent in both appearances", async ({ page }) => {
+  const app = await PiChatBrowserDriver.start(page);
+  try {
+    await app.preview.prepare();
+    await app.sessions.create({ responses: [] });
+    await app.preview.openUrl("plain");
+    for (const mode of ["light", "dark"] as const) {
+      await app.theme.setSystemAppearance(mode);
+      await app.theme.shouldFollowSystemAppearance(mode);
+      await app.preview.shouldShowPlainTextWithoutForcedBackground();
+    }
+  } finally { await app.dispose(); }
+});
+
 test("switches between named manual previews without resetting either iframe", async ({ page }) => {
   const app = await PiChatBrowserDriver.start(page);
   try {
@@ -74,6 +88,21 @@ test("switches between named manual previews without resetting either iframe", a
     await app.preview.select(second);
     await app.preview.shouldShow("second");
     await app.preview.shouldKeepFrameState("Second note");
+  } finally { await app.dispose(); }
+});
+
+test("hides the sidebar after the last preview closes and still offers it on reopen", async ({ page }) => {
+  const app = await PiChatBrowserDriver.start(page);
+  try {
+    await app.preview.prepare();
+    await app.sessions.create({ responses: [] });
+    await app.preview.openUrl("first");
+    const first = app.preview.nameFor("first");
+    await app.preview.closeTab(first);
+    await app.preview.shouldHaveClosedSidebar();
+    await app.preview.openSidebar();
+    await app.preview.reopenTab(first);
+    await app.preview.shouldShow("first");
   } finally { await app.dispose(); }
 });
 

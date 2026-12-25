@@ -1,3 +1,5 @@
+import type { PluginCommand } from "@manuelselch/pi-sdk/plugins";
+
 export interface SessionAction {
   id: string;
   name: string;
@@ -5,10 +7,11 @@ export interface SessionAction {
   keywords?: readonly string[];
   alias?: string;
   argument?: { label: string; submit(value: string): Promise<void> };
-  context?: { repository: string; branch: string; detail?: string };
+  context?: PluginCommand["context"];
   /** Listed but not runnable while the underlying session state forbids it. */
   disabled?: boolean;
   run(): void;
+  runFromSearch?(query: string): void;
 }
 
 export interface SessionActionState {

@@ -1,6 +1,7 @@
 import { defineRemoteContract, type RemoteContractClient } from "@manuelselch/pi-sdk/plugins";
 import { idSchema } from "@manuelselch/pi-sdk/protocol";
 import { z } from "zod";
+export * from "./project-widget-contract.js";
 
 const preview = z.object({ id: z.string(), name: z.string(), url: z.string() });
 const reveal = z.object({ id: z.string(), token: z.string() });

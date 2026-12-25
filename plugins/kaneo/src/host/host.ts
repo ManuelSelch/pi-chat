@@ -1,11 +1,11 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import type { KaneoGroup, KaneoMapping, KaneoResult, KaneoStatusChange, KaneoStatusOption, KaneoTask, KaneoTaskDetail } from "../contract.js";
+import type { KaneoGroup, KaneoMapping, KaneoResult, KaneoStatusChange, KaneoStatusOption, KaneoTask, KaneoTaskDetail, KaneoWorktree } from "../contract.js";
 import { boardSchema, createApi, namedSchema, projectSchema, taskRelationsSchema, taskSchema, type KaneoOptions } from "./api.js";
 import { KaneoFailure, incompatible } from "./errors.js";
 import { createReadCache } from "./read-cache.js";
-import { createStorage, repositoryIdentity, type SavedMapping } from "./storage.js";
+import { canonicalLinkedCheckout, createStorage, createWorktreeStorage, repositoryIdentity, type SavedMapping } from "./storage.js";
 
 export interface KaneoServices { getSession(sessionId: string): Promise<{ projectPath: string }> }
 const encode = encodeURIComponent;
@@ -21,7 +21,9 @@ const activities = z.array(z.object({ id: z.string(), type: z.string(), userId: 
 
 export function createKaneoHost(services: KaneoServices, options: KaneoOptions = {}) {
   const api = createApi(options);
-  const storage = createStorage(options.storageFile ?? join(homedir(), ".pi", "pi-chat", "plugins", "kaneo", "mappings.json"));
+  const storageFile = options.storageFile ?? join(homedir(), ".pi", "pi-chat", "plugins", "kaneo", "mappings.json");
+  const storage = createStorage(storageFile);
+  const worktrees = createWorktreeStorage(`${storageFile}.worktrees.json`);
   const mappings = createReadCache<{ mapping: KaneoMapping; slug: string }>(60_000);
   const boards = createReadCache<Board>(15_000);
   const changing = new Set<string>();
@@ -41,6 +43,12 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
     const session = await services.getSession(sessionId);
     const repository = await repositoryIdentity(session.projectPath);
     return { repository, key: JSON.stringify([instance, repository]) };
+  }
+  async function taskLinkScope(sessionId: string, projectId: string, taskId: string) {
+    const { repository, key } = await scope(sessionId);
+    const mapping = await storage.get(key);
+    if (!mapping || mapping.projectId !== projectId) return projectChanged();
+    return { repository, linkKey: JSON.stringify([key, mapping.workspaceId, projectId, taskId]) };
   }
   const workspaces = () => api.get("/workspace", z.array(namedSchema));
   const projects = (workspaceId: string) => api.get(`/project?workspaceId=${encode(workspaceId)}`, z.array(namedSchema));
@@ -169,6 +177,24 @@ export function createKaneoHost(services: KaneoServices, options: KaneoOptions =
       const needsMembers = comments.some(comment => !comment.externalUserName && comment.userId !== null);
       const members = needsMembers ? await memberLists.read(mapping.workspaceId, () => api.get(`/workspace/${encode(mapping.workspaceId)}/members`, z.array(namedSchema))) : [];
       return { ...present(task, slug, board.statuses, board.tasks.get(taskId)?.parentId), description: text, comments: comments.map(a => ({ id: a.id, author: a.externalUserName || members.find(m => m.id === a.userId)?.name || "Unknown author", content: a.content ?? "" })) };
+    }),
+    "worktree-link": ({ sessionId, projectId, taskId }: { sessionId: string; projectId: string; taskId: string }) => guarded(async () => {
+      const { repository, linkKey } = await taskLinkScope(sessionId, projectId, taskId);
+      const link = await worktrees.get(linkKey);
+      if (!link || !await canonicalLinkedCheckout(link.projectPath, repository)) return null;
+      return link;
+    }),
+    "save-worktree-link": ({ sessionId, projectId, taskId, checkout }: { sessionId: string; projectId: string; taskId: string; checkout: KaneoWorktree }) => guarded(async () => {
+      const { linkKey, repository } = await taskLinkScope(sessionId, projectId, taskId);
+      const task = await api.get(`/task/${encode(taskId)}`, taskSchema);
+      assertTaskProject(task, taskId, projectId);
+      if (task.status === "archived") throw new KaneoFailure("task-unavailable", "This task is archived.");
+      const projectPath = await canonicalLinkedCheckout(checkout.projectPath, repository);
+      if (!projectPath) throw new KaneoFailure("not-worktree", "The linked checkout must belong to this task’s repository.");
+      if ((await taskLinkScope(sessionId, projectId, taskId)).linkKey !== linkKey) projectChanged();
+      const link = { projectPath, branch: checkout.branch };
+      await worktrees.save(linkKey, link, async old => old.projectPath === projectPath || !await canonicalLinkedCheckout(old.projectPath, repository));
+      return link;
     }),
     "change-status": ({ sessionId, projectId, taskId, from, to }: { sessionId: string; projectId: string; taskId: string; from: string; to: string }) => guarded<KaneoStatusChange>(async () => {
       const { mapping, slug, scopeKey } = await mapped(sessionId);

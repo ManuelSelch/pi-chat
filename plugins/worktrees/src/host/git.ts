@@ -110,6 +110,22 @@ export async function resolveWorktreeSessionTarget(cwd: string, path: string): P
   } catch { throw invalid(); }
 }
 
+/** Full refs disambiguate similarly named local and remote bases; no network fetch. */
+export async function readLaunchContext(projectPath: string) {
+  const repositoryPath = await primaryCheckout(projectPath);
+  const [lines, origin, primary] = await Promise.all([
+    run(repositoryPath, ["for-each-ref", "--format=%(refname)%09%(symref)", "refs/heads", "refs/remotes"], 5_000),
+    run(repositoryPath, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], 5_000).then(value => value.trim(), () => ""),
+    run(repositoryPath, ["symbolic-ref", "--quiet", "HEAD"], 5_000).then(value => value.trim(), () => ""),
+  ]);
+  const refs = lines.trimEnd().split("\n").map(line => line.split("\t")).filter(([ref, symref]) => ref && !symref).map(([ref]) => ref!);
+  const local = refs.filter(ref => ref.startsWith("refs/heads/"));
+  const remote = refs.filter(ref => ref.startsWith("refs/remotes/"));
+  const originLocal = origin.replace(/^refs\/remotes\/origin\//, "refs/heads/");
+  const defaultBase = [originLocal, "refs/heads/main", "refs/heads/master", primary].find(ref => local.includes(ref)) ?? local[0] ?? remote[0] ?? "";
+  return { repositoryName: basename(repositoryPath), repositoryPath, local, remote, defaultBase };
+}
+
 export function createWorktreesGit(): WorktreesGit {
   return {
     inspectPush,

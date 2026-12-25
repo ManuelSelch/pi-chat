@@ -76,12 +76,16 @@ export class ManagedPreviewsDriver {
     await response.text();
   }
 
-  async shouldBeRemoved(name: string) {
+  async shouldBeRemoved(name: string, lastPreview = false) {
     await expect(this.page.getByRole("tab", { name, exact: true })).toHaveCount(0);
     await expect.poll(async () => {
       try { await (await fetch(this.url(name), { signal: AbortSignal.timeout(500) })).text(); return true; }
       catch { return false; }
     }).toBe(false);
+    if (lastPreview) {
+      await this.app.preview.shouldHaveClosedSidebar();
+      await this.app.preview.openSidebar();
+    }
     await this.launcher().click();
     await expect(this.page.getByRole("menuitem", { name, exact: true })).toHaveCount(0);
     await this.page.keyboard.press("Escape");

@@ -1,15 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PluginUIHost, PluginUIProviderProps } from "@manuelselch/pi-sdk/plugins";
 import { previewContract } from "../../contract.js";
-import { previewUrl } from "../../domain/preview-url.js";
+import { canEmbedManagedPreviews, previewUrl } from "../../domain/preview-url.js";
 import { close, emptySession, reconcile, remove, show, updatePreview, type SessionPreviews } from "./preview-state.js";
 
 const pollInterval = 1000;
 
 function useBrowserStore(host: PluginUIHost) {
   const { activeSessionId: sessionId, connected, serverEndpoint } = host;
-  // Managed preview addresses are loopback on the execution host, not the browser.
-  const managedPreviews = !serverEndpoint || new URL(serverEndpoint).host === window.location.host;
+  const managedPreviews = canEmbedManagedPreviews(serverEndpoint, window.location.host);
   const latest = useRef(host);
   useLayoutEffect(() => { latest.current = host; }, [host]);
   const [sessions, setSessions] = useState(new Map<string, SessionPreviews>());

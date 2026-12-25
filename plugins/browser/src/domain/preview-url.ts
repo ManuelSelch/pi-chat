@@ -1,3 +1,8 @@
+/** Managed preview URLs are loopback on the execution host, not on the browser. */
+export function canEmbedManagedPreviews(endpoint: string | undefined, workspaceHost: string): boolean {
+  return !endpoint || URL.parse(endpoint)?.host === workspaceHost;
+}
+
 /** Only explicit HTTP(S) preview destinations are accepted. */
 export function previewUrl(input: string, applicationOrigin: string): string {
   const invalid = "Enter a full http:// or https:// preview URL.";
