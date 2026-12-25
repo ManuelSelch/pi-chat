@@ -36,7 +36,7 @@
 - Vitest and Playwright configurations cap test workers at 2. Chat's Vitest projects inherit the shared package cap; plugins inherit their shared configuration.
 - The unit job installs Chromium's headless shell from the lockfile. E2E uses the matching Playwright container and installs Nano for the terminal editor scenario.
 - Only GitHub Actions enables coverage by default. Chat unit, workspace package and browser jobs publish repository-relative LCOV reports for Sonar. The local Pi suites use uninstrumented builds and tests. To reproduce CI coverage locally, build with `PI_CHAT_COVERAGE=1 npm run build`, then run `npm run test:coverage`, `npm run test:packages:coverage` and `npm run test:e2e:coverage`.
-- Sonar waits for Chat unit/E2E and package verification, then waits for its quality gate. SonarQube Cloud uses organization `manuelselch` from `sonar-project.properties`. Configure the Actions variable `SONAR_PROJECT_KEY=ManuelSelch_pi-chat` and secrets `SONAR_HOST_URL=https://sonarcloud.io` and `SONAR_TOKEN` (a Cloud token with analysis permission). Scanning runs only on pushes to `main`. Local tests do not prove a remote quality gate passed.
+- Sonar waits for Chat unit/E2E and package verification, then waits for its quality gate. SonarQube Cloud uses organization `manuelselch` from `sonar-project.properties`. The workflow sets the SonarQube display name to `pi-chat`. Configure the Actions variable `SONAR_PROJECT_KEY=ManuelSelch_pi-chat` and secrets `SONAR_HOST_URL=https://sonarcloud.io` and `SONAR_TOKEN` (a Cloud token with analysis permission). Scanning runs only on pushes to `main`. Local tests do not prove a remote quality gate passed.
 
 ## Runtime and extension development
 

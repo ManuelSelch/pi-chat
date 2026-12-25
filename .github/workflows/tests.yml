@@ -180,5 +180,6 @@ jobs:
         with:
           args: >-
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.projectName=pi-chat
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
