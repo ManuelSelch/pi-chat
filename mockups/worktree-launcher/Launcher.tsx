@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Button, Modal, Select, TextInput } from '@mantine/core';
-import { IconArrowRight, IconChevronRight, IconFolder, IconGitBranch, IconGitFork, IconSearch, IconTicket } from '@tabler/icons-react';
+import { Button, Modal, TextInput } from '@mantine/core';
+import { IconArrowLeft, IconArrowRight, IconChevronRight, IconFolder, IconGitBranch, IconGitFork, IconSearch, IconTicket } from '@tabler/icons-react';
+import { Picker, type PickerGroup } from './Picker';
+import { recentRepos, refsFor, repos } from './picker-data';
 
-export const repos = [
-  { name: 'pi-chat', base: 'main', branches: ['main', 'develop', 'release'] },
-  { name: 'pi-server', base: 'main', branches: ['main', 'develop'] },
-  { name: 'docs-site', base: 'trunk', branches: ['trunk', 'next'] },
+const repoGroups: PickerGroup[] = [
+  { label: 'Recent', items: repos.filter(repo => recentRepos.includes(repo.name)).map(repo => ({ value: repo.name, detail: repo.group })) },
+  ...[...new Set(repos.map(repo => repo.group))].map(group => ({ label: group, items: repos.filter(repo => repo.group === group && !recentRepos.includes(repo.name)).map(repo => ({ value: repo.name })) })),
 ];
 export const ticket = { id: 'PIC-42', title: 'Keep session drafts when switching worktrees', branch: 'pic-42-keep-session-drafts' };
 export type Checkout = { repo: string; branch: string; base: string; linked: boolean };
@@ -16,26 +17,36 @@ export function Launcher({ fromTask, onClose, onCreate }: { fromTask: boolean; o
   const repo = repos.find(item => item.name === repoName) ?? repos[0];
   const [branch, setBranch] = useState(fromTask ? ticket.branch : '');
   const [base, setBase] = useState(repo.base);
-  const [editBase, setEditBase] = useState(false);
+  const [picker, setPicker] = useState<'Repository' | 'Base branch' | null>(null);
   const name = branch.trim();
+  const refs = refsFor(repo);
   const invalid = /\s|\.\.|[~^:?*\[\\]|^[/.-]|[/.]$/.test(name);
-  const error = !name ? undefined : invalid ? 'Use a valid Git branch name.' : repo.branches.includes(name) || name === 'feat/quick-switcher' ? 'This branch already exists. Choose another name.' : undefined;
-  return <Modal opened onClose={onClose} title={<span className="modal-title"><IconGitFork size={19}/>New worktree</span>} size={460} classNames={{ content: 'dialog', header: 'dialog-header' }}>
-    <form className="launcher" data-element="Shared worktree launcher" onSubmit={event => {
+  const error = !name ? undefined : invalid ? 'Use a valid Git branch name.' : refs.local.includes(name) ? 'This branch already exists. Choose another name.' : undefined;
+  const refGroups: PickerGroup[] = [
+    { label: 'Default', items: [{ value: repo.base }] },
+    { label: 'Local branches', items: refs.local.filter(ref => ref !== repo.base).map(value => ({ value })) },
+    { label: 'Remote branches', items: refs.remote.map(value => ({ value })) },
+  ];
+  function select(value: string) {
+    if (picker === 'Repository') {
+      const next = repos.find(item => item.name === value);
+      if (next && next.name !== repo.name) { setRepo(next.name); setBase(next.base); }
+    } else setBase(value);
+    setPicker(null);
+  }
+  return <Modal opened withCloseButton={!picker} onClose={picker ? () => setPicker(null) : onClose} title={<span className="modal-title">
+    {picker ? <><button type="button" className="picker-back" onClick={() => setPicker(null)} aria-label="Back to new worktree"><IconArrowLeft size={18}/></button>{picker === 'Repository' ? 'Choose repository' : 'Choose base branch'}</> : <><IconGitFork size={19}/>New worktree</>}
+  </span>} size={460} classNames={{ content: 'dialog', header: 'dialog-header' }}>
+    {picker ? <Picker key={picker} kind={picker} groups={picker === 'Repository' ? repoGroups : refGroups} current={picker === 'Repository' ? repo.name : base} onSelect={select}/> : <form className="launcher" data-element="Shared worktree launcher" onSubmit={event => {
       event.preventDefault();
       if (name && !error) onCreate({ repo: repo.name, branch: name, base, linked: fromTask });
     }}>
       {fromTask && <div className="task-context"><IconTicket size={17}/><div><span className="ticket-id">{ticket.id}</span><strong>{ticket.title}</strong></div></div>}
-      {fromTask ? <div className="fixed-repo"><span>Repository</span><strong><IconFolder size={16}/> {repo.name}</strong></div> : <Select label="Repository" aria-label="Repository" leftSection={<IconFolder size={16}/>} value={repo.name} data={repos.map(item => item.name)} searchable allowDeselect={false} onChange={value => {
-        const next = repos.find(item => item.name === value);
-        if (!next) return;
-        setRepo(next.name); setBase(next.base); setEditBase(false);
-      }}/>}
-      <TextInput data-autofocus label="Branch name" leftSection={<IconGitBranch size={16}/>} placeholder="e.g. feat/session-drafts" value={branch} onChange={event => setBranch(event.currentTarget.value)} error={error}/>
-      {editBase ? <Select label="Base branch" value={base} data={repo.branches} allowDeselect={false} onChange={value => { if (value) { setBase(value); setEditBase(false); } }}/>
-        : <button type="button" className="base-control" onClick={() => setEditBase(true)}><span>Base branch</span><code>{base}</code><IconChevronRight size={14}/></button>}
+      {fromTask ? <div className="fixed-repo"><span>Repository</span><strong><IconFolder size={16}/> {repo.name}</strong></div> : <div className="repo-field"><span>Repository</span><button type="button" className="repo-control" aria-label={`Choose repository, current ${repo.name}`} onClick={() => setPicker('Repository')}><IconFolder size={16}/><strong>{repo.name}</strong><IconChevronRight size={15}/></button></div>}
+      <TextInput autoFocus data-autofocus label="Branch name" leftSection={<IconGitBranch size={16}/>} placeholder="e.g. feat/session-drafts" value={branch} onChange={event => setBranch(event.currentTarget.value)} error={error}/>
+      <button type="button" className="base-control" onClick={() => setPicker('Base branch')}><span>Base branch</span><code>{base}</code><IconChevronRight size={14}/></button>
       <div className="dialog-actions"><Button variant="subtle" onClick={onClose}>Cancel</Button><Button variant="white" type="submit" disabled={!name || !!error} rightSection={<IconArrowRight size={16}/>}>Create & open</Button></div>
-    </form>
+    </form>}
   </Modal>;
 }
 

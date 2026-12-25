@@ -1,6 +1,6 @@
 {
   "label": "Worktree launcher",
-  "revision": "1",
+  "revision": "2",
   "status": "in-review",
   "variants": [{ "value": "shared", "label": "Shared launcher" }],
   "states": [
