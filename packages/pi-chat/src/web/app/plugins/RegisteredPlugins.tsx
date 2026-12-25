@@ -8,6 +8,7 @@ import { focusComposer, useComposerFocusReturn } from "../../hooks/composer-focu
 import { loadPluginUIs } from "./load-plugin-ui.js";
 import { ManagedPlugins } from "./ManagedPlugins.js";
 import { desktopFolderPicker } from "./desktop-folder-picker.js";
+import { useSeedSessionDraft } from "../../features/sessions/drafts/stores/SessionDraftProvider.js";
 import type { BrowserPluginEntry, PluginSnapshot } from "./browser-plugin-manager.js";
 
 interface CatalogEntry extends Omit<BrowserPluginEntry, "load"> { load?: () => Promise<{ plugin: Plugin<ReactNode> }> }
@@ -26,6 +27,7 @@ const catalog: readonly BrowserPluginEntry[] = (pluginCatalog as readonly Catalo
 export function RegisteredPlugins({ children }: { children: ReactNode }) {
   const chat = useAppController(selectPlugins);
   const { request } = chat;
+  const seedSessionDraft = useSeedSessionDraft();
   const navigation = useWorkspaceNavigation();
   const sessions = useMemo(() => chat.app.tabs.map(({ sessionId, status }) => ({ sessionId, status })), [chat.app.tabs]);
   const host = useMemo<PluginUIHost>(() => ({
@@ -38,10 +40,12 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     createSession: chat.createAndFocusSession,
     openLocalFolderSession: desktopFolderPicker(chat.serverEndpoint.endpoint, request, chat.createAndFocusSession),
     focusSession: chat.focusTab,
+    seedSessionDraft,
+    openSavedSession: chat.openSession,
     focusComposer: () => { focusComposer(); },
     useOverlayFocus: useComposerFocusReturn,
     openQuickSwitcher: (query = "") => navigation.set({ query }),
-  }), [navigation, sessions, chat.serverEndpoint.endpoint, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, request, chat.createAndFocusSession, chat.focusTab]);
+  }), [navigation, sessions, chat.serverEndpoint.endpoint, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, request, chat.createAndFocusSession, chat.focusTab, chat.openSession, seedSessionDraft]);
   const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean, canRescan: boolean) => void) => request(async client => {
     let previous: PluginSnapshot | undefined;
     let wasConnected: boolean | undefined;

@@ -24,6 +24,9 @@
 
 ## Worktree handoffs
 
+- **Start fresh:** Click **+** on Home or choose **New worktree** in Quick Switcher. Pick from known Git repositories, enter a branch name, and choose **Create & open**. The default base is shown; searching for another base includes local and locally known remote branches without fetching.
+- **Start from a Kaneo task:** In a mapped repository, open **Tasks**, select a task, then choose **Start work**. Pi Chat suggests a branch name, links the checkout to the task, and opens an editable draft with the task context. Nothing is sent and the task status stays unchanged. Use **Open worktree** when returning to the task.
+
 - **Continue a feature:** Ask the agent to create a worktree and move this chat there. Confirm the destination; the conversation follows when the turn ends.
 - **Review a PR:** Ask the agent to check out the PR in a worktree and start a separate session with your review prompt or slash command. Confirm the checkout and first input. Find the running review in **Sessions**.
 - Handoffs require the **Worktrees** plugin and a linked checkout of the same repository. If you just enabled the plugin, reopen or reload the session. Only approve checkouts and commands you trust.

@@ -197,6 +197,12 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
 
   function choose(item: QuickOpenItem): void {
     if (item.disabled || pending) return;
+    if (item.action?.runFromSearch) {
+      const search = query;
+      close();
+      item.action.runFromSearch(search);
+      return;
+    }
     if (item.action?.alias && (item.action.argument || (item.action.id.startsWith("pi:") && piCommands.some(entry => entry.name === item.action?.alias && entry.argumentHint)))) {
       beginArguments(item.action.alias);
       return;

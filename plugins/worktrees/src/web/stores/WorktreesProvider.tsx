@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PiClient } from "@manuelselch/pi-sdk";
 import type { PluginUIHost } from "@manuelselch/pi-sdk/plugins";
+import { WorktreeLauncher } from "../components/WorktreeLauncher.js";
 import { useBranchPush } from "./use-branch-push.js";
 import { worktreesContract, type WorktreeErrorCode, type WorktreeInspection } from "../../contract.js";
 
@@ -34,6 +35,7 @@ interface WorktreesValue {
   lifecycleBlocked: boolean;
   refreshContext(): void;
   open(mode: WorktreeMode): void;
+  openLauncher(query?: string): void;
   close(): void;
   dismiss(): void;
   setBranch(branch: string): void;
@@ -64,6 +66,12 @@ function reason(error: unknown): string {
 
 export function WorktreesProvider({ host, children }: { host: PluginUIHost; children: ReactNode }) {
   const push = useBranchPush(host);
+  const [launcher, setLauncher] = useState<{ query?: string }>();
+  const openLauncher = useCallback((query?: string) => setLauncher({ query }), []);
+  const lastProject = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    if (host.activeSessionId && host.projectPath) lastProject.current = host.projectPath;
+  }, [host.activeSessionId, host.projectPath]);
   const [repository, setRepository] = useState("");
   const [mode, setMode] = useState<WorktreeMode>();
   const [branch, setBranch] = useState("");
@@ -318,10 +326,16 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     host, push, repository, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
     lifecycle, details, lifecycleFailure, discard, lifecycleBlocked,
     refreshContext: () => { if (sessionId) void loadContext(sessionId); },
-    open, close, dismiss, setBranch, setBase, submitArgument, submit: () => void submit(), retry: () => void retry(), freshSession: checkout => void freshSession(checkout),
+    open, openLauncher, close, dismiss, setBranch, setBase, submitArgument, submit: () => void submit(), retry: () => void retry(), freshSession: checkout => void freshSession(checkout),
     openLifecycle: action => void openLifecycle(action), dismissLifecycle, setDiscard, submitLifecycle: () => void submitLifecycle(),
     focusComposer: () => host.focusComposer(),
   }), [host, push, repository, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
-    lifecycle, details, lifecycleFailure, discard, lifecycleBlocked, loadContext, open, close, dismiss, submitArgument, submit, retry, freshSession, openLifecycle, dismissLifecycle, submitLifecycle]);
-  return <WorktreesContext.Provider value={value}>{children}</WorktreesContext.Provider>;
+    lifecycle, details, lifecycleFailure, discard, lifecycleBlocked, loadContext, open, openLauncher, close, dismiss, submitArgument, submit, retry, freshSession, openLifecycle, dismissLifecycle, submitLifecycle]);
+  return <WorktreesContext.Provider value={value}>{children}
+    {launcher && <WorktreeLauncher host={host} initialProjectPath={lastProject.current} fromSearch={launcher.query !== undefined}
+      onDone={() => setLauncher(undefined)} onClose={() => {
+        setLauncher(undefined);
+        if (launcher.query !== undefined) host.openQuickSwitcher(launcher.query);
+      }}/>}
+  </WorktreesContext.Provider>;
 }

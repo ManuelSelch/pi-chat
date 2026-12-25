@@ -2,7 +2,7 @@ import type { PluginComposerContext, PluginComposerContribution, PluginMessageIm
 import type { PiClient } from "../client.js";
 import type { CancellationSignal } from "../platform.js";
 
-export type CommandPlacement = "menus" | "projects";
+export type CommandPlacement = "menus" | "projects" | "home";
 export type PluginUIPlacement = "settings.feature-toggles" | "settings.agent-access" | "side-panel" | "session.header-context" | "session.header-actions";
 
 export interface PluginUIContext {
@@ -92,6 +92,8 @@ export interface PluginCommand {
   readonly argument?: { label: string; submit(value: string): Promise<void> };
   readonly context?: { repository: string; branch: string; detail?: string };
   run(): void;
+  /** Open a follow-up that can return to the exact launcher query. */
+  runFromSearch?(query: string): void;
 }
 
 /** Browser shell capabilities, not access to its controller or feature stores. */
@@ -110,6 +112,10 @@ export interface PluginUIHost {
   openLocalFolderSession?(initialPath: string | undefined, signal: CancellationSignal): Promise<"unavailable" | "handled">;
   /** Selects an already-open session tab; ignores unknown ids. */
   focusSession(sessionId: string): void;
+  /** Prefill only an empty draft, without sending it. */
+  seedSessionDraft?(sessionId: string, text: string): void;
+  /** Resume a saved conversation, when supported by the shell. */
+  openSavedSession?(path: string): void;
   /** Returns focus to the active session composer. */
   focusComposer(): void;
   /** Opens shell search, optionally scoped by an initial query. */
@@ -121,8 +127,8 @@ export interface PluginUIHost {
 }
 
 /** Static metadata plus an action hook that reads the plugin's own context. */
-export interface PluginCommandDefinition extends Omit<PluginCommand, "run" | "disabled" | "argument"> {
-  useAction(): Pick<PluginCommand, "run" | "disabled" | "keywords" | "context" | "argument">;
+export interface PluginCommandDefinition extends Omit<PluginCommand, "run" | "runFromSearch" | "disabled" | "argument"> {
+  useAction(): Pick<PluginCommand, "run" | "runFromSearch" | "disabled" | "keywords" | "context" | "argument">;
 }
 
 /** Explicit widget destination and shell capability; no widget-text parsing or host RPC. */

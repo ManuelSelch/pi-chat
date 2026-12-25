@@ -57,6 +57,19 @@ it("shows action targets without cluttering results with searchable descriptions
   expect(screen.getByRole("option", { name: "Action: Settings" }).textContent).toBe("Settings");
 });
 
+it("hands a worktree search to the follow-up launcher without requiring a session", () => {
+  const launch = vi.fn();
+  const close = vi.fn();
+  const legacy = vi.fn();
+  render(<MantineProvider><QuickOpen opened initialQuery="/worktree" catalogue={{ projects: [] }} tabs={[]}
+    actions={[{ id: "worktrees.create", name: "New worktree", description: "", alias: "worktree", run: legacy, runFromSearch: launch }]}
+    onClose={close} onOpenSession={vi.fn()} onFocusSession={vi.fn()} onOpenProject={vi.fn()} onNewSession={vi.fn()} /></MantineProvider>);
+  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+  expect(launch).toHaveBeenCalledWith("/worktree");
+  expect(close).toHaveBeenCalledOnce();
+  expect(legacy).not.toHaveBeenCalled();
+});
+
 it("keeps Tab on categories and uses Enter for the branch argument", async () => {
   const submit = vi.fn(async (_branch: string) => {});
   const legacy = vi.fn();

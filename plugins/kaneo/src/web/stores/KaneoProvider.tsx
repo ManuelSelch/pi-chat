@@ -233,7 +233,7 @@ function useKaneoState(host: PluginUIHost, sessionId: string | null) {
   };
 
   return {
-    sessionId, repository, mapping, tasks, loading, readError, refresh,
+    host, sessionId, repository, mapping, tasks, loading, readError, refresh,
     statuses, nextStatuses: nextStatuses(statuses), changeStatus, changingTaskId, statusError,
     selectedId, detail, detailLoading, detailError, selectTask, back: clearDetail, tab, setTab,
     query, collapsed: query.trim() ? searchCollapsed : collapsed,

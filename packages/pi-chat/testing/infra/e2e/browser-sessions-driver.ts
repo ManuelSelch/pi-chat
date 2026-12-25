@@ -58,6 +58,16 @@ export class BrowserSessionsDriver {
     await this.shouldShowWorktreeForm("create");
   }
 
+  async openHomeWorktreeCreation(): Promise<void> {
+    await this.page.getByRole("region", { name: "Session activity", exact: true })
+      .getByRole("button", { name: "New worktree", exact: true }).click();
+    await this.shouldShowWorktreeForm("create");
+  }
+
+  async backFromWorktreeCreation(): Promise<void> {
+    await this.page.getByRole("dialog", { name: "New worktree", exact: true }).getByRole("button", { name: "Back to Quick Switcher" }).click();
+  }
+
   async openWorktreeMove(): Promise<void> {
     // Capture the live title before the popover owns focus or the phone drawer opens.
     await this.openNavigation();
@@ -74,8 +84,12 @@ export class BrowserSessionsDriver {
     const release = this.world.reserveSession(options.responses, options);
     try {
       const before = this.selectedSessionId;
-      assert(before, "Create a source session before opening worktree creation");
-      await this.submitWorktreeBranch("/worktree ", options.branch);
+      const dialog = this.page.getByRole("dialog", { name: "New worktree", exact: true });
+      const branch = dialog.getByRole("textbox", { name: "Branch name" });
+      await branch.fill(options.branch);
+      await expect(dialog.getByRole("button", { name: "Create & open" })).toBeEnabled();
+      await branch.press("Enter");
+      await expect(dialog).not.toBeVisible();
       const id = await this.waitForSelectionChange(before);
       const handle = Object.freeze({ [handleBrand]: true as const });
       this.ids.set(handle, id);
@@ -290,10 +304,15 @@ export class BrowserSessionsDriver {
   }
 
   async shouldShowWorktreeForm(mode: "create" | "move"): Promise<void> {
-    const name = mode === "create" ? "New worktree" : "Move session to worktree";
+    if (mode === "create") {
+      const dialog = this.page.getByRole("dialog", { name: "New worktree", exact: true });
+      await expect(dialog.getByRole("button", { name: "Choose repository" })).toBeVisible();
+      await expect(dialog.getByRole("textbox", { name: "Branch name" })).toBeFocused();
+      return;
+    }
     const dialog = this.page.getByRole("dialog", { name: "Quick switcher" });
-    await expect(dialog.getByRole("group", { name, exact: true })).toBeVisible();
-    await expect(this.worktreeInput()).toHaveValue(mode === "create" ? "/worktree " : "/worktree-move ");
+    await expect(dialog.getByRole("group", { name: "Move session to worktree", exact: true })).toBeVisible();
+    await expect(this.worktreeInput()).toHaveValue("/worktree-move ");
     await expect(this.worktreeInput()).toBeFocused();
     await expect(dialog.getByText("<branch>", { exact: true })).toBeVisible();
   }

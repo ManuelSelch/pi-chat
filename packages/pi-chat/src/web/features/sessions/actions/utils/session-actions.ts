@@ -9,6 +9,7 @@ export interface SessionAction {
   /** Listed but not runnable while the underlying session state forbids it. */
   disabled?: boolean;
   run(): void;
+  runFromSearch?(query: string): void;
 }
 
 export interface SessionActionState {

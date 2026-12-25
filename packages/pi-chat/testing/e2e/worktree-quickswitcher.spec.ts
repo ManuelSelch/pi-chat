@@ -26,7 +26,7 @@ for (const width of [1024, 390]) {
     await app.sessions.shouldShowWorktreeForm("create");
     await app.quickOpen.shouldHaveSingleWorkspaceDialog();
 
-    await app.quickOpen.backFromAction();
+    await app.sessions.backFromWorktreeCreation();
 
     await app.quickOpen.shouldHaveSearch("/worktree");
     await app.quickOpen.shouldHaveSelectedAction("New worktree");
@@ -41,6 +41,19 @@ for (const width of [1024, 390]) {
     await app.focus.shouldHaveDraft("Keep my source draft");
   });
 }
+
+test("the Home plus opens a fresh worktree without a selected chat", async () => {
+  const prior = await app.sessions.create({ responses: [] });
+  await app.sessions.close(prior);
+
+  await app.sessions.openHomeWorktreeCreation();
+  const created = await app.sessions.createWorktree({ branch: "feat/home-launcher", responses: [] });
+
+  await app.sessions.shouldBeSelected(created);
+  await app.focus.shouldBeOnComposer();
+  await app.chat.shouldHaveMessageCount(0);
+  await app.sessions.shouldHaveCount(1);
+});
 
 test("the branch opens filtered actions with clear context and closes back to the unchanged composer", async () => {
   const source = await app.sessions.create({ responses: [] });
