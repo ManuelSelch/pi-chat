@@ -1,12 +1,14 @@
 import '@mantine/core/styles.css';
 import './styles.css';
 import '../dev-toolbar/embed.css';
-import { ActionIcon, Button, createTheme, MantineProvider, Menu, Modal, TextInput, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Button, MantineProvider, Menu, Modal, TextInput, UnstyledButton } from '@mantine/core';
 import { IconArrowUp, IconCheck, IconChevronDown, IconCircleCheck, IconCloudOff, IconDeviceLaptop, IconFolder, IconFolderOpen, IconGitBranch, IconLayoutSidebar, IconMoon, IconPlus, IconServer, IconTerminal2 } from '@tabler/icons-react';
+import { useHotkeys } from '@mantine/hooks';
 import { Agentation } from 'agentation';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { seedAgentationSettings } from '../dev-toolbar/agentation-settings';
+import { piChatTheme, piChatVariables } from './pi-chat-theme';
 
 type Server = { id: string; name: string; address: string; folders: string[] };
 type Session = { id: string; serverId: string; folder: string; title: string };
@@ -27,7 +29,7 @@ function folderName(path: string) {
   return displayNames[name] ?? name;
 }
 const activity = ['Inspected the reconnect and session restore paths', 'Added a test for disconnecting mid-turn', 'Ran the reconnect tests: 8 passed', 'Finished reviewing session recovery'];
-const theme = createTheme({ primaryColor: 'blue', defaultRadius: 'sm', fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' });
+const quickOpenShortcut = /Mac/.test(navigator.platform) ? '⌘O' : 'Ctrl+O';
 
 function HostIcon({ server }: { server: Server }) {
   return server.id === 'mac' ? <IconDeviceLaptop size={16} /> : <IconServer size={16} />;
@@ -65,6 +67,17 @@ function FolderDialog({ server, onClose, onOpen }: { server: Server; onClose: ()
   </Modal>;
 }
 
+function QuickOpen({ connected, onClose, onOpenFolder }: { connected: boolean; onClose: () => void; onOpenFolder: () => void }) {
+  const [query, setQuery] = useState('');
+  const matches = 'open folder'.includes(query.trim().toLowerCase().replace(/^\/\s*/, ''));
+  return <Modal opened onClose={onClose} title="Quick Open" centered>
+    <form className="dialog" onSubmit={event => { event.preventDefault(); if (matches && connected) onOpenFolder(); }}>
+      <TextInput autoFocus aria-label="Search commands" placeholder="Search or run a command…" value={query} onChange={event => setQuery(event.currentTarget.value)} />
+      {matches ? <UnstyledButton type="submit" className="command-row" disabled={!connected}><IconFolderOpen size={16} />Open folder…</UnstyledButton> : <span className="muted">No matching commands</span>}
+    </form>
+  </Modal>;
+}
+
 function AddServerDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (name: string, address: string) => void }) {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -83,7 +96,12 @@ function Workspace() {
   const [sessions, setSessions] = useState(seedSessions);
   const [selectedSessions, setSelectedSessions] = useState<Record<string, string>>({ linux: 'recovery', mac: 'shortcuts' });
   const [view, setView] = useState<View>(initiallyOffline ? 'unreachable' : 'connected');
-  const [dialog, setDialog] = useState<'server' | 'folder' | null>(null);
+  const [dialog, setDialog] = useState<'server' | 'folder' | 'quick-open' | null>(null);
+  useHotkeys([
+    ['mod+O', () => { if (!dialog) setDialog('quick-open'); }],
+    ['mod+shift+O', () => { if (!dialog) setDialog('quick-open'); }],
+    ['mod+K', () => { if (!dialog) setDialog('quick-open'); }],
+  ]);
   const [started, setStarted] = useState(Date.now);
   const [elapsed, setElapsed] = useState(0);
   const [nav, setNav] = useState(true);
@@ -114,9 +132,7 @@ function Workspace() {
   }
   return <div className="workspace" data-nav={nav}>
     {nav && <aside className="sidebar">
-      <div className="brand"><span className="pi-mark">π</span>Pi Chat</div>
       <ServerMenu servers={servers} server={server} view={view} switchTo={switchTo} onAdd={() => setDialog('server')} onSleep={() => { setStarted(Date.now()); setView('away'); }} />
-      <UnstyledButton className="open-folder" disabled={view !== 'connected'} onClick={() => setDialog('folder')}><IconFolderOpen size={16} />Open folder…</UnstyledButton>
       <div className="section-label">Projects</div>
       {folders.length === 0 && <p className="no-projects">No sessions on this server</p>}
       {folders.map(folder => <section key={folder} className="session-group" aria-label={folderName(folder)}>
@@ -137,7 +153,7 @@ function Workspace() {
         <h1>{view === 'away' ? 'Laptop asleep' : `${server.name} is unreachable`}</h1>
         <p>{view === 'away' ? `This client is disconnected. Running agents stay on ${server.name}.` : 'Check your VPN connection and that the server is running.'}</p>
         <Button size="compact-sm" onClick={() => { if (view === 'away') setElapsed(current => current + Math.max(Date.now() - started, 5_000)); setView('connected'); }}>{view === 'away' ? 'Wake & reconnect' : 'Retry connection'}</Button>
-      </div> : !session ? <div className="empty"><IconFolder size={28} /><h1>No sessions on {server.name}</h1><Button size="compact-sm" onClick={() => setDialog('folder')}>Open folder…</Button></div> : <>
+      </div> : !session ? <div className="empty"><IconFolder size={28} /><h1>No sessions on {server.name}</h1><p>Open Quick Open with <kbd>{quickOpenShortcut}</kbd> to start a session.</p></div> : <>
         <section className="transcript" aria-label="Session transcript">
           <div className="session-heading"><h1>{session.title}</h1>{sampleSession && <span className="agent-status" role="status"><i className="dot" data-status={shownActivity === activity.length ? 'connected' : 'running'} />{shownActivity === activity.length ? 'Finished' : 'Running'}</span>}</div>
           {sampleSession && <><div className="user-message">Review WebSocket recovery. Check what happens when the client disconnects mid-turn.</div>
@@ -156,12 +172,13 @@ function Workspace() {
       switchTo(id);
       setDialog(null);
     }} />}
+    {dialog === 'quick-open' && <QuickOpen connected={view === 'connected'} onClose={() => setDialog(null)} onOpenFolder={() => setDialog('folder')} />}
     {dialog === 'folder' && <FolderDialog server={server} onClose={() => setDialog(null)} onOpen={openFolder} />}
   </div>;
 }
 
 if (params.get('embed') === '1') document.body.dataset.devPreview = 'true';
 if (import.meta.env.DEV) seedAgentationSettings();
-createRoot(document.getElementById('root')!).render(<MantineProvider defaultColorScheme="dark" forceColorScheme="dark" theme={theme}>
+createRoot(document.getElementById('root')!).render(<MantineProvider defaultColorScheme="auto" theme={piChatTheme} cssVariablesResolver={piChatVariables}>
   <Workspace />{import.meta.env.DEV && <Agentation className="mockup-annotation-toolbar" />}
 </MantineProvider>);
