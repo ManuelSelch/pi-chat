@@ -5,29 +5,22 @@ import type { ChatSnapshot, ChatStore } from "./stores/chat-store.js";
 import { AppThemeProvider } from "../lib/theme/AppThemeProvider.js";
 import { SessionDraftProvider } from "../features/sessions/drafts/stores/SessionDraftProvider.js";
 import { selectReplacement } from "./stores/chat-selectors.js";
-import { ServerProfilesProvider } from "./ServerProfilesContext.js";
-import { defaultWorkspaceEndpoint } from "../features/settings/server/lib/endpoint-store.js";
-import { loadServers } from "../features/settings/server/lib/servers-store.js";
+import { WorkspaceTargetContext } from "./WorkspaceConnectionContext.js";
+import { loadWorkspaceTarget } from "../features/settings/server/lib/workspace-target.js";
 
 export type AppController = ChatSnapshot;
 const AppControllerContext = createContext<ChatStore | undefined>(undefined);
 
 export function AppControllerProvider({ children }: { children: ReactNode }) {
-  const [servers] = useState(() => loadServers(window.location.protocol));
-  const [local] = useState(() => {
-    const { host, hostname } = new URL(defaultWorkspaceEndpoint().endpoint);
-    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
-    const name = loopback ? (window.__piChatDesktop || navigator.platform.startsWith("Mac") ? "This Mac" : "This machine") : host;
-    return { name, remote: !loopback };
-  });
-  const store = usePiChatStore(servers.selected);
+  const [target] = useState(() => loadWorkspaceTarget());
+  const store = usePiChatStore(target.active);
   const replacement = useChatSelector(store, selectReplacement);
   return (
     <AppControllerContext.Provider value={store}>
       <AppThemeProvider>
-        <ServerProfilesProvider servers={servers} local={local}>
+        <WorkspaceTargetContext.Provider value={target}>
           <SessionDraftProvider handover={replacement}>{children}</SessionDraftProvider>
-        </ServerProfilesProvider>
+        </WorkspaceTargetContext.Provider>
       </AppThemeProvider>
     </AppControllerContext.Provider>
   );

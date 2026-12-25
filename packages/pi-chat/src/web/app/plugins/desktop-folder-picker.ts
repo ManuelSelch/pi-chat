@@ -1,12 +1,12 @@
 import { SDKError } from "@manuelselch/pi-sdk";
 import type { PluginUIHost } from "@manuelselch/pi-sdk/plugins";
-import { defaultEndpoint } from "../../features/settings/server/utils/endpoint.js";
+import { isDesktopLocalEndpoint } from "../../features/settings/server/lib/workspace-target.js";
 
 type FolderPickerBridge = { postMessage(path: string | null): Promise<unknown> };
 
 /** A local workspace can still point at an external listener. The native bridge verifies ownership. */
 export function desktopFolderPicker(endpoint: string, request: PluginUIHost["request"], createSession: PluginUIHost["createSession"]): PluginUIHost["openLocalFolderSession"] {
-  if (!window.__piChatDesktop || endpoint !== defaultEndpoint(window.location)) return;
+  if (!isDesktopLocalEndpoint(endpoint)) return;
   const bridge = (window as Window & { webkit?: { messageHandlers?: { piChatFolderPicker?: FolderPickerBridge } } })
     .webkit?.messageHandlers?.piChatFolderPicker;
   if (!bridge) return;

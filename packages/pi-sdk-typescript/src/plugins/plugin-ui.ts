@@ -99,6 +99,13 @@ export interface PluginUIHost {
   readonly connected: boolean;
   /** Browser preference scope; absent in hosts without a server endpoint. */
   readonly serverEndpoint?: string;
+  /** Optional shell capability for a user-initiated switch. The shell validates, protects drafts and reloads. */
+  readonly workspaceConnection?: {
+    readonly homeEndpoint: string;
+    readonly homeLabel: string;
+    /** Null returns home. False means no change or the user cancelled. */
+    select(endpoint: string | null): Promise<boolean>;
+  };
   /** Selected transcript destination; null outside a session view. */
   readonly activeSessionId: string | null;
   readonly sessions: readonly PluginSessionSummary[];

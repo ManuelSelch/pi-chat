@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Text } from "@mantine/core";
+import { Button, Stack, Text } from "@mantine/core";
 import { hasVisibleDialog } from "../../../hooks/composer-focus.js";
 import { selectSettings } from "../../../app/stores/chat-selectors.js";
-import { useServerProfiles } from "../../../app/ServerProfilesContext.js";
+import { useWorkspaceConnection } from "../../../app/WorkspaceConnectionContext.js";
+import { isDesktopLocalEndpoint } from "../server/lib/workspace-target.js";
 import { useAppController } from "../../../app/AppControllerContext.js";
 import { useAgentation } from "../preferences/hooks/use-agentation.js";
 import { PluginUIOutlet } from "../../../app/plugins/PluginProvider.js";
@@ -19,8 +20,8 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
 }) {
   const chat = useAppController(selectSettings);
   const { app } = chat;
-  const profiles = useServerProfiles();
-  const namedServer = profiles?.servers.selected ? profiles.active : undefined;
+  const connection = useWorkspaceConnection();
+  const localDesktop = isDesktopLocalEndpoint(chat.serverEndpoint.endpoint);
   const agentation = useAgentation();
   const transcript = useTranscriptDensity();
   const [section, setSection] = useState<SettingsSection>("preferences");
@@ -58,11 +59,15 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
     onBack={onBack}
     agentationEnabled={agentation.enabled}
     setAgentationEnabled={agentation.setEnabled}
-    serverSettings={namedServer ? <Text size="sm">Selected server: {namedServer.name}. Use the server switcher to change hosts.</Text> : window.__piChatDesktop ? <DesktopServerSettings visible={section === "server"} /> : <ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} reload={reloadWorkspace} />}
+    serverSettings={connection?.target.switched ? <Stack align="start" gap="xs">
+      <Text size="sm">Workspace target: {new URL(connection.target.active.endpoint).host}</Text>
+      <Button variant="default" size="compact-sm" onClick={() => { void connection.capability.select(null).catch(() => undefined); }}>Back to {connection.capability.homeLabel}</Button>
+      {connection.error && <Text size="sm" c="red" role="alert">{connection.error}</Text>}
+    </Stack> : window.__piChatDesktop ? <DesktopServerSettings visible={section === "server"} /> : <ServerSettingsContainer preference={chat.serverEndpoint} connected={app.connection === "open"} failed={app.connection !== "open" && !!app.error} reload={reloadWorkspace} />}
     versions={<VersionsContainer />}
     pluginFeatureToggles={<PluginUIOutlet placement="settings.feature-toggles" />}
     agentAccess={<PluginUIOutlet placement="settings.agent-access" fallback={<Text c="dimmed" size="xs" mt={4}>No controls available yet.</Text>} />}
-    plugins={<PluginSettingsContainer visible={section === "plugins"} localDesktop={!namedServer}/>}
+    plugins={<PluginSettingsContainer visible={section === "plugins"} localDesktop={localDesktop}/>}
     transcriptDensity={transcript.density}
     setTranscriptDensity={transcript.setDensity}
   />;

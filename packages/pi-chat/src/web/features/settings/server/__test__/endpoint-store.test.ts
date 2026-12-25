@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { loadEndpoint, saveEndpoint, ENDPOINT_STORAGE_KEY } from "../lib/endpoint-store.js";
+import { loadWorkspaceTarget, saveWorkspaceTarget } from "../lib/workspace-target.js";
 
 const page = { protocol: "https:", host: "pi.example", search: "?page=only" };
 function storage(value: string | null = null) {
@@ -40,6 +41,18 @@ describe("server endpoint storage", () => {
     const get = vi.fn(() => storage());
     expect(saveEndpoint("http://invalid", page.protocol, get)).toBeTruthy();
     expect(get).not.toHaveBeenCalled();
+  });
+  it("keeps the configured base endpoint independent of a workspace switch", () => {
+    const values = new Map([[ENDPOINT_STORAGE_KEY, "wss://pi.example/ws?custom=only"]]);
+    const get = () => ({ getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); } });
+    expect(saveWorkspaceTarget("wss://remote.example/ws", page.protocol, get)).toBeUndefined();
+    const target = loadWorkspaceTarget(page, false, get);
+    expect(target.active.endpoint).toBe("wss://remote.example/ws");
+    expect(target.base.endpoint).toBe("wss://pi.example/ws?custom=only");
+    expect(target.switched).toBe(true);
+    expect(saveWorkspaceTarget(null, page.protocol, get)).toBeUndefined();
+    expect(loadWorkspaceTarget(page, false, get).active).toEqual(target.base);
+    expect(loadWorkspaceTarget(page, false, get).switched).toBe(false);
   });
   it.each(["setItem", "removeItem"] as const)("reports %s failure instead of claiming success", method => {
     const store = storage();

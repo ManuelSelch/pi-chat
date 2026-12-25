@@ -46,11 +46,11 @@ it("opens via Cmd+O from a session and Escape closes without changing sessions",
 });
 
 function Harness() {
-  return <RegisteredPlugins><HarnessContent /></RegisteredPlugins>;
+  return <ConfirmDialogProvider><RegisteredPlugins><HarnessContent /></RegisteredPlugins></ConfirmDialogProvider>;
 }
 function HarnessContent() {
   const overlays = useOverlays();
-  return <><button onClick={() => overlays.open("quickOpen")}>Open palette</button><ConfirmDialogProvider><SessionActionsProvider><QuickOpenContainer /></SessionActionsProvider></ConfirmDialogProvider>
+  return <><button onClick={() => overlays.open("quickOpen")}>Open palette</button><SessionActionsProvider><QuickOpenContainer /></SessionActionsProvider>
     <PluginOverlayOutlet /><output>{JSON.stringify(overlays.state)}</output></>;
 }
 it.each([

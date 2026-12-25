@@ -131,13 +131,14 @@ test("shows keyboard selection and compact mockup scope controls", async ({ page
     await actions.click();
     await expect(input).toBeFocused();
     const allRows = page.getByRole("option");
-    await expect(allRows).toHaveCount(9);
+    await expect(allRows).toHaveCount(10);
+    await expect(allRows.filter({ has: page.getByText("Switch server…", { exact: true }) })).toBeEnabled();
     for (const name of ["New worktree", "Move session to worktree", "Push branch", "Merge worktree", "Remove worktree", "New in main"]) {
       await expect(allRows.filter({ has: page.getByText(name, { exact: true }) })).toBeDisabled();
     }
     await expect(allRows.filter({ has: page.getByText("New session", { exact: true }) })).toHaveCount(1);
     const rows = allRows.and(page.locator(":enabled"));
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     await expect(rows.nth(0)).toHaveAttribute("aria-selected", "true");
     await input.press("ArrowDown");
     await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");

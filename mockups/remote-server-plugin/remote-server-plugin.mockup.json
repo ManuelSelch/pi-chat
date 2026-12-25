@@ -1,7 +1,8 @@
 {
   "label": "Saved Servers plugin",
   "revision": "1",
-  "status": "in-review",
+  "status": "approved",
+  "approvedVariant": "quick-open",
   "variants": [{ "value": "quick-open", "label": "Quick Open" }],
   "states": [
     { "value": "ready", "label": "Quick Open" },

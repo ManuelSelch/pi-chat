@@ -20,12 +20,6 @@ export function loadEndpoint(page: EndpointPage, getStorage: GetStorage = browse
   }
 }
 
-export function defaultWorkspaceEndpoint(): EndpointPreference {
-  return window.__piChatDesktop
-    ? { endpoint: defaultEndpoint(window.location), override: "", hasStoredOverride: false }
-    : loadEndpoint(window.location);
-}
-
 /** Undefined means success; callers must not reload after an error. */
 export function saveEndpoint(input: string, protocol: string, getStorage: GetStorage = browserStorage): string | undefined {
   const invalid = endpointError(input, protocol);

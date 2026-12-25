@@ -8,7 +8,7 @@ import { PiClient } from "@manuelselch/pi-sdk";
 import { usePiChat } from "../hooks/use-pi-chat.js";
 import { AppControllerProvider, useAppController } from "../AppControllerContext.js";
 import { SessionActionsProvider } from "../../features/sessions/actions/stores/SessionActionsProvider.js";
-import { saveServers } from "../../features/settings/server/lib/servers-store.js";
+import { saveWorkspaceTarget } from "../../features/settings/server/lib/workspace-target.js";
 import { ComposerContainer } from "../../features/chat/composer/components/ComposerContainer.js";
 import { FakeBrowserWebSocket as Socket } from "../../../../testing/infra/fake-browser-websocket.js";
 import { snapshotData, coreEvent, summary } from "../../../../testing/infra/v2-fixtures.js";
@@ -214,7 +214,7 @@ it("restores a saved endpoint without appending the page query or hot switching"
 });
 it("uses only the selected server for retries, sessions and folder commands", () => {
   const origin = "https://linux.example";
-  saveServers({ profiles: [{ origin, name: "Linux Box" }], selected: origin });
+  saveWorkspaceTarget(`wss://${new URL(origin).host}/ws`, window.location.protocol);
   window.history.replaceState(null, "", "/?local=only");
   const remote = renderHook(() => useAppController(), { wrapper: AppControllerProvider });
   act(() => void vi.advanceTimersByTime(0));
@@ -228,7 +228,7 @@ it("uses only the selected server for retries, sessions and folder commands", ()
   remote.unmount();
   expect(socket.requests.some(request => request.method === "session.close")).toBe(false);
 
-  saveServers({ profiles: [{ origin, name: "Linux Box" }], selected: null });
+  saveWorkspaceTarget(null, window.location.protocol);
   const local = renderHook(() => useAppController(), { wrapper: AppControllerProvider });
   const localSocket = connect([snapshotData({ sessionId: "local" })]);
   expect(localSocket.url).toBe("ws://localhost:3000/ws?local=only");

@@ -1,12 +1,13 @@
 import { useWorkspaceNavigation } from "../overlays/WorkspaceNavigationContext.js";
 import { selectPlugins } from "../stores/chat-selectors.js";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import type { Plugin, PluginUIHost } from "@manuelselch/pi-sdk/plugins";
 import { pluginCatalog } from "../../../generated/plugin-catalog-web.js";
 import { useAppController } from "../AppControllerContext.js";
 import { focusComposer, useComposerFocusReturn } from "../../hooks/composer-focus.js";
 import { loadPluginUIs } from "./load-plugin-ui.js";
 import { ManagedPlugins } from "./ManagedPlugins.js";
+import { useWorkspaceConnectionController, WorkspaceConnectionContext } from "../WorkspaceConnectionContext.js";
 import { desktopFolderPicker } from "./desktop-folder-picker.js";
 import type { BrowserPluginEntry, PluginSnapshot } from "./browser-plugin-manager.js";
 
@@ -27,10 +28,16 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
   const chat = useAppController(selectPlugins);
   const { request } = chat;
   const navigation = useWorkspaceNavigation();
+  const pluginDrafts = useRef(false);
+  const hasPluginDrafts = useCallback(() => pluginDrafts.current, []);
+  const reportDrafts = useCallback((present: boolean) => { pluginDrafts.current = present; }, []);
+  const connection = useWorkspaceConnectionController(hasPluginDrafts);
+  const workspaceConnection = connection?.capability;
   const sessions = useMemo(() => chat.app.tabs.map(({ sessionId, status }) => ({ sessionId, status })), [chat.app.tabs]);
   const host = useMemo<PluginUIHost>(() => ({
     sessions,
     serverEndpoint: chat.serverEndpoint.endpoint,
+    workspaceConnection,
     activeSessionId: chat.app.activeSessionId || null,
     connected: chat.app.connection === "open",
     projectPath: chat.state.projectPath || undefined,
@@ -41,7 +48,7 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
     focusComposer: () => { focusComposer(); },
     useOverlayFocus: useComposerFocusReturn,
     openQuickSwitcher: (query = "") => navigation.set({ query }),
-  }), [navigation, sessions, chat.serverEndpoint.endpoint, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, request, chat.createAndFocusSession, chat.focusTab]);
+  }), [navigation, sessions, workspaceConnection, chat.serverEndpoint.endpoint, chat.app.activeSessionId, chat.app.connection, chat.state.projectPath, request, chat.createAndFocusSession, chat.focusTab]);
   const connect = useCallback((listener: (snapshot: PluginSnapshot, connected: boolean, canRescan: boolean) => void) => request(async client => {
     let previous: PluginSnapshot | undefined;
     let wasConnected: boolean | undefined;
@@ -69,5 +76,8 @@ export function RegisteredPlugins({ children }: { children: ReactNode }) {
   const rollback = useCallback((id: string, token: string) => request(client => client.restartPlugin(id, { rollbackWebBuild: token })), [request]);
   const server = new URL(chat.serverEndpoint.endpoint);
   const localAssets = server.host === window.location.host && server.pathname === "/ws" && (server.protocol === "wss:") === (window.location.protocol === "https:");
-  return <ManagedPlugins catalog={catalog} host={host} endpoint={chat.serverEndpoint.endpoint} connect={connect} operate={operate} rescan={rescan} rollback={localAssets ? rollback : undefined}>{children}</ManagedPlugins>;
+  return <WorkspaceConnectionContext.Provider value={connection}>
+    <ManagedPlugins catalog={catalog} host={host} endpoint={chat.serverEndpoint.endpoint} connect={connect} operate={operate} rescan={rescan}
+      rollback={localAssets ? rollback : undefined} onDraftPresence={reportDrafts}>{children}</ManagedPlugins>
+  </WorkspaceConnectionContext.Provider>;
 }

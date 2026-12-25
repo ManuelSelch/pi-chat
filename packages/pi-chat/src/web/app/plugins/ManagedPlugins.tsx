@@ -26,11 +26,12 @@ interface ManagedPluginsProps {
   operate(id: string, operation: Operation): Promise<PluginSnapshot>;
   rescan(): Promise<PluginSnapshot>;
   rollback?(id: string, token: string): Promise<PluginSnapshot>;
+  onDraftPresence?(present: boolean): void;
   children: ReactNode;
 }
 
 /** Management remains outside optional roots so it works with every plugin disabled. */
-export function ManagedPlugins({ catalog, host, endpoint, connect, operate, rescan, rollback, children }: ManagedPluginsProps) {
+export function ManagedPlugins({ catalog, host, endpoint, connect, operate, rescan, rollback, onDraftPresence, children }: ManagedPluginsProps) {
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [rebuilding, setRebuilding] = useState<string>();
@@ -128,14 +129,14 @@ export function ManagedPlugins({ catalog, host, endpoint, connect, operate, resc
   }), [snapshot, busy, scanning, rebuilding, error, notice, canRescan, scan, change]);
   return <ManagementContext.Provider value={value}>
     <PluginProvider plugins={snapshot.loaded} host={host} onPluginError={onPluginError}>
-      <DraftReporter manager={manager}/>
+      <DraftReporter manager={manager} onDraftPresence={onDraftPresence} />
       {children}
     </PluginProvider>
   </ManagementContext.Provider>;
 }
 
-function DraftReporter({ manager }: { manager: ReturnType<typeof createBrowserPluginManager> }) {
+function DraftReporter({ manager, onDraftPresence }: { manager: ReturnType<typeof createBrowserPluginManager>; onDraftPresence?(present: boolean): void }) {
   const drafts = usePluginDraftIds();
-  useLayoutEffect(() => { manager.setDrafts(drafts); }, [manager, drafts]);
+  useLayoutEffect(() => { manager.setDrafts(drafts); onDraftPresence?.(drafts.length > 0); }, [manager, drafts, onDraftPresence]);
   return null;
 }

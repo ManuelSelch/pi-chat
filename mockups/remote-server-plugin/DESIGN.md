@@ -1,6 +1,6 @@
 # Saved Servers plugin
 
-- **Revision:** 1 / quick-open / in review.
+- **Revision:** 1 / quick-open / approved in chat.
 - **Goal:** Keep one workspace and host per connection while making saved-server UI optional.
 - **Changed:** Remove the dedicated sidebar switcher and header badge. **Quick Open → Switch server…** opens the plugin's host picker, marks the active connection, and offers **Add server…**.
 - **Recovery:** **Back to This Mac** is available in Quick Open when using another server and on the unreachable screen. It connects to the original workspace server even if the plugin isn't available. No automatic fallback.

@@ -1,5 +1,6 @@
 import { selectNavigation } from "../../../../app/stores/chat-selectors.js";
 import { createContext, useContext, useRef, type ReactNode } from "react";
+import { useWorkspaceConnection } from "../../../../app/WorkspaceConnectionContext.js";
 import { useAppController } from "../../../../app/AppControllerContext.js";
 import { atHome } from "../../../../app/stores/app-state.js";
 import { usePluginCommands, usePluginDraftPresence } from "../../../../app/plugins/PluginProvider.js";
@@ -13,7 +14,15 @@ const SessionActionsContext = createContext<{ actions: SessionAction[] } | undef
 export function SessionActionsProvider({ children }: { children: ReactNode }) {
   const chat = useAppController(selectNavigation);
   const overlays = useOverlays();
-  const commands = usePluginCommands("menus");
+  const pluginCommands = usePluginCommands("menus");
+  const connection = useWorkspaceConnection();
+  const commands: readonly SessionAction[] = connection?.target.switched ? [...pluginCommands, {
+    id: "return-to-workspace-server",
+    name: `Back to ${connection.capability.homeLabel}`,
+    description: "Reconnect to the original workspace server",
+    keywords: ["server", "local", "connection"],
+    run: () => { void connection.capability.select(null).catch(() => undefined); },
+  }] : pluginCommands;
   const hasPluginDraft = usePluginDraftPresence();
   const state: SessionActionState = {
     sessionId: atHome(chat.app) ? "" : chat.app.activeSessionId,
