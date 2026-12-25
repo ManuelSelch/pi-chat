@@ -8,7 +8,7 @@ test('chimes is a browser-only plugin and Settings contains only a generic contr
   const plugin = JSON.parse(await readFile(new URL('plugins/chimes/package.json', root), 'utf8'));
   assert.equal(plugin.name, '@manuelselch/pi-plugin-chimes');
   assert.equal(plugin.exports['./host'], undefined);
-  assert.equal(plugin.dependencies['pi-chat'], undefined);
+  assert.equal(plugin.dependencies['pi-make'], undefined);
   assert.equal(plugin.dependencies['@manuelselch/pi-server'], undefined);
   for (const path of await readdir(new URL('plugins/chimes/src/', root), { recursive: true })) {
     if (!/\.(ts|tsx)$/.test(path)) continue;

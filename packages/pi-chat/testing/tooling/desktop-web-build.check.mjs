@@ -59,7 +59,7 @@ class BuildFixture {
     writeFileSync(this.npm, `
       import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
       const args = process.argv.slice(2).join(" ");
-      if (args === "exec --no -w pi-chat -- vite build") {
+      if (args === "exec --no -w pi-make -- vite build") {
         const source = readFileSync("frontend.txt", "utf8");
         if (source === "broken") process.exit(2);
         mkdirSync("packages/pi-chat/dist/web/assets", { recursive: true });

@@ -16,7 +16,7 @@ test('folder opening is an independent vertical plugin with runtime-specific pub
     node: { types: './dist/host/index.d.ts', default: './dist/host/index.js' },
   });
   assert.equal(plugin.dependencies['@manuelselch/pi-server'], undefined);
-  assert.equal(plugin.dependencies['pi-chat'], undefined);
+  assert.equal(plugin.dependencies['pi-make'], undefined);
   for (const file of await readdir(new URL('plugins/folder-opening/src/', root), { recursive: true })) {
     if (!/\.(ts|tsx)$/.test(file)) continue;
     const source = await readFile(new URL(`plugins/folder-opening/src/${file}`, root), 'utf8');

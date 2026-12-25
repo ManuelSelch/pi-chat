@@ -1,8 +1,8 @@
 {
-  "name": "pi-chat",
+  "name": "pi-make",
   "version": "0.1.0",
   "type": "module",
-  "description": "A minimal local web chat for Pi",
+  "description": "A local coding workspace for Pi",
   "keywords": [
     "pi-package"
   ],

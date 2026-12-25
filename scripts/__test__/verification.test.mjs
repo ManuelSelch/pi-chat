@@ -10,7 +10,7 @@ test('workspace verification builds dependencies and Chat once, then consumes ar
   const sdk = await manifest('../../packages/pi-sdk-typescript/package.json');
   const server = await manifest('../../packages/pi-server/package.json');
 
-  assert.equal(root.scripts.build, 'npm run build:packages && npm run build:harness -w pi-chat && npm run build:app -w pi-chat');
+  assert.equal(root.scripts.build, 'npm run build:packages && npm run build:harness -w pi-make && npm run build:app -w pi-make');
   assert.equal(chat.scripts.build, 'npm --prefix ../.. run build', 'The production launcher must still build the whole workspace');
   assert.match(chat.scripts['build:app'], /tsc --noEmit.*build:host.*vite build/);
   assert.equal(chat.scripts.prebuild, undefined);

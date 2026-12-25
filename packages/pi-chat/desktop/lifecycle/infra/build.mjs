@@ -57,7 +57,7 @@ if (previous && existsSync(join(previous, "node_modules")) && same("package-lock
 if (!cloned) run(process.execPath, [npmCli, "ci", "--prefer-offline", "--no-audit", "--no-fund", "--ignore-scripts"], destination);
 if (mode === "--web-only") {
   run(process.execPath, [npmCli, "run", "build:packages"], destination);
-  run(process.execPath, [npmCli, "exec", "--no", "-w", "pi-chat", "--", "vite", "build"], destination);
+  run(process.execPath, [npmCli, "exec", "--no", "-w", "pi-make", "--", "vite", "build"], destination);
 } else {
   run(process.execPath, [npmCli, "run", "build"], destination);
 }

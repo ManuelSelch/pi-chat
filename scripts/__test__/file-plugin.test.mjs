@@ -13,7 +13,7 @@ test('file opening owns its contract, browser actions and filesystem implementat
   assert.equal(plugin.piPlugin.web, undefined);
   assert.equal(plugin.exports['.'].import, './dist/contract.js');
   assert.equal(plugin.dependencies['@manuelselch/pi-server'], undefined);
-  assert.equal(plugin.dependencies['pi-chat'], undefined);
+  assert.equal(plugin.dependencies['pi-make'], undefined);
 
   for (const file of await readdir(new URL('plugins/file-opening/src/', root), { recursive: true })) {
     if (!file.endsWith('.ts')) continue;

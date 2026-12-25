@@ -21,7 +21,7 @@ npm ci --ignore-scripts
 pi install ./packages/pi-chat
 ```
 
-The private workspace root is not a Pi extension package.
+The app's npm workspace name is `pi-make`. The private workspace root is not a Pi extension package.
 
 Run `/pi-chat start`, then open [localhost:8788](http://localhost:8788).
 For command-free Dock launches and in-app rebuilds, see the [macOS desktop prototype](docs/desktop.md).

@@ -1,6 +1,6 @@
 # Monorepo packages
 
-- `packages/pi-chat`: browser shell, Chat backend, launcher extension, application tests/assets/configs/docs, examples, mockups and retained plans.
+- `packages/pi-chat` (npm workspace `pi-make`): browser shell, Chat backend, launcher extension, application tests/assets/configs/docs, examples, mockups and retained plans.
 - `packages/pi-server`: HTTP/WebSocket hosting, Pi runtimes, persistence and host plugin activation.
 - `packages/pi-sdk-typescript`: authoritative protocol/artifacts, client transport and synchronized projections.
 - `packages/code-review`: ordinary shared comment-control, rendering and delivery library consumed by both viewers; not a plugin.

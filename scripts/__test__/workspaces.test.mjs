@@ -16,9 +16,12 @@ test('links SDK and Server workspaces through public compiled package entries', 
   const oldRoots = ['src', 'extension', 'testing', 'public', 'themes', 'index.html'];
   assert.equal(execFileSync('git', ['ls-files', '--', ...oldRoots], { cwd: root, encoding: 'utf8' }), '');
   const chat = await json('packages/pi-chat/package.json');
-  assert.equal(chat.name, 'pi-chat');
+  assert.equal(chat.name, 'pi-make');
   assert.deepEqual(chat.pi.extensions, ['./extension/pi-chat.ts']);
-  assert.deepEqual(lock.packages['node_modules/pi-chat'], { resolved: 'packages/pi-chat', link: true });
+  assert.equal(lock.packages['packages/pi-chat'].name, chat.name);
+  assert.deepEqual(lock.packages['node_modules/pi-make'], { resolved: 'packages/pi-chat', link: true });
+  assert.equal(lock.packages['node_modules/pi-chat'], undefined);
+  assert.equal(await realpath(new URL('node_modules/pi-make', root)), await realpath(new URL('packages/pi-chat', root)));
   for (const [name, directory] of [
     ['@manuelselch/pi-sdk', 'packages/pi-sdk-typescript'],
     ['@manuelselch/pi-server', 'packages/pi-server'],

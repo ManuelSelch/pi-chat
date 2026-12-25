@@ -21,7 +21,7 @@ test('selects one module, a whole package, or the whole inventory', () => {
 test('lists registered scopes without starting a mutation run', () => {
   const result = run('--list');
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^inbox\tpi-chat$/m);
+  assert.match(result.stdout, /^inbox\tpi-make$/m);
   assert.match(result.stdout, /^sdk-session-state\tpi-sdk-typescript$/m);
 });
 
