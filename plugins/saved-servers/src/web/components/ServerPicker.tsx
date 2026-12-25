@@ -20,7 +20,7 @@ export function ServerPicker({ homeLabel, home, profiles, active, onSelect, onAd
   return <Stack gap={4}>
     {error && <Alert color="red" role="alert">{error}</Alert>}
     <Stack gap={2} mah={280} style={{ overflowY: "auto" }} aria-label="Saved servers">
-      {row(homeLabel, null, home)}{profiles.map(profile => row(profile.name, profile.origin, !home && active === profile.origin))}
+      {row(home ? homeLabel : `Back to ${homeLabel}`, null, home)}{profiles.map(profile => row(profile.name, profile.origin, !home && active === profile.origin))}
     </Stack>
     <Divider />
     <Button justify="start" variant="subtle" color="gray" leftSection={<IconPlus size={16} />} onClick={onAdd}>Add server…</Button>

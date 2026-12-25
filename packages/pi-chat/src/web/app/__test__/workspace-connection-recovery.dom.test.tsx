@@ -5,8 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ConfirmDialogProvider } from "../../components/confirm/ConfirmDialogProvider.js";
 import { SessionDraftProvider, useSessionDrafts } from "../../features/sessions/drafts/stores/SessionDraftProvider.js";
 import { loadWorkspaceTarget, saveWorkspaceTarget } from "../../features/settings/server/lib/workspace-target.js";
-import { useWorkspaceConnectionController, WorkspaceConnectionContext, WorkspaceTargetContext } from "../WorkspaceConnectionContext.js";
-import { WorkspaceConnectionRecovery } from "../components/WorkspaceConnectionRecovery.js";
+import { useWorkspaceConnectionController, WorkspaceTargetContext } from "../WorkspaceConnectionContext.js";
 
 const endpoint = "wss://linux.example/ws";
 beforeEach(() => localStorage.clear());
@@ -15,10 +14,10 @@ afterEach(cleanup);
 function Recovery({ reload, pluginDrafts }: { reload(): void; pluginDrafts: boolean }) {
   const connection = useWorkspaceConnectionController(() => pluginDrafts, reload);
   const draft = useSessionDrafts("session");
-  return <WorkspaceConnectionContext.Provider value={connection}>
+  return <>
     <label>Draft<input value={draft.input} onChange={event => draft.setInput(event.currentTarget.value)} /></label>
-    <WorkspaceConnectionRecovery unreachable centered />
-  </WorkspaceConnectionContext.Provider>;
+    <button onClick={() => { void connection?.capability.select(null); }}>Return to the original workspace</button>
+  </>;
 }
 
 function start(pluginDrafts = false) {
@@ -31,10 +30,13 @@ function start(pluginDrafts = false) {
   return { reload, target };
 }
 
-it("returns to the original workspace from an unreachable host without a feature plugin", async () => {
+function returnHome() {
+  fireEvent.click(screen.getByRole("button", { name: "Return to the original workspace" }));
+}
+
+it("returns to the original workspace without a feature plugin", async () => {
   const { reload, target } = start();
-  expect(screen.getByRole("heading", { name: "linux.example is unreachable" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: /^Back to This / }));
+  returnHome();
   await waitFor(() => expect(reload).toHaveBeenCalledOnce());
   expect(loadWorkspaceTarget().active.endpoint).toBe(target.base.endpoint);
 });
@@ -42,7 +44,7 @@ it("returns to the original workspace from an unreachable host without a feature
 it("keeps the active endpoint and draft if the user cancels", async () => {
   const { reload } = start();
   fireEvent.change(screen.getByRole("textbox", { name: "Draft" }), { target: { value: "Unsent" } });
-  fireEvent.click(screen.getByRole("button", { name: /^Back to This / }));
+  returnHome();
   const dialog = within(await screen.findByRole("dialog", { name: "Switch servers?" }));
   fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
   expect(reload).not.toHaveBeenCalled();
@@ -50,11 +52,12 @@ it("keeps the active endpoint and draft if the user cancels", async () => {
   expect((screen.getByRole("textbox", { name: "Draft" }) as HTMLInputElement).value).toBe("Unsent");
 });
 
-it("asks before reloading when a plugin owns a draft", async () => {
-  const { reload } = start(true);
-  fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
-  const dialog = within(await screen.findByRole("dialog", { name: "Reconnect?" }));
+it("asks before returning when a plugin owns a draft", async () => {
+  const { reload, target } = start(true);
+  returnHome();
+  const dialog = within(await screen.findByRole("dialog", { name: "Switch servers?" }));
+  expect(reload).not.toHaveBeenCalled();
   fireEvent.click(dialog.getByRole("button", { name: "Continue" }));
   await waitFor(() => expect(reload).toHaveBeenCalledOnce());
-  expect(loadWorkspaceTarget().active.endpoint).toBe(endpoint);
+  expect(loadWorkspaceTarget().active.endpoint).toBe(target.base.endpoint);
 });

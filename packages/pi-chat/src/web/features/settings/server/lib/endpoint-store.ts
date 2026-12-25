@@ -20,6 +20,12 @@ export function loadEndpoint(page: EndpointPage, getStorage: GetStorage = browse
   }
 }
 
+/** Reopen the workspace rather than the Settings route after a connection change. */
+export function reloadWorkspace() {
+  const { search, hash } = window.location;
+  window.location.replace(`/${search}${hash}`);
+}
+
 /** Undefined means success; callers must not reload after an error. */
 export function saveEndpoint(input: string, protocol: string, getStorage: GetStorage = browserStorage): string | undefined {
   const invalid = endpointError(input, protocol);

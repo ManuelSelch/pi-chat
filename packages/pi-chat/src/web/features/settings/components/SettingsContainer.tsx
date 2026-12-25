@@ -4,6 +4,7 @@ import { hasVisibleDialog } from "../../../hooks/composer-focus.js";
 import { selectSettings } from "../../../app/stores/chat-selectors.js";
 import { useWorkspaceConnection } from "../../../app/WorkspaceConnectionContext.js";
 import { isDesktopLocalEndpoint } from "../server/lib/workspace-target.js";
+import { reloadWorkspace } from "../server/lib/endpoint-store.js";
 import { useAppController } from "../../../app/AppControllerContext.js";
 import { useAgentation } from "../preferences/hooks/use-agentation.js";
 import { PluginUIOutlet } from "../../../app/plugins/PluginProvider.js";
@@ -71,10 +72,4 @@ export function SettingsContainer({ open, onBack, onDismiss }: {
     transcriptDensity={transcript.density}
     setTranscriptDensity={transcript.setDensity}
   />;
-}
-
-// Applying a server change reloads into the workspace, as it did before Settings had a route.
-function reloadWorkspace() {
-  const { search, hash } = window.location;
-  window.location.replace(`/${search}${hash}`);
 }

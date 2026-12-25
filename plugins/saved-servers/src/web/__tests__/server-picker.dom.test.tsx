@@ -53,6 +53,16 @@ it("adds a profile and delegates connecting without writing an active selection"
   expect(loadServers("http:")).toEqual([{ name: "Linux Box", origin }]);
 });
 
+it("offers a return to the original workspace inside the picker when switched", async () => {
+  saveServers([{ name: "Linux Box", origin }]);
+  const select = start("wss://linux.example/ws");
+  fireEvent.click(screen.getByRole("button", { name: "Switch server…" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Switch server" }));
+  expect(dialog.getByRole("button", { name: "Linux Box" }).getAttribute("aria-current")).toBe("true");
+  fireEvent.click(dialog.getByRole("button", { name: "Back to This Mac" }));
+  expect(select).toHaveBeenCalledWith(null);
+});
+
 it("does not offer switching when the embedding shell lacks the connection capability", () => {
   start(homeEndpoint, false);
   expect((screen.getByRole("button", { name: "Switch server…" }) as HTMLButtonElement).disabled).toBe(true);

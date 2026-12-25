@@ -17,8 +17,6 @@ import { AppOverlays } from "./overlays/AppOverlays.js";
 import { Home } from "../features/sessions/home/components/Home.js";
 import { InboxPageContainer } from "../features/sessions/inbox/components/InboxPageContainer.js";
 import { HeaderContainer } from "./components/HeaderContainer.js";
-import { WorkspaceConnectionRecovery } from "./components/WorkspaceConnectionRecovery.js";
-import { useWorkspaceConnection } from "./WorkspaceConnectionContext.js";
 import { ComposerContainer } from "../features/chat/composer/components/ComposerContainer.js";
 import { OverlayController, useOverlays } from "./overlays/OverlayController.js";
 import { SessionActionsProvider } from "../features/sessions/actions/stores/SessionActionsProvider.js";
@@ -59,8 +57,6 @@ function Workspace() {
 function AppContent() {
   const chat = useAppController(selectLayout);
   const { app, state } = chat;
-  const connection = useWorkspaceConnection();
-  const unreachable = !!connection?.target.switched && app.connection !== "open" && !!app.error;
   const overlays = useOverlays();
   const settings = overlays.state.settings;
   const previousSettings = useRef(settings);
@@ -72,8 +68,6 @@ function AppContent() {
   }, [settings, overlays.state.quickOpen]);
   const [footerHeight, setFooterHeight] = useState(170);
   const home = atHome(app);
-  const blockingConnection = unreachable && (home || !app.activeSessionId);
-  const fullPage = home || blockingConnection;
   const { width } = useViewportSize();
   const panel = useSidePanel();
   const layout = workspaceLayout(width, overlays.state.projects, panel.opened, panel.expanded, panel.keepChat);
@@ -100,20 +94,19 @@ function AppContent() {
 
       <AppOverlays />
 
-      <AppShell.Main inert={layout.panelStacked || undefined} style={layout.panelStacked ? {visibility:"hidden"} : undefined} ml={workspaceLeft} w={`calc(100% - ${workspaceLeft} - ${panelWidth}px)`} pb={fullPage ? 0 : footerHeight + FOOTER_GAP} h={fullPage ? `calc(100dvh - ${headerHeight}px)` : undefined}>
+      <AppShell.Main inert={layout.panelStacked || undefined} style={layout.panelStacked ? {visibility:"hidden"} : undefined} ml={workspaceLeft} w={`calc(100% - ${workspaceLeft} - ${panelWidth}px)`} pb={home ? 0 : footerHeight + FOOTER_GAP} h={home ? `calc(100dvh - ${headerHeight}px)` : undefined}>
         <InboxNoticeContainer />
-        <WorkspaceConnectionRecovery unreachable={unreachable} centered={fullPage} />
-        {fullPage ? (!blockingConnection && (
+        {home ? (
           <Home>
             <InboxPageContainer />
           </Home>
-        )) : (
+        ) : (
           <MessageListContainer footerHeight={footerHeight + FOOTER_GAP} />
         )}
       </AppShell.Main>
 
       <div inert={layout.panelStacked || undefined} style={layout.panelStacked ? {visibility:"hidden"} : undefined}>
-        {!blockingConnection && <ComposerContainer onHeightChange={setFooterHeight} widgetsDocked={widgetsCanDock} />}
+        <ComposerContainer onHeightChange={setFooterHeight} widgetsDocked={widgetsCanDock} />
       </div>
       <PluginSidePanel stacked={layout.panelStacked} />
     </AppShell>

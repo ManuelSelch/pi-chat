@@ -26,16 +26,21 @@ export class BrowserSavedServersDriver {
     await add.getByRole("button", { name: "Connect", exact: true }).click();
   }
 
-  async shouldOfferRecoveryWithoutPicker(): Promise<void> {
-    await expect(this.page.getByRole("heading", { name: "127.0.0.1:18897 is unreachable" })).toBeVisible();
+  async shouldLeaveRecoveryToSettings(): Promise<void> {
+    await expect(this.page.getByText("Waiting for the Pi Chat server…", { exact: true })).toBeVisible();
+    await expect(this.page.getByRole("button", { name: /^Back to This / })).toHaveCount(0);
     await this.page.keyboard.press("ControlOrMeta+k");
-    await this.quickOpenSearch().fill("/switch server");
+    await this.quickOpenSearch().fill("/server");
     await expect(this.page.getByRole("option", { name: /Action: Switch server/ })).toHaveCount(0);
+    await this.quickOpenSearch().fill("/back to");
+    await expect(this.page.getByRole("option", { name: /Action: Back to This / })).toHaveCount(0);
     await this.page.keyboard.press("Escape");
   }
 
   async backToOriginalWorkspace(): Promise<void> {
-    await this.page.getByRole("button", { name: /^Back to This / }).click();
-    await expect(this.page.getByRole("heading", { name: /is unreachable$/ })).toHaveCount(0);
+    const server = this.page.getByRole("group", { name: "Backend server" });
+    await expect(server.getByText("Workspace target: 127.0.0.1:18897", { exact: true })).toBeVisible();
+    await server.getByRole("button", { name: /^Back to This / }).click();
+    await expect(this.page.getByRole("region", { name: "Settings", exact: true })).toBeHidden();
   }
 }
