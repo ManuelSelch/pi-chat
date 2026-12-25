@@ -30,7 +30,6 @@ interface WorktreesValue {
   lifecycle: WorktreeLifecycleAction | undefined;
   details: WorktreeInspection | undefined;
   lifecycleFailure: WorktreeFailure | undefined;
-  removeAfterMerge: boolean;
   discard: boolean;
   lifecycleBlocked: boolean;
   refreshContext(): void;
@@ -45,7 +44,6 @@ interface WorktreesValue {
   freshSession(checkout: "current" | "primary"): void;
   openLifecycle(action: WorktreeLifecycleAction): void;
   dismissLifecycle(): void;
-  setRemoveAfterMerge(value: boolean): void;
   setDiscard(value: boolean): void;
   submitLifecycle(): void;
   /** Deferred until the closing popover has released focus. */
@@ -81,7 +79,6 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
   const [lifecycle, setLifecycle] = useState<WorktreeLifecycleAction>();
   const [details, setDetails] = useState<WorktreeInspection>();
   const [lifecycleFailure, setLifecycleFailure] = useState<WorktreeFailure>();
-  const [removeAfterMerge, setRemoveAfterMerge] = useState(false);
   const [discard, setDiscard] = useState(false);
   const sessionId = host.activeSessionId ?? "";
   const status = host.sessions.find(session => session.sessionId === sessionId)?.status ?? "idle";
@@ -269,7 +266,6 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     setLifecycle(action);
     setDetails(undefined);
     setLifecycleFailure(undefined);
-    setRemoveAfterMerge(false);
     setDiscard(false);
     setSubmitting(true);
     try {
@@ -289,7 +285,6 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     setLifecycle(undefined);
     setDetails(undefined);
     setLifecycleFailure(undefined);
-    setRemoveAfterMerge(false);
     setDiscard(false);
     setSubmitting(false);
   }, []);
@@ -303,7 +298,7 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     setLifecycleFailure(undefined);
     try {
       const result = action === "merge"
-        ? await host.request(client => client.plugin(worktreesContract).merge({ sessionId, remove: removeAfterMerge, expected }))
+        ? await host.request(client => client.plugin(worktreesContract).merge({ sessionId, remove: false, expected }))
         : await host.request(client => client.plugin(worktreesContract).remove({ sessionId, discard, expected }));
       if (lifecycleOperation.current !== operation) return;
       if (!result.ok) {
@@ -317,16 +312,16 @@ export function WorktreesProvider({ host, children }: { host: PluginUIHost; chil
     } finally {
       if (lifecycleOperation.current === operation) setSubmitting(false);
     }
-  }, [lifecycle, details, lifecycleBlocked, host, sessionId, removeAfterMerge, discard]);
+  }, [lifecycle, details, lifecycleBlocked, host, sessionId, discard]);
 
   const value = useMemo<WorktreesValue>(() => ({
     host, push, repository, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
-    lifecycle, details, lifecycleFailure, removeAfterMerge, discard, lifecycleBlocked,
+    lifecycle, details, lifecycleFailure, discard, lifecycleBlocked,
     refreshContext: () => { if (sessionId) void loadContext(sessionId); },
     open, close, dismiss, setBranch, setBase, submitArgument, submit: () => void submit(), retry: () => void retry(), freshSession: checkout => void freshSession(checkout),
-    openLifecycle: action => void openLifecycle(action), dismissLifecycle, setRemoveAfterMerge, setDiscard, submitLifecycle: () => void submitLifecycle(),
+    openLifecycle: action => void openLifecycle(action), dismissLifecycle, setDiscard, submitLifecycle: () => void submitLifecycle(),
     focusComposer: () => host.focusComposer(),
   }), [host, push, repository, sessionId, mode, branch, base, branches, currentBranch, primary, loading, submitting, failure, sessionFailure, recovery, busy,
-    lifecycle, details, lifecycleFailure, removeAfterMerge, discard, lifecycleBlocked, loadContext, open, close, dismiss, submitArgument, submit, retry, freshSession, openLifecycle, dismissLifecycle, submitLifecycle]);
+    lifecycle, details, lifecycleFailure, discard, lifecycleBlocked, loadContext, open, close, dismiss, submitArgument, submit, retry, freshSession, openLifecycle, dismissLifecycle, submitLifecycle]);
   return <WorktreesContext.Provider value={value}>{children}</WorktreesContext.Provider>;
 }

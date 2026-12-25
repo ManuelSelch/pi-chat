@@ -25,8 +25,7 @@ export function WorktreeWorkspace() {
   const p = w.push;
   if (w.lifecycle) return <Stack gap="sm" p="lg">
     <LifecycleConfirmation action={w.lifecycle} details={w.details} failure={w.lifecycleFailure?.message} blocked={w.lifecycleBlocked}
-      submitting={w.submitting} removeAfterMerge={w.removeAfterMerge} discard={w.discard}
-      onRemoveAfterMerge={w.setRemoveAfterMerge} onDiscard={w.setDiscard} onConfirm={w.submitLifecycle} />
+      submitting={w.submitting} discard={w.discard} onDiscard={w.setDiscard} onConfirm={w.submitLifecycle} />
   </Stack>;
   return <Stack gap="sm" p="lg">
     <Group gap="xs" wrap="nowrap" c="dimmed"><Text size="xs">{w.repository}</Text><IconGitBranch size={13} /><Text size="xs" truncate>{w.currentBranch}</Text></Group>
