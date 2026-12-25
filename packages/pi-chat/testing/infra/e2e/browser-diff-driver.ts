@@ -82,7 +82,7 @@ export class BrowserDiffDriver {
     await this.page.getByRole("button",{name:"Save comment",exact:true}).click();
     await expect(this.page.getByRole("textbox",{name:"Review comment"})).toHaveCount(0);
     await expect(diff.getByText(body,{exact:true})).toBeVisible();
-    await this.page.getByRole("button",{name:"Wrap lines",exact:true}).hover();
+    await this.page.getByRole("button",{name:"View options",exact:true}).hover();
     await expect(diff.getByRole("button",{name:"Add line comment",exact:true})).not.toBeVisible();
   }
   async editComment(original:string,replacement:string) {
@@ -164,18 +164,19 @@ export class BrowserDiffDriver {
   }
   private async markdownControlsBox() {
     const refresh=await this.page.getByRole("button",{name:"Refresh changes",exact:true}).boundingBox();
-    const view=await this.page.getByRole("radiogroup",{name:"Markdown view",exact:true}).boundingBox();
-    return {refresh,view};
+    const mode=this.page.getByRole("radiogroup",{name:"Markdown view",exact:true});
+    const header=await mode.locator("xpath=ancestor::header[1]").boundingBox();
+    expect(header!.height).toBeLessThanOrEqual(40);
+    return {refresh,view:await mode.boundingBox()};
   }
   async rememberMarkdownControls() {this.controls=await this.markdownControlsBox();}
-  // Diff panels and the preview surface are different containers; sub-pixel/outline differences are invisible,
-  // while a collapsed wrap slot used to shift these controls by a whole icon width.
+  // Diff and Preview use separate surfaces; their controls should stay aligned.
   async shouldKeepMarkdownControls() {
     const now=await this.markdownControlsBox();
     for(const key of ["refresh","view"] as const) {
       const before=this.controls![key]!,after=now[key]!;
       expect(Math.abs(after.x-before.x)).toBeLessThanOrEqual(2);
-      expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(2);
+      expect(Math.abs(after.y-before.y), `${key} y changed from ${before.y} to ${after.y}`).toBeLessThanOrEqual(2);
     }
   }
   async shouldShowIconOnlyViews(path:string) {
@@ -188,11 +189,18 @@ export class BrowserDiffDriver {
     await expect(preview.locator(".tabler-icon-git-compare")).toBeVisible();
     await expect(preview.locator(".tabler-icon-eye")).toBeVisible();
   }
-  async shouldHideWrapInPreview() {
-    await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toHaveCount(0);
-    await expect(this.page.locator('span.invisible:has([aria-label="Wrap lines"])')).toHaveCount(1);
+  private viewOptions() {return this.page.getByRole("button",{name:"View options",exact:true});}
+  private wrapOption() {return this.page.getByRole("menuitemcheckbox",{name:"Wrap long lines",exact:true});}
+  async shouldDisableWrapInPreview() {
+    await this.viewOptions().click();
+    await expect(this.wrapOption()).toBeDisabled();
+    await this.page.keyboard.press("Escape");
   }
-  async shouldRestoreWrap() {await expect(this.page.getByRole("button",{name:"Wrap lines",exact:true})).toBeVisible();}
+  async shouldRestoreWrap() {
+    await this.viewOptions().click();
+    await expect(this.wrapOption()).toBeEnabled();
+    await this.page.keyboard.press("Escape");
+  }
   async selectMarkdownView(path:string,view:"Diff"|"Preview") {
     const diffHeader=this.page.locator(`[data-diff-file=${JSON.stringify(path)}]`);
     const preview=this.page.getByRole("region",{name:"Markdown preview for "+path,exact:true});
@@ -391,11 +399,14 @@ export class BrowserDiffDriver {
     await this.chooseFile("perf-00.ts");
     const width=await divider.getAttribute("aria-valuenow");
     const toolbar=this.page.getByRole("group",{name:"Changes toolbar",exact:true});
-    const hide=toolbar.getByRole("button",{name:"Hide file tree",exact:true});
+    const leading=this.page.getByRole("group",{name:"Changes navigation controls",exact:true});
+    const hide=leading.getByRole("button",{name:"Hide file tree",exact:true});
     await expect(hide.locator(".tabler-icon-list-tree")).toBeVisible();
     const slot=(await hide.boundingBox())!;
     const refresh=(await toolbar.getByRole("button",{name:"Refresh changes",exact:true}).boundingBox())!;
-    expect(slot.x+slot.width).toBeCloseTo(refresh.x-2);
+    const panel=(await this.page.getByRole("complementary",{name:"Side panel",exact:true}).boundingBox())!;
+    expect(slot.x-panel.x).toBeLessThan(8);
+    expect(slot.x+slot.width).toBeLessThan(refresh.x);
     expect(slot.height).toBe(refresh.height);
     await expect(browser.getByRole("button",{name:"Hide file tree",exact:true})).toHaveCount(0);
 
@@ -408,7 +419,7 @@ export class BrowserDiffDriver {
     await expect(this.diff("one.ts")).toHaveCount(0);
     expect((await stream.boundingBox())!.width).toBeCloseTo((await browser.boundingBox())!.width);
 
-    const show=toolbar.getByRole("button",{name:"Show file tree",exact:true});
+    const show=leading.getByRole("button",{name:"Show file tree",exact:true});
     expect(await show.boundingBox()).toEqual(slot);
     await show.click();
 
@@ -492,7 +503,9 @@ export class BrowserDiffDriver {
     await expect(code).toHaveCSS("white-space","pre-wrap");
     expect(await code.evaluate(element=>element.getBoundingClientRect().height)).toBeGreaterThan(24);
     expect(await code.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
-    await expect(this.page.getByRole("button",{name:"Wrap lines"})).toHaveAttribute("aria-pressed","true");
+    await this.viewOptions().click();
+    await expect(this.wrapOption()).toHaveAttribute("aria-checked","true");
+    await this.page.keyboard.press("Escape");
   }
   async shouldHighlightSyntax() {
     const code=this.diff("one.ts").locator("[data-line]").filter({hasText:"const longValue"});
@@ -501,7 +514,10 @@ export class BrowserDiffDriver {
     await expect.poll(()=>keyword.evaluate(element=>getComputedStyle(element).color!==getComputedStyle(element.parentElement!).color)).toBe(true);
     await expect(code).toHaveText('const longValue = "'+"x".repeat(400)+'";');
   }
-  async toggleWrapping() { await this.page.getByRole("button",{name:"Wrap lines"}).click(); }
+  async toggleWrapping() {
+    await this.viewOptions().click();
+    await this.wrapOption().click();
+  }
   async shouldScrollWithConsistentBackgrounds() {
     const diff=this.diff("one.ts");
     const code=diff.locator("[data-line]").filter({hasText:"const longValue"});
@@ -532,7 +548,15 @@ export class BrowserDiffDriver {
     await expect(this.diff("deleted.ts").locator("[data-line]").filter({hasText:"deleted content"})).toBeVisible();
   }
   async shouldUseCompactDiffLabels() {
-    await expect(this.diff("one.ts").getByRole("button",{name:"Collapse one.ts",exact:true}).getByText("one.ts",{exact:true})).toHaveCSS("font-size","13px");
+    await expect(this.diff("one.ts").getByRole("button",{name:"Collapse one.ts",exact:true}).getByText("one.ts",{exact:true})).toHaveCSS("font-size","12px");
+  }
+  async shouldUseSquareDiffHeaderCorners() {
+    const diff=this.diff("one.ts");
+    const header=diff.locator("[data-diff-file] > header");
+    for (const corner of ["border-top-left-radius","border-top-right-radius"]) {
+      await expect(header).toHaveCSS(corner,"0px");
+      await expect(diff).toHaveCSS(corner,"0px");
+    }
   }
   async shouldHaveNoTooltips() {
     const panel = this.page.getByRole("complementary",{name:"Side panel"});
@@ -763,7 +787,7 @@ export class BrowserDiffDriver {
     await expect(this.page.getByRole("button",{name:/^Comment on /})).toHaveCount(0);
     const first=this.diff("one.ts");
     await expect(first).toHaveCSS("outline-style","solid");
-    await expect(first).toHaveCSS("border-radius","6px");
+    await expect(first).toHaveCSS("border-radius","0px 0px 6px 6px");
     await this.stream().evaluate(element=>{element.scrollTop=element.scrollHeight;});
     const second=this.diff("two.ts");
     await expect(second).toBeVisible();

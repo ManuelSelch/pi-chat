@@ -9,7 +9,9 @@
 - `FolderOpeningProvider` owns open state and host capabilities in a private React context. The static `folder-opening.open` command binds its action from that context; the Overlay component reads the same state.
 - Plugin-owned `FolderPickerContainer` reads its provider context, constructs the browsing client, applies host focus handling and binds `FolderPicker`; its hook owns listing/navigation, errors and cancellation. The view receives values/callbacks.
 - Chat's generic outlet renders the overlay. No picker import, feature overlay field or browsing method is required in Chat's controller.
-- Picking a folder calls host session creation/navigation, not the browsing RPC. Success closes the picker; failure stays inline.
+- The action tries the optional host native-folder capability before opening the server picker. Only an unavailable capability opens the server picker; cancellation and stale native replies do not. Native failures are displayed without retrying.
+- The desktop host requires the page’s own WebSocket endpoint; its main-frame WebKit bridge checks the managed listener’s identity before and after the folder-only AppKit sheet. The web host binds the result to the original live SDK connection before it calls session creation.
+- Both pickers use the same host session creation/navigation and server path validation. The browsing RPC is only for the server picker. Success closes that picker; failure stays inline.
 - Connection/project updates preserve plugin state. Disconnect disables browsing/creation; reconnect refreshes through the current client.
 - Close/unmount aborts outdated local waits and ignores stale results; this does not cancel filesystem work remotely.
 

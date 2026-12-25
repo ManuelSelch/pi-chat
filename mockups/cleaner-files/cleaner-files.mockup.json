@@ -1,0 +1,27 @@
+{
+  "label": "Files and Changes polish",
+  "revision": "1",
+  "status": "approved",
+  "approvedVariant": "compact",
+  "variants": [
+    {
+      "value": "compact",
+      "label": "Compact headers"
+    }
+  ],
+  "states": [
+    {
+      "value": "changes",
+      "label": "Changes, expanded"
+    },
+    {
+      "value": "files",
+      "label": "Files, expanded"
+    },
+    {
+      "value": "split",
+      "label": "Files beside chat"
+    }
+  ],
+  "toggles": []
+}

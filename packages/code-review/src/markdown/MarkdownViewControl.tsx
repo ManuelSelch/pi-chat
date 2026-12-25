@@ -12,7 +12,10 @@ export interface MarkdownViewOption<T extends string> { value: T; label: string;
 export function MarkdownViewControl<T extends string>({ value, onChange, data, label }: {
   value: T; onChange(value: T): void; data: MarkdownViewOption<T>[]; label: string;
 }) {
-  return <SegmentedControl aria-label={label} size="xs" value={value} onChange={next => onChange(next as T)}
+  return <SegmentedControl aria-label={label} size="xs" bg="transparent" withItemsBorders={false}
+    classNames={{label:"data-active:text-(--mantine-color-anchor)!"}}
+    styles={{indicator:{background:"var(--mantine-color-default-hover)",boxShadow:"none"}}}
+    value={value} onChange={next => onChange(next as T)}
     data={data.map(option => ({
       value: option.value,
       label: option.icon

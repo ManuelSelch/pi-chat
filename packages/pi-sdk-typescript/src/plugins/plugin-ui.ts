@@ -30,8 +30,8 @@ export interface PluginToolbarControls<View> {
 export interface PluginSidePanelProps<View> extends PluginToolbarControls<View> {
   /** Whether this mounted contribution currently owns the visible panel. */
   readonly active?: boolean;
-  /** Render the returned view from the panel to share its state with the sidebar toolbar. */
-  renderToolbar(actions: View): View;
+  /** Render the returned view in the sidebar toolbar. Start actions precede the tabs; end is the default. */
+  renderToolbar(actions: View, placement?: "start" | "end"): View;
 }
 
 /** Optional child tabs; the plugin owns their identity, selection, and lifecycle. */
@@ -106,6 +106,8 @@ export interface PluginUIHost {
   request<T>(invoke: (client: PiClient) => Promise<T>): Promise<T>;
   /** Creates a session and navigates to it; rejection leaves navigation unchanged. */
   createSession(path: string, signal?: CancellationSignal): Promise<string>;
+  /** Offers a system folder picker only for a verified shared filesystem. Unavailable permits server browsing; handled includes cancellation. */
+  openLocalFolderSession?(initialPath: string | undefined, signal: CancellationSignal): Promise<"unavailable" | "handled">;
   /** Selects an already-open session tab; ignores unknown ids. */
   focusSession(sessionId: string): void;
   /** Returns focus to the active session composer. */

@@ -14,14 +14,14 @@ const context: RepositoryContext = {branch:"feature",defaultBranch:"refs/heads/m
   {ref:"refs/remotes/origin/parent",name:"origin/parent",remote:true},
 ]};
 afterEach(cleanup);
-function controls(preferences:Preferences, onToggleWrap=vi.fn(), disabled=false, previewing=false) {
+function controls(preferences:Preferences, disabled=false) {
   const update = vi.fn();
   function Harness() {
     const [value,setValue] = useState(preferences);
     return <MantineProvider env="test"><ComparisonControls preferences={value} update={patch=>{update(patch);setValue(current=>({...current,...patch}));}}
       context={{status:"ready",value:context}}
       commits={{status:"ready",value:{commits:[{sha:"a".repeat(40),subject:"Improve viewer",author:"Test",date:"2026-01-01"}]}}}
-      wrap={true} onToggleWrap={onToggleWrap} previewing={previewing} disabled={disabled}/></MantineProvider>;
+      disabled={disabled}/></MantineProvider>;
   }
   render(<Harness/>);
   return update;
@@ -31,22 +31,11 @@ it("omits the duplicate current branch label in every comparison mode",()=>{
     controls({mode,branch:null,commit:null,commitSubject:""});
 
     expect(screen.queryByText("feature")).toBeNull();
+    expect(document.querySelector(".tabler-icon-git-branch")).toBeNull();
     expect(screen.getByRole("button",{name:"Comparison mode"})).toBeTruthy();
 
     cleanup();
   }
-});
-it("offers an accessible wrap toggle without a duplicate branch icon",()=>{
-  const toggle = vi.fn();
-  controls({mode:"branch",branch:null,commit:null,commitSubject:""},toggle);
-
-  const button = screen.getByRole("button",{name:"Wrap lines"});
-  expect(button.getAttribute("aria-pressed")).toBe("true");
-  expect(document.querySelector(".tabler-icon-git-branch")).toBeNull();
-
-  fireEvent.click(button);
-
-  expect(toggle).toHaveBeenCalledOnce();
 });
 it("keeps the selected base visible and initially shows only default and suggested bases",()=>{
   controls({mode:"branch",branch:"refs/heads/main",commit:null,commitSubject:""});
@@ -130,14 +119,7 @@ it("changes mode with a non-searchable menu and preserves the chosen base",()=>{
   expect(screen.getByRole("button",{name:"Comparison branch"}).textContent).toBe("Againstparent");
 });
 it("disables comparison selection while disconnected",()=>{
-  controls({mode:"branch",branch:null,commit:null,commitSubject:""},vi.fn(),true);
+  controls({mode:"branch",branch:null,commit:null,commitSubject:""},true);
 
   expect((screen.getByRole("button",{name:"Comparison branch"}) as HTMLButtonElement).disabled).toBe(true);
-});
-it("takes wrap out of the way during Markdown preview while keeping the toolbar layout",()=>{
-  controls({mode:"branch",branch:null,commit:null,commitSubject:""},vi.fn(),false,true);
-
-  expect(screen.queryByRole("button",{name:"Wrap lines"})).toBeNull();
-  expect(document.querySelector('[aria-label="Wrap lines"]')?.closest("span")?.className).toContain("invisible");
-  expect(screen.getByRole("button",{name:"Comparison mode"})).toBeTruthy();
 });

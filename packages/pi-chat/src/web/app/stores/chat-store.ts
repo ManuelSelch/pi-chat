@@ -76,7 +76,11 @@ export function createChatStore(serverEndpoint: EndpointPreference, initial = in
       dispatch({ type: "closeView" });
     },
     createAndFocusSession: async (path: string, signal?: CancellationSignal) => {
-      const id = await request(client => client.createSession(path, { signal })); dispatch({ type: "focusSession", sessionId: id }); return id;
+      const owner = requireClient();
+      const connection = owner.getState().connectionId;
+      const id = await owner.createSession(path, { signal });
+      if (!signal?.aborted && client === owner && owner.getState().connectionId === connection) dispatch({ type: "focusSession", sessionId: id });
+      return id;
     },
     completeCommandArguments: (sessionId: string, name: string, prefix: string, signal?: AbortSignal) => request(client => client.completeCommandArguments(sessionId, name, prefix, { signal })),
     openSession, newSession, closeTab,
