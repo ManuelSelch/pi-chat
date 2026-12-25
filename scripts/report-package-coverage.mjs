@@ -5,7 +5,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginWorkspaces, workspaceRoot } from './plugin-workspaces.mjs';
 
-const chat = 'packages/pi-chat';
+const chat = 'packages/pi-make';
 const server = 'packages/pi-server';
 const root = fileURLToPath(workspaceRoot);
 const lifecycleSources = ['service.mjs', 'worker.mjs'].map(file => `${chat}/src/host/lifecycle/${file}`);

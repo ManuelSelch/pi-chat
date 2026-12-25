@@ -9,9 +9,9 @@ coverage-e2e/
 /.stryker-tmp/
 /reports/mutation/
 .scannerwork/
-/packages/pi-chat/src/generated/plugin-catalog-host.ts
-/packages/pi-chat/src/generated/plugin-catalog-web.ts
-/packages/pi-chat/src/generated/plugin-settings.json
+/packages/pi-make/src/generated/plugin-catalog-host.ts
+/packages/pi-make/src/generated/plugin-catalog-web.ts
+/packages/pi-make/src/generated/plugin-settings.json
 *.log
 .DS_Store
-/packages/pi-chat/docs/images/showcase/preview.html
+/packages/pi-make/docs/images/showcase/preview.html

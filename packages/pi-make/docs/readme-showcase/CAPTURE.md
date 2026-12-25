@@ -1,7 +1,7 @@
 # README showcase capture
 
 - Run `npm run capture:readme` from the repository root to build and capture the real frontend with scripted model replies. Requires installed dependencies and Playwright Chromium (`npx playwright install chromium`).
-- Use `npm run capture:readme -- --skip-build` to reuse the current build, or `--output /tmp/pi-chat-showcase` for a separate output directory. Relative output paths resolve from `packages/pi-chat`, independently of the invoking shell.
+- Use `npm run capture:readme -- --skip-build` to reuse the current build, or `--output /tmp/pi-chat-showcase` for a separate output directory. Relative output paths resolve from `packages/pi-make`, independently of the invoking shell.
 - The build compiles the source-only test harness automatically. Run serially with other workflows that rebuild the same frontend.
 - This command launches a headless browser and creates screenshots; run agent-owned captures only when requested.
 
@@ -15,7 +15,7 @@
 
 ## Outputs
 
-- Default directory: `packages/pi-chat/docs/images/showcase/`.
+- Default directory: `packages/pi-make/docs/images/showcase/`.
 - `workspace.png`: dark workspace with highlighted Markdown, table, expanded tool group and Sessions sidebar.
 - `projects.png`: current Sessions navigation, retaining the existing asset filename.
 - `quick-switcher.png`: session results with every option in the viewport.

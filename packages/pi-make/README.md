@@ -18,10 +18,12 @@ From the monorepo root, install dependencies and register this local Pi package:
 
 ```sh
 npm ci --ignore-scripts
-pi install ./packages/pi-chat
+pi install ./packages/pi-make
 ```
 
-The app's npm workspace name is `pi-make`. The private workspace root is not a Pi extension package.
+If you previously registered the app from `packages/pi-chat`, replace that registration with the new path. Your Pi sessions stay where they are.
+
+The private workspace root is not a Pi extension package.
 
 Run `/pi-chat start`, then open [localhost:8788](http://localhost:8788).
 For command-free Dock launches and in-app rebuilds, see the [macOS desktop prototype](docs/desktop.md).

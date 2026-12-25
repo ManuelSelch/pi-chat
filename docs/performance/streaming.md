@@ -1,7 +1,7 @@
 # Streaming draft presentation
 
 - Implemented: the transcript keeps a local visual draft, updated at most once per 50 ms. First content, session/run changes and finalization remain immediate; disconnect/unmount cancels pending presentation. SDK state, wire events and history are unchanged.
-- [DOM acceptance scenarios](../../packages/pi-chat/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover bounded continuous updates, text/reasoning, authoritative finalization, session switching and cancellation; fake transport/time do not establish frame-rate budgets.
+- [DOM acceptance scenarios](../../packages/pi-make/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover bounded continuous updates, text/reasoning, authoritative finalization, session switching and cancellation; fake transport/time do not establish frame-rate budgets.
 
 ## Browser measurements
 

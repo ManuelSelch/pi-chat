@@ -107,7 +107,7 @@ enum ServerConnection: String { case stopped, managed, external }
     }
 
     private func control(_ action: String, version: UUID) async throws {
-        let home = config.state.appending(path: version.uuidString).appending(path: "packages/pi-chat")
+        let home = config.state.appending(path: version.uuidString).appending(path: "packages/pi-make")
         var arguments = [config.controller.path, action, config.lifecycle.path, home.path,
                          config.checkout.path, String(config.origin.port!), config.npm]
         var input: Data?
@@ -127,7 +127,7 @@ enum ServerConnection: String { case stopped, managed, external }
 
     func settingsCatalog(_ version: UUID) throws -> [PluginSettingsSchema] {
         let path = config.state.appending(path: version.uuidString)
-            .appending(path: "packages/pi-chat/src/generated/plugin-settings.json")
+            .appending(path: "packages/pi-make/src/generated/plugin-settings.json")
         do { return try JSONDecoder().decode([PluginSettingsSchema].self, from: Data(contentsOf: path)) }
         catch let error as CocoaError where error.code == .fileReadNoSuchFile { return [] }
         catch { throw DesktopFailure("Could not read the desktop plugin settings catalog. Rebuild Pi Make and retry.") }
@@ -210,7 +210,7 @@ enum ServerConnection: String { case stopped, managed, external }
             throw DesktopFailure("The server changed during the frontend build. Reload UI again.")
         }
 
-        let web = "packages/pi-chat/dist/web"
+        let web = "packages/pi-make/dist/web"
         let staged = config.state.appending(path: candidate.uuidString).appending(path: web)
         let live = config.state.appending(path: version.uuidString).appending(path: web)
         do { try WebAssets.publish(staged, to: live) }

@@ -37,8 +37,8 @@ test('catalogs are deterministic, lazy, environment-isolated and atomically remo
     await add('z', { order: 0 });
     await add('a', { host: './catalog/host', web: undefined }, { './catalog/host': { import: './dist/catalog/host.js' } });
     await generatePluginCatalogs(root);
-    const webPath = new URL('packages/pi-chat/src/generated/plugin-catalog-web.ts', root);
-    const hostPath = new URL('packages/pi-chat/src/generated/plugin-catalog-host.ts', root);
+    const webPath = new URL('packages/pi-make/src/generated/plugin-catalog-web.ts', root);
+    const hostPath = new URL('packages/pi-make/src/generated/plugin-catalog-host.ts', root);
     const web = await readFile(webPath, 'utf8');
     const host = await readFile(hostPath, 'utf8');
     assert.match(web, /load: \(\) => import\("fixture-z\/catalog\/web"\)/);
@@ -66,27 +66,27 @@ test('catalogs are deterministic, lazy, environment-isolated and atomically remo
 
 test('derives embedding dependencies and lockfile edges, including removed and renamed plugins', async () => {
   await fixture(async ({ root, add }) => {
-    await mkdir(new URL('packages/pi-chat/', root), { recursive: true });
-    const manifestUrl = new URL('packages/pi-chat/package.json', root);
+    await mkdir(new URL('packages/pi-make/', root), { recursive: true });
+    const manifestUrl = new URL('packages/pi-make/package.json', root);
     const lockUrl = new URL('package-lock.json', root);
     await writeFile(manifestUrl, JSON.stringify({ dependencies: { 'fixture-old': '1.0.0', react: '19.0.0' } }));
     await writeFile(lockUrl, JSON.stringify({ packages: {
       'node_modules/fixture-old': { resolved: 'plugins/old', link: true },
-      'packages/pi-chat': { dependencies: {} },
+      'packages/pi-make': { dependencies: {} },
     } }));
     await add('new');
     await syncPluginDependencies(await discoverPluginCatalog(root), root);
     const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'));
     const lock = JSON.parse(await readFile(lockUrl, 'utf8'));
     assert.deepEqual(manifest.dependencies, { react: '19.0.0', 'fixture-new': '1.0.0' });
-    assert.deepEqual(lock.packages['packages/pi-chat'].dependencies, manifest.dependencies);
+    assert.deepEqual(lock.packages['packages/pi-make'].dependencies, manifest.dependencies);
   });
 });
 
 test('current catalogs retain UI order and only dedicated environment entries', async () => {
   const plugins = await discoverPluginCatalog();
   for (const environment of ['web', 'host']) {
-    const catalog = await readFile(new URL(`../../packages/pi-chat/src/generated/plugin-catalog-${environment}.ts`, import.meta.url), 'utf8');
+    const catalog = await readFile(new URL(`../../packages/pi-make/src/generated/plugin-catalog-${environment}.ts`, import.meta.url), 'utf8');
     const listed = environment === 'web' ? plugins : plugins.filter(({ metadata }) => metadata.host);
     const entries = [...catalog.matchAll(/\.\.\.(\{\n[\s\S]*?^\})/gm)].map(([, data]) => JSON.parse(data));
     assert.deepEqual(entries.map(({ id, defaultEnabled }) => ({ id, defaultEnabled })),
@@ -113,7 +113,7 @@ test('native settings schemas are declared by host plugins and never include val
     await add('configurable', { host: './catalog/host', web: undefined, settings }, exports);
     await add('plain');
     await generatePluginCatalogs(root);
-    const path = new URL('packages/pi-chat/src/generated/plugin-settings.json', root);
+    const path = new URL('packages/pi-make/src/generated/plugin-settings.json', root);
     assert.deepEqual(JSON.parse(await readFile(path, 'utf8')), [{ id: 'configurable', name: 'configurable', settings }]);
     for (const invalid of [[settings[0], settings[0]], [{ ...settings[1], default: 'secret' }], [], [{ ...settings[0], type: 'unknown' }]]) {
       await add('configurable', { host: './catalog/host', web: undefined, settings: invalid }, exports);

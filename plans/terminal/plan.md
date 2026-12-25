@@ -1,7 +1,7 @@
 # Terminal — slice 1
 
 - **Goal:** real interactive CLI work inside Pi Chat, following [approved mockup revision 4](../../mockups/terminal/DESIGN.md).
-- **Status:** scenario draft revision 1 and its technical/lifecycle scope approved by the user: “approved”. Implementation and review fixes complete; feature acceptance pending. Verification results are reported by the Pi pipeline. Review the [browser scenarios](../../packages/pi-chat/testing/e2e/terminal.spec.ts), [browser driver](../../packages/pi-chat/testing/infra/e2e/browser-terminal-driver.ts), [host scenarios](../../packages/pi-server/test/integration/terminal-plugin.test.ts) and [host driver](../../packages/pi-server/test/infra/terminal-plugin-driver.ts) together.
+- **Status:** scenario draft revision 1 and its technical/lifecycle scope approved by the user: “approved”. Implementation and review fixes complete; feature acceptance pending. Verification results are reported by the Pi pipeline. Review the [browser scenarios](../../packages/pi-make/testing/e2e/terminal.spec.ts), [browser driver](../../packages/pi-make/testing/infra/e2e/browser-terminal-driver.ts), [host scenarios](../../packages/pi-server/test/integration/terminal-plugin.test.ts) and [host driver](../../packages/pi-server/test/infra/terminal-plugin-driver.ts) together.
 
 ## Included outcomes
 

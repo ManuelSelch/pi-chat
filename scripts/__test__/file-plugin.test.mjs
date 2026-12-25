@@ -18,7 +18,7 @@ test('file opening owns its contract, browser actions and filesystem implementat
   for (const file of await readdir(new URL('plugins/file-opening/src/', root), { recursive: true })) {
     if (!file.endsWith('.ts')) continue;
     const source = await readFile(new URL(`plugins/file-opening/src/${file}`, root), 'utf8');
-    assert.doesNotMatch(source, /@manuelselch\/pi-server|packages\/pi-chat|packages\/pi-server/);
+    assert.doesNotMatch(source, /@manuelselch\/pi-server|packages\/pi-make|packages\/pi-server/);
   }
 
   const sdk = await json('packages/pi-sdk-typescript/package.json');

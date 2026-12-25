@@ -2,9 +2,9 @@
 
 Build, test, and review with Pi.
 
-[![Pi Make workspace, session navigation, Quick Switcher, and light mode](packages/pi-chat/docs/images/showcase/pi-chat-showcase.png)](packages/pi-chat/docs/images/showcase/pi-chat-showcase.png)
+[![Pi Make workspace, session navigation, Quick Switcher, and light mode](packages/pi-make/docs/images/showcase/pi-chat-showcase.png)](packages/pi-make/docs/images/showcase/pi-chat-showcase.png)
 
-- [Pi Make](packages/pi-chat/README.md): browser application and Pi launcher extension.
+- [Pi Make](packages/pi-make/README.md): browser application and Pi launcher extension.
 - [Pi Server](packages/pi-server/README.md): HTTP/WebSocket hosting and Pi runtime integration.
 - [TypeScript SDK](packages/pi-sdk-typescript/README.md): protocol, client transport and synchronized state.
 - [Diff viewer plugin](plugins/diff-viewer/README.md): read-only Git comparisons in the optional right side panel.
@@ -18,25 +18,25 @@ Build, test, and review with Pi.
 
 - Browse source files and review code beside the conversation.
 
-![File viewer with an inline review comment](packages/pi-chat/docs/images/showcase/files.png)
+![File viewer with an inline review comment](packages/pi-make/docs/images/showcase/files.png)
 
 ## Git diffs and review comments
 
 - Inspect Git changes and send contextual review comments to Pi.
 
-![Git diff viewer with a saved review comment](packages/pi-chat/docs/images/showcase/changes.png)
+![Git diff viewer with a saved review comment](packages/pi-make/docs/images/showcase/changes.png)
 
 ## Browser preview
 
 - Interact with your app in a session-scoped browser panel without leaving chat.
 
-![Interactive app preview beside the conversation](packages/pi-chat/docs/images/showcase/browser.png)
+![Interactive app preview beside the conversation](packages/pi-make/docs/images/showcase/browser.png)
 
 ## Native prompts
 
 - Answer rich extension questions, or minimize them while inspecting your work.
 
-![Native question with Markdown and selectable answers](packages/pi-chat/docs/images/showcase/native-prompt.png)
+![Native question with Markdown and selectable answers](packages/pi-make/docs/images/showcase/native-prompt.png)
 
 ## Development
 

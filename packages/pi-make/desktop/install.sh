@@ -43,7 +43,9 @@ check_not_running() {
 }
 check_not_running
 temp="$(mktemp -d "$destination/.pi-chat-install.XXXXXX")"
+pending_current=""
 cleanup() {
+  if [[ -n "$pending_current" ]]; then rm -f "$pending_current"; fi
   if [[ -e "$temp/previous.app" ]]; then
     echo "The previous app was preserved at $temp/previous.app." >&2
   else
@@ -79,14 +81,18 @@ done
 /usr/bin/plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$contents/Info.plist"
 /usr/bin/codesign --force --sign - "$staged_bundle"
 
-if [[ ! -s "$state/current" ]]; then
+current_version=""
+if [[ -s "$state/current" ]]; then current_version="$(< "$state/current")"; fi
+current_dist="$state/$current_version/packages/pi-make/dist"
+if [[ ! "$current_version" =~ ^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ || ! -f "$current_dist/host/index.js" || ! -f "$current_dist/web/index.html" ]]; then
   version="$(/usr/bin/uuidgen)"
   "$node" "$contents/Resources/build.mjs" "$checkout" "$state/$version" "$npm_cli" > "$state/build.log" 2>&1 || {
     rm -rf "$state/$version"
     echo "Build failed. See $state/build.log" >&2
     exit 1
   }
-  printf '%s' "$version" > "$state/current"
+  pending_current="$(mktemp "$state/.current.XXXXXX")"
+  printf '%s' "$version" > "$pending_current"
 fi
 check_not_running
 if [[ -e "$bundle" ]]; then mv "$bundle" "$temp/previous.app"; fi
@@ -94,6 +100,11 @@ if ! mv "$staged_bundle" "$bundle"; then
   if [[ -e "$temp/previous.app" && ! -e "$bundle" && ! -L "$bundle" ]]; then
     mv "$temp/previous.app" "$bundle"
   fi
+  exit 1
+fi
+if [[ -n "$pending_current" ]] && ! mv -f "$pending_current" "$state/current"; then
+  mv "$bundle" "$staged_bundle"
+  if [[ -e "$temp/previous.app" ]]; then mv "$temp/previous.app" "$bundle"; fi
   exit 1
 fi
 rm -rf "$temp/previous.app"

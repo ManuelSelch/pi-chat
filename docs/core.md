@@ -47,7 +47,7 @@
 
 ## Completed removals
 
-- Legacy tab bar, Projects drawer and sidebar/path/archive preference branches are deleted; [usage](../packages/pi-chat/docs/usage.md#sessions) documents the retained behavior.
+- Legacy tab bar, Projects drawer and sidebar/path/archive preference branches are deleted; [usage](../packages/pi-make/docs/usage.md#sessions) documents the retained behavior.
 - Unused `StatusBadge` component and its types are deleted. No consumers or public exports remained.
 - Take-control UX/API and superseded connection state are deleted; all socket closures use normal reconnect/backoff.
 - Project pinning is deleted from SDK/Server methods, schemas, catalogue projection and metadata writes. Archive/project-removal metadata and Pi histories remain.

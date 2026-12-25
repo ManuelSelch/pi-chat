@@ -28,4 +28,4 @@
 - Sending is disabled during editing, disconnected/busy states or stale/missing snapshots. Comments are locked while awaiting delivery; double-clicks do not send twice.
 - Transport acceptance alone does not clear drafts. The plugin waits up to 10 seconds for the exact new user-message echo from that session. Confirmed comments clear; failures/unconfirmed delivery retain them with a check-chat-before-resending warning. No automatic retries; confirmation means submitted to chat, not implemented by the agent.
 - Git RPC remains read-only. Reviews are browser-owned; no comment files, extra review server, Crit process or new host Git mutation API.
-- Browser scenarios: [diff viewer](../../../packages/pi-chat/testing/e2e/diff-viewer.spec.ts). Adapter/domain/hook tests are colocated; DOM adapter tests stub CodeView and do not prove its actual browser rendering.
+- Browser scenarios: [diff viewer](../../../packages/pi-make/testing/e2e/diff-viewer.spec.ts). Adapter/domain/hook tests are colocated; DOM adapter tests stub CodeView and do not prove its actual browser rendering.

@@ -13,10 +13,10 @@ test('chimes is a browser-only plugin and Settings contains only a generic contr
   for (const path of await readdir(new URL('plugins/chimes/src/', root), { recursive: true })) {
     if (!/\.(ts|tsx)$/.test(path)) continue;
     const content = await readFile(new URL(`plugins/chimes/src/${path}`, root), 'utf8');
-    assert.doesNotMatch(content, /packages\/pi-chat|@manuelselch\/pi-server|web\/types\/view-types/);
+    assert.doesNotMatch(content, /packages\/pi-make|@manuelselch\/pi-server|web\/types\/view-types/);
   }
-  const container = await readFile(new URL('packages/pi-chat/src/web/features/settings/components/SettingsContainer.tsx', root), 'utf8');
-  const dialog = await readFile(new URL('packages/pi-chat/src/web/features/settings/components/SettingsPanel.tsx', root), 'utf8');
+  const container = await readFile(new URL('packages/pi-make/src/web/features/settings/components/SettingsContainer.tsx', root), 'utf8');
+  const dialog = await readFile(new URL('packages/pi-make/src/web/features/settings/components/SettingsPanel.tsx', root), 'utf8');
   assert.match(container, /settings\.feature-toggles/);
   assert.doesNotMatch(container + dialog, /[Cc]hime/);
 });

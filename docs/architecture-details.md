@@ -19,14 +19,14 @@ flowchart LR
 
 | Owner | Responsibility |
 |---|---|
-| [Chat backend](../packages/pi-chat/src/host/index.ts) | Web assets, `PI_CHAT_*` environment wiring, instance identity and graceful shutdown; detached helper owns managed lifecycle |
+| [Chat backend](../packages/pi-make/src/host/index.ts) | Web assets, `PI_CHAT_*` environment wiring, instance identity and graceful shutdown; detached helper owns managed lifecycle |
 | [pi-server](../packages/pi-server/README.md) | HTTP/WebSocket hosting, client connections, session/runtime lifecycle, catalogue/persistence, native Pi UI presentation, file operations and server diagnostics |
 | [pi-sdk-typescript](../packages/pi-sdk-typescript/README.md) | Authoritative protocol schemas/artifacts, `PiClient`, request correlation, immutable projections, sequencing and recovery |
 | [pi-sdk-swift](https://github.com/ManuelSelch/pi-sdk-swift) | Native client, imported protocol artifacts and Swift-owned real-server compatibility testing |
 
 Chat consumes compiled public exports from local workspace packages, not private source paths.
 See the [manifest](../package.json), [lockfile](../package-lock.json) and
-[monorepo guide](monorepo.md) for dependency resolution, builds and imported history. Public server imports are the
+[monorepo guide](monorepo.md) for dependency resolution and builds. Public server imports are the
 root, `/plugins`, `/testing` and `/testing/loopback`; server internals are not
 Chat extension points. The SDK's `/protocol` entry is the contract authority.
 
@@ -38,14 +38,14 @@ Chat extension points. The SDK's `/protocol` entry is the contract authority.
 
 ## Browser composition and state
 
-[App](../packages/pi-chat/src/web/app/App.tsx) composes the controller, confirmations, overlay and
+[App](../packages/pi-make/src/web/app/App.tsx) composes the controller, confirmations, overlay and
 session-action providers, global keyboard routing and responsive workspace.
-[Frontend organization](../packages/pi-chat/docs/development.md#frontend-organization) describes application composition, feature modules and shared folders.
+[Frontend organization](../packages/pi-make/docs/development.md#frontend-organization) describes application composition, feature modules and shared folders.
 
-- [usePiChatStore](../packages/pi-chat/src/web/app/hooks/use-pi-chat.ts) owns one `PiClient` lifetime, endpoint, transport and browser lifecycle hooks; unmount disposes subscriptions/client state. The [workspace connection controller](../packages/pi-chat/src/web/app/WorkspaceConnectionContext.tsx) validates endpoint changes, protects drafts and reloads one workspace without closing sessions. The browser-only Saved Servers plugin owns the picker and saved profiles, not the current endpoint or the recovery action in Server settings.
-- [Chat store](../packages/pi-chat/src/web/app/stores/chat-store.ts) provides stable commands that read current selection. Context holds the store, not changing application state.
-- [Cached selectors](../packages/pi-chat/src/web/app/stores/chat-selectors.ts) use `useSyncExternalStore`: text deltas update only the selected transcript, not Settings, navigation, composer or prompt reconciliation. Provider ancestry remains stable for drafts, panels and focus.
-- [bindPiChat](../packages/pi-chat/src/web/app/lib/sdk-binding.ts) coordinates SDK state and message delivery, preserving replacement/notice ordering. Components never independently subscribe to SDK events.
+- [usePiChatStore](../packages/pi-make/src/web/app/hooks/use-pi-chat.ts) owns one `PiClient` lifetime, endpoint, transport and browser lifecycle hooks; unmount disposes subscriptions/client state. The [workspace connection controller](../packages/pi-make/src/web/app/WorkspaceConnectionContext.tsx) validates endpoint changes, protects drafts and reloads one workspace without closing sessions. The browser-only Saved Servers plugin owns the picker and saved profiles, not the current endpoint or the recovery action in Server settings.
+- [Chat store](../packages/pi-make/src/web/app/stores/chat-store.ts) provides stable commands that read current selection. Context holds the store, not changing application state.
+- [Cached selectors](../packages/pi-make/src/web/app/stores/chat-selectors.ts) use `useSyncExternalStore`: text deltas update only the selected transcript, not Settings, navigation, composer or prompt reconciliation. Provider ancestry remains stable for drafts, panels and focus.
+- [bindPiChat](../packages/pi-make/src/web/app/lib/sdk-binding.ts) coordinates SDK state and message delivery, preserving replacement/notice ordering. Components never independently subscribe to SDK events.
 - The store retains the prior SDK source privately for reference comparisons. Single-session events project only that session; inventory/initialization/replacement reconcile broader state. Browser state retains cached presentation and closing-runtime paths, not duplicate SDK session/inventory/theme caches.
 
 - SDK state owns runtime inventory, authoritative session projections, catalogue,
@@ -77,7 +77,7 @@ Pi's current context, so compaction can shorten history. Live/final/snapshot
 message identity prevents duplicated history; a reconnect does not promise to
 recover an unobserved partial streaming prefix.
 
-[SessionActionsProvider](../packages/pi-chat/src/web/features/sessions/actions/stores/SessionActionsProvider.tsx)
+[SessionActionsProvider](../packages/pi-make/src/web/features/sessions/actions/stores/SessionActionsProvider.tsx)
 shares local action definitions between composer and
 Quick Switcher. Inbox lifecycle owns parking/archive errors; the application notice renders them. Availability and execution guards recheck the current session,
 connection and busy state. Menu clearing/dismissal stays with each menu.
@@ -133,7 +133,7 @@ replacement transfers selection. A fresh page starts at Home; reconnect preserve
 the current selection when available and otherwise falls back to the first runtime. Later reconciliation removes missing/archived/external
 reopens only after authoritative catalogue availability.
 
-[SessionDraftProvider](../packages/pi-chat/src/web/features/sessions/drafts/stores/SessionDraftProvider.tsx)
+[SessionDraftProvider](../packages/pi-make/src/web/features/sessions/drafts/stores/SessionDraftProvider.tsx)
 owns page-lifetime composer drafts. Unsaved runtime keys transfer to saved paths,
 so parking/reopening can reuse drafts even when the runtime ID changes. Browser
 reload does not persist these drafts.
@@ -170,30 +170,30 @@ labels. This presentation does not modify runtime inventory. Row actions continu
 
 ### Transcript streaming and scrolling
 
-- [Transcript presentation](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-streaming-transcript.ts) throttles intermediate text/reasoning to one update per 50 ms. The SDK still consumes all events immediately; the first chunk, run changes and finalization normally appear immediately.
-- [Native transcript selection](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-transcript-selection.ts) pauses visual updates and auto-follow from mouse-down without inspecting intermediate drag ranges. At release, a retained selection keeps the hold so finalization cannot replace text before it is copied. Releasing without a selection or clearing it shows the latest state. Session changes and disconnects bypass the hold.
-- [Settled transcript messages](../packages/pi-chat/src/web/features/chat/transcript/components/MessageList.tsx) opt into inline Mermaid; streaming drafts stay as source. The [shared renderer](../packages/code-review/src/markdown/MermaidDiagram.tsx) loads Mermaid on demand, displays transcript diagrams as static SVG images, and falls back to the original source for unsupported or invalid diagrams.
-- Pending presentation deadlines are cancelled on replacement, disconnect, selection and unmount. [DOM scenarios](../packages/pi-chat/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover timing, selection stability and stale-partial prevention, not browser frame rates.
+- [Transcript presentation](../packages/pi-make/src/web/features/chat/transcript/hooks/use-streaming-transcript.ts) throttles intermediate text/reasoning to one update per 50 ms. The SDK still consumes all events immediately; the first chunk, run changes and finalization normally appear immediately.
+- [Native transcript selection](../packages/pi-make/src/web/features/chat/transcript/hooks/use-transcript-selection.ts) pauses visual updates and auto-follow from mouse-down without inspecting intermediate drag ranges. At release, a retained selection keeps the hold so finalization cannot replace text before it is copied. Releasing without a selection or clearing it shows the latest state. Session changes and disconnects bypass the hold.
+- [Settled transcript messages](../packages/pi-make/src/web/features/chat/transcript/components/MessageList.tsx) opt into inline Mermaid; streaming drafts stay as source. The [shared renderer](../packages/code-review/src/markdown/MermaidDiagram.tsx) loads Mermaid on demand, displays transcript diagrams as static SVG images, and falls back to the original source for unsupported or invalid diagrams.
+- Pending presentation deadlines are cancelled on replacement, disconnect, selection and unmount. [DOM scenarios](../packages/pi-make/src/web/features/chat/transcript/__test__/streaming-presentation.dom.test.tsx) cover timing, selection stability and stale-partial prevention, not browser frame rates.
 
 - Opening or switching a session pins the transcript to its latest message.
 - Message updates and delayed Markdown/image layout growth keep following until the reader scrolls up; returning to the bottom resumes following. A larger bottom gap without upward movement, a viewport resize, or cursor keys in the composer do not release following.
-- [Scroll hook](../packages/pi-chat/src/web/features/chat/transcript/hooks/use-auto-scroll.ts) owns follow intent and layout observation. Updates and resize notifications share one animation-frame correction to the physical document bottom; already-pinned positions and elastic overscroll require no scroll write.
-- [Browser scenarios](../packages/pi-chat/testing/e2e/transcript-scroll.spec.ts) verify Home opening, session switching, reload, reader opt-out and fast return-to-bottom stability against actual viewport/composer geometry.
+- [Scroll hook](../packages/pi-make/src/web/features/chat/transcript/hooks/use-auto-scroll.ts) owns follow intent and layout observation. Updates and resize notifications share one animation-frame correction to the physical document bottom; already-pinned positions and elastic overscroll require no scroll write.
+- [Browser scenarios](../packages/pi-make/testing/e2e/transcript-scroll.spec.ts) verify Home opening, session switching, reload, reader opt-out and fast return-to-bottom stability against actual viewport/composer geometry.
 
 ### Focus and overlays
 
-- [AppOverlays](../packages/pi-chat/src/web/app/overlays/AppOverlays.tsx) assembles prompts, session navigation, the quick switcher and plugin overlays. Desktop navigation is non-modal; phone navigation is a drawer.
-- [Settings](../packages/pi-chat/src/web/features/settings/components/SettingsContainer.tsx) is the `/settings` workspace route, with Preferences, Plugins and Server sections. The chat workspace stays mounted and inert while Settings is open. Back restores the existing conversation, draft and side panel; it also restores the originating quick switcher search when applicable.
+- [AppOverlays](../packages/pi-make/src/web/app/overlays/AppOverlays.tsx) assembles prompts, session navigation, the quick switcher and plugin overlays. Desktop navigation is non-modal; phone navigation is a drawer.
+- [Settings](../packages/pi-make/src/web/features/settings/components/SettingsContainer.tsx) is the `/settings` workspace route, with Preferences, Plugins and Server sections. The chat workspace stays mounted and inert while Settings is open. Back restores the existing conversation, draft and side panel; it also restores the originating quick switcher search when applicable.
 - Settings section changes keep the same controls mounted. Confirming a server endpoint change still reloads into the workspace. The [chimes plugin](../plugins/chimes/README.md) owns playback and contributes its switch via `settings.feature-toggles`.
 
-[Composer focus](../packages/pi-chat/src/web/hooks/composer-focus.ts) restores only an enabled,
+[Composer focus](../packages/pi-make/src/web/hooks/composer-focus.ts) restores only an enabled,
 connected, visible composer when no dialog owns focus. Mantine exit callbacks
 increment a revision; a layout effect consumes it once after React commits DOM
 removal. This is not a polling loop or a promise that an animation frame implies
 a commit. Reopening or a newer/nested dialog prevents stale restoration. A
 minimized pending prompt can receive focus through its Reopen button while the
 composer is disabled. Background stream/snapshot updates do not request focus.
-See [focus test discipline](../packages/pi-chat/testing/README.md#composer-focus-regressions).
+See [focus test discipline](../packages/pi-make/testing/README.md#composer-focus-regressions).
 
 ### Runtime prompts, widgets and themes
 
@@ -203,7 +203,7 @@ instance, runtime and prompt ID; they survive session changes/reconnects but not
 refresh. Authoritative removal/replacement clears them. Submission guards prevent
 duplicate answers; failures retain drafts for retry. Minimize is local and does
 not answer, cancel, extend expiry or pause the server's disconnect grace.
-[Prompt presentation](../packages/pi-chat/src/web/features/extensions/prompts/hooks/use-prompt-presentation.ts)
+[Prompt presentation](../packages/pi-make/src/web/features/extensions/prompts/hooks/use-prompt-presentation.ts)
 keeps these drafts out of SDK snapshots. Native `/model` is an immediate select
 with all available references in `options` and a server-resolved
 `modelScope.scoped` subset. Search and scoped/all selection are browser-owned
@@ -224,7 +224,7 @@ stacked.
 
 - `AppThemeProvider` owns system-following light/dark appearance, including portals. Mantine observes OS changes; a non-persistent color-scheme manager ignores stored appearance overrides. Scheme-specific CSS variables own surfaces, named color shades and semantic colors. Named filled controls pair their backgrounds with scheme-specific foregrounds; light-mode warning and error colors use separate shades for markers, text and surfaces.
 - Runtime Pi themes only color extension ANSI output, not the interface.
-- See [theme configuration](../packages/pi-chat/docs/configuration.md#pi-themes) for setup and lifetime.
+- See [theme configuration](../packages/pi-make/docs/configuration.md#pi-themes) for setup and lifetime.
 
 ### File links and content presentation
 
@@ -240,12 +240,12 @@ stacked.
 
 ## Chat backend lifecycle and security
 
-- [Chat backend](../packages/pi-chat/src/host/index.ts) owns assets, logs, instance identity and graceful shutdown; it neither writes PID records nor starts successors.
-- [Lifecycle module](../packages/pi-chat/src/host/lifecycle/service.mjs) provides discovery and serialized start/stop/restart through a short-lived detached Node helper. Plain Node modules require no installed dependencies or TypeScript loader, so `npm ci` and host shutdown cannot remove their runtime.
+- [Chat backend](../packages/pi-make/src/host/index.ts) owns assets, logs, instance identity and graceful shutdown; it neither writes PID records nor starts successors.
+- [Lifecycle module](../packages/pi-make/src/host/lifecycle/service.mjs) provides discovery and serialized start/stop/restart through a short-lived detached Node helper. Plain Node modules require no installed dependencies or TypeScript loader, so `npm ci` and host shutdown cannot remove their runtime.
 - Private state defaults to `~/.pi/agent/pi-chat`: durable launch configuration is separate from the child PID/incarnation and operation status. One managed server is shared across checkouts; restart always builds its registered checkout with its registered Node.
 - Restart installs/builds before stopping the old child, then starts and verifies a new incarnation plus health. Failed preparation retains the old server; failed startup remains visible with captured logs. Dead/stopped servers can be restarted from launch intent. Untracked listeners and unverified live PIDs are never adopted or signaled.
 - The helper survives its requesting Pi session. Commands observe atomic operation status for up to ten minutes; terminal status is reported only after a live helper releases its lock. Disconnect/timeout alone is not success. Active sessions/tools stop during replacement; automatic resume, rollback, a permanent supervisor and browser restart contributions are not implemented.
-- [Process scenarios](../packages/pi-chat/src/host/lifecycle/__test__/service.test.ts) cover detached operation, recovery, serialization, safety and failure logs. See [lifecycle configuration](../packages/pi-chat/docs/configuration.md#server-lifecycle).
+- [Process scenarios](../packages/pi-make/src/host/lifecycle/__test__/service.test.ts) cover detached operation, recovery, serialization, safety and failure logs. See [lifecycle configuration](../packages/pi-make/docs/configuration.md#server-lifecycle).
 
 The server owns Pi runtime construction, including upstream codemode, tool-search
 and MCP extension registration. Credentials, subprocesses, discovery/trust and
@@ -258,4 +258,4 @@ has no application authentication; bind to loopback/private interfaces and use a
 trusted authenticated TLS proxy/VPN for remote access. Endpoint preferences do
 not bypass origin protections. Logs are bounded/redacted and belong
 to the Chat backend/Pi Server; connection diagnostics must not log chat frames or secrets.
-See [configuration](../packages/pi-chat/docs/configuration.md) and [development](development.md).
+See [configuration](../packages/pi-make/docs/configuration.md) and [development](development.md).

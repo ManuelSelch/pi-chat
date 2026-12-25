@@ -79,7 +79,7 @@ sequenceDiagram
 
 ## Integration details
 
-- [Chat backend](../packages/pi-chat/src/host/index.ts) awaits `createPiServer` before installing routes or listening.
+- [Chat backend](../packages/pi-make/src/host/index.ts) awaits `createPiServer` before installing routes or listening.
 - Pi Server ships no default plugin list. Chat supplies its bundled catalog and a [trusted local discovery callback](plugin-development.md#add-a-plugin-while-chat-is-running) for startup and manual rescan. Direct embeddings can instead supply one-shot `plugins` and an RPC allowlist.
 - Host activations are server-scoped and initial startup precedes HTTP/WebSocket construction. Required startup failures roll back; managed activation failures are reported per plugin. Server actions are available after readiness, not during setup.
 - Attachments use the same allowlisted RPC and a manager-owned resolver dispatch. Generic `sessionKey`/`readMessageImage` services resolve public runtime IDs; Server has no attachment-package dependency. Native Pi history retains sent bytes; snapshots carry only image indices/MIME types.

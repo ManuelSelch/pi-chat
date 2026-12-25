@@ -46,7 +46,7 @@ jobs:
       - name: Bundle compiled workspace and test inputs
         run: >-
           tar -czf workspace-build.tgz packages/*/dist plugins/*/dist node_modules/@marcfargas/pi-test-harness/dist
-          packages/pi-chat/src/generated/plugin-catalog-*.ts
+          packages/pi-make/src/generated/plugin-catalog-*.ts
           node_modules/node-pty/build/Release/pty.node
       - uses: actions/upload-artifact@v6
         with:
@@ -144,7 +144,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: playwright-test-results
-          path: packages/pi-chat/test-results/
+          path: packages/pi-make/test-results/
           if-no-files-found: ignore
           retention-days: 7
 

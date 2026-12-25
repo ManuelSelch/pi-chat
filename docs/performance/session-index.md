@@ -32,6 +32,6 @@
 ## Reproduce
 
 - Run the Pi `build:packages` suite first; do not use coverage-instrumented assets for timings.
-- From `packages/pi-chat`, run `npx tsx ../../scripts/measure-journeys.ts --local-catalogue-only --output=../../docs/performance/session-index.json`.
+- From `packages/pi-make`, run `npx tsx ../../scripts/measure-journeys.ts --local-catalogue-only --output=../../docs/performance/session-index.json`.
 - `--local-catalogue-only` reads real history and a temporary copy of metadata, writes the derived session index to a temporary directory and runs no browser. Output omits history titles, content and paths.
 - Compare individual samples, not only summaries. Three samples are exploratory; p95 is effectively the maximum.

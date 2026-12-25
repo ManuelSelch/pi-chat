@@ -3,7 +3,7 @@
 ## Server lifecycle
 
 From the monorepo root, run `npm ci --ignore-scripts`, then register the local
-package with `pi install ./packages/pi-chat`. This registers these Pi commands:
+package with `pi install ./packages/pi-make`. This registers these Pi commands:
 
 - `/pi-chat start [--port N] [--cwd PATH] [--no-open]`: start the server.
 - `/pi-chat stop`: stop the managed server.
@@ -49,7 +49,7 @@ The installation, repository and downstream build-tool environment must remain t
 | `PI_CHAT_PORT` | Port to listen on (default `8788`) |
 | `PI_CHAT_CWD` | Pi project directory for new sessions |
 | `PI_CHAT_MODEL` | Model override for this server |
-| `PI_CHAT_HOME` | Path to `packages/pi-chat`, when overriding the extension's package location |
+| `PI_CHAT_HOME` | Path to `packages/pi-make`, when overriding the extension's package location |
 | `PI_CHAT_STATE_DIR` | Managed lifecycle state directory (default `~/.pi/agent/pi-chat`) |
 | `PI_CHAT_LOG_DIR` | Server log directory (default `~/.pi/agent/logs`) |
 | `PI_CHAT_LOG_MAX_BYTES` | Maximum size of the active log (default 5 MiB) |

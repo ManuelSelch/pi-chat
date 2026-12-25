@@ -1,7 +1,7 @@
 # Kaneo — read-only project tasks
 
 - **Design:** [Approved mockup revision 7](../../mockups/kaneo/DESIGN.md).
-- **Acceptance scenarios:** [Kaneo browser acceptance scenarios](../../packages/pi-chat/testing/e2e/kaneo.spec.ts); approved by the user with “yes sounds good. approved”. [Driver mechanics](../../packages/pi-chat/testing/infra/e2e/browser-kaneo-driver.ts) exercise real host/RPC/browser boundaries with a local fake upstream.
+- **Acceptance scenarios:** [Kaneo browser acceptance scenarios](../../packages/pi-make/testing/e2e/kaneo.spec.ts); approved by the user with “yes sounds good. approved”. [Driver mechanics](../../packages/pi-make/testing/infra/e2e/browser-kaneo-driver.ts) exercise real host/RPC/browser boundaries with a local fake upstream.
 - **Included:** Optional Kaneo plugin; Tasks in the existing side panel; gear dialog with Workspace, Project and Save; persistent repository-wide mapping inherited by worktrees; grouped Todo/In progress/In review/Backlog; search; read-only details, description/criteria and comments; refresh/retry; empty state; session-switch isolation; plugin disable/re-enable.
 - **Excluded:** Task creation/editing, comments/status/assignment writes, session-to-task linking, inferred active tasks, automatic agent context or status transitions, polling/webhooks. Mock session task labels/links and mock remapping's link cleanup are fake context, not production requirements.
 - **Preserved:** Existing session navigation, chat drafts, other plugin panels, shell-owned responsive layout and generic shell controls. No Kaneo-owned expansion action; do not remove or change the shared shell's existing expansion behavior.

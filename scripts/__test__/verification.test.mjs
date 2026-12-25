@@ -6,7 +6,7 @@ const manifest = async path => JSON.parse(await readFile(new URL(path, import.me
 
 test('workspace verification builds dependencies and Chat once, then consumes artifacts', async () => {
   const root = await manifest('../../package.json');
-  const chat = await manifest('../../packages/pi-chat/package.json');
+  const chat = await manifest('../../packages/pi-make/package.json');
   const sdk = await manifest('../../packages/pi-sdk-typescript/package.json');
   const server = await manifest('../../packages/pi-server/package.json');
 
@@ -45,13 +45,13 @@ test('SDK artifact verification packs existing output without invoking prepack b
 });
 
 test('standalone and shared test configurations cap workers at two without collecting coverage', async () => {
-  for (const path of ['config/plugins/vitest.ts', 'packages/pi-chat/vitest.config.ts', 'packages/pi-server/vitest.config.ts', 'packages/pi-sdk-typescript/vitest.config.ts']) {
+  for (const path of ['config/plugins/vitest.ts', 'packages/pi-make/vitest.config.ts', 'packages/pi-server/vitest.config.ts', 'packages/pi-sdk-typescript/vitest.config.ts']) {
     const source = await readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
 
     assert.match(source, /maxWorkers:\s*2\b/, path);
     assert.doesNotMatch(source, /coverage\s*:/, path);
   }
-  const playwright = await readFile(new URL('../../packages/pi-chat/playwright.config.ts', import.meta.url), 'utf8');
+  const playwright = await readFile(new URL('../../packages/pi-make/playwright.config.ts', import.meta.url), 'utf8');
 
   assert.match(playwright, /workers:\s*2\b/);
 });
@@ -68,7 +68,7 @@ test('CI hands off generated catalogs and the compiled terminal binding to test 
   const source = await readFile(new URL('../../.github/workflows/tests.yml', import.meta.url), 'utf8');
   const bundle = source.match(/tar -czf workspace-build\.tgz[^]*?(?=\n      - uses:)/)?.[0] ?? '';
 
-  assert.match(bundle, /packages\/pi-chat\/src\/generated\/plugin-catalog-\*\.ts/);
+  assert.match(bundle, /packages\/pi-make\/src\/generated\/plugin-catalog-\*\.ts/);
   assert.match(bundle, /node_modules\/node-pty\/build\/Release\/pty\.node/);
 });
 

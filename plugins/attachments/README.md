@@ -20,4 +20,4 @@
 
 - [Store tests](src/host/__tests__/upload-store.test.ts): scope, validation, quotas, expiry and deletion.
 - [Draft tests](src/web/__tests__/attachment-drafts.test.ts): original-session completion, removal races, retry and URL cleanup.
-- [Browser scenarios](../../packages/pi-chat/testing/e2e/attachments.spec.ts) and [image-only/model rejection](../../packages/pi-chat/testing/e2e/attachment-only.spec.ts): real Pi adapter, scripted provider, picker/paste/drop, session isolation, delivery and reopened history. Clipboard/drop events are synthetic; macOS screenshot capture itself is manual.
+- [Browser scenarios](../../packages/pi-make/testing/e2e/attachments.spec.ts) and [image-only/model rejection](../../packages/pi-make/testing/e2e/attachment-only.spec.ts): real Pi adapter, scripted provider, picker/paste/drop, session isolation, delivery and reopened history. Clipboard/drop events are synthetic; macOS screenshot capture itself is manual.

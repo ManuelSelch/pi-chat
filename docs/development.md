@@ -7,8 +7,8 @@
 - `npm run dev` builds dependencies and watches SDK/plugin/Server compilation, the Chat backend and Vite.
 - `npm run build` builds SDK → shared library/plugins → Server → test harness → Chat once. `npm start` runs Chat from its package directory.
 - Chat's package-local `build` delegates to this root composition; `build:app` only compiles Chat. Tests and package verification consume existing artifacts without build hooks. No sibling checkout, candidate archive or Swift toolchain is required.
-- The root manifest is private and contains orchestration only. Runtime dependencies, the Pi extension declaration, configs, assets, examples, mockups, retained plans and application tests belong to `packages/pi-chat`.
-- [Workspace layout and history](monorepo.md), [Chat development](../packages/pi-chat/docs/development.md), [Server](../packages/pi-server/README.md), [SDK](../packages/pi-sdk-typescript/README.md).
+- The root manifest is private and contains orchestration only. Runtime dependencies, the Pi extension declaration, configs, assets, examples, mockups, retained plans and application tests belong to `packages/pi-make`.
+- [Workspace layout and history](monorepo.md), [Chat development](../packages/pi-make/docs/development.md), [Server](../packages/pi-server/README.md), [SDK](../packages/pi-sdk-typescript/README.md).
 
 ## Verification
 
@@ -17,7 +17,7 @@
 - Build once with `npm run build` before running individual verification suites; repeat only when inputs change. Focused commands: `npm test -- <filter>`, `npm run test:packages`, `npm run verify:packages`, `npm run verify:protocol`, `npm run test:e2e`, `npm run test:production-smoke`.
 - After installing dependencies, run `./node_modules/.bin/playwright install chromium` from the root to install Chromium for browser tests.
 - Browser failure screenshots (including trace screenshots) are opt-in: set `PI_CHAT_TEST_SCREENSHOTS=1` only when capture is requested; default traces retain DOM diagnostics without images.
-- Chat keeps colocated module tests plus package-local cross-feature scenarios and drivers. See the [testing guide](../packages/pi-chat/testing/README.md).
+- Chat keeps colocated module tests plus package-local cross-feature scenarios and drivers. See the [testing guide](../packages/pi-make/testing/README.md).
 - Swift unit/probe and real-server compatibility tests remain in the separate [Swift SDK repository](https://github.com/ManuelSelch/pi-sdk-swift/tree/main/integration).
 - Run suites serially when they share compiled assets; production restart smoke intentionally rebuilds them.
 - [Journey performance diagnostics and baseline](performance/README.md) measure production assets; local-history modes are opt-in and read-only.
@@ -41,10 +41,10 @@
 ## Runtime and extension development
 
 - The Chat backend owns `PI_CHAT_*` settings, assets, logs, identity/version routes and graceful shutdown. Its detached lifecycle helper receives jobs over parent IPC after lock handoff, never CLI JSON, and owns launch intent, child records and replacement. Server owns execution, sessions, persistence and host plugins; SDK owns protocol and client projections.
-- Register the Pi extension from `packages/pi-chat` rather than the private workspace root. `PI_CHAT_HOME`, when set, points to that package directory.
+- Register the Pi extension from `packages/pi-make` rather than the private workspace root. `PI_CHAT_HOME`, when set, points to that package directory.
 - Chat's managed restart installs dependencies and builds in the registered checkout before stopping/relaunching the child. The helper survives host shutdown and recovers stopped/crashed servers; failed builds retain the current server, but dependency changes have no rollback guarantee.
 - Consumers use compiled public package exports, never private source aliases. Chat's Vitest externalization preserves this boundary for workspace symlinks.
-- Server diagnostics live in `packages/pi-server/scripts`; Chat screenshot tooling lives in `packages/pi-chat/scripts`.
+- Server diagnostics live in `packages/pi-server/scripts`; Chat screenshot tooling lives in `packages/pi-make/scripts`.
 
 ## Documentation and scenarios
 

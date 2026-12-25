@@ -84,16 +84,16 @@ async function atomicWrite(url, content) {
 export async function generatePluginCatalogs(root = workspaceRoot) {
   const plugins = await discoverPluginCatalog(root);
   for (const environment of ['host', 'web'])
-    await atomicWrite(new URL(`packages/pi-chat/src/generated/plugin-catalog-${environment}.ts`, root), renderPluginCatalog(plugins, environment));
+    await atomicWrite(new URL(`packages/pi-make/src/generated/plugin-catalog-${environment}.ts`, root), renderPluginCatalog(plugins, environment));
   const settings = plugins.flatMap(({ metadata: { id, name, settings } }) => settings ? [{ id, name, settings }] : []);
-  await atomicWrite(new URL('packages/pi-chat/src/generated/plugin-settings.json', root), `${JSON.stringify(settings, null, 2)}\n`);
+  await atomicWrite(new URL('packages/pi-make/src/generated/plugin-settings.json', root), `${JSON.stringify(settings, null, 2)}\n`);
   return plugins;
 }
 
 // npm owns workspace links; this only derives the embedding application's dependency section.
 // Previous lockfile links identify removed/renamed plugin packages without a second registry.
 export async function syncPluginDependencies(plugins, root = workspaceRoot) {
-  const manifestUrl = new URL('packages/pi-chat/package.json', root);
+  const manifestUrl = new URL('packages/pi-make/package.json', root);
   const lockUrl = new URL('package-lock.json', root);
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'));
   const lock = JSON.parse(await readFile(lockUrl, 'utf8'));
@@ -102,7 +102,7 @@ export async function syncPluginDependencies(plugins, root = workspaceRoot) {
   for (const name of oldNames) delete dependencies[name];
   for (const { manifest: plugin } of plugins) dependencies[plugin.name] = plugin.version;
   manifest.dependencies = dependencies;
-  lock.packages['packages/pi-chat'].dependencies = dependencies;
+  lock.packages['packages/pi-make'].dependencies = dependencies;
   await atomicWrite(manifestUrl, `${JSON.stringify(manifest, null, 2)}\n`);
   await atomicWrite(lockUrl, `${JSON.stringify(lock, null, 2)}\n`);
 }

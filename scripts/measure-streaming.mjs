@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { performance } from "node:perf_hooks";
 
 const option = (name, fallback) => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split("=").slice(1).join("=") ?? fallback;
-const assets = resolve(option("assets", "packages/pi-chat/dist/web"));
+const assets = resolve(option("assets", "packages/pi-make/dist/web"));
 const output = option("output", "") || join(await mkdtemp(join(tmpdir(), "pi-streaming-results-")), "streaming.json");
 console.log(`Writing streaming evidence to ${output}`);
 const repetitions = Number(option("repetitions", "3"));

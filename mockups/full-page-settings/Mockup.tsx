@@ -13,7 +13,7 @@ type Access = { open: boolean; see: boolean };
 const openPrompt = "Open README.md at line 10";
 const seePrompt = "What text is selected in Files?";
 const source = [
-  "- [Pi Chat](packages/pi-chat/README.md): browser application and Pi launcher extension.",
+  "- [Pi Chat](packages/pi-make/README.md): browser application and Pi launcher extension.",
   "- [Pi Server](packages/pi-server/README.md): HTTP/WebSocket hosting and Pi runtime integration.",
   "- [TypeScript SDK](packages/pi-sdk-typescript/README.md): protocol, client transport and synchronized state.",
   "- [Diff viewer plugin](plugins/diff-viewer/README.md): read-only Git comparisons in the optional right side panel.",

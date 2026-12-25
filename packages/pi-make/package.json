@@ -102,6 +102,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ManuelSelch/pi-chat.git",
-    "directory": "packages/pi-chat"
+    "directory": "packages/pi-make"
   }
 }

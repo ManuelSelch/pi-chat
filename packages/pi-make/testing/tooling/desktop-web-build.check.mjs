@@ -45,10 +45,10 @@ class BuildFixture {
     execFileSync("/usr/bin/git", ["init", "--quiet", this.checkout]);
     writeFileSync(join(this.checkout, "frontend.txt"), "original");
     execFileSync("/usr/bin/git", ["-C", this.checkout, "add", "frontend.txt"]);
-    mkdirSync(join(this.live, "packages/pi-chat/dist/web"), { recursive: true });
-    writeFileSync(join(this.live, "packages/pi-chat/dist/web/index.html"), "live frontend");
-    mkdirSync(join(this.live, "packages/pi-chat/dist/host"));
-    writeFileSync(join(this.live, "packages/pi-chat/dist/host/index.js"), "live backend");
+    mkdirSync(join(this.live, "packages/pi-make/dist/web"), { recursive: true });
+    writeFileSync(join(this.live, "packages/pi-make/dist/web/index.html"), "live frontend");
+    mkdirSync(join(this.live, "packages/pi-make/dist/host"));
+    writeFileSync(join(this.live, "packages/pi-make/dist/host/index.js"), "live backend");
   }
 
   editFrontend() { this.setupBuild("updated frontend"); }
@@ -62,8 +62,8 @@ class BuildFixture {
       if (args === "exec --no -w pi-make -- vite build") {
         const source = readFileSync("frontend.txt", "utf8");
         if (source === "broken") process.exit(2);
-        mkdirSync("packages/pi-chat/dist/web/assets", { recursive: true });
-        writeFileSync("packages/pi-chat/dist/web/index.html", source);
+        mkdirSync("packages/pi-make/dist/web/assets", { recursive: true });
+        writeFileSync("packages/pi-make/dist/web/index.html", source);
       } else if (args !== "run build:packages" && !args.startsWith("ci ")) process.exit(3);
     `);
   }
@@ -76,7 +76,7 @@ class BuildFixture {
   shouldBuildUpdatedFrontend() {
     const result = this.build();
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(readFileSync(join(this.candidate, "packages/pi-chat/dist/web/index.html"), "utf8"), "updated frontend");
+    assert.equal(readFileSync(join(this.candidate, "packages/pi-make/dist/web/index.html"), "utf8"), "updated frontend");
   }
 
   shouldFailFrontendBuild() {
@@ -86,8 +86,8 @@ class BuildFixture {
   }
 
   shouldKeepLiveBuild() {
-    assert.equal(readFileSync(join(this.live, "packages/pi-chat/dist/web/index.html"), "utf8"), "live frontend");
-    assert.equal(readFileSync(join(this.live, "packages/pi-chat/dist/host/index.js"), "utf8"), "live backend");
+    assert.equal(readFileSync(join(this.live, "packages/pi-make/dist/web/index.html"), "utf8"), "live frontend");
+    assert.equal(readFileSync(join(this.live, "packages/pi-make/dist/host/index.js"), "utf8"), "live backend");
   }
 
   dispose() { rmSync(this.root, { recursive: true, force: true }); }

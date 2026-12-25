@@ -20,16 +20,16 @@ test('folder opening is an independent vertical plugin with runtime-specific pub
   for (const file of await readdir(new URL('plugins/folder-opening/src/', root), { recursive: true })) {
     if (!/\.(ts|tsx)$/.test(file)) continue;
     const source = await readFile(new URL(`plugins/folder-opening/src/${file}`, root), 'utf8');
-    assert.doesNotMatch(source, /packages\/pi-chat|packages\/pi-server|web\/app|web\/hooks|web\/components/);
+    assert.doesNotMatch(source, /packages\/pi-make|packages\/pi-server|web\/app|web\/hooks|web\/components/);
   }
   const sdk = await json('packages/pi-sdk-typescript/package.json');
   assert.equal(sdk.exports['./plugins/folder-opening'], undefined);
 });
 
 test('Chat registers folder UI once and renders only generic contributions', async () => {
-  for (const file of await readdir(new URL('packages/pi-chat/src/web/', root), { recursive: true })) {
+  for (const file of await readdir(new URL('packages/pi-make/src/web/', root), { recursive: true })) {
     if (!/\.(ts|tsx)$/.test(file) || file.includes('__test__')) continue;
-    const source = await readFile(new URL(`packages/pi-chat/src/web/${file}`, root), 'utf8');
+    const source = await readFile(new URL(`packages/pi-make/src/web/${file}`, root), 'utf8');
     if (file !== 'app/plugins/RegisteredPlugins.tsx')
       assert.doesNotMatch(source, /pi-plugin-folder-opening|FolderPickerContainer|folderPicker|browseDirectories/, file);
   }

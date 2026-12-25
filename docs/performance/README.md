@@ -34,14 +34,14 @@
   - Next optimization candidate: cache/deduplicate repository discovery with bounded concurrency.
 - **Apparent archive slowness is not primarily the archive write.** The protocol timeline shows the preceding scripted prompt taking 14.17–14.47 s to finish. Only afterwards did the UI send `session.archive`; its response took 32–35 ms.
   - [Prompt completion](../../packages/pi-server/src/transport/command-handler.ts#L20) awaits a full catalogue refresh before `operation.finished`. The browser's archive action waits for the session to become idle. Consider separating essential operation completion from background global reconciliation, while preserving inventory consistency and existing safety rules.
-- **Catalogue-scale rendering introduces substantial UI stalls.** Session creation, archive transitions and worktree-label changes become slow even though the fixture repository is tiny. The [sidebar](../../packages/pi-chat/src/web/features/sessions/inbox/components/InboxView.tsx#L56) maps all expanded rows; the large DOM and long tasks justify a browser CPU profile before choosing virtualization, memoization or narrower subscriptions. DOM count alone does not establish which React component is responsible.
+- **Catalogue-scale rendering introduces substantial UI stalls.** Session creation, archive transitions and worktree-label changes become slow even though the fixture repository is tiny. The [sidebar](../../packages/pi-make/src/web/features/sessions/inbox/components/InboxView.tsx#L56) maps all expanded rows; the large DOM and long tasks justify a browser CPU profile before choosing virtualization, memoization or narrower subscriptions. DOM count alone does not establish which React component is responsible.
 - **Cached metadata-only work is already inexpensive:** 7.8 ms median at the service boundary. Preserve that fast path rather than making archive/removal rescan history.
 - Still missing: actual installed-extension startup/worktree timings, typing during streaming/catalogue publication, large-repository Git checkout, plugin-by-plugin attribution, memory growth, stable regression budgets and CI integration.
 
 ## Reproduce
 
 - Run the Pi `build` suite first; do not use coverage-instrumented assets for timings.
-- From `packages/pi-chat`, run `npx tsx ../../scripts/measure-journeys.ts --output=../../docs/performance/new-run.json` for isolated journeys.
+- From `packages/pi-make`, run `npx tsx ../../scripts/measure-journeys.ts --output=../../docs/performance/new-run.json` for isolated journeys.
 - The benchmark lives in workspace `scripts/`, not Chat: cross-package diagnostic access to Server internals must not bypass Chat's public-export boundary.
 - Direct catalogue diagnostics now copy archive/removal metadata and write derived session-index entries only to a temporary directory. The first run is cold; later runs recreate the service over the warmed index. Browser fixture metadata/index directories remain fresh for each run.
 - Add `--local-catalogue --real-scale` for read-only local-history profiling plus browser journeys at that history size. These modes can take several minutes and display real history in the diagnostic browser; output omits history titles, content and paths.

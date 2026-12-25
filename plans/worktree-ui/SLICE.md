@@ -24,7 +24,7 @@
 - [Package host scenarios](../../plugins/worktrees/src/host/__tests__/lifecycle.scenarios.test.ts) own real Git/history policy, busy/failure/retry matrices, archival ordering, source checkout invariants and disabled-provider effects.
 - [Package UI scenarios](../../plugins/worktrees/src/web/__tests__/worktree-ui.scenarios.dom.test.ts) own form structure/defaults, request distinction, disabled submit, inline errors/retained fields, retry-only behavior and cancellation without lifecycle/navigation calls.
 - New package-local drivers are necessary because no Worktrees host/UI driver exists. Reuse public Pi/test-harness facilities and generic host ports; never import private Chat drivers/stores or construct a second runtime/session engine.
-- [Thin browser scenarios](../../packages/pi-chat/testing/e2e/worktree-session-lifecycle.spec.ts) retain actual header composition, saved and runtime-keyed draft handover, responsive focus, title/transcript rendering and one real-tool context/isolation probe. Existing Settings/Focus/Inbox/Chat drivers stay in their owners.
+- [Thin browser scenarios](../../packages/pi-make/testing/e2e/worktree-session-lifecycle.spec.ts) retain actual header composition, saved and runtime-keyed draft handover, responsive focus, title/transcript rendering and one real-tool context/isolation probe. Existing Settings/Focus/Inbox/Chat drivers stay in their owners.
 - Create/Move actions and test assertions must not repair focus or navigate before the caller's focus check. Tool-directory probes must invoke actual runtime tools; projected cwd and host spies are insufficient. Keep the existing TestWorld boundary isolated and repair remaining-script/tool-call support there before the E2E drivers can run.
 - Package host/UI drivers and the thin browser drivers are real; all three suites are green.
 - The Worktrees package has manifest, catalog entries and compiled artifacts; workspace scripts discover and run its suites.
@@ -54,7 +54,7 @@
 
 ## Optionality scenarios and missing mechanics
 
-- [Plugin scenarios](../../packages/pi-chat/testing/e2e/worktree-plugin.spec.ts) cover disabling/re-enabling on main, disabling while working in a feature checkout, and native slash-command entry while the UI plugin is disabled.
+- [Plugin scenarios](../../packages/pi-make/testing/e2e/worktree-plugin.spec.ts) cover disabling/re-enabling on main, disabling while working in a feature checkout, and native slash-command entry while the UI plugin is disabled.
 - Reuse `BrowserSettingsDriver.setPluginEnabled`/`shouldHavePluginEnabled` unchanged. The only new UI assertion is Sessions-owned `shouldHaveWorktreeControls`; enabled means exactly one contributed create action and a branch menu with Move, disabled means no contributed action/overlay/command remains.
 - The existing worktree-command fixture covers real Git plus runtime replacement, not the complete installed extension. Do not claim that its success verifies fork/history semantics or all external-extension integrations.
 - Create/move outcomes are retained but test boundaries are intentionally revised as requested. Deep worktree checks now live in package host/UI suites; browser tests prove composition only. See the traceability map before approving this revision.

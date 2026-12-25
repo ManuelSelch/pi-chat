@@ -10,18 +10,18 @@ test('links SDK and Server workspaces through public compiled package entries', 
   const manifest = await json('package.json');
   const lock = await json('package-lock.json');
   assert.equal(manifest.private, true);
-  assert.deepEqual(manifest.workspaces, ['packages/pi-sdk-typescript', 'packages/code-review', 'plugins/*', 'packages/pi-server', 'packages/pi-chat']);
+  assert.deepEqual(manifest.workspaces, ['packages/pi-sdk-typescript', 'packages/code-review', 'plugins/*', 'packages/pi-server', 'packages/pi-make']);
   assert.equal(manifest.pi, undefined);
   // Application sources must be package-owned; repository-wide Markdown plans and isolated mockups may live at root.
   const oldRoots = ['src', 'extension', 'testing', 'public', 'themes', 'index.html'];
   assert.equal(execFileSync('git', ['ls-files', '--', ...oldRoots], { cwd: root, encoding: 'utf8' }), '');
-  const chat = await json('packages/pi-chat/package.json');
+  const chat = await json('packages/pi-make/package.json');
   assert.equal(chat.name, 'pi-make');
   assert.deepEqual(chat.pi.extensions, ['./extension/pi-chat.ts']);
-  assert.equal(lock.packages['packages/pi-chat'].name, chat.name);
-  assert.deepEqual(lock.packages['node_modules/pi-make'], { resolved: 'packages/pi-chat', link: true });
+  assert.deepEqual(lock.packages['node_modules/pi-make'], { resolved: 'packages/pi-make', link: true });
+  assert.equal(lock.packages['packages/pi-chat'], undefined);
   assert.equal(lock.packages['node_modules/pi-chat'], undefined);
-  assert.equal(await realpath(new URL('node_modules/pi-make', root)), await realpath(new URL('packages/pi-chat', root)));
+  assert.equal(await realpath(new URL('node_modules/pi-make', root)), await realpath(new URL('packages/pi-make', root)));
   for (const [name, directory] of [
     ['@manuelselch/pi-sdk', 'packages/pi-sdk-typescript'],
     ['@manuelselch/pi-server', 'packages/pi-server'],

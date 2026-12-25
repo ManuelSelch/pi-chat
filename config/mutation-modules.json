@@ -1,8 +1,8 @@
 {
   "inbox": {
     "package": "pi-make",
-    "mutate": ["packages/pi-chat/src/web/features/sessions/inbox/utils/inbox-model.ts"],
-    "testFiles": ["packages/pi-chat/src/web/features/sessions/inbox/__test__/inbox-model.test.ts"],
+    "mutate": ["packages/pi-make/src/web/features/sessions/inbox/utils/inbox-model.ts"],
+    "testFiles": ["packages/pi-make/src/web/features/sessions/inbox/__test__/inbox-model.test.ts"],
     "minimumScore": 80
   },
   "sdk-session-state": {

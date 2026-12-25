@@ -1,4 +1,4 @@
-// Diagnostic only: run from packages/pi-chat after an uninstrumented build.
+// Diagnostic only: run from packages/pi-make after an uninstrumented build.
 // npx tsx ../../scripts/measure-journeys.ts [--local-catalogue] [--local-catalogue-only] [--real-scale] [--output=path.json]
 // --real-scale-only omits the small-fixture runs. --local-catalogue-only runs no browser.
 // Local modes read real history; all browser mutations still target TestWorld's temporary sessions/repository.
@@ -9,10 +9,10 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { cpus, platform, arch, tmpdir } from "node:os";
-import { PiChatBrowserDriver } from "../packages/pi-chat/testing/infra/e2e/pi-chat-browser-driver.js";
-import { worktreeCommandFixture } from "../packages/pi-chat/testing/infra/pi-chat/fixtures/worktree-command-fixture.js";
+import { PiChatBrowserDriver } from "../packages/pi-make/testing/infra/e2e/pi-chat-browser-driver.js";
+import { worktreeCommandFixture } from "../packages/pi-make/testing/infra/pi-chat/fixtures/worktree-command-fixture.js";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { TestWorld } from "../packages/pi-chat/testing/infra/pi-chat/test-world.js";
+import { TestWorld } from "../packages/pi-make/testing/infra/pi-chat/test-world.js";
 import { ProjectSessionService } from "../packages/pi-server/dist/projects/project-session-service.js";
 import { PiSessionStore, readLatestSessionNameInfo } from "../packages/pi-server/dist/projects/pi-session-store.js";
 import { WorktreeDiscovery } from "../packages/pi-server/dist/projects/worktree-discovery.js";

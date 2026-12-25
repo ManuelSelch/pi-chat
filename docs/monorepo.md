@@ -1,6 +1,6 @@
 # Monorepo packages
 
-- `packages/pi-chat` (npm workspace `pi-make`): browser shell, Chat backend, launcher extension, application tests/assets/configs/docs, examples, mockups and retained plans.
+- `packages/pi-make`: browser shell, Chat backend, launcher extension, application tests/assets/configs/docs, examples, mockups and retained plans.
 - `packages/pi-server`: HTTP/WebSocket hosting, Pi runtimes, persistence and host plugin activation.
 - `packages/pi-sdk-typescript`: authoritative protocol/artifacts, client transport and synchronized projections.
 - `packages/code-review`: ordinary shared comment-control, rendering and delivery library consumed by both viewers; not a plugin.
@@ -19,12 +19,5 @@
 - `test:packages`, `typecheck:packages`, `verify:packages` and `verify:protocol` cover SDK/shared-library/plugin/Server verification. The root Pi pipeline runs all suites.
 - Plugins share [development tooling](plugin-development.md); `plugins/*` discovery keeps root commands independent of individual plugin names.
 - Package-local generated artifacts stay local.
-- Register the Chat extension from `packages/pi-chat`. Swift remains external and owns its compatibility tests.
+- Register the Chat extension from `packages/pi-make`. Swift remains external and owns its compatibility tests.
 - SDK/Server remain separately packable; isolated consumer verification installs local SDK, plugin and Server artifacts. External installation needs published matching versions or explicit tarballs. Nothing here publishes candidates or verifies Git-package distribution.
-
-## Imported history
-
-- SDK imported at `b4531f67af247571144723e1d00986eac944cf07` from `pi-sdk-typescript`'s `refactor/plugin-arch`.
-- Server imported at `5ed800eae3b3f6981ff5acd98cdc2b985ce29738` from `pi-server`'s `main`.
-- Non-squashed subtree imports retain original commits as ancestors. Earlier commits use original repository-root paths; inspect them by commit ID.
-- Original repositories are unchanged. New work belongs here; imports are not ongoing synchronization.

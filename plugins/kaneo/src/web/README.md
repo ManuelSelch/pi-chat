@@ -10,4 +10,4 @@
 - Task details can copy a suggested worktree name made from the ticket ID and title. This writes only to the browser clipboard; it does not create a worktree or contact Kaneo.
 - Descriptions and comments use the existing `@manuelselch/pi-code-review/markdown` renderer: raw HTML skipped, unsafe links rejected, images rendered as alt text. The package declares this existing shared workspace dependency explicitly.
 - Focused dependency-free check: `node --test plugins/kaneo/src/web/stores/__tests__/request-scope.node.mjs` (Node 26). DOM/provider tests use the repository's existing Vitest/jsdom setup.
-- Integration verification uses Pi pipeline suites and approved `packages/pi-chat/testing/e2e/kaneo.spec.ts`; a deployed Kaneo instance is not covered by these browser tests.
+- Integration verification uses Pi pipeline suites and approved `packages/pi-make/testing/e2e/kaneo.spec.ts`; a deployed Kaneo instance is not covered by these browser tests.
