@@ -13,7 +13,7 @@ type Selection = { mode: PanelMode; active: string | null; openedIds?: readonly 
 const initialSelection: Selection = { mode: "closed", active: null };
 function activate(selection: Selection, id: string | null, panels: readonly Panel[]): Selection {
   const ids = selection.openedIds ?? [];
-  return { ...selection, active:id, openedIds:id && !ids.includes(id) && panels.some(panel=>panel.id===id && !panel.pinned) ? [...ids,id] : ids };
+  return { ...selection, active:id, openedIds:id && !ids.includes(id) && panels.some(panel=>panel.id===id && !panel.pinned && !panel.tabOnly) ? [...ids,id] : ids };
 }
 const PanelState = createContext<{opened:boolean; expanded:boolean; available:boolean; panels:readonly Panel[]; openedIds:readonly string[]; active:string | null; viewSessionId:string | null; keepChat:boolean; openBesideChat(id:string):boolean; select(id:string | null):void; closeTab(id:string):void; openPanel(id:string):boolean; toggle():void; expand():void; restore():void}>({ opened: false, expanded:false, available: false, panels:[], openedIds:[], active:null, viewSessionId:null, keepChat:false, openBesideChat(){ return false; }, select() {}, closeTab() {}, openPanel() { return false; }, toggle() {}, expand() {}, restore() {} });
 
@@ -23,7 +23,8 @@ export function SidePanelProvider({children,view}:{children:ReactNode; view:Plug
   const key = view === "home" ? null : sessionId;
   const [selections,setSelections] = useState(() => new Map<string | null, Selection>());
   const {mode,active,openedIds,keepChat} = selections.get(key) ?? initialSelection;
-  const fallback = (panels.find(panel=>panel.pinned) ?? panels[0])?.id ?? null;
+  const fallback = (panels.find(panel=>panel.pinned && !panel.tabOnly) ?? panels.find(panel=>!panel.tabOnly) ?? panels[0])?.id ?? null;
+  const revealed = useRef(new Map<string, string>());
   const updateSelection = useCallback((update: (selection: Selection) => Selection) => {
     setSelections(previous => {
       const current = previous.get(key) ?? initialSelection;
@@ -43,6 +44,18 @@ export function SidePanelProvider({children,view}:{children:ReactNode; view:Plug
         return current.active && !availableIds.has(current.active) ? activate(next,fallback,panels) : next;
       });
   },[panels,active,openedIds,mode,fallback,updateSelection]);
+  useEffect(() => {
+    if (!key) return;
+    for (const panel of panels) {
+      const request = panel.tabs?.reveal;
+      if (!request || !panel.tabs?.tabs.some(tab => tab.id === request.id)) continue;
+      const scope = childKey(key, panel.id);
+      if (revealed.current.get(scope) === request.token) continue;
+      revealed.current.set(scope, request.token);
+      panel.tabs.select(request.id);
+      updateSelection(current => ({ ...activate(current, panel.id, panels), mode: current.mode === "closed" ? "split" : current.mode }));
+    }
+  }, [key, panels, updateSelection]);
   return <PanelState.Provider value={{opened:mode!=="closed" && panels.length>0,expanded:mode==="expanded" && panels.length>0,available:panels.length>0,panels,openedIds:openedIds ?? [],active,viewSessionId:key,keepChat:!!keepChat,
     select:id=>updateSelection(current=>activate(current,id,panels)),
     closeTab:id=>updateSelection(current=>{
@@ -96,19 +109,20 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const renderToolbar = useCallback((actions: ReactNode) => target ? createPortal(actions, target) : null, [target]);
   const noToolbar = useCallback(() => null, []);
   const selected = panels.find(item => item.id === active) ?? (panels.length===1 ? panels[0] : undefined);
-  if (!panel.opened) return null;
+  const kept = panels.filter(item => item.keepMounted && (item.tabs?.tabs.length || item.id === active));
+  if (!panel.opened && !kept.length) return null;
 
-  const single = panels.length === 1 && !selected?.useTabs;
+  const single = panels.length === 1 && !selected?.useTabs && !selected?.tabOnly;
   const Header = selected?.Header;
   const childId = selected?.tabs?.activeId;
-  const activeKey = selected ? childId != null ? childKey(selected.id,childId) : selected.id : null;
-  const fixed = panels.filter(item => item.pinned);
+  const activeKey = selected ? childId != null ? childKey(selected.id,childId) : selected.tabOnly ? null : selected.id : null;
+  const fixed = panels.filter(item => item.pinned && !item.tabOnly);
   const availableById = new Map(panels.map(item => [item.id,item]));
   const opened = openedIds.flatMap(id => {
     const item = availableById.get(id);
-    return item && !item.pinned ? [item] : [];
+    return item && !item.pinned && !item.tabOnly ? [item] : [];
   });
-  const visible = [...fixed,...opened];
+  const visible = [...fixed,...opened,...panels.filter(item => item.tabOnly)];
   const rootTab = (item: Panel) => ({
     key: item.id, label: item.label, icon: <item.Icon/>,
     select: () => { item.tabs?.select(null); select(item.id); },
@@ -117,27 +131,40 @@ export function PluginSidePanel({stacked = false}:{stacked?:boolean}) {
   const tabs = [
     ...fixed.map(rootTab),
     ...visible.flatMap(item => item.tabs?.tabs.map(tab => ({
-      ...tab,key:childKey(item.id,tab.id),icon:<IconFile size={15}/>,
+      ...tab,key:childKey(item.id,tab.id),icon:item.tabOnly ? <item.Icon/> : <IconFile size={15}/>,
       select:()=>{item.tabs?.select(tab.id);select(item.id);},
       close:()=>item.tabs?.close(tab.id),
       keep:tab.preview && item.tabs?.keep ? ()=>item.tabs?.keep?.(tab.id) : undefined,
     })) ?? []),
     ...opened.map(rootTab),
   ];
-  const launcher = panels.filter(item=>!item.pinned).map(item=>({
-    key:item.id,label:item.label,icon:<item.Icon/>,open:openedIds.includes(item.id),select:()=>select(item.id),
-  }));
-  const toolbar = selected && <div ref={setTarget} role="group" aria-label={`${selected.label} toolbar`}
+  const launcher = [
+    ...panels.flatMap(item => item.tabs?.launchers?.map(entry => ({
+      key:childKey(item.id,entry.id),label:entry.label,icon:<item.Icon/>,open:false,
+      select:()=>{ if (entry.run() !== false) select(item.id); },
+    })) ?? []),
+    ...panels.filter(item=>!item.pinned && !item.tabOnly).map(item=>({
+      key:item.id,label:item.label,icon:<item.Icon/>,open:openedIds.includes(item.id),select:()=>select(item.id),
+    })),
+  ];
+  const toolbar = panel.opened && selected && <div ref={setTarget} role="group" aria-label={`${selected.label} toolbar`}
     className={single
       ? "flex h-[42px] shrink-0 items-center justify-end gap-0.5 border-b border-(--mantine-color-default-border) px-3 empty:hidden"
       : "flex shrink-0 items-center gap-0.5 px-1 empty:hidden"}>
     {Header && <Header key={selected?.id} renderToolbar={noToolbar} RefreshAction={ToolbarRefreshAction}/>}
   </div>;
-  return <aside id="plugin-side-panel" data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={single} aria-label="Side panel" className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg)">
-    {single ? toolbar : <SidePanelTabs id={id} tabs={tabs} active={activeKey} launcher={launcher}>{toolbar}</SidePanelTabs>}
-    {selected && <div id={`${id}-content`} role={single ? undefined : "tabpanel"} aria-labelledby={!single && activeKey ? panelTabId(id,activeKey) : undefined}
+  const content = panels.filter(item => kept.includes(item) || panel.opened && item.id === selected?.id);
+  return <aside id="plugin-side-panel" hidden={!panel.opened} data-stacked={stacked} data-expanded={panel.expanded} data-single-tab={single} aria-label="Side panel"
+    className="pi-side-panel border-l border-(--mantine-color-default-border) bg-(--pi-sidebar-bg) [&[hidden]]:!hidden">
+    {panel.opened && (single ? toolbar : <SidePanelTabs id={id} tabs={tabs} active={activeKey} launcher={launcher}>{toolbar}</SidePanelTabs>)}
+    {content.length > 0 && <div id={`${id}-content`} role={!single && activeKey ? "tabpanel" : undefined} aria-labelledby={!single && activeKey ? panelTabId(id,activeKey) : undefined}
       className="flex min-h-0 flex-1 flex-col">
-      <selected.Component key={selected.id} renderToolbar={renderToolbar} RefreshAction={ToolbarRefreshAction}/>
+      {content.map(item => {
+        const visible = panel.opened && item.id === selected?.id;
+        return <div key={item.id} hidden={!visible} className="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">
+          <item.Component active={visible} renderToolbar={visible ? renderToolbar : noToolbar} RefreshAction={ToolbarRefreshAction}/>
+        </div>;
+      })}
     </div>}
   </aside>;
 }

@@ -2,12 +2,15 @@ import { createElement, type ReactNode } from "react";
 import { IconBrowser } from "@tabler/icons-react";
 import { definePlugin, type PluginUI } from "@manuelselch/pi-sdk/plugins";
 import { useWidgetLinkAction } from "./stores/use-widget-link-action.js";
-import { BrowserProvider } from "./stores/BrowserProvider.js";
+import { BrowserProvider, useBrowser } from "./stores/BrowserProvider.js";
+import { usePreviewTabs } from "./stores/use-preview-tabs.js";
 import { BrowserContainer } from "./components/BrowserContainer.js";
-import { BrowserToolbarContainer } from "./components/BrowserToolbarContainer.js";
+import { OpenPreviewDialog } from "./components/OpenPreviewDialog.js";
 
 export const browserUI = {
   Provider: BrowserProvider,
+  Overlay: OpenPreviewDialog,
+  useOverlayOpen: () => useBrowser().dialogOpen,
   widgetLinkActions: [{
     id: "browser.open-widget-link",
     label: "Open in sidebar",
@@ -17,11 +20,13 @@ export const browserUI = {
   contributions: [{
     id: "browser.preview",
     placement: "side-panel",
-    label: "Browser",
+    label: "Previews",
+    tabOnly: true,
+    keepMounted: true,
     Icon: () => createElement(IconBrowser, { size: 16 }),
     available: context => context.view === "transcript",
+    useTabs: usePreviewTabs,
     Component: BrowserContainer,
-    Header: BrowserToolbarContainer,
   }],
 } satisfies PluginUI<ReactNode>;
 

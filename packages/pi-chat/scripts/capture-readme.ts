@@ -102,16 +102,14 @@ try {
   await driver.changes.close();
 
   preview = await startShowcasePreview();
-  await driver.preview.open();
-  await driver.preview.editAddress(preview.url);
-  await page.getByRole("textbox", { name: "Preview URL", exact: true }).press("Enter");
+  await driver.preview.openAddress(preview.url);
   const frame = page.frameLocator('iframe[aria-label="Session preview"]');
   await expect(frame.getByRole("heading", { name: "Ready for the next request", exact: true })).toBeVisible();
   await frame.getByRole("button", { name: "Run health check", exact: true }).click();
   await expect(frame.getByRole("status")).toHaveText("All checks passed. Session identity preserved.");
   await frame.locator("html").evaluate(async () => { await document.fonts.ready; });
   await screenshot("browser");
-  await driver.preview.close();
+  await driver.preview.closeSidebar();
 
   await driver.chat.sendPrompt("/showcase-question ");
   await expect(page.getByRole("dialog", { name: "Review the retry strategy", exact: true })).toBeVisible();

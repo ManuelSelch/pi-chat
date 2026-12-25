@@ -10,6 +10,43 @@ import { host } from "./plugin-fixture.js";
 
 afterEach(cleanup);
 
+it("reveals a rootless tab, keeps its content mounted, and reopens it from the shared launcher", async () => {
+  function useTabs() {
+    const [activeId, select] = useState<string | null>(null);
+    const [visible, setVisible] = useState(true);
+    return {
+      tabs: visible ? [{ id: "outline", label: "Outline" }] : [], activeId, select,
+      reveal: { id: "outline", token: "request-1" },
+      close() { select(null); setVisible(false); },
+      launchers: visible ? [] : [{ id: "outline", label: "Outline", run() { setVisible(true); select("outline"); } }],
+    };
+  }
+  const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: ReactNode }) => children, contributions: [
+    { id: "example.files", placement: "side-panel" as const, label: "Files", pinned: true, Icon: () => null, Component: () => <div>File explorer</div> },
+    { id: "example.previews", placement: "side-panel" as const, label: "Previews", tabOnly: true, keepMounted: true, useTabs, Icon: () => null, Component: () => <input aria-label="Preview content" /> },
+  ] } }];
+  render(<MantineProvider><PluginProvider plugins={plugins} host={{ ...host, activeSessionId: "session" }}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>);
+
+  expect(await screen.findByRole("tab", { name: "Outline", selected: true })).toBeTruthy();
+  const content = screen.getByRole("textbox", { name: "Preview content" });
+  expect(screen.queryByRole("tab", { name: "Previews" })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+  expect(screen.queryByRole("textbox", { name: "Preview content" })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Outline" }));
+  expect(screen.getByRole("textbox", { name: "Preview content" })).toBe(content);
+  const toggle = screen.getByRole("button", { name: "Toggle side panel" });
+  fireEvent.click(toggle);
+  expect(screen.queryByRole("complementary")).toBeNull();
+  fireEvent.click(toggle);
+  expect(screen.getByRole("textbox", { name: "Preview content" })).toBe(content);
+
+  fireEvent.click(screen.getByRole("button", { name: "Close Outline" }));
+  expect(screen.queryByRole("tab", { name: "Outline" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Open plugin tab" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Outline" }));
+  expect(screen.getByRole("tab", { name: "Outline", selected: true })).toBeTruthy();
+});
+
 it("opens an available plugin from the launcher, reuses its tab, and remembers it after hiding the split", async () => {
   const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: ReactNode }) => children, contributions: [
     { id: "example.files", placement: "side-panel" as const, label: "Files", pinned: true, Icon: () => null, Component: () => <div>File explorer</div> },

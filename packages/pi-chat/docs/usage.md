@@ -30,7 +30,8 @@
 ## Side panel
 
 - **Changes:** Review uncommitted changes, a branch diff, or a commit.
-- **Browser:** Enter your running dev server’s URL to preview it. **Usage** and **Activity** show tokens, costs, and tool activity when enabled.
+- **Previews:** Ask Pi to start a named preview, or choose **+ → Open URL…** for a server that’s already running. **×** hides the tab without stopping it; **+** reopens it. **⋯ → Stop preview** stops an agent-managed server and removes its tab.
+- **Usage** and **Activity** show tokens, costs, and tool activity when enabled.
 
 ### Opening local file links
 

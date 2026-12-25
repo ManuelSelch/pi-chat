@@ -179,6 +179,11 @@ export class BrowserWidgetsDriver {
     expect(Math.abs(card.width - grid.width)).toBeLessThanOrEqual(1);
   }
 
+  async shouldShowOnly(key: string): Promise<void> {
+    await expect(this.page.getByRole("region", { name: / widget$/ })).toHaveCount(1);
+    await expect(this.page.getByRole("region", { name: `${key} widget`, exact: true })).toBeVisible();
+  }
+
   async useLayout(layout: "docked" | "composer"): Promise<void> {
     await this.page.setViewportSize({ width: layout === "docked" ? 1600 : 720, height: 900 });
   }

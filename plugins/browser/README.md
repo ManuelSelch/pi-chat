@@ -1,11 +1,12 @@
-# Browser preview
+# Previews
 
-- Browser-only `@manuelselch/pi-plugin-browser` workspace; register `browserPlugin` to add **Browser** to the transcript side panel. No host provider, RPC, extension or browser engine.
-- Open a preview using the Browser icon beside a widget link, or click the globe beside the panel tabs, enter a full HTTP(S) URL and press Enter. Only globe and reload occupy the shared 42px header; there are no Go, clear or external-open buttons. Shared shell controls expand/restore or hide the panel.
-- Provider-owned URLs, address drafts and validation errors are scoped by live session ID for this browser page. Switching sessions/tabs or hiding the panel retains the preview; page reload or a new runtime ID resets it. Hiding the panel does not stop its server.
-- The globe opens a focused, selected address field. Enter navigates and closes on success; invalid destinations leave the current preview intact with an inline error. Escape/outside click cancels edits. Credentials, non-HTTP(S) URLs and the Chat origin are rejected.
-- The iframe runs scripts/forms and retains its origin for storage and development tooling. Clipboard writing is permitted subject to browser policy. Top-level navigation is not granted. **Trusted preview apps only**: scripts plus same-origin permission are not isolation against content served from or redirected to Chat's origin.
-- Install/render Agentation inside the preview app. Chat's Agentation preference only annotates Chat; this plugin neither injects Agentation nor routes annotations/MCP endpoints. Configure annotation delivery per agent session separately.
-- The address editor represents the submitted URL/draft, not cross-origin navigation inside the frame. Widget-link actions reuse the same validation and leave normal external link opening unchanged; no tooltip is added. There is no DOM inspection, browser history control, automatic URL discovery, proxying, server lifecycle management or injected messaging bridge.
-- CSP/X-Frame-Options, mixed-content rules and browser permissions still apply. Open the original widget link or copy the address into your browser if embedding is blocked; iframe load events cannot reliably detect embedding failures. Loopback URLs refer to the browser's machine, not a remote Pi host.
-- [Browser scenarios](../../packages/pi-chat/testing/e2e/browser-preview.spec.ts) exercise a real cross-origin app, script/form/storage interaction, session and panel retention, reload, compact header geometry, keyboard editing/cancellation, layout expansion and recovery from blocked embedding. Colocated unit/DOM tests cover validation, state and controls; they do not prove Agentation annotation delivery.
+- Each preview has a tab beside **Changes** and **Files**. Use **×** to hide it and **+** to reopen it. Closing a tab is not a request to stop its server.
+- Ask Pi to start a named preview, or choose **+ → Open URL…** for an existing HTTP(S) server. Manual URL tabs can be removed but have no managed process to stop. Explicit widget links can still open a manual tab; managed previews do not generate a chat widget.
+- **⋯ → Stop preview** stops the managed process and removes its tabs. If it exits on its own, the next successful snapshot removes the tabs and menu entries.
+
+## Ownership and limits
+
+- The browser stores open tab state per session for the page lifetime and keeps open iframes mounted when switching views. The host owns session-scoped managed processes and does not replay launch commands after a backend restart.
+- Agent tools: `previews_start`, `previews_list`, `previews_open`, and `previews_stop`. The allowlisted browser RPC only lists the session’s previews and stops one by ID; it cannot start commands. Session end and plugin teardown release owned processes. Starts with the same command, directory and origin share one process, so different mockup routes can live in separate tabs without starting another server. The browser refreshes snapshots once per second while connected to a session.
+- Managed starts use a trusted foreground command in the session directory and a loopback URL. Process management requires POSIX; stop targets only the owned process group. A running process is not proof of HTTP readiness. The browser must be able to reach the address; on a remote browser, use an explicitly reachable URL through **Open URL…**.
+- Iframes support ordinary trusted preview apps, subject to the site’s embedding policy. Pi Chat does not proxy previews, inspect page contents, inject scripts, or automate page actions.

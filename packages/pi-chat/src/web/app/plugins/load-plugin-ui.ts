@@ -44,8 +44,12 @@ function validatePluginUIs(plugins: readonly LoadedPluginUI[]): void {
       contributionIds.add(contribution.id);
       const placement: string = contribution.placement;
       if (!KNOWN_PLACEMENTS.has(placement)) throw new Error(`Unknown UI placement: ${placement}`);
-      if (contribution.placement === "side-panel" && (!contribution.label?.trim() || typeof contribution.Icon !== "function"))
-        throw new Error(`Side-panel contribution ${contribution.id} needs a label and icon.`);
+      if (contribution.placement === "side-panel") {
+        if (!contribution.label?.trim() || typeof contribution.Icon !== "function")
+          throw new Error(`Side-panel contribution ${contribution.id} needs a label and icon.`);
+        if (contribution.tabOnly && (contribution.pinned || typeof contribution.useTabs !== "function"))
+          throw new Error(`Tab-only contribution ${contribution.id} needs useTabs and cannot be pinned.`);
+      }
       if (contribution.placement === "session.header-actions" && !contribution.label?.trim())
         throw new Error(`Header-action contribution ${contribution.id} needs a label.`);
     }

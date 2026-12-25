@@ -15,12 +15,14 @@ test("lists disabled plugins and restores server and browser preferences after r
 
   await app.settings.open();
   await app.settings.shouldHavePluginEnabled("Folder Opening", false);
-  await app.settings.shouldHavePluginEnabled("Browser", false);
+  await app.settings.shouldHavePluginEnabled("Previews", false);
   await app.settings.shouldHavePluginEnabled("Chimes", false);
   await app.settings.setPluginEnabled("Folder Opening", true);
-  await app.settings.setPluginEnabled("Browser", true);
+  await app.settings.setPluginEnabled("Previews", true);
+  await app.settings.setPluginEnabled("Chimes", true);
   await app.settings.reloadPlugin("Folder Opening");
-  await app.settings.reloadPlugin("Browser");
+  await app.settings.reloadPlugin("Previews");
+  await app.settings.reloadPlugin("Chimes");
 });
 
 test("protects unsent attachment work from local teardown", async () => {

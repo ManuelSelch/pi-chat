@@ -1,0 +1,23 @@
+{
+  "label": "Pi Chat preview tabs",
+  "revision": "3",
+  "status": "approved",
+  "approvedVariant": "top-level",
+  "variants": [
+    {
+      "value": "top-level",
+      "label": "Top-level tabs"
+    }
+  ],
+  "states": [
+    {
+      "value": "open",
+      "label": "Two previews"
+    },
+    {
+      "value": "empty",
+      "label": "No running previews"
+    }
+  ],
+  "toggles": []
+}

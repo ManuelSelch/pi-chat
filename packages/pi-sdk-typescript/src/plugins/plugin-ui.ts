@@ -28,6 +28,8 @@ export interface PluginToolbarControls<View> {
 }
 
 export interface PluginSidePanelProps<View> extends PluginToolbarControls<View> {
+  /** Whether this mounted contribution currently owns the visible panel. */
+  readonly active?: boolean;
   /** Render the returned view from the panel to share its state with the sidebar toolbar. */
   renderToolbar(actions: View): View;
 }
@@ -36,6 +38,10 @@ export interface PluginSidePanelProps<View> extends PluginToolbarControls<View> 
 export interface PluginSidePanelTabs {
   readonly tabs: readonly { readonly id: string; readonly label: string; readonly path?: string; readonly preview?: boolean }[];
   readonly activeId: string | null;
+  /** Items in the shared + menu. Return false to leave shell selection unchanged. */
+  readonly launchers?: readonly { readonly id: string; readonly label: string; run(): boolean | void }[];
+  /** Request a one-time reveal of an existing tab in the current session. */
+  readonly reveal?: { readonly id: string; readonly token: string } | null;
   select(id: string | null): void;
   close(id: string): void;
   keep?(id: string): void;
@@ -51,6 +57,10 @@ export type PluginUIContribution<View> = {
   readonly label: string;
   /** Keep this entry visible without opening it from the plugin menu. */
   readonly pinned?: boolean;
+  /** Show contributed tabs directly without a root entry for this contribution. */
+  readonly tabOnly?: boolean;
+  /** Preserve mounted content while the panel is hidden or another contribution is selected. */
+  readonly keepMounted?: boolean;
   useTabs?(): PluginSidePanelTabs;
   readonly available?: (context: PluginUIContext) => boolean;
   Component(props: PluginSidePanelProps<View>): View;

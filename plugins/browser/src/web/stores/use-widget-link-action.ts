@@ -9,8 +9,5 @@ export function useWidgetLinkAction(context: PluginWidgetLinkContext) {
   let url: string;
   try { url = previewUrl(context.url, context.applicationOrigin); }
   catch { return null; }
-  return { run() {
-    if (!context.openPanel("browser.preview")) return;
-    browser.openUrl(sessionId, url, context.applicationOrigin);
-  } };
+  return { run: () => { browser.openUrl(sessionId, url, context.applicationOrigin); } };
 }

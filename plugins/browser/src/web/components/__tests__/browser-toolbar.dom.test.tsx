@@ -5,88 +5,96 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { BrowserToolbar, type BrowserToolbarProps } from "../BrowserToolbar.js";
 
 let props: BrowserToolbarProps;
+const url = "http://localhost:5173/";
 beforeEach(() => {
-  props = { preview: { address: "http://localhost:5173/", url: "http://localhost:5173/", revision: 1, error: null },
-    onAddressChange: vi.fn(), onNavigate: vi.fn(() => true), onReload: vi.fn(),
-    RefreshAction: ({ label, disabled, onRefresh }) => <button aria-label={label} disabled={disabled} onClick={onRefresh}/> };
+  props = { url, managed: false, deleteDisabled: false, onNavigate: vi.fn(), onReload: vi.fn(), onDelete: vi.fn() };
 });
 afterEach(cleanup);
 function view() { return <MantineProvider env="test"><BrowserToolbar {...props}/></MantineProvider>; }
 function open() {
-  const globe = screen.getByRole("button", { name: "Edit preview URL" });
-  globe.focus();
-  fireEvent.click(globe);
+  action("Edit URL…");
+  return screen.getByRole<HTMLInputElement>("textbox", { name: "Preview URL" });
 }
 
-test("only shows globe and reload, with the address hidden until requested", () => {
+function action(name: string) {
+  const button = screen.getByRole("button", { name: "Preview actions" });
+  if (button.getAttribute("aria-expanded") !== "true") fireEvent.click(button);
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
+test("reloads, removes and provides a safe external link to the current manual URL", () => {
   render(view());
-
-  expect(screen.queryAllByRole("button")).toHaveLength(2);
   expect(screen.queryByRole("textbox")).toBeNull();
-  expect(screen.queryByRole("link")).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "Reload preview" }));
+  action("Reload");
+  action("Remove preview");
+
   expect(props.onReload).toHaveBeenCalledOnce();
+  expect(props.onDelete).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Preview actions" }));
+  const link = screen.getByRole("menuitem", { name: "Open externally" });
+  expect(link.getAttribute("href")).toBe(url);
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(link.getAttribute("rel")).toBe("noopener noreferrer");
 });
 
 test("focuses and selects the address and submits through the keyboard form", async () => {
   render(view());
-  open();
-
-  const input = screen.getByRole("textbox", { name: "Preview URL" }) as HTMLInputElement;
+  const input = open();
   await waitFor(() => expect(document.activeElement).toBe(input));
   expect(input.selectionStart).toBe(0);
-  expect(input.selectionEnd).toBe(props.preview.address.length);
+  expect(input.selectionEnd).toBe(url.length);
 
   fireEvent.change(input, { target: { value: "http://localhost:6000/" } });
-  expect(props.onAddressChange).toHaveBeenCalledWith("http://localhost:6000/");
   fireEvent.submit(screen.getByRole("form", { name: "Preview navigation" }));
 
-  expect(props.onNavigate).toHaveBeenCalledOnce();
+  expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith("http://localhost:6000/");
   await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
 });
 
 test("keeps the editor open for invalid input and displays the validation error", () => {
-  props.onNavigate = vi.fn(() => false);
-  const rendered = render(view());
+  props.onNavigate = vi.fn(() => { throw new Error("Enter a full http:// or https:// preview URL."); });
+  render(view());
+
   open();
   fireEvent.submit(screen.getByRole("form", { name: "Preview navigation" }));
-  props = { ...props, preview: { ...props.preview, error: "Enter a full http:// or https:// preview URL." } };
-  rendered.rerender(view());
 
   expect(screen.getByRole("textbox", { name: "Preview URL" })).toBeTruthy();
-  expect(screen.getByText(props.preview.error!)).toBeTruthy();
+  expect(screen.getByText("Enter a full http:// or https:// preview URL.")).toBeTruthy();
 });
 
-test("Escape cancels edits and restores focus to the globe", async () => {
+test("Escape cancels edits and restores focus to the actions button", async () => {
   render(view());
-  open();
-  const input = screen.getByRole("textbox", { name: "Preview URL" });
+  const input = open();
   await waitFor(() => expect(document.activeElement).toBe(input));
+
   fireEvent.change(input, { target: { value: "unfinished" } });
   fireEvent.keyDown(input, { key: "Escape" });
 
-  expect(props.onAddressChange).toHaveBeenLastCalledWith("http://localhost:5173/");
   expect(props.onNavigate).not.toHaveBeenCalled();
-  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit preview URL" })));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Preview actions" })));
+  expect(open().value).toBe(url);
 });
 
 test("outside click cancels edits without navigating", () => {
   render(view());
-  open();
+  const input = open();
+  fireEvent.change(input, { target: { value: "unfinished" } });
+
   fireEvent.mouseDown(document.body);
   fireEvent.mouseUp(document.body);
 
-  expect(props.onAddressChange).toHaveBeenLastCalledWith("http://localhost:5173/");
   expect(props.onNavigate).not.toHaveBeenCalled();
+  expect(open().value).toBe(url);
 });
 
-test("a second globe click dismisses the editor and an empty preview disables reload", () => {
-  props.preview = { address: "", url: null, revision: 0, error: null };
+test("managed previews can stop but cannot edit their addresses", () => {
+  props = { ...props, managed: true, onNavigate: undefined };
   render(view());
 
-  expect((screen.getByRole("button", { name: "Reload preview" }) as HTMLButtonElement).disabled).toBe(true);
-  open();
-  open();
-  expect(props.onAddressChange).toHaveBeenCalledWith("");
+  fireEvent.click(screen.getByRole("button", { name: "Preview actions" }));
+  expect(screen.queryByRole("menuitem", { name: "Edit URL…" })).toBeNull();
+  action("Stop preview");
+
+  expect(props.onDelete).toHaveBeenCalledOnce();
 });
