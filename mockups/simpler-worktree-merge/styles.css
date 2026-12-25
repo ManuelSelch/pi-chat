@@ -1,0 +1,43 @@
+.mockup {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #141414;
+}
+.merge-panel, .merge-header {
+  background: #1b1b1b;
+}
+.merge-header {
+  padding: 8px 12px;
+  min-height: 44px;
+  border-bottom: 1px solid #444;
+}
+.merge-body {
+  padding: 12px 16px;
+}
+.merge-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.merge-route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.merge-route svg {
+  flex-shrink: 0;
+}
+.merge-route code {
+  overflow-wrap: anywhere;
+}
+.merge-alert {
+  grid-column: 1 / -1;
+}
+@media (max-width: 360px) {
+  .merge-form { grid-template-columns: minmax(0, 1fr); }
+  .merge-form button { justify-self: end; }
+}

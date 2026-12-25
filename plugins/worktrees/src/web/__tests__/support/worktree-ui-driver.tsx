@@ -379,28 +379,25 @@ export class WorktreeUiDriver {
     await this.settleDialog();
   }
 
-  async shouldShowMergeSummary(summary: { source: string; target: string; commits: number; files: number }): Promise<void> {
-    const text = this.dialog().textContent ?? "";
-    assert.match(text, new RegExp(summary.source.replace(/[/\\]/g, "\\$&")), "the source branch is shown");
-    assert.match(text, new RegExp(summary.target.replace(/[/\\]/g, "\\$&")), "the target branch is shown");
-    assert.match(text, new RegExp(`${summary.commits} commits, ${summary.files} files`), "the change summary is shown");
+  async shouldShowMergeRoute(route: { source: string; target: string }): Promise<void> {
+    const branches = [...this.dialog().querySelectorAll("code, p")].map(node => node.textContent);
+    assert.ok(branches.includes(route.source), "the source branch is shown");
+    assert.ok(branches.includes(route.target), "the target branch is shown");
   }
 
-  async shouldExplainLifecycleConsequence(scope: "current-session-home" | "all-sessions-home"): Promise<void> {
+  async shouldFocusMergeAction(): Promise<void> {
+    assert.ok(document.activeElement === this.confirmButton(), "Enter should activate the focused Merge button");
+  }
+
+  async shouldExplainRemovalConsequence(): Promise<void> {
     const text = this.dialog().textContent ?? "";
-    if (scope === "current-session-home") {
-      assert.match(text, /archived and closed/);
-      assert.match(text, /return Home/);
-      assert.match(text, /other sessions stay/);
-      return;
-    }
     assert.match(text, /archives and closes all/);
     assert.match(text, /returns Home/);
     assert.match(text, /branch and saved conversations are kept/);
   }
 
   private confirmButton(): HTMLButtonElement {
-    const labels = ["Merge & remove", "Merge", "Remove"];
+    const labels = ["Merge", "Remove"];
     for (const label of labels) {
       const button = [...this.dialog().querySelectorAll<HTMLButtonElement>("button")].find(candidate => candidate.textContent === label);
       if (button) return button;
@@ -428,11 +425,6 @@ export class WorktreeUiDriver {
     await waitFor(() => assert.equal(screen.queryByRole("dialog") === null, true));
     assert.deepEqual(this.focused, [], "no session is selected");
     assert.deepEqual(this.created, [], "no session is created");
-  }
-
-  async setRemoveAfterMerge(remove: boolean): Promise<void> {
-    const checkbox = screen.getByRole("checkbox", { name: "Remove worktree after merging" }) as HTMLInputElement;
-    if (checkbox.checked !== remove) await act(async () => { fireEvent.click(checkbox); });
   }
 
   async shouldWarnAboutUnmergedWork(): Promise<void> {
