@@ -19,13 +19,12 @@
 
 ## Implementation
 
-- Add `<page-id>.mockup.json` next to a mockup's `index.html`; see the [Mockups category manifest](../mockup-category/mockup-category.mockup.json). Vite discovers manifests automatically. The filename supplies the stable page ID; the parent folder supplies the preview URL. Separate manifests may share one preview folder.
-- In a page manifest, set `"archived": true` at closeout to hide it from Pages, or `"pinned": true` to keep it at the top even if archived. These flags are independent of approval and do not delete files.
+- Add `<page-id>.mockup.json` next to a mockup's `index.html`; see the [project dashboard manifest](../project-dashboard/project-dashboard.mockup.json). Vite discovers manifests automatically. The filename supplies the stable page ID; the parent folder supplies the preview URL. Separate manifests may share one preview folder.
+- Set `"archived": true` to hide a retained preview from Pages, or `"pinned": true` to keep it at the top even if archived. After a feature ships and is accepted, remove its mockup unless it still serves as a design reference. Git history retains the original source.
 - Run `npm test` from `mockups/` to verify unique IDs, existing preview files, and URL behavior.
 - `DevToolbar.tsx` owns shared presentation. `MockupPreview.tsx` owns selection/history and a same-origin iframe.
 - Iframe isolation keeps the existing mockups' global CSS, React roots, Mantine themes, and Agentation instances from conflicting.
 - Changing a setting reloads the frame intentionally: local conversation interactions reset, while selected controls remain. No cross-frame messaging, backend, persistence, or application router.
-- Lifecycle options include Git risk; toggles include sidebar and already-merged state. Organization includes its variants, existing review states, and sidebar toggle.
 - Approval metadata lives with the mockup manifest. Toolbar changes do not reopen or grant production approval.
-- Original URLs and source remain available. Approved application-layout source is identified by Git commit `3226204`; later edits only add review query inputs/embedding presentation.
+- Retained mockups keep their direct URLs. The earlier application-layout source is available in Git at `3226204`.
 - This toolbar is development-only. HTTP/module checks are not browser interaction or visual verification.

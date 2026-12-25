@@ -1,9 +1,0 @@
-{
-  "label": "Open folder on macOS",
-  "revision": "1",
-  "status": "approved",
-  "approvedVariant": "native-sheet",
-  "variants": [{ "value": "native-sheet", "label": "Native sheet" }],
-  "states": [{ "value": "open", "label": "Sheet open" }],
-  "toggles": []
-}

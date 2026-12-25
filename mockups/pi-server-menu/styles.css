@@ -1,5 +1,0 @@
-.menu-bar { gap: 5px; }
-.titlebar { min-height: 34px; }
-.simulated-dock { position: absolute; bottom: 76px; left: 50%; transform: translateX(-50%); }
-.server-log { margin-top: 24px; }
-.server-log pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--mantine-color-default-border); border-radius: 6px; padding: 12px; font-size: 12px; }

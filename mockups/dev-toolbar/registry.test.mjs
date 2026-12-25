@@ -50,6 +50,5 @@ test('every manifest has a preview page and retained links preserve their routes
   for (const page of mockupPages) {
     assert.ok(existsSync(new URL(`${page.path.slice(1)}index.html`, workspace)), `Missing preview for ${page.id}: ${page.path}index.html`);
   }
-  assert.equal(previewUrl(readSelection('?page=worktree-launcher&state=task')), '/worktree-launcher/?state=task&concept=shared&embed=1');
-  assert.equal(previewUrl(readSelection('?page=kaneo-copy-worktree-name')), '/kaneo/?state=populated&concept=copy-name&embed=1');
+  assert.equal(previewUrl(readSelection('?page=project-dashboard&state=ready')), '/project-dashboard/?state=ready&concept=saved-tab&embed=1');
 });
