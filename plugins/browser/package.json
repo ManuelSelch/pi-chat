@@ -5,6 +5,7 @@
   "description": "Session-scoped iframe previews in the plugin side panel",
   "files": [
     "dist",
+    "docs",
     "README.md"
   ],
   "exports": {

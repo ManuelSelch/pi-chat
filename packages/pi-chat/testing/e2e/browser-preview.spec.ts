@@ -77,6 +77,21 @@ test("switches between named manual previews without resetting either iframe", a
   } finally { await app.dispose(); }
 });
 
+test("hides the sidebar after the last preview closes and still offers it on reopen", async ({ page }) => {
+  const app = await PiChatBrowserDriver.start(page);
+  try {
+    await app.preview.prepare();
+    await app.sessions.create({ responses: [] });
+    await app.preview.openUrl("first");
+    const first = app.preview.nameFor("first");
+    await app.preview.closeTab(first);
+    await app.preview.shouldHaveClosedSidebar();
+    await app.preview.openSidebar();
+    await app.preview.reopenTab(first);
+    await app.preview.shouldShow("first");
+  } finally { await app.dispose(); }
+});
+
 test("reopens a closed manual preview from +, but no longer offers a removed preview", async ({ page }) => {
   const app = await PiChatBrowserDriver.start(page);
   try {

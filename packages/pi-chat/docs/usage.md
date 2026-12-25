@@ -31,7 +31,8 @@
 ## Side panel
 
 - **Changes:** Review uncommitted changes, a branch diff, or a commit.
-- **Previews:** Ask Pi to start a named preview, or choose **+ → Open URL…** for a server that’s already running. **×** hides the tab without stopping it; **+** reopens it. **⋯ → Stop preview** stops an agent-managed server and removes its tab.
+- **Previews:** Ask Pi to start a named preview, or choose **+ → Open URL…** for a server that’s already running. **×** hides the tab without stopping it. Hiding the last active preview closes the sidebar; toggle it open and use **+** to reopen the preview. **⋯ → Stop preview** stops an agent-managed server.
+- **Project Widgets:** A [configured Managed App](../../../plugins/browser/docs/project-widgets.md) appears as a named tab. Click it to start or reuse its app in the current Git worktree. The tab shows the app directly, without a URL bar.
 - **Usage** and **Activity** show tokens, costs, and tool activity when enabled.
 
 ### Opening local file links

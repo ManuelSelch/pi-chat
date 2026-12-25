@@ -24,6 +24,6 @@ test.describe("Managed preview lifecycle", () => {
     await previews.shouldShow("Overview");
 
     await previews.letProcessExit("Overview");
-    await previews.shouldBeRemoved("Overview");
+    await previews.shouldBeRemoved("Overview", true);
   });
 });

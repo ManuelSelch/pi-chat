@@ -1,8 +1,14 @@
 # Previews
 
-- Each preview has a tab beside **Changes** and **Files**. Use **×** to hide it and **+** to reopen it. Closing a tab is not a request to stop its server.
+- Each preview has a tab beside **Changes** and **Files**. Use **×** to hide it and **+** to reopen it. Closing the last active preview closes the sidebar, not its server. Reopening the sidebar returns to the default panel.
 - Ask Pi to start a named preview, or choose **+ → Open URL…** for an existing HTTP(S) server. Manual URL tabs can be removed but have no managed process to stop. Explicit widget links can still open a manual tab; managed previews do not generate a chat widget.
 - **⋯ → Stop preview** stops the managed process and removes its tabs. If it exits on its own, the next successful snapshot removes the tabs and menu entries.
+
+## Project Widgets
+
+- Save a named **Managed App** such as Dashboard once for a repository. It appears beside **Files** and **Changes** throughout that repository’s worktrees. Select it to start or reuse the app in the current worktree without asking the agent.
+- The tab embeds the ready app without an address bar. Its **⋯** menu has launch setup, logs, and stop. Hiding or switching tabs does not stop the app. **Stop** affects only the running instance in your current worktree.
+- [Configure a project widget](docs/project-widgets.md) on the Pi Chat host. This is separate from ordinary session previews.
 
 ## Ownership and limits
 

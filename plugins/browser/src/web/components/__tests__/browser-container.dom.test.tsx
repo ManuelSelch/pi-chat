@@ -24,7 +24,7 @@ function PreviewShell() {
     {tabs.launchers?.map(item => <button key={item.id} onClick={() => item.run()}>{item.label === "Open URL…" ? item.label : `Launch ${item.label}`}</button>)}
     {tabs.tabs.map(tab => <span key={tab.id}>
       <button onClick={() => tabs.select(tab.id)}>{tab.label}</button>
-      <button onClick={() => tabs.close(tab.id)}>{`Close ${tab.label}`}</button>
+      {tabs.close && <button onClick={() => tabs.close?.(tab.id)}>{`Close ${tab.label}`}</button>}
     </span>)}
     <entry.Component active={active} renderToolbar={actions => actions}
       RefreshAction={({ label, onRefresh }) => <button onClick={onRefresh}>{label}</button>}/>

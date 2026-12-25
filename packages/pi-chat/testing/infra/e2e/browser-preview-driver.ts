@@ -74,6 +74,7 @@ export class BrowserPreviewDriver {
     if (!await this.panel().isVisible()) await this.page.getByRole("button", { name: "Toggle side panel" }).click();
     await expect(this.panel()).toBeVisible();
   }
+  async shouldHaveClosedSidebar() { await expect(this.panel()).toBeHidden(); }
   async openUrl(which: PreviewPage) { await this.openAddress(this.urlFor(which)); }
   async openAddress(url: string) {
     await this.openSidebar();

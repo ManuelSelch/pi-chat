@@ -36,14 +36,22 @@ export interface PluginSidePanelProps<View> extends PluginToolbarControls<View> 
 
 /** Optional child tabs; the plugin owns their identity, selection, and lifecycle. */
 export interface PluginSidePanelTabs {
-  readonly tabs: readonly { readonly id: string; readonly label: string; readonly path?: string; readonly preview?: boolean }[];
+  readonly tabs: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly path?: string;
+    readonly preview?: boolean;
+    /** Focus the tab with arrow keys, but wait for Enter, Space, or a click before invoking select. */
+    readonly manualActivation?: boolean;
+    readonly indicator?: { readonly tone: "neutral" | "busy" | "success" | "error"; readonly label: string };
+  }[];
   readonly activeId: string | null;
   /** Items in the shared + menu. Return false to leave shell selection unchanged. */
   readonly launchers?: readonly { readonly id: string; readonly label: string; run(): boolean | void }[];
   /** Request a one-time reveal of an existing tab in the current session. */
   readonly reveal?: { readonly id: string; readonly token: string } | null;
   select(id: string | null): void;
-  close(id: string): void;
+  close?(id: string): void;
   keep?(id: string): void;
 }
 

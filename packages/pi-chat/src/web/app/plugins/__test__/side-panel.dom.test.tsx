@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState, type ReactNode } from "react";
 import type { PluginSidePanelProps } from "@manuelselch/pi-sdk/plugins";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { PluginProvider } from "../PluginProvider.js";
@@ -41,10 +41,38 @@ it("reveals a rootless tab, keeps its content mounted, and reopens it from the s
   expect(screen.getByRole("textbox", { name: "Preview content" })).toBe(content);
 
   fireEvent.click(screen.getByRole("button", { name: "Close Outline" }));
-  expect(screen.queryByRole("tab", { name: "Outline" })).toBeNull();
+  expect(screen.queryByRole("complementary")).toBeNull();
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(toggle);
+  expect(screen.getByRole("tab", { name: "Files", selected: true })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Open plugin tab" }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Outline" }));
   expect(screen.getByRole("tab", { name: "Outline", selected: true })).toBeTruthy();
+});
+
+it("focuses a saved app with arrow navigation without starting it or offering a close action", () => {
+  const selectApp = vi.fn();
+  function useTabs() {
+    const [activeId, setActive] = useState<string | null>(null);
+    return {
+      tabs: [{ id: "dashboard", label: "Dashboard", manualActivation: true, indicator: { tone: "neutral" as const, label: "Stopped" } }],
+      activeId, select(id: string | null) { selectApp(id); setActive(id); },
+    };
+  }
+  const plugins = [{ id: "example", ui: { Provider: ({ children }: { children: ReactNode }) => children, contributions: [
+    { id: "example.files", placement: "side-panel" as const, label: "Files", pinned: true, Icon: () => null, Component: () => <div>Files content</div> },
+    { id: "example.widgets", placement: "side-panel" as const, label: "Project Widgets", tabOnly: true, useTabs, Icon: () => null, Component: () => <div>App content</div> },
+  ] } }];
+  render(<MantineProvider><PluginProvider plugins={plugins} host={{ ...host, activeSessionId: "session" }}><SidePanelProvider view="transcript"><SidePanelToggle/><PluginSidePanel/></SidePanelProvider></PluginProvider></MantineProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
+  const dashboard = screen.getByRole("tab", { name: "Dashboard", description: "Stopped" });
+  fireEvent.keyDown(screen.getByRole("tab", { name: "Files" }), { key: "ArrowRight" });
+  expect(document.activeElement).toBe(dashboard);
+  expect(selectApp).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Close Dashboard" })).toBeNull();
+  fireEvent.click(dashboard);
+  expect(selectApp).toHaveBeenCalledWith("dashboard");
+  expect(screen.getByRole("tab", { name: "Dashboard", selected: true })).toBeTruthy();
 });
 
 it("opens an available plugin from the launcher, reuses its tab, and remembers it after hiding the split", async () => {

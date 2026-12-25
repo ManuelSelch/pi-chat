@@ -24,9 +24,10 @@ async function stopGroup(pid: number) {
   return kill === "gone" || (kill === "present" && await waitForGroupExit(pid));
 }
 
-export function launchPreview(cwd: string, command: string) {
+export function launchPreview(cwd: string, command: string, options?: { env: NodeJS.ProcessEnv; output: (text: string) => void }) {
   if (process.platform === "win32") throw new Error("Managed previews require POSIX process groups.");
-  const child = spawn(command, { cwd, shell: true, detached: true, stdio: "ignore" });
+  const child = spawn(command, { cwd, shell: true, detached: true, env: options?.env, stdio: options ? ["ignore", "pipe", "pipe"] : "ignore" });
+  if (options) for (const stream of [child.stdout, child.stderr]) stream?.setEncoding("utf8").on("data", options.output);
   const exited = new Promise<void>(resolve => {
     child.once("exit", () => resolve());
     child.on("error", () => resolve());
@@ -38,6 +39,7 @@ export function launchPreview(cwd: string, command: string) {
   const started = spawned.then(ok => ok && Promise.race([exited.then(() => false), delay(earlyExitMs, true)]));
   let stopping: Promise<boolean> | undefined;
   return {
+    pid: child.pid,
     started,
     exited,
     stop() {

@@ -6,6 +6,7 @@ import type { HostPluginContext, RemoteContractImplementation } from "@manuelsel
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createPlugin } from "../../catalog/host.js";
 import { previewContract } from "../../contract.js";
+import { projectWidgetContract } from "../../project-widget-contract.js";
 
 type Tool = {
   name: string;
@@ -38,7 +39,7 @@ function setup() {
   plugin.host().setup({
     signal: abort.signal,
     onCleanup: (fn: typeof cleanup) => { cleanup = fn; },
-    provide: (_contract: typeof previewContract, handlers: typeof rpc) => { rpc = handlers; },
+    provide: (contract: typeof previewContract, handlers: typeof rpc) => { if (contract.id === previewContract.id) rpc = handlers; },
   } as HostPluginContext);
   sessionTools({ registerTool: (tool: Tool) => { tools.set(tool.name, tool); } } as unknown as ExtensionAPI, {
     signal: abort.signal,
@@ -67,7 +68,7 @@ beforeEach(async () => {
 afterEach(async () => { await fixture.dispose(); await rm(root, { recursive: true, force: true }); });
 
 it("exposes only the remote snapshot and scoped stop, registering previews through native tools", async () => {
-  expect(fixture.rpcContracts).toEqual([previewContract]);
+  expect(fixture.rpcContracts).toEqual([previewContract, projectWidgetContract]);
   expect(previewContract.id).toBe("browser.previews");
   expect(Object.keys(previewContract.methods)).toEqual(["list", "stop"]);
 
