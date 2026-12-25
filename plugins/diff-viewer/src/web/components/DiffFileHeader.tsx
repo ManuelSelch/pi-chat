@@ -10,7 +10,7 @@ export function DiffFileHeader({entry,collapsed,onToggle,onPreview}:{entry:Rende
   const {file,placeholder} = entry;
   const renameId = useId();
   return <div data-diff-file={file.path}>
-    <header className="flex min-h-[38px] items-center gap-2 rounded-t-md border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-2.5">
+    <header className="flex min-h-[38px] items-center gap-2 border-b border-(--mantine-color-default-border) bg-(--mantine-color-default) px-2.5">
       <UnstyledButton className="flex min-w-0 flex-1 flex-col justify-center self-stretch" aria-expanded={!collapsed}
         aria-label={(collapsed ? "Expand " : "Collapse ")+file.path}
         aria-describedby={file.oldPath ? renameId : undefined} onClick={onToggle}>

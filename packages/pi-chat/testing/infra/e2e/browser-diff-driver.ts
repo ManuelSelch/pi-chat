@@ -550,6 +550,14 @@ export class BrowserDiffDriver {
   async shouldUseCompactDiffLabels() {
     await expect(this.diff("one.ts").getByRole("button",{name:"Collapse one.ts",exact:true}).getByText("one.ts",{exact:true})).toHaveCSS("font-size","12px");
   }
+  async shouldUseSquareDiffHeaderCorners() {
+    const diff=this.diff("one.ts");
+    const header=diff.locator("[data-diff-file] > header");
+    for (const corner of ["border-top-left-radius","border-top-right-radius"]) {
+      await expect(header).toHaveCSS(corner,"0px");
+      await expect(diff).toHaveCSS(corner,"0px");
+    }
+  }
   async shouldHaveNoTooltips() {
     const panel = this.page.getByRole("complementary",{name:"Side panel"});
     await expect(panel.locator("[title]")).toHaveCount(0);
