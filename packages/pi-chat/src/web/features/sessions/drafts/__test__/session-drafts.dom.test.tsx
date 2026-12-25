@@ -3,9 +3,23 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { ReactNode } from "react";
 import type { SessionReplacement } from "../../../../app/stores/app-state.js";
-import { SessionDraftProvider, useSessionDrafts } from "../stores/SessionDraftProvider.js";
+import { SessionDraftProvider, useSeedSessionDraft, useSessionDrafts } from "../stores/SessionDraftProvider.js";
 
 afterEach(cleanup);
+
+it("seeds only the destination draft and never overwrites edits", () => {
+  const { result, rerender } = renderHook(id => ({ seed: useSeedSessionDraft(), draft: useSessionDrafts(id) }), {
+    wrapper: SessionDraftProvider, initialProps: "source",
+  });
+  act(() => result.current.draft.setInput("Source draft"));
+  act(() => result.current.seed("target", "Task context"));
+  expect(result.current.draft.input).toBe("Source draft");
+  rerender("target");
+  expect(result.current.draft.input).toBe("Task context");
+  act(() => result.current.draft.setInput("Edited task"));
+  act(() => result.current.seed("target", "Try to replace"));
+  expect(result.current.draft.input).toBe("Edited task");
+});
 
 it("keeps drafts for case-distinct history paths separate across runtime reopenings", () => {
   const { result, rerender } = renderHook(({ id, path }) => useSessionDrafts(id, path), {

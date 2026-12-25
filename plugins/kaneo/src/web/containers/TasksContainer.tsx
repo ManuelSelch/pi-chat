@@ -1,5 +1,6 @@
 import { Button, Loader, Stack, Text } from "@mantine/core";
 import { useKaneo } from "../stores/KaneoProvider.js";
+import { TaskWorktree } from "./TaskWorktree.js";
 import { MappingDialog } from "../components/MappingDialog.js";
 import { ReadError } from "../components/ReadError.js";
 import { TaskList } from "../components/TaskList.js";
@@ -17,7 +18,9 @@ export function TasksContainer() {
     if (task) content = <TaskDetails task={task} tab={state.tab} onTab={state.setTab} onBack={state.back}
       statuses={state.statuses} statusSaving={state.changingTaskId === task.id} statusDisabled={state.changingTaskId !== null}
       statusError={state.statusError?.taskId === task.id ? state.statusError.message : undefined}
-      onChangeStatus={statusId => { void state.changeStatus(task, statusId); }}/>;
+      onChangeStatus={statusId => { void state.changeStatus(task, statusId); }}
+      worktreeAction={state.sessionId && state.mapping && <TaskWorktree key={JSON.stringify([state.mapping.projectId, task.id])} host={state.host}
+        sessionId={state.sessionId} projectId={state.mapping.projectId} task={task}/>}/>;
     else content = <div className="p-3"><BackButton onBack={state.back}/>{state.detailError ? <ReadError error={state.detailError} onRetry={() => { if (state.selectedId) void state.selectTask(state.selectedId); }}/> : state.detailLoading && <Text role="status" size="xs" p="md">Loading task…</Text>}</div>;
   } else content = <TaskList tasks={state.tasks} query={state.query} collapsed={state.collapsed} onSearch={state.setQuery} onToggle={state.toggleGroup}
     onSelect={id => { void state.selectTask(id); }} nextStatuses={state.nextStatuses} changingTaskId={state.changingTaskId} statusError={state.statusError}

@@ -26,7 +26,7 @@ for (const width of [1024, 390]) {
     await app.sessions.shouldShowWorktreeForm("create");
     await app.quickOpen.shouldHaveSingleWorkspaceDialog();
 
-    await app.quickOpen.backFromAction();
+    await app.sessions.backFromWorktreeCreation();
 
     await app.quickOpen.shouldHaveSearch("/worktree");
     await app.quickOpen.shouldHaveSelectedAction("New worktree");
@@ -42,14 +42,32 @@ for (const width of [1024, 390]) {
   });
 }
 
-test("the branch opens filtered actions with clear context and closes back to the unchanged composer", async () => {
+test("the Home plus opens a fresh worktree without a selected chat", async () => {
+  const prior = await app.sessions.create({ responses: [] });
+  await app.sessions.close(prior);
+
+  await app.quickOpen.openCommands();
+  await app.quickOpen.search("/ worktree");
+  await app.quickOpen.shouldShowWorktreeActionNamesOnly();
+  await app.quickOpen.close();
+
+  await app.sessions.openHomeWorktreeCreation();
+  const created = await app.sessions.createWorktree({ branch: "feat/home-launcher", responses: [] });
+
+  await app.sessions.shouldBeSelected(created);
+  await app.focus.shouldBeOnComposer();
+  await app.chat.shouldHaveMessageCount(0);
+  await app.sessions.shouldHaveCount(1);
+});
+
+test("the branch opens compact filtered actions and closes back to the unchanged composer", async () => {
   const source = await app.sessions.create({ responses: [] });
   await app.focus.typeWithoutRefocusing("Keep discussing");
 
   await app.sessions.openWorktreeActions();
 
   await app.quickOpen.shouldHaveSearch("/ worktree");
-  await app.quickOpen.shouldShowWorktreeActionContext({ repository: "worktree-quickswitcher", branch: "main" });
+  await app.quickOpen.shouldShowWorktreeActionNamesOnly();
   await app.sessions.shouldHaveUnifiedWorktreeControl();
   await app.quickOpen.shouldHaveSingleWorkspaceDialog();
 
@@ -102,7 +120,7 @@ test("disabling Worktrees removes its actions and restores normal search without
   await app.settings.close();
   await app.sessions.openWorktreeActions();
 
-  await app.quickOpen.shouldShowWorktreeActionContext({ repository: "worktree-quickswitcher", branch: "main" });
+  await app.quickOpen.shouldShowWorktreeActionNamesOnly();
 
   await app.quickOpen.close();
 

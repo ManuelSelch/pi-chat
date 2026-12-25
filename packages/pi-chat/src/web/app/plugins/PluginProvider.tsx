@@ -129,6 +129,7 @@ function CommandBinding({ activation, command }: { activation: Activation; comma
   const action = command.useAction();
   const latest = useRef(action);
   const argumentLabel = action.argument?.label;
+  const opensFromSearch = !!action.runFromSearch;
   useLayoutEffect(() => { latest.current = action; });
   useLayoutEffect(() => {
     const available = () => activation.active && activation.mounted && !activation.state.read().failed && !latest.current.disabled;
@@ -139,10 +140,11 @@ function CommandBinding({ activation, command }: { activation: Activation; comma
         return latest.current.argument.submit(value);
       },
     };
-    const bound = { ...command, keywords: action.keywords ?? command.keywords, context: action.context ?? command.context, disabled: action.disabled, argument, run: () => { if (available()) latest.current.run(); } };
+    const bound = { ...command, keywords: action.keywords ?? command.keywords, context: action.context ?? command.context, disabled: action.disabled, argument, run: () => { if (available()) latest.current.run(); },
+      runFromSearch: opensFromSearch ? (query: string) => { if (available()) latest.current.runFromSearch?.(query); } : undefined };
     activation.patch({ commands: [...activation.state.read().commands.filter(item => item.id !== command.id), bound] });
     return () => activation.patch({ commands: activation.state.read().commands.filter(item => item.id !== command.id) });
-  }, [activation, command, action.disabled, action.keywords, action.context, argumentLabel]);
+  }, [activation, command, action.disabled, action.keywords, action.context, argumentLabel, opensFromSearch]);
   return null;
 }
 function CommandRefreshBinding({ activation, useRefreshCommands }: { activation: Activation; useRefreshCommands: NonNullable<PluginUI["useRefreshCommands"]> }) {

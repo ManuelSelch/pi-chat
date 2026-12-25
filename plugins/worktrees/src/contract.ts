@@ -23,6 +23,15 @@ export const worktreeErrorCodeSchema = z.enum([
   "push-failed",
 ]);
 
+export const worktreeLaunchContextSchema = z.object({
+  repositoryName: z.string(),
+  repositoryPath: z.string(),
+  local: z.array(z.string()),
+  remote: z.array(z.string()),
+  defaultBase: z.string(),
+}).strict();
+export type WorktreeLaunchContext = z.infer<typeof worktreeLaunchContextSchema>;
+
 export const worktreeContextSchema = z.object({
   repositoryName: z.string(),
   branches: z.array(z.string()),
@@ -94,11 +103,19 @@ function result<T extends z.ZodType>(value: T) {
 
 export const worktreesContract = defineRemoteContract({
   id: "worktrees",
-  version: 1,
+  version: 2,
   methods: {
     context: {
       input: z.object({ sessionId: z.string().min(1) }).strict(),
       output: result(worktreeContextSchema),
+    },
+    "launch-context": {
+      input: z.object({ projectPath: z.string().min(1) }).strict(),
+      output: result(worktreeLaunchContextSchema),
+    },
+    "add-checkout": {
+      input: z.object({ projectPath: z.string().min(1), branch: z.string().min(1), base: z.string().min(1) }).strict(),
+      output: result(z.object({ projectPath: z.string().min(1) }).strict()),
     },
     inspect: {
       input: z.object({ sessionId: z.string().min(1) }).strict(),

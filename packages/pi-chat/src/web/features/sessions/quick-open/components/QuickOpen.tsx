@@ -54,8 +54,16 @@ function resultTitle(item: QuickOpenItem): string {
   return item.kind === "worktree" ? item.branch ?? item.title : item.primaryLabel ?? item.title;
 }
 
+function actionRowContext(item: QuickOpenItem) {
+  const context = item.action?.context;
+  return context && !context.searchOnly && (context.repository || context.branch) ? context : undefined;
+}
+
 function resultContext(item: QuickOpenItem): string {
-  if (item.kind === "action") return [item.action?.context?.repository, item.action?.context?.branch].filter(Boolean).join(", ");
+  if (item.kind === "action") {
+    const context = actionRowContext(item);
+    return [context?.repository, context?.branch].filter(Boolean).join(", ");
+  }
   if (item.kind === "projectAction") return "New session";
   const checkout = item.branch ?? (item.detached ? `detached at ${item.commit?.slice(0, 7) ?? "unknown commit"}` : undefined);
   const project = item.repositoryName ?? item.project;
@@ -233,6 +241,12 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
 
   function choose(item: QuickOpenItem): void {
     if (item.disabled || pending) return;
+    if (item.action?.runFromSearch) {
+      const search = query;
+      close();
+      item.action.runFromSearch(search);
+      return;
+    }
     if (item.action?.alias && (item.action.argument || (item.action.id.startsWith("pi:") && piCommands.some(entry => entry.name === item.action?.alias && entry.argumentHint)))) {
       beginArguments(item.action.alias);
       return;
@@ -364,8 +378,9 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
             {results.length === 0 ? (
               <Text size="sm" c="dimmed" p="8px 12px">{emptyText}</Text>
             ) : null}
-            {results.map((item, index) => (
-              <UnstyledButton
+            {results.map((item, index) => {
+              const actionContext = actionRowContext(item);
+              return <UnstyledButton
                 key={`${item.kind}:${item.path}`}
                 ref={index === selectedIndex ? activeRef : undefined}
                 role="option"
@@ -384,19 +399,21 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
                     return <Icon size={16} aria-hidden="true" style={iconStyle} />;
                   })()}
                   {item.kind === "action" ? <Group gap="xs" wrap="nowrap" flex={1} style={{ minWidth: 0 }}>
-                    <Text size="sm" maw={item.action?.context ? "65%" : "100%"} style={{ flexShrink: 0 }} truncate>{resultTitle(item)}</Text>
-                    {item.action?.context && <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
-                      <Text size="xs" c="dimmed" truncate>{item.action.context.repository}</Text>
-                      <IconGitBranch size={13} aria-hidden="true" style={iconStyle} />
-                      <Text size="xs" c="dimmed" truncate>{item.action.context.branch}</Text>
+                    <Text size="sm" maw={actionContext ? "65%" : "100%"} style={{ flexShrink: 0 }} truncate>{resultTitle(item)}</Text>
+                    {actionContext && <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+                      {actionContext.repository && <Text size="xs" c="dimmed" truncate>{actionContext.repository}</Text>}
+                      {actionContext.branch && <>
+                        <IconGitBranch size={13} aria-hidden="true" style={iconStyle} />
+                        <Text size="xs" c="dimmed" truncate>{actionContext.branch}</Text>
+                      </>}
                     </Group>}
                   </Group> : <Stack gap={1} flex={1} style={{ minWidth: 0, overflow: "hidden" }}>
                     <Text size={item.kind === "projectAction" ? "md" : "sm"} truncate>{resultTitle(item)}</Text>
                     <Text size="xs" c="dimmed" truncate>{resultContext(item)}</Text>
                   </Stack>}
                 </Group>
-              </UnstyledButton>
-            ))}
+              </UnstyledButton>;
+            })}
           </Stack>
         </ScrollArea.Autosize>}
       </Stack>

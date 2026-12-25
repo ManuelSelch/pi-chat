@@ -2,7 +2,7 @@ import { realpath } from "node:fs/promises";
 import { basename } from "node:path";
 import { definePlugin, type HostPluginContext } from "@manuelselch/pi-sdk/plugins";
 import { worktreesContract, type WorktreeContext, type WorktreeErrorCode, type WorktreeIdentity, type WorktreeInspection, type WorktreeResult } from "../contract.js";
-import { createWorktreesGit, GitFailure, type WorktreesGit } from "./git.js";
+import { createWorktreesGit, GitFailure, readLaunchContext, type WorktreesGit } from "./git.js";
 import { samePushIdentity } from "./git-push.js";
 import type { WorktreePushIdentity, WorktreePushInspection, WorktreePushValue } from "../contract.js";
 
@@ -217,7 +217,7 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
   };
 }
 
-export function createWorktreesPlugin(services: WorktreesServices, git?: WorktreesGit) {
+export function createWorktreesPlugin(services: WorktreesServices, git: WorktreesGit = createWorktreesGit()) {
   return definePlugin({
     id: "worktrees",
     provides: [worktreesContract],
@@ -227,6 +227,23 @@ export function createWorktreesPlugin(services: WorktreesServices, git?: Worktre
         setup(ctx: HostPluginContext) {
           ctx.provide(worktreesContract, {
             context: (input) => host.context(input.sessionId),
+            "launch-context": async ({ projectPath }) => {
+              try { return { ok: true as const, value: await readLaunchContext(projectPath) }; }
+              catch { return failure("workspace-unavailable", "The selected Git repository is unavailable."); }
+            },
+            "add-checkout": async ({ projectPath, branch, base }) => {
+              try {
+                const refs = await readLaunchContext(projectPath);
+                if (!refs.local.includes(base) && !refs.remote.includes(base)) return failure("invalid-branch", "The selected base is no longer available.");
+                if (branch.startsWith("-") || branch.startsWith("@{")) return failure("invalid-branch", "Enter a valid branch name.");
+                if (refs.local.includes(`refs/heads/${branch}`)) return failure("branch-in-use", "This branch already exists.");
+                const checkout = await git.add(refs.repositoryPath, branch, base);
+                return { ok: true as const, value: { projectPath: checkout.path } };
+              } catch (error) {
+                const code = classify(error, "git-failed");
+                return failure(code, code === "invalid-branch" ? "Enter a valid branch name." : code === "branch-in-use" ? "This branch or checkout already exists." : "Git could not create the worktree. Check the repository and destination.");
+              }
+            },
             inspect: (input) => host.inspect(input.sessionId),
             "inspect-push": (input) => host.inspectPush(input.sessionId),
             push: (input) => host.push(input.sessionId, input.expected, input.remote, input.setUpstream),

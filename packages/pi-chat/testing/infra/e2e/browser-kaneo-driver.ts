@@ -108,6 +108,15 @@ export class BrowserKaneoDriver {
   async search(query: string): Promise<void> { await this.tasks().getByRole("textbox", { name: "Search tasks", exact: true }).fill(query); }
   async shouldShowSearchResults(ids: readonly string[]): Promise<void> { await this.shouldShowOnlyTasks(ids); }
   async selectTask(id: string): Promise<void> { await this.rows().filter({ hasText: id }).click(); }
+  async startWork(suggestedBranch: string): Promise<void> {
+    await this.tasks().getByRole("button", { name: "Start work", exact: true }).click();
+    const dialog = this.page.getByRole("dialog", { name: "New worktree", exact: true });
+    await expect(dialog.getByRole("textbox", { name: "Branch name" })).toHaveValue(suggestedBranch);
+    await expect(dialog.getByRole("button", { name: "Choose repository" })).toHaveCount(0);
+  }
+  async openLinkedWorktree(): Promise<void> {
+    await this.tasks().getByRole("button", { name: "Open worktree", exact: true }).click();
+  }
   async shouldShowDetails(details: { title: string; status: KaneoGroup; assignee: string; description: string; criteria: readonly string[] }): Promise<void> {
     await expect(this.tasks().getByRole("heading", { name: details.title, exact: true })).toBeVisible();
     for (const text of [details.status, `Assignee: ${details.assignee}`, details.description, ...details.criteria]) await expect(this.tasks().getByText(text, { exact: true }).filter({ visible: true })).toBeVisible();

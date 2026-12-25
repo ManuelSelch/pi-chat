@@ -21,9 +21,11 @@ function result<T extends z.ZodType>(value: T) {
 const id = z.string().min(1);
 const session = z.object({ sessionId: id }).strict();
 const readSession = session.extend({ fresh: z.boolean().optional() });
+export const kaneoWorktreeSchema = z.object({ projectPath: id, branch: id }).strict();
+export type KaneoWorktree = z.infer<typeof kaneoWorktreeSchema>;
 const named = z.object({ id: z.string(), name: z.string() }).strict();
 export const kaneoContract = defineRemoteContract({
-  id: "kaneo", version: 3,
+  id: "kaneo", version: 4,
   methods: {
     context: { input: readSession, output: result(z.object({ repository: z.string(), mapping: kaneoMappingSchema.nullable() }).strict()) },
     workspaces: { input: z.object({}).strict(), output: result(z.array(named)) },
@@ -31,6 +33,8 @@ export const kaneoContract = defineRemoteContract({
     "save-mapping": { input: session.extend({ workspaceId: id, projectId: id }), output: result(kaneoMappingSchema) },
     tasks: { input: readSession, output: result(z.object({ mapping: kaneoMappingSchema, tasks: z.array(kaneoTaskSchema), statuses: z.array(statusOption) }).strict()) },
     detail: { input: session.extend({ taskId: id }), output: result(kaneoTaskDetailSchema) },
+    "worktree-link": { input: session.extend({ projectId: id, taskId: id }), output: result(kaneoWorktreeSchema.nullable()) },
+    "save-worktree-link": { input: session.extend({ projectId: id, taskId: id, checkout: kaneoWorktreeSchema }), output: result(kaneoWorktreeSchema) },
     "change-status": { input: session.extend({ projectId: id, taskId: id, from: id, to: id }), output: result(taskStatus) },
   },
 });

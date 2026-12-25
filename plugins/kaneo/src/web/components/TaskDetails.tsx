@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { ActionIcon, Group, Tabs, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import type { KaneoStatusOption, KaneoTaskDetail } from "../../contract.js";
@@ -14,7 +14,7 @@ function SafeMarkdown({ content }: { content: string }) {
 export function BackButton({ onBack }: { onBack(): void }) {
   return <ActionIcon aria-label="Back to task list" variant="subtle" color="gray" size={28} onClick={onBack}><IconArrowLeft size={17}/></ActionIcon>;
 }
-export function TaskDetails({ task, tab, onTab, onBack, statuses, statusSaving, statusDisabled, statusError, onChangeStatus }: {
+export function TaskDetails({ task, tab, onTab, onBack, statuses, statusSaving, statusDisabled, statusError, onChangeStatus, worktreeAction }: {
   task: KaneoTaskDetail;
   tab: string | null;
   onTab(value: string | null): void;
@@ -23,12 +23,13 @@ export function TaskDetails({ task, tab, onTab, onBack, statuses, statusSaving, 
   statusSaving: boolean;
   statusDisabled: boolean;
   statusError?: string;
+  worktreeAction?: ReactNode;
   onChangeStatus(statusId: string): void;
 }) {
   return <section aria-label={`Task ${task.ticketId}`} className="min-h-0 flex-1 overflow-y-auto p-3">
-    <Group gap="xs" mb="sm">
-      <BackButton onBack={onBack}/><Text size="xs" c="dimmed">{task.ticketId}</Text>
-      <CopyWorktreeName key={task.id} ticketId={task.ticketId} title={task.title}/>
+    <Group gap="xs" mb="sm" justify="space-between">
+      <Group gap="xs"><BackButton onBack={onBack}/><Text size="xs" c="dimmed">{task.ticketId}</Text></Group>
+      <Group gap="xs"><CopyWorktreeName key={task.id} ticketId={task.ticketId} title={task.title}/>{worktreeAction}</Group>
     </Group>
     <Title order={3} size="md" className="break-words" mb="md">{task.title}</Title>
     <Group gap="md" mb="md">
