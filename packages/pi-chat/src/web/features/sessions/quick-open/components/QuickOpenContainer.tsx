@@ -8,7 +8,7 @@ import { useSessionActions } from "../../actions/stores/SessionActionsProvider.j
 import { hasVisibleDialog } from "../../../../hooks/composer-focus.js";
 import { QuickOpen } from "./QuickOpen.js";
 
-export function QuickOpenContainer({ inline = false, render }: { inline?: boolean; render?: (content: ReactNode) => ReactNode }) {
+export function QuickOpenContainer({ render }: { render?: (content: ReactNode) => ReactNode }) {
   const { app, state, openSession, openProject, newSession, inbox, focusTab, prompt, completeCommandArguments } = useAppController(selectQuickOpen);
   const { actions } = useSessionActions();
   const overlays = useOverlays();
@@ -17,13 +17,12 @@ export function QuickOpenContainer({ inline = false, render }: { inline?: boolea
 
   function openQuickSwitcher() {
     if (overlays.state.settings) return;
-    const homeSearch = document.querySelector<HTMLInputElement>("[data-home-quick-open]");
-    if (homeSearch) { homeSearch.focus(); homeSearch.dispatchEvent(new Event("home-quick-open")); return; }
+    if (overlays.projectsPresentation === "drawer") overlays.close("projects");
     overlays.open("quickOpen");
   }
 
   useHotkeys(
-    inline ? [] : [
+    [
       ["mod+K", () => { if (overlays.state.quickOpen || (!overlays.anyOpen && !hasVisibleDialog())) overlays.openQuickSwitcher("/"); }],
       ["mod+shift+O", openQuickSwitcher],
       ["mod+O", openQuickSwitcher],
@@ -34,11 +33,10 @@ export function QuickOpenContainer({ inline = false, render }: { inline?: boolea
   const content = <QuickOpen
         embedded={!!render}
         opened={opened}
-        inline={inline}
         onClose={() => overlays.close("quickOpen")}
         onOpenSettings={() => {
           if (overlays.projectsPresentation === "drawer") overlays.close("projects");
-          overlays.openSettings(inline ? "home" : "quickOpen");
+          overlays.openSettings("quickOpen");
         }}
         resume={overlays.resumeQuickOpen}
         initialQuery={overlays.quickOpenQuery}
@@ -48,7 +46,7 @@ export function QuickOpenContainer({ inline = false, render }: { inline?: boolea
         onOpenSession={openSession}
         onFocusSession={focusTab}
         onOpenProject={openProject}
-        onNewSession={(path) => { void newSession(path || undefined); }}
+        onNewSession={(path) => { void newSession(path); }}
         actions={actions}
         piCommands={!atHome(app) && app.connection === "open" && (state.status === "idle" || state.status === "running") && !state.prompts?.length ? state.actions?.commands : undefined}
         sessionId={app.activeSessionId}

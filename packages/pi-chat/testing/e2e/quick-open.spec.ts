@@ -1,6 +1,50 @@
 import { expect, test } from "../infra/e2e/fixtures.js";
 import { PiChatBrowserDriver } from "../infra/e2e/pi-chat-browser-driver.js";
 
+test("Home Enter does not create a chat; an explicit session opens a blank transcript", async ({ page }) => {
+  const app = await PiChatBrowserDriver.start(page, {});
+  try {
+    await app.home.shouldBeVisible();
+    await page.locator("body").press("Enter");
+    await app.home.shouldBeVisible();
+
+    await page.locator("body").press("Meta+o");
+    const switcher = page.getByRole("dialog", { name: "Quick switcher" });
+    const search = switcher.getByRole("textbox", { name: "Search folders, worktrees, sessions and actions" });
+    await expect(search).toBeFocused();
+    await search.press("Enter");
+    await expect(switcher).toBeVisible();
+    await search.press("Escape");
+    await app.home.shouldBeVisible();
+
+    await app.sessions.create({ responses: [{ prompt: "Hello", reply: "Ready" }] });
+    await expect(page.getByRole("main").getByRole("heading")).toHaveCount(0);
+    await expect(page.getByText("A minimal local chat powered by your Pi session.")).toHaveCount(0);
+    await app.chat.sendPrompt("Hello");
+    await app.chat.shouldShowAssistantReply("Ready");
+  } finally {
+    await app.dispose();
+  }
+});
+
+test("opening Quick Switcher on a phone replaces the Sessions drawer", async ({ page }) => {
+  const app = await PiChatBrowserDriver.start(page, {});
+  try {
+    await app.browser.setViewport(390);
+    const drawer = page.getByRole("dialog", { name: "Sessions" });
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole("button", { name: "Close sessions" }).press("Meta+o");
+
+    const switcher = page.getByRole("dialog", { name: "Quick switcher" });
+    await expect(switcher.getByRole("textbox")).toBeFocused();
+    await expect(drawer).toBeHidden();
+    await switcher.getByRole("button", { name: "/ Actions", exact: true }).click();
+    await expect(switcher.getByRole("option", { name: /^Action: New session/ })).toBeVisible();
+  } finally {
+    await app.dispose();
+  }
+});
+
 test("shares session actions between composer and quickswitcher", async ({ page }) => {
   const app = await PiChatBrowserDriver.start(page, {});
   try {
@@ -25,12 +69,11 @@ test("shares session actions between composer and quickswitcher", async ({ page 
     await app.home.shouldBeVisible();
     await expect(switcher).toBeHidden();
     await page.locator("body").press("Meta+o");
-    const homeSearch = page.getByRole("main");
-    await expect(homeSearch.getByRole("textbox", { name: "Search sessions and projects", exact: true })).toBeFocused();
-    await homeSearch.getByRole("button", { name: "/ Actions", exact: true }).click();
-    await expect(homeSearch.getByRole("option", { name: /Action: Close Session/ })).toHaveCount(0);
-    await expect(homeSearch.getByRole("option", { name: /Action: Archive Session/ })).toHaveCount(0);
-    await expect(homeSearch.getByRole("option", { name: /Action: New session/ })).toBeVisible();
+    await expect(switcher.getByRole("textbox", { name: "Search folders, worktrees, sessions and actions" })).toBeFocused();
+    await switcher.getByRole("button", { name: "/ Actions", exact: true }).click();
+    await expect(switcher.getByRole("option", { name: /Action: Close Session/ })).toHaveCount(0);
+    await expect(switcher.getByRole("option", { name: /Action: Archive Session/ })).toHaveCount(0);
+    await expect(switcher.getByRole("option", { name: /Action: New session/ })).toBeVisible();
   } finally {
     await app.dispose();
   }
@@ -65,7 +108,7 @@ test("shows keyboard selection and compact mockup scope controls", async ({ page
   const app = await PiChatBrowserDriver.start(page, {});
   try {
     await page.locator("body").press("Meta+o");
-    const input = page.getByRole("textbox", { name: /^(Search folders, worktrees, sessions and actions|Search sessions and projects)$/ });
+    const input = page.getByRole("textbox", { name: "Search folders, worktrees, sessions and actions" });
     await expect(input).toBeFocused();
     const actions = page.getByRole("button", { name: "/ Actions", exact: true });
     await expect(actions).toHaveCSS("font-size", "12px");

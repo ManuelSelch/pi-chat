@@ -2,8 +2,9 @@
 
 ## Sessions
 
-- From **Home**, press Enter in empty Search to start a chat, or search for a project, worktree, or conversation. Use **Open folder…** to start in another server folder. The [macOS app](desktop.md) uses the system picker for its managed local server.
-- Use **Sessions** or the **Quick Switcher** to return to a conversation. **Later** parks a saved chat; **Archive** hides it without deleting its transcript.
+- **Home** shows session activity. Use **Actions → New session** to start a chat, or **Open folder…** to start in another server folder. The [macOS app](desktop.md) uses the system picker for its managed local server.
+- Use the **Quick Switcher** to search projects, worktrees, and conversations. An empty transcript is ready for your first message in the composer.
+- Use **Sessions** to browse conversations. **Later** parks a saved chat; **Archive** hides it without deleting its transcript.
 - Open **Settings** from the gear or action menu to change preferences and manage plugins.
 
 ## Chat and commands

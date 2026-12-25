@@ -76,7 +76,9 @@ export class BrowserInboxDriver {
   }
   async shouldShowHome(): Promise<void> {
     await expect(this.page.getByRole("textbox", { name: "Message Pi" })).not.toBeVisible();
-    await expect(this.page.getByRole("textbox", { name: "Search sessions and projects", exact: true })).toBeVisible();
+    const activity = this.page.getByRole("region", { name: "Session activity", exact: true });
+    await expect(activity).toBeVisible();
+    await expect(activity.getByRole("textbox")).toHaveCount(0);
     await expect(this.page.getByRole("main").getByRole("button", { name: "New session", exact: true })).toHaveCount(0);
     await expect(this.page.getByRole("main").getByRole("button", { name: "Open folder", exact: true })).toHaveCount(0);
   }
@@ -95,17 +97,19 @@ export class BrowserInboxDriver {
     await expect(this.panel().getByRole("button", { name: "Home", exact: true })).toHaveCount(0);
     await expect(this.panel().getByRole("button", { name: /^Inbox/ })).toHaveCount(0);
   }
-  async searchHome(query: string): Promise<void> {
-    await this.page.getByRole("textbox", { name: "Search sessions and projects", exact: true }).fill(query);
-  }
-  async shouldShowSearchResult(title: string): Promise<void> {
-    await expect(this.page.getByRole("main").getByRole("option", { name: new RegExp(title) })).toBeVisible();
-    await expect(this.page.getByRole("main").getByRole("region", { name: "Ready", exact: true })).toBeVisible();
+  async searchHistoryFromHome(title: string): Promise<void> {
+    await this.page.locator("body").press("Meta+o");
+    const switcher = this.page.getByRole("dialog", { name: "Quick switcher" });
+    const search = switcher.getByRole("textbox", { name: "Search folders, worktrees, sessions and actions" });
+    await search.fill(title);
+    await expect(switcher.getByRole("option", { name: new RegExp(title) })).toBeVisible();
+    await search.press("Escape");
+    await expect(switcher).toBeHidden();
   }
   async shouldShowHomeActivity(titles: readonly string[], excluded: readonly string[] = []): Promise<void> {
-    const main = this.page.getByRole("main");
-    await expect(main.getByRole("heading", { name: "Lets cook", exact: true })).toBeVisible();
-    await expect(main.getByRole("textbox", { name: "Search sessions and projects", exact: true })).toBeVisible();
+    const main = this.page.getByRole("region", { name: "Session activity", exact: true });
+    await expect(main).toBeVisible();
+    await expect(main.getByRole("heading", { level: 1 })).toHaveCount(0);
     for (const title of titles) await expect(main.getByRole("button", { name: `Open ${title}`, exact: true })).toBeVisible();
     for (const title of excluded) await expect(main.getByRole("button", { name: `Open ${title}`, exact: true })).toHaveCount(0);
     await expect(this.page.getByRole("textbox", { name: "Message Pi" })).not.toBeVisible();

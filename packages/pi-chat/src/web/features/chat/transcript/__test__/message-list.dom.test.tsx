@@ -27,6 +27,13 @@ function tool(id: string, name: string, status: "running" | "success" | "error" 
 }
 
 describe("MessageList", () => {
+  it("leaves a new transcript blank without a welcome message", () => {
+    const { container } = renderMessages([]);
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.queryByText("A minimal local chat powered by your Pi session.")).toBeNull();
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe("");
+  });
+
   it("keeps a streaming Mermaid fence as code and renders it after finalization", async () => {
     const source = "flowchart LR\nA-->B";
     const text = `A diagram:\n\n\`\`\`mermaid\n${source}\n\`\`\`\n\nEnd of reply.`;

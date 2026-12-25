@@ -52,8 +52,7 @@ function SessionCard({ row, onOpen, onPark, onArchive }: { row: Session; onOpen(
 
 function ActivityHome({ rows, onSessions, onOpen, onPark, onArchive }: { rows: Session[]; onSessions(): void; onOpen(row: Session): void; onPark(id: string): void; onArchive(id: string): void }) {
   const [expanded, setExpanded] = useState<Partial<Record<Status, boolean>>>({});
-  return <main className="activity" data-element="Session activity">
-    <Title order={1} size="lg" fw={600} mb="lg">Session activity</Title>
+  return <main className="activity" aria-label="Session activity" data-element="Session activity">
     {!rows.length && <Stack className="empty-activity" gap={8} align="flex-start" data-element="Home without activity">
       <Text size="sm" c="dimmed">No session activity</Text>
       <Button variant="subtle" size="compact-sm" px={0} leftSection={<IconLayoutSidebar size={14} />} onClick={onSessions}>Open Sessions</Button>

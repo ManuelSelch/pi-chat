@@ -23,12 +23,12 @@ beforeEach(async () => {
     const adapter = await world.factory.openSession(path);
     return { id: `new-runtime-${adapter.snapshot().sessionId}`, cwd: adapter.snapshot().projectPath };
   });
-  await page.setContent(`<main><input aria-label="Search sessions and projects"></main><nav aria-label="Sessions"></nav>
-    <dialog aria-label="Quick open"><button>/ Actions</button><button role="option">Action: Open folder</button></dialog>
+  await page.setContent(`<main><section aria-label="Session activity"></section></main><nav aria-label="Sessions"></nav>
+    <dialog aria-label="Quick switcher"><input aria-label="Search folders, worktrees, sessions and actions"><button>/ Actions</button><button role="option">Action: Open folder</button><button role="option">Action: New session</button></dialog>
     <dialog aria-label="Open server folder"><label>Server folder path<input></label><button>Go</button><button>Open</button></dialog>
     <script>
     const nav = document.querySelector('nav');
-    const quick = document.querySelector('[aria-label="Quick open"]');
+    const quick = document.querySelector('[aria-label="Quick switcher"]');
     const picker = document.querySelector('[aria-label="Open server folder"]');
     window.renderSession = ({id, path}) => {
       document.querySelector('main').innerHTML = '<input aria-label="Message Pi">';
@@ -38,11 +38,11 @@ beforeEach(async () => {
       row.firstChild.onclick = () => { for (const button of nav.querySelectorAll('button')) button.removeAttribute('aria-current'); row.firstChild.setAttribute('aria-current','true'); };
       nav.append(row);
     };
-    document.querySelector('main input').onkeydown = async event => {
-      if(event.key === 'Enter') window.renderSession(await window.createAt(${JSON.stringify(world.projectPath)}));
-    };
     document.body.onkeydown = event => { if(event.metaKey && event.key === 'o') { event.preventDefault(); quick.showModal(); } };
     quick.querySelector('[role="option"]').onclick = () => { quick.close(); picker.showModal(); };
+    quick.querySelector('[role="option"]:last-child').onclick = async () => {
+      quick.close(); window.renderSession(await window.createAt(${JSON.stringify(world.projectPath)}));
+    };
     picker.querySelector('button:last-child').onclick = async () => {
       const value = await window.createAt(picker.querySelector('input').value); picker.close(); window.renderSession(value);
     };

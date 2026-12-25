@@ -1,7 +1,8 @@
 {
   "label": "Home and empty transcript",
-  "revision": "1",
+  "revision": "2",
   "status": "in-review",
+  "approvedStates": ["home", "empty-transcript"],
   "variants": [{ "value": "activity-first", "label": "Activity first" }],
   "states": [
     { "value": "home", "label": "Home with activity" },

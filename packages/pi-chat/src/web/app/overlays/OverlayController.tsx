@@ -11,7 +11,7 @@ export interface OverlayState {
   quickOpen: boolean;
 }
 
-type SettingsOrigin = "quickOpen" | "home";
+type SettingsOrigin = "quickOpen";
 interface NavigationState extends OverlayState {
   settingsOrigin: SettingsOrigin | null;
   resumeQuickOpen: boolean;

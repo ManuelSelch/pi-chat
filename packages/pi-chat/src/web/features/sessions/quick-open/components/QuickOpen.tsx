@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button, Group, Loader, ScrollArea, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
-import { IconBolt, IconClockPause, IconFolder, IconFolderPlus, IconGitBranch, IconSearch } from "@tabler/icons-react";
+import { IconBolt, IconClockPause, IconFolder, IconFolderPlus, IconGitBranch } from "@tabler/icons-react";
 import { InboxStatus } from "../../inbox/components/InboxStatus.js";
 import classes from "./QuickOpen.module.css";
 import type { ProjectCatalogue, Tab } from "../../../../types/view-types.js";
@@ -21,7 +21,6 @@ interface QuickOpenProps {
   opened: boolean;
   initialQuery?: string;
   request?: number;
-  inline?: boolean;
   onClose: () => void;
   onOpenSettings?: () => void;
   resume?: boolean;
@@ -75,8 +74,7 @@ function SessionIndicator({ status }: { status: QuickOpenItem["status"] }) {
 }
 
 /** Scoped entity search and a small set of existing application actions. */
-export function QuickOpen({ opened, initialQuery = "", request = 0, inline = false, onClose, onOpenSettings, resume = false, embedded = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths, piCommands = noCommands, sessionId = "", completeArguments = noCompletion, runPiCommand }: QuickOpenProps) {
-  const [expanded, setExpanded] = useState(false);
+export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onOpenSettings, resume = false, embedded = false, catalogue, tabs, onOpenSession, onFocusSession, onOpenProject, onNewSession, actions = [], laterPaths, piCommands = noCommands, sessionId = "", completeArguments = noCompletion, runPiCommand }: QuickOpenProps) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
@@ -91,8 +89,6 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
   const commandOwner = useRef(sessionId);
   const activeRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const initialFocus = useRef(false);
-  const switcherIntent = useRef(false);
   const { pointerActive, onPointerMove, reset: resetPointerModality } = usePointerModality();
 
   // A spaced action prefix is used by contextual app menus, not by Pi slash discovery.
@@ -106,7 +102,7 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
   const command = alias ? byAlias.get(alias) : undefined;
   const extension = command?.id.startsWith("pi:");
   const editing = Boolean(command && (command.argument || extension));
-  const context = (opened || (inline && expanded)) && extension && commandOwner.current === sessionId && !pending ? argumentContext(query, selection.start, selection.end, piCommands) : undefined;
+  const context = opened && extension && commandOwner.current === sessionId && !pending ? argumentContext(query, selection.start, selection.end, piCommands) : undefined;
   const { items: completions, loading: completionPending } = useArgumentCompletion(sessionId, query, context, completeArguments);
   const completionIndex = Math.min(active, Math.max(0, completions.length - 1));
   const highlighted = completions[completionIndex];
@@ -131,18 +127,6 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
       : catalogue.projects.length === 0
         ? "No folders or sessions yet. Open a folder to get started."
         : "No recent sessions. Search or choose a scope.";
-
-  useEffect(() => {
-    if (!inline) return;
-    const input = inputRef.current;
-    if (!input) return;
-    const expand = () => { switcherIntent.current = true; setExpanded(true); };
-    input.addEventListener("home-quick-open", expand);
-    initialFocus.current = true;
-    input.focus();
-    initialFocus.current = false;
-    return () => input.removeEventListener("home-quick-open", expand);
-  }, [inline]);
 
   useEffect(() => {
     // Back from Settings preserves the query, scope and active result.
@@ -171,7 +155,6 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
     setSelection({ start: caret, end: caret });
     setActive(0);
     setFailure("");
-    if (inline) setExpanded(true);
   }
 
   function fill(value: string, caret = value.length) {
@@ -180,7 +163,6 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
   }
 
   function close() {
-    if (inline) { setExpanded(false); setQuery(""); }
     onClose();
   }
 
@@ -252,7 +234,6 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
     if (event.key === "Tab") {
       event.preventDefault();
       event.stopPropagation();
-      if (inline) switcherIntent.current = true;
       const current = scopes.findIndex(scope => scope.kind === scopeKind);
       const step = event.shiftKey ? -1 : 1;
       const next = scopes[(current + step + scopes.length) % scopes.length]!;
@@ -271,9 +252,6 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
       }
       return;
     }
-    if (inline && event.key === "Escape") { event.stopPropagation(); switcherIntent.current = false; setExpanded(false); inputRef.current?.blur(); return; }
-    if (inline && !query.trim() && !switcherIntent.current && event.key === "Enter") { event.preventDefault(); onNewSession(""); return; }
-    if (inline && (event.key === "ArrowDown" || event.key === "ArrowUp")) switcherIntent.current = true;
     if (results.length === 0) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -295,13 +273,9 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
       <Stack gap="xs" className={pointerActive ? classes.pointerActive : undefined} style={{ minWidth: 0, overflowX: "hidden" }}>
         <TextInput
           ref={inputRef}
-          data-autofocus={!inline || undefined}
-          data-home-quick-open={inline || undefined}
-          aria-label={inline ? "Search sessions and projects" : "Search folders, worktrees, sessions and actions"}
-          placeholder={inline ? "Search" : "Search folders, worktrees, sessions and actions…"}
-          leftSection={inline ? <IconSearch size={16} /> : undefined}
-          onFocus={() => { if (inline && !initialFocus.current) setExpanded(true); }}
-          onClick={() => { if (inline) setExpanded(true); }}
+          data-autofocus
+          aria-label="Search folders, worktrees, sessions and actions"
+          placeholder="Search folders, worktrees, sessions and actions…"
           value={query}
           readOnly={pending}
           onChange={(event) => {
@@ -314,12 +288,11 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
             setSelection({ start: input.selectionStart ?? query.length, end: input.selectionEnd ?? query.length });
           }}
           onKeyDown={keyDown}
-          variant={inline ? "default" : "unstyled"}
+          variant="unstyled"
           size="md"
-          styles={inline ? { input: { borderColor: "transparent" } } : { input: { paddingInline: "10px" } }}
+          styles={{ input: { paddingInline: "10px" } }}
         />
 
-        {(!inline || expanded) && <>
         <Group gap={4} px={8} aria-label="Search scopes">
           {scopes.map((scope) => (
             <UnstyledButton key={scope.prefix} className={classes.scope} aria-pressed={scope.kind === scopeKind} disabled={pending}
@@ -388,12 +361,9 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, inline = fal
             ))}
           </Stack>
         </ScrollArea.Autosize>}
-
-        </>}
       </Stack>
   );
 
-  if (inline) return <div data-home-quick-open-frame className={classes.inline}>{content}</div>;
   const search = <div style={{ padding: 8 }}>{content}</div>;
   if (embedded) return search;
   return <WorkspaceModal opened={opened} onClose={onClose} title="Quick switcher">{search}</WorkspaceModal>;
