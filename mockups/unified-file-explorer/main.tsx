@@ -14,7 +14,7 @@ if (import.meta.env.DEV) seedAgentationSettings();
 const theme = createTheme({ primaryColor: "blue", defaultRadius: "sm", fontFamily: "system-ui, sans-serif" });
 createRoot(document.getElementById("root")!).render(
   <MantineProvider theme={theme} forceColorScheme="dark">
-    <Workspace splitInitially={params.get("state") === "split"} clean={params.get("state") === "clean"} concept={params.get("concept")}/>
+    <Workspace splitInitially={params.get("state") === "split"} clean={params.get("state") === "clean"}/>
     {import.meta.env.DEV && <Agentation className="mockup-annotation-toolbar"/>}
   </MantineProvider>,
 );
