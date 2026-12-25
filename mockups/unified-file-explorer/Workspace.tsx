@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ActionIcon, Textarea, UnstyledButton } from "@mantine/core";
-import { IconArrowsMaximize, IconArrowsMinimize, IconFiles, IconGitCompare, IconListTree, IconTextWrap, IconX } from "@tabler/icons-react";
+import { IconArrowsMaximize, IconArrowsMinimize, IconBrowser, IconFiles, IconGitCompare, IconListTree, IconTerminal2, IconTextWrap, IconX } from "@tabler/icons-react";
 import { Explorer, type Organization } from "./Explorer";
 import { DocumentPane } from "./DocumentPane";
+import { OtherPanel, type OtherView } from "./OtherPanel";
 import { files, firstChange } from "./data";
 
-type View = "files" | "changes" | `file:${string}`;
+type View = "files" | "changes" | OtherView | `file:${string}`;
 const tabId = (view: View) => "tab-" + encodeURIComponent(view);
 const changed = files.filter(file => file.status);
 
@@ -32,8 +33,9 @@ export function Workspace({ splitInitially, clean }: { splitInitially: boolean; 
 
   const mode = view === "changes" ? "changes" : "files";
   const changes = mode === "changes";
+  const otherView = view === "browser" || view === "terminal" ? view : null;
   const narrow = browserWidth === 0 ? splitInitially : browserWidth < 760;
-  const treeVisible = narrow ? overlayOpen : dockOpen;
+  const treeVisible = !otherView && (narrow ? overlayOpen : dockOpen);
   const entries = changes ? (clean ? [] : changed) : files.filter(file => file.status !== "D");
   const path = view.startsWith("file:") ? view.slice(5) : changes ? selectedChange : selectedFile;
   const file = entries.find(item => item.path === path);
@@ -104,22 +106,24 @@ export function Workspace({ splitInitially, clean }: { splitInitially: boolean; 
       <section className="viewer" aria-label="Side panel"
         onKeyDown={event => { if (narrow && overlayOpen && event.key === "Escape") { event.stopPropagation(); closeOverlay(); } }}>
         <header className="viewer-bar" data-element="Stable explorer toolbar">
-          <div className="tree-slot"><ActionIcon ref={toggle} size={28} variant={treeVisible ? "light" : "subtle"} color={treeVisible ? "blue" : "gray"}
+          <div className="tree-slot" data-empty={!!otherView}>{!otherView && <ActionIcon ref={toggle} size={28} variant={treeVisible ? "light" : "subtle"} color={treeVisible ? "blue" : "gray"}
             aria-label={treeVisible ? "Hide file tree" : "Show file tree"} aria-expanded={treeVisible} aria-controls="project-explorer"
             onClick={() => narrow ? overlayOpen ? closeOverlay() : setOverlayOpen(true) : setDockOpen(!dockOpen)}>
               <IconListTree size={17}/>
-          </ActionIcon></div>
+          </ActionIcon>}</div>
           <div className="view-tabs" role="group" aria-label="Viewer tabs">
             <UnstyledButton id={tabId("changes")} className="view-tab" aria-pressed={view === "changes"} onClick={() => selectView("changes")}><IconGitCompare size={15}/>Changes</UnstyledButton>
             <UnstyledButton id={tabId("files")} className="view-tab" aria-pressed={view === "files"} onClick={() => selectView("files")}><IconFiles size={15}/>Files</UnstyledButton>
+            <UnstyledButton id={tabId("browser")} className="view-tab" aria-pressed={view === "browser"} onClick={() => selectView("browser")}><IconBrowser size={15}/>Browser</UnstyledButton>
+            <UnstyledButton id={tabId("terminal")} className="view-tab" aria-pressed={view === "terminal"} onClick={() => selectView("terminal")}><IconTerminal2 size={15}/>Terminal</UnstyledButton>
             {tabs.map(path => <div key={path} className="extra-tab" data-active={view === `file:${path}`}>
               <UnstyledButton id={tabId(`file:${path}`)} className="view-tab" aria-pressed={view === `file:${path}`} aria-label={path}
                 onClick={() => selectView(`file:${path}`)}><span>{path.split("/").at(-1)}</span></UnstyledButton>
               <ActionIcon size={20} variant="subtle" color="gray" aria-label={`Close ${path}`} onClick={() => closeTab(path)}><IconX size={12}/></ActionIcon>
             </div>)}
           </div>
-          <div className="end-slot"><ActionIcon size={28} variant={wrap ? "light" : "subtle"} color={wrap ? "blue" : "gray"} aria-label="Wrap lines" aria-pressed={wrap}
-            onClick={() => setWrap(!wrap)}><IconTextWrap size={17}/></ActionIcon></div>
+          <div className="end-slot">{!otherView && <ActionIcon size={28} variant={wrap ? "light" : "subtle"} color={wrap ? "blue" : "gray"} aria-label="Wrap lines" aria-pressed={wrap}
+            onClick={() => setWrap(!wrap)}><IconTextWrap size={17}/></ActionIcon>}</div>
         </header>
         <div className="browser" data-narrow={narrow} data-dragging={dragging} ref={browser}>
           {narrow && overlayOpen && <button className="scrim" tabIndex={-1} aria-label="Close file tree" onClick={closeOverlay}/>}
@@ -152,8 +156,8 @@ export function Workspace({ splitInitially, clean }: { splitInitially: boolean; 
               event.preventDefault();
               setTreeWidth(clamp(targets[event.key]!));
             }}/>}
-          <DocumentPane file={file} changes={changes} count={entries.length} wrap={wrap}
-            onOpenTab={view === "files" && file ? () => openTab(file.path) : undefined}/>
+          {otherView ? <OtherPanel view={otherView}/> : <DocumentPane file={file} changes={changes} count={entries.length} wrap={wrap}
+            onOpenTab={view === "files" && file ? () => openTab(file.path) : undefined}/>}
         </div>
       </section>
     </div>
