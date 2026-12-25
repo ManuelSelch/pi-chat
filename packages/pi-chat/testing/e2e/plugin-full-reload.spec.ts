@@ -27,7 +27,7 @@ test("refreshes the Token Usage host and Activity UI during the same run and res
     await app.chat.shouldHaveDraft("Keep this unsent draft");
     await app.chat.shouldBeSteering();
     await app.panel.toggle();
-    await app.panel.select("Activity");
+    await app.panel.openPlugin("Activity");
     await plugin.shouldShowMatchingActivity(page);
 
     await plugin.breakBrowserActivation();
@@ -39,7 +39,7 @@ test("refreshes the Token Usage host and Activity UI during the same run and res
     await app.sessions.shouldBeSelected(session);
     await app.chat.shouldHaveDraft("Keep this unsent draft");
     await app.chat.shouldBeSteering();
-    await app.panel.select("Activity");
+    await app.panel.openPlugin("Activity");
     await plugin.shouldShowMatchingActivity(page);
     await app.sessions.releaseResponse(session);
     await app.chat.shouldShowAssistantReply("Original run finished");
