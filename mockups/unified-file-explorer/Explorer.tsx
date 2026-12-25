@@ -78,9 +78,6 @@ export function Explorer(props: Props) {
   }
 
   return <aside id="project-explorer" className="explorer" data-element="Shared explorer sidebar">
-    <header className="explorer-heading">
-      <span>{changes ? "Changed files" : "Project files"}</span><span className="file-count">{props.files.length}</span>
-    </header>
     <div className="explorer-tools">
       <Input size="xs" value={query} onChange={event => props.onQuery(event.currentTarget.value)}
         placeholder="Filter files" aria-label="Filter files" leftSection={<IconSearch size={14}/>}/>

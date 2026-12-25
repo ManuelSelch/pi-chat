@@ -40,9 +40,7 @@ body { margin: 0; background: var(--app); color: var(--text); }
 .explorer-surface { flex: none; display: flex; min-height: 0; background: var(--explorer); }
 .explorer-surface[hidden] { display: none; }
 .explorer { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.explorer-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; height: 39px; flex: none; font-size: 12px; font-weight: 650; }
-.file-count { color: var(--muted); background: #303030; border-radius: 5px; min-width: 21px; padding: 1px 5px; text-align: center; font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.explorer-tools { flex: none; display: grid; gap: 6px; padding: 0 9px 8px; }
+.explorer-tools { flex: none; display: grid; gap: 6px; padding: 8px 9px; }
 .explorer-tools .mantine-Input-input { background: #232323; border-color: var(--border); }
 .explorer-tools .mantine-SegmentedControl-root { --sc-bg: #222; --sc-padding: 2px; }
 .explorer-tools .mantine-SegmentedControl-label { padding-inline: 5px; }

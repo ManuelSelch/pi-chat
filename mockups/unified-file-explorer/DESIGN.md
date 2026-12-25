@@ -1,7 +1,7 @@
 # Files and Changes workspace
 
-- Revision 1, **in review**. Page `unified-file-explorer`, variant `shared-explorer`. No approval recorded.
-- One leading tree button and one explorer layout across Files, Changes, and explicit file tabs. Share dock width, visibility, grouping and expansion. Keep selection, filters, and explorer scroll separate for Files and Changes.
+- Revision 2, **in review**. Page `unified-file-explorer`, variant `shared-explorer`. No approval recorded.
+- One leading tree button and one explorer layout across Files, Changes, and explicit file tabs. The explorer starts with the filter and grouping controls, with no heading or count badge. Share dock width, visibility, grouping and expansion. Keep selection, filters, and explorer scroll separate for Files and Changes.
 - Changes shows a compact Git status on file rows. Change counts sit with the diff, not in every row. The comparison strip stays in the content pane so the explorer does not shift between views.
 - Files opens source in place, including the initial empty viewer. The file header's **Open in tab** action creates a separate tab intentionally. Returning to Files restores its selection. In an explicit file tab, browsing to another file returns to the Files workspace and leaves the explicit tab open.
 - At narrow panel widths, the same control opens an overlay; selection, Escape or the backdrop dismisses it without changing the remembered dock preference.
