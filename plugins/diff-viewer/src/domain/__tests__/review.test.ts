@@ -23,9 +23,10 @@ it("marks changed patches, missing files and changed bases stale without moving 
 });
 it("formats one contextual batch using saved text and original code",()=>{
   const comment = {...createReviewComment("one",snapshot,"test.ts","deletions",3),body:"Keep the validation."};
-  const text = formatReview([comment],{kind:"branch",ref:"refs/heads/main"});
-  expect(JSON.parse(text.slice(text.indexOf("\n\n")+2))).toEqual({
-    reviewVersion:1,kind:"diff",comparison:"refs/heads/main",
+  const { text, hiddenContext } = formatReview([comment],{kind:"branch",ref:"refs/heads/main"});
+  expect(text).toBe("#### **test.ts**\n\n> Keep the validation.");
+  expect(JSON.parse(hiddenContext.split("\n\n")[1]!)).toEqual({
+    kind:"diff",comparison:"refs/heads/main",
     comments:[{path:"test.ts",line:3,side:"old",baseCommit:snapshot.baseCommit,excerpt:"old value",body:"Keep the validation."}],
   });
 });

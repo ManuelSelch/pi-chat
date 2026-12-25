@@ -141,7 +141,9 @@ export class PiClient {
     }]);
     return Object.freeze(Object.fromEntries(methods)) as RemoteContractClient<C>;
   }
-  prompt(id: string, message: string, attachments?: readonly AttachmentReference[]) { return this.request("message.send", { message, ...(attachments?.length ? { attachments: [...attachments] } : {}) }, id); }
+  prompt(id: string, message: string, attachments?: readonly AttachmentReference[], hiddenContext?: string) {
+    return this.request("message.send", { message, ...(attachments?.length ? { attachments: [...attachments] } : {}), hiddenContext }, id);
+  }
   abort(id: string) { return this.request("run.abort", {}, id); }
   respondToPrompt(id: string, promptId: string, result: UiPromptResult) { return this.request("prompt.answer", { promptId, result }, id); }
   selectModel(id: string, model: string) { return this.request("model.select", { model }, id); }

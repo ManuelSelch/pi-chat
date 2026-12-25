@@ -32,13 +32,16 @@ export class BrowserDiffDriver {
   async shouldUseBundledWorkers() { expect(this.workers.some(url=>url.includes("highlight.worker"))).toBe(true); }
   async expectedReviewBatch() {
     const sha=execFileSync("git",["-C",this.projectPath,"merge-base","HEAD","main"],{encoding:"utf8"}).trim();
-    return "Please address these code review comments.\n\n"+JSON.stringify({
-      reviewVersion:1,kind:"diff",comparison:"refs/heads/main",
-      comments:[
-        {path:"one.ts",line:1,side:"old",baseCommit:sha,excerpt:"before 0",body:"Handle the empty case."},
-        {path:"two.ts",line:1,side:"old",baseCommit:sha,excerpt:"before",body:"Keep validation."},
-      ],
-    },null,2);
+    return {
+      prompt:"#### **one.ts**\n\n> Handle the empty case.\n\n#### **two.ts**\n\n> Keep validation.",
+      hiddenContext:"Please address the review feedback in the accompanying user message. Exact review anchors:\n\n"+JSON.stringify({
+        kind:"diff",comparison:"refs/heads/main",
+        comments:[
+          {path:"one.ts",line:1,side:"old",baseCommit:sha,excerpt:"before 0",body:"Handle the empty case."},
+          {path:"two.ts",line:1,side:"old",baseCommit:sha,excerpt:"before",body:"Keep validation."},
+        ],
+      },null,2),
+    };
   }
   async beginCommentDraft(path:string,body:string) {
     await this.chooseFile(path);
@@ -99,7 +102,8 @@ export class BrowserDiffDriver {
     await expect(batch).toHaveCount(1);
     await expect(batch.getByRole("heading")).toHaveText(["one.ts","two.ts"]);
     await expect(batch.locator("blockquote")).toHaveText(["Handle the empty case.","Keep validation."]);
-    await expect(batch).toHaveText("one.tsHandle the empty case.two.tsKeep validation.");
+    await expect(batch).toHaveText("one.ts Handle the empty case. two.ts Keep validation.");
+    await expect(this.page.getByTestId("custom-message").filter({hasText:"Exact review anchors:"})).toHaveCount(0);
     await expect(batch.getByRole("button")).toHaveCount(0);
   }
 

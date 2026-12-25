@@ -24,7 +24,7 @@ export function createReviewComment(id:string,snapshot:DiffSnapshot,path:string,
 export function isCommentStale(comment:ReviewComment,snapshot:DiffSnapshot):boolean {
   return comment.baseCommit!==snapshot.baseCommit || snapshot.files.find(file=>file.path===comment.path)?.patch!==comment.patch;
 }
-export function formatReview(comments:readonly ReviewComment[],comparison:Comparison):string {
+export function formatReview(comments:readonly ReviewComment[],comparison:Comparison) {
   const against = comparison.kind==="branch" ? comparison.ref : comparison.kind==="commit" ? comparison.sha : "HEAD / working tree";
   return formatReviewPrompt({
     kind: "diff",

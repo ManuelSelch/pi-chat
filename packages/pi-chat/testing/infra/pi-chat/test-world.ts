@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentSessionRuntime, SessionManager, type ExtensionFactory } from "@earendil-works/pi-coding-agent";
-import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
+import { createAssistantMessageEventStream, type AssistantMessage, type Context } from "@earendil-works/pi-ai";
 import { calls, createTestSession, says, when, type TestSession } from "@marcfargas/pi-test-harness";
 import type { RuntimeAdapter, RuntimeAdapterFactory } from "@manuelselch/pi-server";
 import * as serverPackage from "@manuelselch/pi-server";
@@ -15,6 +15,8 @@ import { SessionTitleFixture } from "./fixtures/session-title-fixture.js";
 export interface AssistantResponse {
   prompt: string;
   reply: string;
+  /** Exact hidden context expected immediately before the visible prompt in model input. */
+  hiddenContext?: string;
   error?: string;
   /** Keep the model result pending until the test explicitly releases it. */
   hold?: boolean;
@@ -255,6 +257,12 @@ export class TestWorld {
       agent.streamFunction = (...args) => {
         const stream = playbookStream(...args);
         const response = firstActions[harness.playbook.consumed - 1];
+        if (response?.hiddenContext) {
+          const context = args[1] as Context;
+          const preceding = context.messages.filter(message => message.role === "user").at(-2);
+          assert.ok(preceding, "The model should receive hidden context before the visible user prompt");
+          assert.deepEqual(preceding.content, [{ type: "text", text: response.hiddenContext }]);
+        }
         if (!response?.hold && !response?.error) return stream;
         if (response.error) {
           const failed = createAssistantMessageEventStream();

@@ -1,7 +1,9 @@
 import type { PiClient } from "@manuelselch/pi-sdk";
+import type { ReviewSubmission } from "./review-prompt.js";
 
 /** Acceptance isn't delivery: wait for the exact user-message echo, not the agent's answer. */
-export function sendReview(client:PiClient,sessionId:string,text:string):Promise<void> {
+export function sendReview(client:PiClient,sessionId:string,{text,hiddenContext}:ReviewSubmission):Promise<void> {
+  const visible = text.trim();
   return new Promise((resolve,reject)=>{
     let operationId:string|undefined;
     let echoed = false;
@@ -12,7 +14,7 @@ export function sendReview(client:PiClient,sessionId:string,text:string):Promise
     const timer = setTimeout(()=>finish(new Error("Delivery is unconfirmed. Check the chat before resending; no automatic retry was sent.")),10_000);
     const stop = client.onMessage(message=>{
       if (message.type!=="event" || message.sessionId!==sessionId) return;
-      if (message.event==="message.finalized" && message.data.message.role==="user" && message.data.message.text===text && !existing.has(message.data.message.id)) {
+      if (message.event==="message.finalized" && message.data.message.role==="user" && message.data.message.text===visible && !existing.has(message.data.message.id)) {
         echoed = true;
         if (accepted) finish();
       }
@@ -30,7 +32,7 @@ export function sendReview(client:PiClient,sessionId:string,text:string):Promise
       if (error) reject(error);
       else resolve();
     }
-    void client.prompt(sessionId,text).then(result=>{
+    void client.prompt(sessionId,visible,undefined,hiddenContext).then(result=>{
       operationId=result.operationId;
       accepted = true;
       const error = earlyFailures.get(operationId);

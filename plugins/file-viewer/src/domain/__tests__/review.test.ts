@@ -7,9 +7,10 @@ it("anchors full-file comments to their exact content and keeps context in the b
   expect(isStale(comment,{...file,hash:"b"})).toBe(true);
   expect(isStale(comment,undefined)).toBe(true);
   expect(isStale(comment,file)).toBe(false);
-  const text=formatReview([comment]);
-  expect(JSON.parse(text.slice(text.indexOf("\n\n")+2))).toEqual({
-    reviewVersion:1,kind:"file",source:"current working-tree files (not a Git diff)",
+  const { text, hiddenContext }=formatReview([comment]);
+  expect(text).toBe("#### **main.ts**\n\n> Check this.");
+  expect(JSON.parse(hiddenContext.split("\n\n")[1]!)).toEqual({
+    kind:"file",source:"current working-tree files (not a Git diff)",
     comments:[{path:"src/main.ts",line:2,contentSha256:"a",excerpt:"second",body:"Check this."}],
   });
 });

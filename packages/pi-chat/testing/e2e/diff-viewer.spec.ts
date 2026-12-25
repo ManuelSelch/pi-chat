@@ -39,7 +39,7 @@ test("inline comments survive panel toggles and send one contextual batch withou
   try {
     await app.changes.prepareChanges();
     const batch=await app.changes.expectedReviewBatch();
-    await app.sessions.create({responses:[{prompt:batch,reply:"Feedback received."}]});
+    await app.sessions.create({responses:[{...batch,reply:"Feedback received."}]});
     await app.chat.editDraft("Keep my chat draft");
     await app.changes.open();
 

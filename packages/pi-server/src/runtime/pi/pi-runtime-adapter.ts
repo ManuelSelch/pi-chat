@@ -356,10 +356,11 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
     return image;
   }
 
-  async prompt(message: string, images: ImageContent[] = []): Promise<void> {
+  async prompt(message: string, images: ImageContent[] = [], hiddenContext?: string): Promise<void> {
     if (this.disposed) throw new Error("Session is closed.");
     if (images.length && /^[!\/]/.test(message.trimStart())) throw new ImagePromptError("Attachments cannot be sent with shell or slash commands. Send them as a separate message.");
     if (images.length && !this.runtime.session.model?.input.includes("image")) throw new ImagePromptError("Select a model that supports images before sending attachments.");
+    if (hiddenContext && (!message.trim() || /^[!/]/.test(message.trimStart()))) throw new Error("Hidden context requires an ordinary text prompt.");
     const bash = parseBashInput(message);
     if (bash && !bash.command.trim()) throw new Error("Bash command is empty.");
     const session = this.runtime.session;
@@ -369,7 +370,7 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
     // templates/skills become native steering. Keep ordinary input/preflight
     // guards and disallow user bash alongside a live run.
     if (!slashCommand && (this.abortPending || (this.abortWatchdog && !session.isIdle) || this.compactPending || session.isCompacting || this.bashRunning || session.isBashRunning
-      || (busy && (bash || !session.isStreaming)))) {
+      || (busy && (bash || hiddenContext || !session.isStreaming)))) {
       throw new Error("Wait for the current run to finish before submitting another command.");
     }
     this.promptPending++; // Count concurrent steering preflights as well as the original run.
@@ -389,7 +390,10 @@ export class PiRuntimeAdapter implements RuntimeAdapter {
         return;
       }
       if (await this.handleNativeCommand(message.trim())) return;
-      await this.runtime.session.prompt(message, { streamingBehavior: "steer", ...(images.length ? { images } : {}) });
+      if (hiddenContext) await session.sendCustomMessage({
+        customType: "prompt-context", content: hiddenContext, display: false,
+      }, { triggerTurn: false });
+      await session.prompt(message, { streamingBehavior: "steer", ...(images.length ? { images } : {}) });
       if (message.trim().startsWith("/")) await this.refreshModels();
     } catch (error) {
       const message = error instanceof Error ? error.message.trim() || "Command failed." : "Command failed.";

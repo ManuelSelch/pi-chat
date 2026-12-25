@@ -1,7 +1,6 @@
 import { memo, useState, type ReactNode } from "react";
 import { Box, Button, Center, Paper, Stack, Text, Title } from "@mantine/core";
 import type { MessageImage } from "@manuelselch/pi-sdk";
-import { readReviewDisplay } from "@manuelselch/pi-code-review/review-prompt";
 import { Notice } from "../../../../components/Notice.js";
 import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import { Markdown } from "../../markdown/components/MarkdownLazy.js";
@@ -9,7 +8,6 @@ import { ThinkingPanel } from "./ThinkingPanel.js";
 import { BashCard } from "../../bash/components/BashCard.js";
 import { ToolCard } from "../../tools/components/ToolCard.js";
 import { SkillInvocation } from "./SkillInvocation.js";
-import { ReviewMessage } from "./ReviewMessage.js";
 import { ToolGroup, type ActivityMessage } from "./ToolGroup.js";
 import type { ChatState, ChatViewMessage } from "../../../../app/stores/chat-state.js";
 import { THEME } from "../../../../config/theme.js";
@@ -67,7 +65,6 @@ const MessageRow = memo(function MessageRow({ message, onLocalLink, compact, ren
     );
   }
 
-  const review = message.role === "user" ? readReviewDisplay(message.text) : null;
   return (
     <Box component="article">
       {message.role === "assistant" && !compact ? (
@@ -82,11 +79,9 @@ const MessageRow = memo(function MessageRow({ message, onLocalLink, compact, ren
         <>
           {message.skill ? <SkillInvocation skill={message.skill} compact={compact} onLocalLink={onLocalLink} /> : null}
           {message.text || message.images?.length ? (
-            <Paper data-pi-user-message bg={THEME.message.background} c={THEME.message.text} radius="lg" p="sm" px="md" ml="auto" maw={review ? "var(--pi-review-message-width)" : "82%"} mt={message.skill ? "sm" : undefined}>
+            <Paper data-pi-user-message bg={THEME.message.background} c={THEME.message.text} radius="lg" p="sm" px="md" ml="auto" maw="82%" mt={message.skill ? "sm" : undefined}>
               {message.images?.length ? renderImages?.(message.id, message.images) ?? <Text size="xs" c="dimmed">Attached image</Text> : null}
-              {review ? <ReviewMessage review={review} /> : (
-                <div className="markdown"><Markdown preserveLineBreaks renderMermaid onLocalLink={onLocalLink}>{message.text}</Markdown></div>
-              )}
+              <div className="markdown"><Markdown preserveLineBreaks renderMermaid onLocalLink={onLocalLink}>{message.text}</Markdown></div>
             </Paper>
           ) : null}
         </>

@@ -889,7 +889,8 @@
         "requestId": "request-18",
         "method": "message.send",
         "params": {
-          "message": "Hello"
+          "message": "Hello",
+          "hiddenContext": "Background for the model"
         },
         "sessionId": "runtime"
       },

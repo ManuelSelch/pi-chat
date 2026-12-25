@@ -14,6 +14,7 @@ function runtime() {
     getSteeringMessages: () => queue,
     extensionRunner: { setUIContext: () => {}, getCommand: () => undefined, getRegisteredCommands: () => [] },
     prompt: vi.fn(async (_text: string, _options?: unknown) => {}),
+    sendCustomMessage: vi.fn(async (_message: unknown, _options?: unknown) => {}),
     subscribe: (callback: typeof handler) => { handler = callback; return () => {}; },
   };
   const adapter = new (PiRuntimeAdapter as any)({ session, cwd: "/tmp" }, []) as PiRuntimeAdapter;
@@ -65,6 +66,36 @@ describe("native image prompts", () => {
     expect(adapter.readMessageImage(message.id, 0)).toEqual(image);
     expect(() => adapter.readMessageImage(message.id, 1)).toThrow();
     expect(() => adapter.readMessageImage("unknown", 0)).toThrow();
+  });
+});
+
+describe("hidden prompt context", () => {
+  it("appends context without starting a turn before prompting with the visible Markdown", async () => {
+    const { adapter, session } = runtime();
+    const prompt = "#### Main.ts\n\n> Review this";
+
+    await adapter.prompt(prompt, [], "File anchor context");
+
+    expect(session.sendCustomMessage).toHaveBeenCalledExactlyOnceWith({
+      customType: "prompt-context", content: "File anchor context", display: false,
+    }, { triggerTurn: false });
+    expect(session.sendCustomMessage).toHaveBeenCalledBefore(session.prompt);
+    expect(session.prompt).toHaveBeenCalledExactlyOnceWith(prompt, { streamingBehavior: "steer" });
+  });
+
+  it("does not append context for a busy session or start a prompt if appending fails", async () => {
+    const { adapter, session } = runtime();
+    session.isStreaming = true;
+    session.isIdle = false;
+
+    await expect(adapter.prompt("Review this", [], "File anchor context")).rejects.toThrow("Wait for the current run");
+    expect(session.sendCustomMessage).not.toHaveBeenCalled();
+
+    session.isStreaming = false;
+    session.isIdle = true;
+    session.sendCustomMessage.mockRejectedValueOnce(new Error("Write failed"));
+    await expect(adapter.prompt("Review this", [], "File anchor context")).rejects.toThrow("Write failed");
+    expect(session.prompt).not.toHaveBeenCalled();
   });
 });
 
