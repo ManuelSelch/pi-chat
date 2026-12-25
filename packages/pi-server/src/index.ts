@@ -37,14 +37,14 @@ export interface CatalogueOptions {
   /** null suppresses the permanent home-folder catalogue entry in isolated hosts. */
   homeDirectory?: string | null;
 }
-export type { ScopedSession, SessionScope } from "./application/session-scope.js";
-import type { ScopedSession, SessionScope } from "./application/session-scope.js";
+export type { ScopedSession, SessionScope, SessionScopeOptions } from "./application/session-scope.js";
+import type { ScopedSession, SessionScope, SessionScopeOptions } from "./application/session-scope.js";
 
 export interface ServerPluginServices {
   /** Runtime closure/replacement, not browser navigation or disconnect. */
   onSessionEnded(listener: (sessionId: string) => void): () => void;
-  getSessions(projectPaths: readonly string[]): Promise<ScopedSession[]>;
-  withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>): Promise<T>;
+  getSessions(projectPaths: readonly string[], options?: SessionScopeOptions): Promise<ScopedSession[]>;
+  withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>, options?: SessionScopeOptions): Promise<T>;
   /** Available to handlers after server readiness, not during plugin setup. */
   getSession(sessionId: string): Promise<{ projectPath: string; sessionPath?: string; saved: boolean; status: "idle" | "running" | "blocked" }>;
   sessionKey(sessionId: string): Promise<string>;
@@ -105,13 +105,13 @@ function createPluginServices(resources: ServerResources): ServerPluginServices 
       resources.endedListeners.add(listener);
       return () => { resources.endedListeners.delete(listener); };
     },
-    getSessions: async projectPaths => {
+    getSessions: async (projectPaths, options) => {
       if (!resources.transport) throw new Error("Server application is not ready.");
-      return resources.transport.getSessions(projectPaths);
+      return resources.transport.getSessions(projectPaths, options);
     },
-    withSessionScope: async (projectPaths, operation) => {
+    withSessionScope: async (projectPaths, operation, options) => {
       if (!resources.transport) throw new Error("Server application is not ready.");
-      return resources.transport.withSessionScope(projectPaths, operation);
+      return resources.transport.withSessionScope(projectPaths, operation, options);
     },
     sessionKey: async sessionId => {
       if (!resources.transport) throw new Error("Server application is not ready.");

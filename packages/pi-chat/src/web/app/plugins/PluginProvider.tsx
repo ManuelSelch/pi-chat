@@ -1,5 +1,5 @@
 import { Component, createContext, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUI, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps, PluginWidgetLinkAction, PluginWidgetLinkContext, PluginFileLink, PluginFileLinkContext, PluginSidePanelProps, PluginSidePanelTabs } from "@manuelselch/pi-sdk/plugins";
+import type { CommandPlacement, PluginCommand, PluginCommandDefinition, PluginUI, PluginUIHost, PluginUIPlacement, PluginUIContext, PluginComposerContext, PluginComposerContribution, PluginMessageImagesProps, PluginWidgetLinkAction, PluginWidgetLinkContext, PluginFileLink, PluginFileLinkContext, PluginSidePanelProps, PluginSidePanelTabs, PluginSessionArchiveOption } from "@manuelselch/pi-sdk/plugins";
 import type { LoadedPluginUI } from "./load-plugin-ui.js";
 import { Bridge, BridgeOutlet, BridgePortals, Channel, useChannel } from "./plugin-bridge.js";
 
@@ -48,7 +48,7 @@ class Activation {
   }
 }
 interface Slot { activation: Activation; active: boolean; }
-const PluginContext = createContext<{ slots: readonly Slot[]; sessionId: string | null }>({ slots: [], sessionId: null });
+const PluginContext = createContext<{ slots: readonly Slot[]; sessionId: string | null; request?: PluginUIHost["request"] }>({ slots: [], sessionId: null });
 
 export const PluginProvider = memo(function PluginProvider({ plugins, host, children, onPluginError }: {
   plugins: readonly LoadedPluginUI[]; host: PluginUIHost; children: ReactNode; onPluginError?(id: string): void;
@@ -70,7 +70,7 @@ export const PluginProvider = memo(function PluginProvider({ plugins, host, chil
   });
   const slots = !declarationsChanged && previousSlots.current.length === candidateSlots.length && candidateSlots.every((slot, index) => slot.activation === previousSlots.current[index]?.activation && slot.active === previousSlots.current[index]?.active) ? previousSlots.current : candidateSlots;
   previousSlots.current = slots;
-  const context = useMemo(() => ({ slots, sessionId: host.activeSessionId }), [slots, host.activeSessionId]);
+  const context = useMemo(() => ({ slots, sessionId: host.activeSessionId, request: host.request }), [slots, host.activeSessionId, host.request]);
   useLayoutEffect(() => {
     for (const [key, activation] of cache.current)
       if (!slots.some(slot => slot.activation === activation)) cache.current.delete(key);
@@ -223,6 +223,27 @@ export function usePluginCommands(placement: CommandPlacement): readonly PluginC
     return command?.placements.includes(placement) ? [command] : [];
   }));
 }
+export function usePluginSessionArchiveOption() {
+  const { available, request } = usePlugins();
+  if (!request || !available.some(({ activation }) => activation.plugin.ui.resolveSessionArchiveOption)) return undefined;
+  return async (sessionId: string): Promise<PluginSessionArchiveOption | null> => {
+    for (const { activation } of available) {
+      const resolve = activation.plugin.ui.resolveSessionArchiveOption;
+      const isActive = () => activation.active && activation.mounted && !activation.state.read().failed;
+      if (!resolve || !isActive()) continue;
+      let option: PluginSessionArchiveOption | null;
+      try { option = await resolve(sessionId, request); }
+      catch { continue; }
+      if (!option || !isActive()) continue;
+      return { label: option.label, archive: async () => {
+        if (!isActive()) throw new Error("The selected archive option is no longer available.");
+        return option.archive();
+      } };
+    }
+    return null;
+  };
+}
+
 export function usePluginCommandRefreshers() { return usePlugins().available.flatMap(slot => slot.state.refreshCommands ? [slot.state.refreshCommands] : []); }
 export function usePluginOverlayOpen() { return usePlugins().available.some(slot => slot.state.blocking || slot.state.workspace); }
 /** Metadata and content remain bound to the same live plugin activation. */

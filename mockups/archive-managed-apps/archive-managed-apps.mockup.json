@@ -1,0 +1,27 @@
+{
+  "label": "Archive and stop Managed Apps",
+  "revision": "2",
+  "status": "approved",
+  "approvedVariant": "composer",
+  "variants": [
+    {
+      "value": "composer",
+      "label": "Composer commands"
+    }
+  ],
+  "states": [
+    {
+      "value": "last",
+      "label": "Only live session"
+    },
+    {
+      "value": "shared",
+      "label": "Another live session"
+    },
+    {
+      "value": "stopped",
+      "label": "No apps running"
+    }
+  ],
+  "toggles": []
+}

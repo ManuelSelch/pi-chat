@@ -34,6 +34,8 @@ function setup() {
       if (!active.has(id)) throw new Error("Unavailable");
       return { projectPath: project };
     },
+    getSessions: vi.fn(),
+    withSessionScope: vi.fn(),
     onSessionEnded(listener) { ended = listener; return unsubscribe; },
   });
   plugin.host().setup({

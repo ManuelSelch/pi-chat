@@ -56,6 +56,27 @@ describe("scoped session lifecycle", () => {
     await expect(chat.prompt("one", "hello")).resolves.toBe("one");
   });
 
+  it("reserves descendant projects for a worktree operation without affecting sibling directories", async () => {
+    const { chat, runtime, project, other } = await setup();
+    const child = join(project, "nested");
+    await mkdir(child);
+    const snapshot = runtime.snapshot();
+    vi.mocked(runtime.snapshot).mockReturnValue({ ...snapshot, projectPath: child });
+    expect(chat.getSessions([project])).toEqual([]);
+    const options = { includeDescendants: true };
+    expect(chat.getSessions([project], options).map(session => session.sessionId)).toEqual(["one"]);
+    await chat.withSessionScope([project], async scope => {
+      expect(scope.sessions.map(session => session.sessionId)).toEqual(["one"]);
+      await expect(chat.newSession(child)).rejects.toBeInstanceOf(SessionBusyError);
+      await expect(chat.relocateSession("one", other)).rejects.toBeInstanceOf(SessionBusyError);
+      await expect(chat.withSessionScope([child], async () => {})).rejects.toBeInstanceOf(SessionBusyError);
+      await expect(chat.withSessionScope([other], async nested => nested.sessions)).resolves.toEqual([]);
+    }, options);
+    await chat.withSessionScope([child], async () => {
+      await expect(chat.withSessionScope([project], async () => {}, options)).rejects.toBeInstanceOf(SessionBusyError);
+    });
+  });
+
   it("rejects streaming, blocked, pending prompts and reload mutations", async () => {
     const { chat, runtime, project } = await setup();
     const snapshot = runtime.snapshot();

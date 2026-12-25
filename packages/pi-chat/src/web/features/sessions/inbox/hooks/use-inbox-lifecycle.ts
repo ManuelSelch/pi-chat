@@ -100,11 +100,16 @@ export function useInboxLifecycle(app: Pick<AppState, "connection" | "tabsKnown"
     latest.current.operations.focus(id);
   }), [run, persist]);
 
-  const archive = useCallback((path: string) => run(async () => {
+  const archive = useCallback((path: string, withOption?: () => Promise<{ warning?: string }>) => run(async () => {
     const tab = latest.current.app.tabs.find(tab => sameSessionPath(tab.sessionPath, path));
     if (tab && tab.status !== "idle") return;
     setArchivingPaths(paths => [...paths, path]);
-    try { await latest.current.operations.archive(path, true); }
+    try {
+      if (withOption) {
+        const { warning } = await withOption();
+        if (warning) setError(warning);
+      } else await latest.current.operations.archive(path, true);
+    }
     catch (cause) {
       setArchivingPaths(paths => paths.filter(item => !sameSessionPath(item, path)));
       throw cause;

@@ -1,0 +1,27 @@
+html, body, #root { min-height: 100%; }
+body { margin: 0; background: var(--mantine-color-body); }
+.archive-workspace {
+  display: grid;
+  min-height: 100vh;
+  grid-template: 46px 1fr / minmax(0, 1fr) 300px;
+}
+.archive-header {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--mantine-color-dark-5);
+}
+.archive-chat { display: flex; flex-direction: column; min-width: 0; padding: 28px clamp(16px, 4vw, 48px) 52px; }
+.archive-transcript, .archive-composer { width: min(100%, 700px); margin-inline: auto; }
+.archive-transcript { flex: 1; }
+.archive-message { align-self: end; background: var(--mantine-color-dark-6); }
+.archive-option { display: block; width: 100%; border-radius: var(--mantine-radius-sm); padding: 6px 10px; }
+.archive-option[aria-selected="true"] { background: var(--mantine-color-dark-5); }
+.archive-sidebar { padding: 16px; border-left: 1px solid var(--mantine-color-dark-5); }
+@media (max-width: 680px) {
+  .archive-workspace { grid-template: 46px 1fr auto / minmax(0, 1fr); }
+  .archive-chat { padding-bottom: 20px; }
+  .archive-sidebar { border-left: 0; border-top: 1px solid var(--mantine-color-dark-5); padding-bottom: 58px; }
+}

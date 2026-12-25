@@ -11,6 +11,12 @@ const widget = z.object({
 });
 const details = z.object({ command: z.string(), cwd: z.string(), address: z.string(), logs: z.string() });
 
+const archiveResult = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("unavailable") }),
+  z.object({ status: z.literal("archiveFailed") }),
+  z.object({ status: z.literal("archived"), stopped: z.boolean() }),
+]);
+
 export const projectWidgetContract = defineRemoteContract({
   id: "browser.project-widgets",
   version: 1,
@@ -19,9 +25,12 @@ export const projectWidgetContract = defineRemoteContract({
     start: { input: target, output: z.boolean() },
     stop: { input: target, output: z.boolean() },
     details: { input: target, output: details.nullable() },
+    "can-stop-on-archive": { input: session, output: z.boolean() },
+    "archive-and-stop": { input: session, output: archiveResult },
   },
 });
 
+export type ProjectWidgetArchiveResult = z.infer<typeof archiveResult>;
 export type ProjectWidget = z.infer<typeof widget>;
 export type ProjectWidgetDetails = z.infer<typeof details>;
 export type ProjectWidgetTarget = z.infer<typeof target>;
