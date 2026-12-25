@@ -80,6 +80,7 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [failure, setFailure] = useState("");
   const [pending, setPending] = useState(false);
+  const [continuation, setContinuation] = useState<AbortController>();
   const submitting = useRef(false);
   const operation = useRef(0);
   const returnSearch = useRef<{ query: string; active: number } | undefined>(undefined);
@@ -102,13 +103,14 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
   const command = alias ? byAlias.get(alias) : undefined;
   const extension = command?.id.startsWith("pi:");
   const editing = Boolean(command && (command.argument || extension));
-  const context = opened && extension && commandOwner.current === sessionId && !pending ? argumentContext(query, selection.start, selection.end, piCommands) : undefined;
+  const checkingContinuation = !!continuation && !continuation.signal.aborted;
+  const context = opened && extension && commandOwner.current === sessionId && !pending && !checkingContinuation ? argumentContext(query, selection.start, selection.end, piCommands) : undefined;
   const { items: completions, loading: completionPending } = useArgumentCompletion(sessionId, query, context, completeArguments);
   const completionIndex = Math.min(active, Math.max(0, completions.length - 1));
   const highlighted = completions[completionIndex];
   const selectedCompletion = highlighted && context ? applyArgumentCompletion(query, context, highlighted.value) : undefined;
   const willComplete = !!selectedCompletion && selectedCompletion.input !== query && completedQuery.current !== query;
-  const waitingForCompletion = completionPending && completedQuery.current !== query;
+  const waitingForCompletion = checkingContinuation || (completionPending && completedQuery.current !== query);
   const scopeKind = parseQuickOpenQuery(query).kind;
   const items = buildQuickOpenItems(catalogue, tabs, availableActions, laterPaths);
   const rankedResults = rankQuickOpen(items, query);
@@ -144,11 +146,14 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
 
   useEffect(() => () => { operation.current++; }, [request, opened]);
 
+  useEffect(() => () => { continuation?.abort(); }, [continuation, request, opened, sessionId]);
+
   useEffect(() => {
     if (!pointerActive) activeRef.current?.scrollIntoView({ block: "nearest" });
   }, [active, pointerActive]);
 
   function update(value: string, caret = value.length) {
+    continuation?.abort();
     if (!editing) commandOwner.current = sessionId;
     completedQuery.current = undefined;
     setQuery(value);
@@ -159,7 +164,12 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
 
   function fill(value: string, caret = value.length) {
     update(value, caret);
-    requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.setSelectionRange(caret, caret); });
+    requestAnimationFrame(() => {
+      const input = inputRef.current;
+      if (!input || input.value !== value) return;
+      input.focus();
+      input.setSelectionRange(caret, caret);
+    });
   }
 
   function close() {
@@ -167,10 +177,36 @@ export function QuickOpen({ opened, initialQuery = "", request = 0, onClose, onO
   }
 
   function acceptCompletion(value: string) {
-    if (!context) return;
+    if (!context || command?.disabled) return;
     const completion = applyArgumentCompletion(query, context, value);
-    fill(completion.input, completion.caret);
-    completedQuery.current = completion.input;
+    const keepCompletion = () => {
+      fill(completion.input, completion.caret);
+      completedQuery.current = completion.input;
+    };
+    // Replacing a prefix within existing arguments is an edit, not a submission.
+    if (!sessionId || !runPiCommand || !value.trim() || context.end !== query.length) {
+      keepCompletion();
+      return;
+    }
+    // Pi advertises a completion provider, not an argument count. Probe beyond the accepted value.
+    const prefix = `${value.trimEnd()} `;
+    const check = new AbortController();
+    setContinuation(check);
+    void completeArguments(sessionId, context.commandName, prefix, check.signal).then(items => {
+      if (check.signal.aborted || owner.current !== sessionId) return;
+      if (items.length === 0) {
+        runPiCommand(completion.input.trim(), sessionId);
+        close();
+      } else if (items.some(item => item.value.startsWith(prefix) && item.value.trimEnd() !== value.trimEnd())) {
+        const next = applyArgumentCompletion(query, context, prefix);
+        fill(next.input, next.caret);
+      } else {
+        // A repeated suggestion isn't evidence that the command is ready. Leave Run available.
+        keepCompletion();
+      }
+    }, () => {
+      if (!check.signal.aborted && owner.current === sessionId) keepCompletion();
+    }).finally(() => setContinuation(current => current === check ? undefined : current));
   }
 
   function submitCommand() {
