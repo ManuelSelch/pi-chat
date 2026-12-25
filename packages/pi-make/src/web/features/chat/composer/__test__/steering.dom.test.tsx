@@ -12,6 +12,7 @@ const chat = {
   promptPresentation: { minimized: false, prompt: undefined },
   app: { activeSessionId: "s1", tabs: [{ sessionId: "s1" }], tabsKnown: true, openingTabs: 0, closingSessionIds: [], connection: "open", appFeatures: [] },
   state: { ...initialChatState, status: "running" } as ChatState,
+  inbox: { pending: false, archive: vi.fn() },
   prompt: vi.fn(), completeCommandArguments: vi.fn(async () => []),
 };
 vi.mock("../../../../app/AppControllerContext.js", () => ({ useAppController: () => chat }));

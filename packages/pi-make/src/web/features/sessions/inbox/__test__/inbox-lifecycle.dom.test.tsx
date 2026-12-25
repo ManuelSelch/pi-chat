@@ -18,6 +18,20 @@ beforeEach(() => {
 afterEach(cleanup);
 const mount = () => renderHook(() => useInboxLifecycle(app, endpoint, operations));
 
+it("retains a successful plugin archive when cleanup reports a warning", async () => {
+  app = { ...app, tabs: [] };
+  saveLater(endpoint, [{ path: "/a", phase: "parked" }]);
+  const { result } = mount();
+  const pluginArchive = vi.fn(async () => ({ warning: "Session archived, but an app is still running." }));
+
+  await act(async () => result.current.archive("/a", pluginArchive));
+
+  expect(pluginArchive).toHaveBeenCalledOnce();
+  expect(operations.archive).not.toHaveBeenCalled();
+  expect(loadLater(endpoint)).toEqual([]);
+  expect(result.current.error).toBe("Session archived, but an app is still running.");
+});
+
 it("does not discard Later against the cold-start catalogue placeholder", () => {
   const catalogue = app.catalogue;
   app = { ...app, tabs: [], catalogue: { projects: [] }, catalogueKnown: false };

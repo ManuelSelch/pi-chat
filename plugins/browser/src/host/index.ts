@@ -1,13 +1,12 @@
 import { definePlugin } from "@manuelselch/pi-sdk/plugins";
 import { previewContract } from "../contract.js";
 import { projectWidgetContract } from "../project-widget-contract.js";
-import { createProjectWidgets } from "./project-widgets.js";
+import { createProjectWidgets, type WidgetSessionServices } from "./project-widgets.js";
 import { PreviewRegistry } from "./preview-registry.js";
 import { createPreviewSessionTools } from "./session-tools.js";
 export * from "../contract.js";
 
-export interface PreviewServices {
-  getSession(sessionId: string): Promise<{ projectPath: string }>;
+export interface PreviewServices extends WidgetSessionServices {
   onSessionEnded(listener: (sessionId: string) => void): () => void;
 }
 
@@ -22,7 +21,7 @@ export function createPreviewPlugin(services: PreviewServices, options?: { widge
     provides: [previewContract, projectWidgetContract],
     host: () => ({ setup(ctx) {
       const previews = new PreviewRegistry();
-      const widgets = createProjectWidgets(id => services.getSession(id), options?.widgetConfigFile);
+      const widgets = createProjectWidgets(services, options?.widgetConfigFile);
       const unsubscribe = services.onSessionEnded(id => previews.endSession(id));
       ctx.onCleanup(() => {
         if (active === previews) active = undefined;

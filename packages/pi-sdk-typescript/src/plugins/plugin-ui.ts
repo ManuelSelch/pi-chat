@@ -184,6 +184,12 @@ export interface PluginUIProviderProps<View> {
   readonly children: View;
 }
 
+export interface PluginSessionArchiveOption {
+  readonly label: string;
+  /** Perform the archive with the chosen option. Return a warning only when the archive succeeded. */
+  archive(): Promise<{ warning?: string }>;
+}
+
 /** Plain UI composition. View stays generic to keep the SDK React-free. */
 export interface PluginUI<View = unknown> {
   Provider(props: PluginUIProviderProps<View>): View;
@@ -196,6 +202,8 @@ export interface PluginUI<View = unknown> {
   readonly contributions?: readonly PluginUIContribution<View>[];
   /** Keep an unsent plugin draft reachable when closing an otherwise empty view. */
   useDraftPresence?(sessionId: string): boolean;
+  /** The shell offers the first available alternative to its default archive, unchecked by default. */
+  resolveSessionArchiveOption?(sessionId: string, request: PluginUIHost["request"]): Promise<PluginSessionArchiveOption | null>;
   useComposer?(context: PluginComposerContext): PluginComposerContribution<View>;
   MessageImages?(props: PluginMessageImagesProps): View;
   /** Content rendered by the shell's shared workspace modal. */

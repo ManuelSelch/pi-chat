@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { ProjectWidget, ProjectWidgetDetails, ProjectWidgetTarget } from "../project-widget-contract.js";
+import type { ProjectWidget, ProjectWidgetArchiveResult, ProjectWidgetDetails, ProjectWidgetTarget } from "../project-widget-contract.js";
 import { launchPreview } from "./preview-process.js";
 import { checkoutIdentity, readWidgets, widgetDirectory, type WidgetDefinition } from "./widget-config.js";
 import { availablePort, waitForWidget, widgetHost } from "./widget-readiness.js";
@@ -8,6 +8,7 @@ import { availablePort, waitForWidget, widgetHost } from "./widget-readiness.js"
 const defaultFile = () => process.env.PI_CHAT_PROJECT_WIDGETS_FILE || join(homedir(), ".pi", "pi-chat", "plugins", "browser", "project-widgets.json");
 const maxLogChars = 12_000;
 interface Run {
+  worktree: string;
   status: ProjectWidget["status"];
   url: string | null;
   error: string | null;
@@ -19,15 +20,48 @@ interface Run {
   stop?: Promise<boolean>;
 }
 
-export function createProjectWidgets(getSession: (id: string) => Promise<{ projectPath: string }>, file = defaultFile()) {
+interface ScopedSession {
+  sessionId: string;
+  projectPath: string;
+  saved: boolean;
+  status: "idle" | "running" | "blocked";
+}
+
+export interface WidgetSessionServices {
+  getSession(id: string): Promise<{ projectPath: string }>;
+  getSessions(paths: readonly string[], options: { includeDescendants: boolean }): Promise<ScopedSession[]>;
+  withSessionScope<T>(paths: readonly string[], operation: (scope: {
+    sessions: readonly ScopedSession[];
+    archiveAndClose<R>(ids: readonly string[], action: () => Promise<R>): Promise<R>;
+  }) => Promise<T>, options: { includeDescendants: boolean }): Promise<T>;
+}
+
+const descendants = { includeDescendants: true };
+
+export function createProjectWidgets(services: WidgetSessionServices, file = defaultFile()) {
   const runs = new Map<string, Run>();
   const occupied = new Set<number>();
+  const archiving = new Set<string>();
   let disposed = false;
   const scope = async (sessionId: string) => {
-    try { return await checkoutIdentity((await getSession(sessionId)).projectPath); }
+    try { return await checkoutIdentity((await services.getSession(sessionId)).projectPath); }
     catch { return null; }
   };
   const keyFor = (context: NonNullable<Awaited<ReturnType<typeof scope>>>, id: string) => JSON.stringify([context.repository, context.worktree, id]);
+
+  function worktreeRuns(worktree: string) {
+    return [...runs].filter(([, run]) => run.worktree === worktree && (run.process || run.status === "starting" || run.status === "stopping"));
+  }
+
+  async function isOnlyLiveSession(sessions: readonly ScopedSession[], sessionId: string, worktree: string) {
+    const target = sessions.find(session => session.sessionId === sessionId);
+    if (!target?.saved || target.status !== "idle" || (await checkoutIdentity(target.projectPath)).worktree !== worktree) return false;
+    for (const session of sessions) {
+      if (session.sessionId === sessionId) continue;
+      if (session.projectPath === worktree || (await checkoutIdentity(session.projectPath)).worktree === worktree) return false;
+    }
+    return true;
+  }
 
   async function claimPort(port: WidgetDefinition["port"]) {
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -122,12 +156,12 @@ export function createProjectWidgets(getSession: (id: string) => Promise<{ proje
       const context = await scope(sessionId);
       if (!context || disposed) return false;
       const item = (await readWidgets(file, context.repository).catch(() => [])).find(item => item.id === id);
-      if (!item || disposed) return false;
+      if (!item || disposed || archiving.has(context.worktree)) return false;
       const key = keyFor(context, id);
       const previous = runs.get(key);
       if (previous?.status === "stopping") return false;
       if (previous && (previous.status !== "failed" || previous.process)) return previous.status !== "failed";
-      const run: Run = { status: "starting", url: null, error: null, logs: "", abort: new AbortController() };
+      const run: Run = { worktree: context.worktree, status: "starting", url: null, error: null, logs: "", abort: new AbortController() };
       runs.set(key, run);
       run.task = launch(run, context.worktree, item);
       return true;
@@ -146,6 +180,30 @@ export function createProjectWidgets(getSession: (id: string) => Promise<{ proje
       if (!item) return null;
       const run = runs.get(keyFor(context, id));
       return { command: item.command, cwd: item.cwd, address: `http://${widgetHost}:${run?.port ?? item.port}${item.path}`, logs: run?.logs ?? "" };
+    },
+    async "can-stop-on-archive"({ sessionId }: { sessionId: string }) {
+      const context = await scope(sessionId);
+      if (!context || disposed || archiving.has(context.worktree) || !worktreeRuns(context.worktree).length) return false;
+      try {
+        const sessions = await services.getSessions([context.worktree], descendants);
+        return !disposed && await isOnlyLiveSession(sessions, sessionId, context.worktree);
+      } catch { return false; }
+    },
+    async "archive-and-stop"({ sessionId }: { sessionId: string }): Promise<ProjectWidgetArchiveResult> {
+      const context = await scope(sessionId);
+      if (!context || disposed || archiving.has(context.worktree)) return { status: "unavailable" };
+      const { worktree } = context;
+      archiving.add(worktree);
+      try {
+        return await services.withSessionScope([worktree], async ({ sessions, archiveAndClose }) => {
+          if (disposed || !await isOnlyLiveSession(sessions, sessionId, worktree)) return { status: "unavailable" };
+          try { await archiveAndClose([sessionId], async () => {}); }
+          catch { return { status: "archiveFailed" }; }
+          const results = await Promise.allSettled(worktreeRuns(worktree).map(([key, run]) => stopRun(key, run)));
+          return { status: "archived", stopped: results.every(result => result.status === "fulfilled" && result.value) };
+        }, descendants);
+      } catch { return { status: "unavailable" }; }
+      finally { archiving.delete(worktree); }
     },
     async dispose() {
       disposed = true;

@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { pluginFixtureRequest } from "../../../../../../testing/infra/ui/plugin-client-fixture.js";
-import { MantineProvider } from "@mantine/core";
+import { AppShell, MantineProvider } from "@mantine/core";
 import type { PiClient } from "@manuelselch/pi-sdk";
+import type { PluginUI, PluginUIHost } from "@manuelselch/pi-sdk/plugins";
+import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { initialAppState, type AppState } from "../../../../app/stores/app-state.js";
 import { initialChatState, type ChatState } from "../../../../app/stores/chat-state.js";
 import { RegisteredPlugins } from "../../../../app/plugins/RegisteredPlugins.js";
-import { PluginOverlayOutlet } from "../../../../app/plugins/PluginProvider.js";
+import { HeaderContainer } from "../../../../app/components/HeaderContainer.js";
+import { PluginOverlayOutlet, PluginProvider } from "../../../../app/plugins/PluginProvider.js";
 import { OverlayController, useOverlays } from "../../../../app/overlays/OverlayController.js";
 import { ConfirmDialogProvider } from "../../../../components/confirm/ConfirmDialogProvider.js";
 import { SessionActionsProvider } from "../stores/SessionActionsProvider.js";
@@ -32,7 +35,7 @@ beforeEach(() => {
   chat.serverEndpoint = { endpoint: "ws://test/ws" };
   Object.defineProperty(document, "fonts", { configurable: true, value: { addEventListener: vi.fn(), removeEventListener: vi.fn() } });
   chat.app = { ...initialAppState, viewClosed: false, activeSessionId: "one", tabsKnown: true, connection: "open",
-    tabs: [{ sessionId: "one", title: "One", projectPath: "/repo", projectName: "repo", status: "idle" }],
+    tabs: [{ sessionId: "one", sessionPath: "/sessions/one", title: "One", projectPath: "/repo", projectName: "repo", status: "idle" }],
     catalogue: { projects: [{ path: "/repo", displayPath: "~/repo", name: "repo", exists: true, modified: 0, sessionCount: 1, sessions: [{ path: "/sessions/one", id: "one", title: "One", nameSource: "manual", modified: 0, created: 0, messageCount: 1 }] }] },
     appFeatures: [{ id: "app.restart", group: "app", kind: "action", title: "Restart server", state: { label: "Restart" } }],
   };
@@ -43,13 +46,19 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); delete window.__piChatDeskto
 function Contents() {
   const overlays = useOverlays();
   return <SessionDraftProvider><SessionActionsProvider>
+    <AppShell><HeaderContainer /></AppShell>
     <button onClick={() => overlays.open("quickOpen")}>Open palette</button>
     <PluginOverlayOutlet /><QuickOpenContainer /><ComposerContainer widgetsDocked={false} onHeightChange={() => {}} />
     <output>{JSON.stringify(overlays.state)}</output>
   </SessionActionsProvider></SessionDraftProvider>;
 }
-function mount() {
-  return render(<MantineProvider><ConfirmDialogProvider><RegisteredPlugins><OverlayController><Contents /></OverlayController></RegisteredPlugins></ConfirmDialogProvider></MantineProvider>);
+function mount(plugin?: PluginUI<ReactNode>) {
+  const content = <OverlayController><Contents /></OverlayController>;
+  const host = { activeSessionId: "one", sessions: [], connected: true, request: chat.request } as unknown as PluginUIHost;
+  return render(<MantineProvider><ConfirmDialogProvider>{plugin
+    ? <PluginProvider host={host} plugins={[{ id: "archive-fixture", ui: plugin }]}>{content}</PluginProvider>
+    : <RegisteredPlugins>{content}</RegisteredPlugins>}
+  </ConfirmDialogProvider></MantineProvider>);
 }
 async function openMenu(menu: "composer" | "palette") {
   await act(async () => { await vi.dynamicImportSettled(); });
@@ -65,6 +74,43 @@ async function select(menu: "composer" | "palette", name: string) {
   if (menu === "composer") fireEvent.mouseDown(option);
   else fireEvent.click(option);
 }
+it("uses the same archive option from the header and leaves history untouched on cancel", async () => {
+  const archive = vi.fn(async () => ({}));
+  mount({ Provider: ({ children }) => children, resolveSessionArchiveOption: async () => ({ label: "Also stop Managed Apps in this worktree", archive }) });
+  fireEvent.click(screen.getByRole("button", { name: "Archive current session" }));
+  expect(await screen.findByRole("checkbox", { name: "Also stop Managed Apps in this worktree" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(chat.inbox.archive).not.toHaveBeenCalled();
+  expect(archive).not.toHaveBeenCalled();
+});
+
+it.each(["checked", "unchecked", "cancelled"] as const)("offers a plugin archive option on the existing action (%s)", async choice => {
+  const archive = vi.fn(async () => ({}));
+  const resolveSessionArchiveOption = vi.fn(async () => ({ label: "Also stop Managed Apps in this worktree", archive }));
+  mount({ Provider: ({ children }) => children, resolveSessionArchiveOption });
+  await select("composer", "Archive Session");
+  expect(resolveSessionArchiveOption).toHaveBeenCalledWith("one", expect.any(Function));
+  const checkbox = await screen.findByRole<HTMLInputElement>("checkbox", { name: "Also stop Managed Apps in this worktree" });
+  expect(checkbox.checked).toBe(false);
+  expect(chat.inbox.archive).not.toHaveBeenCalled();
+  if (choice === "checked") fireEvent.click(checkbox);
+  if (choice === "cancelled") {
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(chat.inbox.archive).not.toHaveBeenCalled();
+    expect(archive).not.toHaveBeenCalled();
+    return;
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+  if (choice === "unchecked") {
+    expect(chat.inbox.archive).toHaveBeenCalledExactlyOnceWith("/sessions/one");
+    expect(archive).not.toHaveBeenCalled();
+  } else {
+    expect(chat.inbox.archive).toHaveBeenCalledExactlyOnceWith("/sessions/one", expect.any(Function));
+    await chat.inbox.archive.mock.calls[0]![1]();
+    expect(archive).toHaveBeenCalledOnce();
+  }
+});
+
 for (const menu of ["composer", "palette"] as const) {
   it.each(["New session", "Close Session", "Archive Session", "Open folder…", "Settings"])(`${menu}: runs shared %s`, async name => {
     mount();

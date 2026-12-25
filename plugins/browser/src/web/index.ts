@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { IconBrowser, IconLayoutDashboard } from "@tabler/icons-react";
-import { definePlugin, type PluginUI, type PluginUIProviderProps } from "@manuelselch/pi-sdk/plugins";
+import { definePlugin, type PluginUI, type PluginUIHost, type PluginUIProviderProps } from "@manuelselch/pi-sdk/plugins";
+import { projectWidgetContract } from "../project-widget-contract.js";
 import { useWidgetLinkAction } from "./stores/use-widget-link-action.js";
 import { BrowserProvider, useBrowser } from "./stores/BrowserProvider.js";
 import { usePreviewTabs } from "./stores/use-preview-tabs.js";
@@ -17,6 +18,19 @@ export const browserUI = {
   Provider,
   Overlay: OpenPreviewDialog,
   useOverlayOpen: () => useBrowser().dialogOpen,
+  async resolveSessionArchiveOption(sessionId: string, request: PluginUIHost["request"]) {
+    const target = { sessionId };
+    if (!await request(client => client.plugin(projectWidgetContract)["can-stop-on-archive"](target))) return null;
+    return {
+      label: "Also stop Managed Apps in this worktree",
+      async archive() {
+        const result = await request(client => client.plugin(projectWidgetContract)["archive-and-stop"](target));
+        if (result.status === "unavailable") throw new Error("Could not archive and stop Managed Apps. Check that this is still the only open session in the worktree.");
+        if (result.status === "archiveFailed") throw new Error("Could not finish archiving the session. Managed Apps were not stopped.");
+        return result.stopped ? {} : { warning: "Session archived, but some Managed Apps could not be stopped." };
+      },
+    };
+  },
   widgetLinkActions: [{
     id: "browser.open-widget-link",
     label: "Open in sidebar",

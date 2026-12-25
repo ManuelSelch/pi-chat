@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { existsSync, realpathSync } from "node:fs";
 import { canonicalSessionPath } from "../projects/session-path.js";
 import { validateProjectPath } from "../projects/project-path.js";
@@ -9,7 +9,7 @@ import type { RuntimeAdapter, RuntimeAdapterFactory, RuntimeEvent, RuntimeSnapsh
 import { ProjectSessionService } from "../projects/project-session-service.js";
 import type { ProjectCatalogue } from "../projects/catalogue-types.js";
 import type { RestartService } from "../bootstrap/restart-service.js";
-import type { ScopedSession, SessionScope } from "./session-scope.js";
+import type { ScopedSession, SessionScope, SessionScopeOptions } from "./session-scope.js";
 import { SessionRegistry } from "./session-registry.js";
 import { runFeatureAction, type FeatureCommand } from "./feature-actions.js";
 
@@ -29,6 +29,13 @@ const RELOAD_COMMAND = {
 
 export class SessionBusyError extends Error { readonly code = "sessionBusy"; }
 
+function projectInScope(root: string, path: string, descendants: boolean): boolean {
+  if (root === path) return true;
+  if (!descendants) return false;
+  const child = relative(root, path);
+  return !isAbsolute(child) && child !== ".." && !child.startsWith(`..${sep}`);
+}
+
 export class ChatApplicationService {
   private readonly listeners = new Set<(sessionId: string, event: RuntimeEvent) => void>();
   private readonly sessions: SessionRegistry;
@@ -42,9 +49,10 @@ export class ChatApplicationService {
   private readonly pendingWork = new Map<string, number>();
   private readonly deferredRelocations = new Map<string, { resolveProjectPath: () => Promise<string>; signal: CancellationSignal }>();
   private readonly openingPaths = new Map<string, Promise<string>>();
-  private readonly reservedPaths = new Set<string>();
+  private readonly reservedPaths = new Map<string, boolean>();
   private readonly enteringPaths = new Map<string, number>();
   private readonly scopeGenerations = new Map<string, number>();
+  private readonly descendantScopeGenerations = new Map<string, number>();
   private scopeGeneration = 0;
 
   private canonicalPath(path: string): string {
@@ -52,30 +60,37 @@ export class ChatApplicationService {
   }
 
   private assertPathMutable(path: string): void {
-    if (this.reservedPaths.has(this.canonicalPath(path))) throw new SessionBusyError("That project has a session operation in progress.");
+    const canonical = this.canonicalPath(path);
+    for (const [root, descendants] of this.reservedPaths) {
+      if (projectInScope(root, canonical, descendants)) throw new SessionBusyError("That project has a session operation in progress.");
+    }
   }
 
-  getSessions(projectPaths: readonly string[]): ScopedSession[] {
-    const paths = new Set(projectPaths.map(path => this.canonicalPath(path)));
-    return this.sessions.list().map(({ sessionId }) => ({ sessionId, ...this.getSession(sessionId) }))
-      .filter(session => paths.has(this.canonicalPath(session.projectPath)))
-      .map(session => ({ ...session, projectPath: this.canonicalPath(session.projectPath) }));
+  getSessions(projectPaths: readonly string[], { includeDescendants = false }: SessionScopeOptions = {}): ScopedSession[] {
+    const paths = [...new Set(projectPaths.map(path => this.canonicalPath(path)))];
+    return this.sessions.list().flatMap(({ sessionId }) => {
+      const session = this.getSession(sessionId);
+      const projectPath = this.canonicalPath(session.projectPath);
+      return paths.some(root => projectInScope(root, projectPath, includeDescendants)) ? [{ ...session, sessionId, projectPath }] : [];
+    });
   }
 
-  async withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>): Promise<T> {
+  async withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>, options: SessionScopeOptions = {}): Promise<T> {
     const paths = new Set(projectPaths.map(path => this.canonicalPath(path)));
+    const descendants = options.includeDescendants ?? false;
     for (const path of paths) {
       this.assertPathMutable(path);
-      if (this.enteringPaths.has(path)) throw new SessionBusyError("A session is entering that project.");
+      if ([...this.reservedPaths.keys()].some(target => projectInScope(path, target, descendants))) throw new SessionBusyError("That project has a session operation in progress.");
+      if ([...this.enteringPaths.keys()].some(target => projectInScope(path, target, descendants))) throw new SessionBusyError("A session is entering that project.");
     }
-    const sessions = this.getSessions([...paths]);
+    const sessions = this.getSessions([...paths], options);
     for (const session of sessions) {
       this.assertMutable(session.sessionId);
       if (session.status !== "idle" || this.pendingWork.has(session.sessionId)) throw new SessionBusyError("Stop the current run before changing these sessions.");
     }
     for (const path of paths) {
-      this.reservedPaths.add(path);
-      this.scopeGenerations.set(path, ++this.scopeGeneration);
+      this.reservedPaths.set(path, descendants);
+      (descendants ? this.descendantScopeGenerations : this.scopeGenerations).set(path, ++this.scopeGeneration);
     }
     let active = true;
     let archiving = false;
@@ -434,7 +449,9 @@ export class ChatApplicationService {
     try {
       const path = this.canonicalPath(adapter.snapshot().projectPath);
       this.assertPathMutable(path);
-      if ((this.scopeGenerations.get(path) ?? 0) > generation) throw new SessionBusyError("That project changed while the session was opening. Retry opening it.");
+      const scopeChanged = (this.scopeGenerations.get(path) ?? 0) > generation
+        || [...this.descendantScopeGenerations].some(([root, change]) => change > generation && projectInScope(root, path, true));
+      if (scopeChanged) throw new SessionBusyError("That project changed while the session was opening. Retry opening it.");
     } catch (error) {
       await adapter.dispose();
       throw error;
