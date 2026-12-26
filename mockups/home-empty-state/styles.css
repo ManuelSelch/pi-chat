@@ -130,6 +130,13 @@ body { margin: 0; background: #101011; color: var(--text); }
 .session-preview p { margin: 8px 0 18px; color: var(--quiet); font-size: 13px; }
 .window button:focus-visible { outline: 2px solid #a8b7f4; outline-offset: 3px; }
 
+@media (hover: hover) and (pointer: fine) {
+  .inbox-card[data-status="ready"]:not(:hover):not(:focus-within) :is(.inbox-park, .inbox-archive) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 @container (max-width: 545px) {
   .inbox-card { grid-template-columns: minmax(0, 1fr) 94px; }
   .inbox-open { align-items: start; }

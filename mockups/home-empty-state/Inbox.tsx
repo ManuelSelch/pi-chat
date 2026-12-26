@@ -25,7 +25,7 @@ function SessionCards({ rows, counts, onOpen, onPark, onArchive }: InboxProps & 
     {rows.map(row => {
       const primary = row.branch ?? row.project;
       const showTitle = row.title !== primary && (counts.get(worktreeKey(row)) ?? 0) > 1;
-      return <div className="inbox-card" key={row.title} data-element="Inbox session card">
+      return <div className="inbox-card" key={row.title} data-status={row.status} data-element="Inbox session card">
         <UnstyledButton className="inbox-open" aria-label={`${row.status === 'later' ? 'Resume' : 'Open'} ${primary}${showTitle ? `: ${row.title}` : ''}`} onClick={() => onOpen(row)}>
           <span className="inbox-row-marker" aria-hidden="true"><i className="status-dot" data-status={row.status} /></span>
           <span className="inbox-card-text">
