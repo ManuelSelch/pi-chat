@@ -34,15 +34,15 @@ function SessionCards({ rows, onOpen, onPark, onArchive }: InboxProps) {
       </UnstyledButton>
       <div className="inbox-tools">
         <small>{row.time}</small>
-        {row.status !== 'working' && row.status !== 'later' && <ActionIcon color="gray" size={28} variant="subtle" aria-label={`Move ${row.title} to Later`} onClick={() => onPark(row)}><IconClockPause size={15} /></ActionIcon>}
-        {row.status !== 'working' && <ActionIcon color="gray" size={28} variant="subtle" aria-label={`Archive ${row.title}`} onClick={() => onArchive(row)}><IconArchive size={15} /></ActionIcon>}
+        {row.status !== 'working' && row.status !== 'later' && <ActionIcon color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Move ${row.title} to Later`} onClick={() => onPark(row)}><IconClockPause size={15} /></ActionIcon>}
+        {row.status !== 'working' && <ActionIcon color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Archive ${row.title}`} onClick={() => onArchive(row)}><IconArchive size={15} /></ActionIcon>}
       </div>
     </div>)}
   </div>;
 }
 
-export function Inbox({ rows, ...actions }: InboxProps) {
-  const [workingOpen, setWorkingOpen] = useState(false);
+export function Inbox({ rows, initiallyWorkingOpen = false, ...actions }: InboxProps & { initiallyWorkingOpen?: boolean }) {
+  const [workingOpen, setWorkingOpen] = useState(initiallyWorkingOpen);
   const [laterOpen, setLaterOpen] = useState(false);
   const sections = [
     { id: 'blocked', label: 'Blocked' }, { id: 'ready', label: 'Ready' },

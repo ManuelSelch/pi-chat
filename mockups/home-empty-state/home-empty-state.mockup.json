@@ -1,12 +1,13 @@
 {
   "label": "Home empty state",
-  "revision": "4",
+  "revision": "5",
   "status": "in-review",
   "variants": [{ "value": "focused", "label": "Focused empty state" }],
   "states": [
     { "value": "saved", "label": "One session in Later" },
     { "value": "empty", "label": "No sessions" },
-    { "value": "populated", "label": "Ready, Working, and Later" }
+    { "value": "populated", "label": "Blocked, Ready, Working, and Later" },
+    { "value": "busy", "label": "Eight working sessions" }
   ],
   "toggles": []
 }

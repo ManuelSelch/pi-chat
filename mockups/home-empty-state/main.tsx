@@ -13,12 +13,23 @@ import piMakeLogo from './pi.svg';
 const params = new URLSearchParams(location.search);
 const state = params.get('state');
 const saved: Session = { title: 'Review the settings layout', project: 'pi-chat', branch: 'feat/settings', time: '1d', status: 'later' };
-const initialRows: Session[] = state === 'empty' ? [] : state === 'populated' ? [
+const blocked: Session = { title: 'Approve the preview configuration', project: 'pi-chat', branch: 'feat/preview-config', time: '5m', status: 'blocked' };
+const ready: Session[] = [
   { title: 'Review the project sidebar spacing', project: 'pi-chat', branch: 'feat/projects', time: '8m', status: 'ready' },
   { title: 'Add keyboard navigation to quick open', project: 'pi-chat', branch: 'feat/quick-open', time: '24m', status: 'ready' },
-  { title: 'Run the session lifecycle checks', project: 'pi-chat', branch: 'test/session-lifecycle', time: '2m', status: 'working' },
-  saved,
-] : [saved];
+];
+const working: Session[] = [
+  ['Run the session lifecycle checks', 'test/session-lifecycle', '2m'],
+  ['Index workspace commands', 'feat/command-index', '3m'],
+  ['Check narrow preview layouts', 'fix/narrow-previews', '4m'],
+  ['Trace the project startup flow', 'docs/project-startup', '4m'],
+  ['Update conversation export fixtures', 'test/export-fixtures', '5m'],
+  ['Investigate stale branch indicators', 'fix/branch-indicators', '6m'],
+  ['Run the inbox keyboard tests', 'test/inbox-navigation', '7m'],
+  ['Polish the settings panel', 'feat/settings-panel', '9m'],
+].map(([title, branch, time]) => ({ title, branch, time, project: 'pi-chat', status: 'working' }));
+const initialRows: Session[] = state === 'busy' ? [blocked, ...ready, ...working, saved]
+  : state === 'populated' ? [blocked, ...ready, working[0], saved] : state === 'empty' ? [] : [saved];
 const theme = createTheme({ fontFamily: 'system-ui, sans-serif', defaultRadius: 'md' });
 
 function ProjectsSidebar({ rows, onOpen }: { rows: Session[]; onOpen: (row: Session) => void }) {
@@ -84,7 +95,7 @@ function HomeMockup() {
             <Button variant="default" onClick={() => setSession(null)}>Back to Home</Button>
           </section> : <div className="home-content" data-has-inbox={rows.length > 0}>
             <HomeMasthead />
-            {rows.length > 0 && <Inbox rows={rows} onOpen={openSession} onPark={row => changeStatus(row, 'later')} onArchive={row => setRows(current => current.filter(item => item !== row))} />}
+            {rows.length > 0 && <Inbox rows={rows} initiallyWorkingOpen={state === 'busy'} onOpen={openSession} onPark={row => changeStatus(row, 'later')} onArchive={row => setRows(current => current.filter(item => item !== row))} />}
           </div>}
         </main>
       </div>
