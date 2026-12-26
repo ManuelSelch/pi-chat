@@ -2,12 +2,13 @@ import '@mantine/core/styles.css';
 import './styles.css';
 import '../dev-toolbar/embed.css';
 import { ActionIcon, Button, createTheme, MantineProvider, UnstyledButton } from '@mantine/core';
-import { IconArrowLeft, IconChevronRight, IconClockPause, IconFolder, IconLayoutSidebar, IconLayoutSidebarRight, IconMessageCircle2, IconPlus, IconSettings } from '@tabler/icons-react';
+import { IconArrowLeft, IconChevronRight, IconClockPause, IconFolder, IconLayoutSidebar, IconLayoutSidebarRight, IconSettings } from '@tabler/icons-react';
 import { Agentation } from 'agentation';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { seedAgentationSettings } from '../dev-toolbar/agentation-settings';
 import { Inbox, type Session } from './Inbox';
+import piMakeLogo from './pi.svg';
 
 const params = new URLSearchParams(location.search);
 const state = params.get('state');
@@ -48,11 +49,10 @@ function ProjectsSidebar({ rows, onOpen }: { rows: Session[]; onOpen: (row: Sess
   </aside>;
 }
 
-function EmptyHome({ onNew }: { onNew: () => void }) {
+function EmptyHome() {
   return <section className="empty-home" aria-labelledby="empty-heading" data-element="Home empty state">
-    <div className="empty-mark" aria-hidden="true"><IconMessageCircle2 size={24} stroke={1.55} /></div>
-    <h1 id="empty-heading">No active sessions</h1>
-    <Button className="new-session" leftSection={<IconPlus size={17} stroke={1.8} />} onClick={onNew} data-element="New session action">New session</Button>
+    <img className="empty-mark" src={piMakeLogo} alt="Pi Make" data-element="Pi Make logo" />
+    <h1 id="empty-heading">Let’s cook</h1>
   </section>;
 }
 
@@ -84,9 +84,7 @@ function HomeMockup() {
             <p>Session preview</p>
             <Button variant="default" onClick={() => setSession(null)}>Back to Home</Button>
           </section> : <div className="home-content">
-            {hasActive ? <div className="inbox-toolbar">
-              <ActionIcon size={28} color="gray" variant="light" aria-label="New session" onClick={() => setSession('New session')}><IconPlus size={17} /></ActionIcon>
-            </div> : <EmptyHome onNew={() => setSession('New session')} />}
+            {!hasActive && <EmptyHome />}
             {rows.length > 0 && <Inbox rows={rows} onOpen={openSession} onPark={row => changeStatus(row, 'later')} onArchive={row => setRows(current => current.filter(item => item !== row))} />}
           </div>}
         </main>
