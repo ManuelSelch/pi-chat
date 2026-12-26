@@ -49,18 +49,17 @@ function ProjectsSidebar({ rows, onOpen }: { rows: Session[]; onOpen: (row: Sess
   </aside>;
 }
 
-function EmptyHome() {
-  return <section className="empty-home" aria-labelledby="empty-heading" data-element="Home empty state">
-    <img className="empty-mark" src={piMakeLogo} alt="Pi Make" data-element="Pi Make logo" />
-    <h1 id="empty-heading">Let’s cook</h1>
-  </section>;
+function HomeMasthead() {
+  return <header className="home-masthead" data-element="Home masthead">
+    <img className="home-mark" src={piMakeLogo} alt="Pi Make" data-element="Pi Make logo" />
+    <h1>Let’s cook</h1>
+  </header>;
 }
 
 function HomeMockup() {
   const [showProjects, setShowProjects] = useState(() => !matchMedia('(max-width: 680px)').matches);
   const [rows, setRows] = useState(initialRows);
   const [session, setSession] = useState<string | null>(null);
-  const hasActive = rows.some(row => row.status !== 'later');
   const changeStatus = (row: Session, status: Session['status']) => setRows(current => current.map(item => item === row ? { ...item, status } : item));
   const openSession = (row: Session) => {
     if (row.status === 'later') changeStatus(row, 'ready');
@@ -83,8 +82,8 @@ function HomeMockup() {
             <h1 id="session-title">{session}</h1>
             <p>Session preview</p>
             <Button variant="default" onClick={() => setSession(null)}>Back to Home</Button>
-          </section> : <div className="home-content">
-            {!hasActive && <EmptyHome />}
+          </section> : <div className="home-content" data-has-inbox={rows.length > 0}>
+            <HomeMasthead />
             {rows.length > 0 && <Inbox rows={rows} onOpen={openSession} onPark={row => changeStatus(row, 'later')} onArchive={row => setRows(current => current.filter(item => item !== row))} />}
           </div>}
         </main>
