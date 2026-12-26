@@ -134,6 +134,9 @@ body { margin: 0; background: #101011; color: var(--text); }
   .inbox-open { align-items: start; }
   .inbox-row-marker { height: 19px; }
   .inbox-card-text { display: block; }
+  .inbox-card-meta { gap: 7px; }
+  .inbox-project { flex-basis: auto; max-width: 34%; }
+  .inbox-session-title { color: #c6c6cc; }
   .inbox-tools { grid-template-columns: 28px 28px; margin-right: 5px; }
   .inbox-tools small { display: none; }
   .inbox-park { grid-column: 1; }
