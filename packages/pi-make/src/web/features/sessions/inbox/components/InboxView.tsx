@@ -53,7 +53,7 @@ export function InboxView(p: InboxViewProps) {
     {p.presentation === "drawer" && <Group justify="flex-end"><ActionIcon color="gray" variant="subtle" aria-label="Close sessions" onClick={p.onClose}><IconX size={18} /></ActionIcon></Group>}
     {p.error && <Alert color="red" role="alert">{p.error}</Alert>}
     <ScrollArea className="min-h-0 flex-1">
-      <Group justify="space-between" px={10} py={8}><Text size="10px" c="dimmed" tt="uppercase" lts="0.1em">Projects</Text><Text size="10px" c="dimmed">{projects.size}</Text></Group>
+      <Group justify="space-between" px={10} py={8}><Text size="10px" c="dimmed" tt="uppercase" lts="0.1em">Projects</Text>{projects.size > 0 && <Text size="10px" c="dimmed">{projects.size}</Text>}</Group>
       {[...projects].map(([project, rows]) => <section key={project} aria-label={project} className="mb-3">
         <UnstyledButton display="flex" w="100%" pl={2} pr={8} py={8} style={{ alignItems: "center", gap: 8 }} aria-expanded={!collapsed.has(project)} onClick={() => toggleProject(project)}>
           <IconChevronRight size={12} className={collapsed.has(project) ? "" : "rotate-90"} /><IconFolder size={15} className="shrink-0" />
@@ -61,7 +61,7 @@ export function InboxView(p: InboxViewProps) {
         </UnstyledButton>
         {!collapsed.has(project) && rows.map(item => row(item))}
       </section>)}
-      {!p.rows.length && <Text size="xs" c="dimmed" ta="center" py="xl">No sessions</Text>}
+      {!p.rows.length && <Text size="xs" c="dimmed" px={10} py={6}>No projects yet</Text>}
     </ScrollArea>
     {p.later.length > 0 && <div className="max-h-[37%] shrink-0 overflow-auto border-t border-[var(--mantine-color-default-border)] pt-2">
       <UnstyledButton display="flex" w="100%" pl={2} pr={4} py={8} style={{ alignItems: "center", gap: 8 }} aria-expanded={p.laterOpen} onClick={p.onLaterToggle}>

@@ -9,6 +9,8 @@ export interface InboxRow {
   title: string;
   primaryLabel: string;
   secondaryLabel?: string;
+  worktreeLabel?: string;
+  checkoutSessionTitle?: string;
   project: string;
   branch?: string;
   modified?: number;
@@ -27,8 +29,14 @@ function checkoutConversationCounts(catalogue: ProjectCatalogue, tabs: readonly 
 }
 
 function rowLabels(title: string, worktree: { primary: boolean; branch?: string } | undefined, conversationCount: number) {
-  const branch = worktree?.primary === false ? worktree.branch?.trim() || undefined : undefined;
-  return { primaryLabel: branch ?? title, secondaryLabel: branch && conversationCount > 1 && branch !== title.trim() && title !== "New session" ? title : undefined };
+  const worktreeLabel = worktree?.primary === false ? worktree.branch?.trim() || undefined : undefined;
+  const checkoutSessionTitle = conversationCount > 1 && title.trim() && title.trim() !== worktreeLabel && title !== "New session" ? title : undefined;
+  return {
+    primaryLabel: worktreeLabel ?? title,
+    secondaryLabel: worktreeLabel ? checkoutSessionTitle : undefined,
+    worktreeLabel,
+    checkoutSessionTitle,
+  };
 }
 
 export function historyRows(catalogue: ProjectCatalogue, tabs: readonly Tab[] = []): (InboxRow & { path: string })[] {

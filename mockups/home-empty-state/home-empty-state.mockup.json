@@ -1,7 +1,8 @@
 {
   "label": "Home empty state",
   "revision": "12",
-  "status": "in-review",
+  "status": "approved",
+  "approvedVariant": "focused",
   "variants": [{ "value": "focused", "label": "Focused empty state" }],
   "states": [
     { "value": "saved", "label": "One session in Later" },

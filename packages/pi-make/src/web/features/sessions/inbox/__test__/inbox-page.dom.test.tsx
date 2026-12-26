@@ -8,7 +8,7 @@ afterEach(cleanup);
 const props = (): InboxPageProps => ({
   rows: [
     { key: "blocked", sessionId: "blocked", title: "Decision", primaryLabel: "Decision", project: "Pi", status: "blocked" },
-    { key: "idle", path: "/saved", title: "Review", primaryLabel: "Review", project: "Pi", branch: "feature", status: "idle" },
+    { key: "idle", path: "/saved", title: "Review", primaryLabel: "feature", worktreeLabel: "feature", project: "Pi", branch: "feature", status: "idle" },
     { key: "running", sessionId: "running", title: "Background", primaryLabel: "Background", project: "Pi", status: "running" },
   ],
   later: [{ key: "later", path: "/later", title: "Parked", primaryLabel: "Parked", project: "Pi", status: "idle" }],
@@ -20,16 +20,17 @@ it("shows Blocked and Ready cards and keeps Working and Later collapsed", () => 
   render(<MantineProvider><InboxPage {...p} /></MantineProvider>);
 
   expect(screen.queryByRole("heading", { name: "Inbox" })).toBeNull();
-  expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual(["Blocked", "Ready"]);
-  expect(screen.queryByText("Background")).toBeNull();
+  expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual(["Blocked", "Ready", "Working", "Later"]);
+  expect(within(screen.getByRole("region", { name: "Working" })).queryByRole("button", { name: "Open Background" })).toBeNull();
   expect(screen.getByRole("button", { name: /^Working/ }).getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(screen.getByRole("button", { name: /^Working/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Open Background" }));
+  fireEvent.click(within(screen.getByRole("region", { name: "Working" })).getByRole("button", { name: "Open Background" }));
   expect(p.onOpen).toHaveBeenCalledWith(p.rows[2], false);
   expect(screen.queryByRole("button", { name: "Archive Background" })).toBeNull();
-  expect(screen.queryByText("Parked")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Resume Parked" })).toBeNull();
   expect(screen.getByRole("button", { name: /^Later/ }).getAttribute("aria-expanded")).toBe("false");
-  expect(screen.getByRole("button", { name: "Move Decision to Later" })).toHaveProperty("disabled", true);
+  expect(screen.queryByRole("button", { name: "Move Decision to Later" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Archive Decision" })).toBeNull();
   expect(screen.getByRole("button", { name: "Move Review to Later" })).toHaveProperty("disabled", false);
 
   fireEvent.click(screen.getByRole("button", { name: "Open Review" }));
@@ -40,22 +41,24 @@ it("shows Blocked and Ready cards and keeps Working and Later collapsed", () => 
   expect(p.onLaterToggle).toHaveBeenCalledOnce();
 });
 
-it("emphasizes project and worktree above a small dimmed session name", () => {
-  render(<MantineProvider><InboxPage {...props()} /></MantineProvider>);
+it("leads with the worktree or project and shows titles only to distinguish shared checkouts", () => {
+  const p = props();
+  const review = { ...p.rows[1]!, checkoutSessionTitle: "Review" };
+  render(<MantineProvider><InboxPage {...p} rows={[p.rows[0]!, review, {
+    ...review, key: "implement", title: "Implement", checkoutSessionTitle: "Implement",
+  }, {
+    ...review, key: "solo", title: "Solo", primaryLabel: "feature/solo", worktreeLabel: "feature/solo", checkoutSessionTitle: undefined,
+  }]} /></MantineProvider>);
 
-  const card = screen.getByRole("button", { name: "Open Review" });
-  const project = within(card).getByText("Pi");
-  const branch = within(card).getByText("feature");
-  const session = within(card).getByText("Review");
+  const blocked = screen.getByRole("button", { name: "Open Decision" });
+  expect(within(blocked).getByText("Pi").tagName).toBe("STRONG");
+  expect(within(blocked).queryByText("Decision")).toBeNull();
 
-  expect(project.getAttribute("data-size")).toBe("sm");
-  expect(branch.getAttribute("data-size")).toBe("sm");
-  expect(project.style.fontWeight).toBe("600");
-  expect(branch.style.fontWeight).toBe("600");
-  expect(project.parentElement).toBe(branch.parentElement?.parentElement);
-  expect(session.getAttribute("data-size")).toBe("xs");
-  expect(session.style.color).toBe("var(--mantine-color-dimmed)");
-  expect(card.lastElementChild).toBe(session);
+  const ready = screen.getByRole("button", { name: "Open Review" });
+  expect(within(ready).getByText("feature").tagName).toBe("STRONG");
+  expect(within(ready).getByText("Review")).toBeTruthy();
+  expect(within(screen.getByRole("button", { name: "Open Implement" })).getByText("Implement")).toBeTruthy();
+  expect(within(screen.getByRole("button", { name: "Open Solo" })).queryByText("Solo")).toBeNull();
 });
 
 it("restores parked conversations explicitly and retains archive access", () => {

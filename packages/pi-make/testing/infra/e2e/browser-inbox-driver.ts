@@ -109,7 +109,7 @@ export class BrowserInboxDriver {
   async shouldShowHomeActivity(titles: readonly string[], excluded: readonly string[] = []): Promise<void> {
     const main = this.page.getByRole("region", { name: "Session activity", exact: true });
     await expect(main).toBeVisible();
-    await expect(main.getByRole("heading", { level: 1 })).toHaveCount(0);
+    await expect(main.getByRole("heading", { level: 1, name: "Let’s cook" })).toBeVisible();
     for (const title of titles) await expect(main.getByRole("button", { name: `Open ${title}`, exact: true })).toBeVisible();
     for (const title of excluded) await expect(main.getByRole("button", { name: `Open ${title}`, exact: true })).toHaveCount(0);
     await expect(this.page.getByRole("textbox", { name: "Message Pi" })).not.toBeVisible();
@@ -123,7 +123,14 @@ export class BrowserInboxDriver {
     } finally { release(); }
   }
   async parkFromInbox(title: string): Promise<void> {
-    await this.page.getByRole("main").getByRole("button", { name: `Move ${title} to Later`, exact: true }).click();
+    const main = this.page.getByRole("main");
+    const open = main.getByRole("button", { name: `Open ${title}`, exact: true });
+    const park = main.getByRole("button", { name: `Move ${title} to Later`, exact: true });
+    await main.getByRole("heading", { level: 1, name: "Let’s cook" }).hover();
+    await expect(park).toHaveCSS("opacity", "0");
+    await open.hover();
+    await expect(park).toHaveCSS("opacity", "1");
+    await park.click();
     await expect(this.page.getByRole("main").getByRole("button", { name: `Open ${title}`, exact: true })).toHaveCount(0);
   }
   async finishResponse(title: string): Promise<void> {

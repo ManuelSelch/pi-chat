@@ -1,2 +1,7 @@
-.page { max-width: 1040px; margin: 0 auto; padding: 28px 42px; }
-@media (max-width: 760px) { .page { padding: 22px 18px; } }
+.page { position: relative; max-width: 900px; margin-inline: auto; padding: 24px clamp(16px, 3vw, 42px) 36px; }
+.masthead { margin: 3px auto 28px; text-align: center; }
+.masthead h1 { margin: 0; font-size: clamp(25px, 2.1vw, 31px); font-weight: 620; line-height: 1.24; letter-spacing: -.035em; }
+.logo { display: block; margin: 0 auto 6px; }
+.page:has(.activity:empty) .masthead { margin-top: clamp(44px, 20vh, 280px); }
+.page:has(.activity:empty) .logo { width: 74px; height: 74px; }
+.commands { position: absolute; inset-block-start: 24px; inset-inline-end: clamp(16px, 3vw, 42px); max-width: 30%; }

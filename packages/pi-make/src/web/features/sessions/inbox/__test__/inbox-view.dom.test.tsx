@@ -81,7 +81,8 @@ it("omits empty project groups and empty Later without adding search or branding
   expect(screen.queryAllByRole("region")).toHaveLength(0);
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("button", { name: /^Later/ })).toBeNull();
-  expect(screen.getByText("No sessions")).toBeTruthy();
+  expect(screen.getByText("No projects yet")).toBeTruthy();
+  expect(screen.queryByText("0")).toBeNull();
   expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
 });
 
