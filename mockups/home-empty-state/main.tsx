@@ -15,17 +15,17 @@ const state = params.get('state');
 const saved: Session = { title: 'Review the settings layout', project: 'pi-chat', branch: 'feat/settings', time: '1d', status: 'later' };
 const blocked: Session = { title: 'Approve the preview configuration', project: 'pi-chat', branch: 'feat/preview-config', time: '5m', status: 'blocked' };
 const ready: Session[] = [
-  { title: 'Review the project sidebar spacing', project: 'pi-chat', branch: 'feat/projects', time: '8m', status: 'ready' },
+  { title: 'Review the project sidebar spacing', project: 'pi-chat', time: '8m', status: 'ready' },
   { title: 'Add keyboard navigation to quick open', project: 'pi-chat', branch: 'feat/quick-open', time: '24m', status: 'ready' },
 ];
 const working: Session[] = [
-  ['Run the session lifecycle checks', 'test/session-lifecycle', '2m'],
+  ['Implement session lifecycle checks', 'test/session-lifecycle', '2m'],
   ['Index workspace commands', 'feat/command-index', '3m'],
   ['Check narrow preview layouts', 'fix/narrow-previews', '4m'],
   ['Trace the project startup flow', 'docs/project-startup', '4m'],
   ['Update conversation export fixtures', 'test/export-fixtures', '5m'],
   ['Investigate stale branch indicators', 'fix/branch-indicators', '6m'],
-  ['Run the inbox keyboard tests', 'test/inbox-navigation', '7m'],
+  ['Review session lifecycle checks', 'test/session-lifecycle', '7m'],
   ['Polish the settings panel', 'feat/settings-panel', '9m'],
 ].map(([title, branch, time]) => ({ title, branch, time, project: 'pi-chat', status: 'working' }));
 const initialRows: Session[] = state === 'busy' ? [blocked, ...ready, ...working, saved]

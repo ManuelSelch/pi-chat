@@ -1,11 +1,11 @@
 import { ActionIcon, UnstyledButton } from '@mantine/core';
-import { IconAlertCircle, IconArchive, IconChevronRight, IconCircleCheck, IconClockPause, IconGitBranch, IconLoader2 } from '@tabler/icons-react';
+import { IconAlertCircle, IconArchive, IconChevronRight, IconCircleCheck, IconClockPause, IconLoader2 } from '@tabler/icons-react';
 import { useState } from 'react';
 
 export type Session = {
   title: string;
   project: string;
-  branch: string;
+  branch?: string;
   time: string;
   status: 'blocked' | 'ready' | 'working' | 'later';
 };
@@ -18,32 +18,42 @@ type InboxProps = {
 };
 
 const statusIcons = { blocked: IconAlertCircle, ready: IconCircleCheck, working: IconLoader2, later: IconClockPause };
+const worktreeKey = (row: Session) => JSON.stringify([row.project, row.branch ?? null]);
 
-function SessionCards({ rows, onOpen, onPark, onArchive }: InboxProps) {
+function SessionCards({ rows, counts, onOpen, onPark, onArchive }: InboxProps & { counts: Map<string, number> }) {
   return <div className="inbox-cards">
-    {rows.map(row => <div className="inbox-card" key={row.title} data-element="Inbox session card">
-      <UnstyledButton className="inbox-open" aria-label={`${row.status === 'later' ? 'Resume' : 'Open'} ${row.title}`} onClick={() => onOpen(row)}>
-        <i className="status-dot" data-status={row.status} aria-hidden="true" />
-        <span className="inbox-card-text">
-          <strong className="inbox-session-title">{row.title}</strong>
-          <span className="inbox-card-meta">
-            <span className="inbox-project">{row.project}</span>
-            <span className="inbox-branch"><IconGitBranch size={13} aria-hidden="true" /><span>{row.branch}</span></span>
+    {rows.map(row => {
+      const primary = row.branch ?? row.project;
+      const showTitle = row.title !== primary && (counts.get(worktreeKey(row)) ?? 0) > 1;
+      return <div className="inbox-card" key={row.title} data-element="Inbox session card">
+        <UnstyledButton className="inbox-open" aria-label={`${row.status === 'later' ? 'Resume' : 'Open'} ${primary}${showTitle ? `: ${row.title}` : ''}`} onClick={() => onOpen(row)}>
+          <i className="status-dot" data-status={row.status} aria-hidden="true" />
+          <span className="inbox-card-text">
+            <strong className="inbox-primary">{primary}</strong>
+            <span className="inbox-card-meta">
+              {row.branch && <span className="inbox-project">{row.project}</span>}
+              {showTitle && <span className="inbox-session-title">{row.title}</span>}
+            </span>
           </span>
-        </span>
-      </UnstyledButton>
-      <div className="inbox-tools">
-        <small>{row.time}</small>
-        {row.status !== 'working' && row.status !== 'later' && <ActionIcon color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Move ${row.title} to Later`} onClick={() => onPark(row)}><IconClockPause size={15} /></ActionIcon>}
-        {row.status !== 'working' && <ActionIcon color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Archive ${row.title}`} onClick={() => onArchive(row)}><IconArchive size={15} /></ActionIcon>}
-      </div>
-    </div>)}
+        </UnstyledButton>
+        <div className="inbox-tools">
+          <small>{row.time}</small>
+          {row.status !== 'working' && row.status !== 'later' && <ActionIcon color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Move ${row.title} to Later`} onClick={() => onPark(row)}><IconClockPause size={15} /></ActionIcon>}
+          {row.status !== 'working' && <ActionIcon color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Archive ${row.title}`} onClick={() => onArchive(row)}><IconArchive size={15} /></ActionIcon>}
+        </div>
+      </div>;
+    })}
   </div>;
 }
 
 export function Inbox({ rows, initiallyWorkingOpen = false, ...actions }: InboxProps & { initiallyWorkingOpen?: boolean }) {
   const [workingOpen, setWorkingOpen] = useState(initiallyWorkingOpen);
   const [laterOpen, setLaterOpen] = useState(false);
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const key = worktreeKey(row);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
   const sections = [
     { id: 'blocked', label: 'Blocked' }, { id: 'ready', label: 'Ready' },
     { id: 'working', label: 'Working', open: workingOpen, toggle: setWorkingOpen },
@@ -65,10 +75,10 @@ export function Inbox({ rows, initiallyWorkingOpen = false, ...actions }: InboxP
           <h2><UnstyledButton className="inbox-heading inbox-toggle" aria-expanded={section.open} aria-controls={`inbox-${id}`} onClick={() => section.toggle(!section.open)}>
             {heading}<IconChevronRight className="chevron inbox-chevron" size={15} aria-hidden="true" />
           </UnstyledButton></h2>
-          <div id={`inbox-${id}`} hidden={!section.open}><SessionCards rows={matching} {...actions} /></div>
+          <div id={`inbox-${id}`} hidden={!section.open}><SessionCards rows={matching} counts={counts} {...actions} /></div>
         </> : <>
           <h2 className="inbox-heading">{heading}</h2>
-          <SessionCards rows={matching} {...actions} />
+          <SessionCards rows={matching} counts={counts} {...actions} />
         </>}
       </section>;
     })}

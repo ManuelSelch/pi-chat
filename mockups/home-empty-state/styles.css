@@ -107,19 +107,15 @@ body { margin: 0; background: #101011; color: var(--text); }
 .status-dot[data-status="working"] { background: var(--working); }
 .status-dot[data-status="blocked"] { background: var(--blocked); }
 .status-dot[data-status="later"] { background: var(--later); }
-.inbox-card-text { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) min(39%, 226px); gap: 10px; align-items: center; }
-.inbox-session-title {
-  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 13px; line-height: 19px; font-weight: 600;
-}
+.inbox-card-text { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); gap: 12px; align-items: center; }
+.inbox-primary { min-width: 0; font-size: 13px; line-height: 19px; font-weight: 650; }
 .inbox-card-meta {
-  display: flex; align-items: center; min-width: 0; gap: 8px;
+  display: flex; align-items: center; min-width: 0; gap: 10px;
   color: var(--quiet); font-size: 11px; line-height: 16px;
 }
-.inbox-project, .inbox-branch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inbox-project { flex-shrink: 0; }
-.inbox-branch { min-width: 0; display: inline-flex; align-items: center; gap: 4px; }
-.inbox-branch svg { flex-shrink: 0; }
+.inbox-primary, .inbox-project, .inbox-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-project { flex-shrink: 0; max-width: 36%; }
+.inbox-session-title { min-width: 0; }
 .inbox-tools { display: flex; align-items: center; gap: 3px; margin: 0 9px 0 5px; }
 .inbox-tools small { margin-right: 5px; color: var(--quiet); font-size: 11px; font-variant-numeric: tabular-nums; }
 .session-preview p { margin: 8px 0 18px; color: var(--quiet); font-size: 13px; }
