@@ -1,5 +1,5 @@
 prepare:
-  command: [npm, ci, --ignore-scripts]
+  command: [npm, ci, --ignore-scripts, --include=dev]
   cwd: .
   timeoutSeconds: 300
 suites:
@@ -24,7 +24,7 @@ suites:
     timeoutSeconds: 300
     auto: after-agent
   unit:
-    command: [npm, test]
+    command: [env, NODE_ENV=test, npm, test]
     cwd: .
     timeoutSeconds: 300
     auto: after-agent
@@ -36,7 +36,7 @@ suites:
       typecheck:
         command: [npm, run, typecheck:packages]
       tests:
-        command: [npm, run, test:packages]
+        command: [env, NODE_ENV=test, npm, run, test:packages]
       artifacts:
         command: [npm, run, verify:packages]
       protocol:

@@ -269,7 +269,7 @@ export class WorktreeHostDriver {
     this.captureBaseline();
   }
 
-  async givenLifecycleCheckout(options: { saved?: boolean; committedChange?: boolean; merged?: boolean; siblingSessions?: number; busySibling?: boolean; dirty?: "source" | "primary"; conflict?: boolean; locked?: boolean }): Promise<void> {
+  async givenLifecycleCheckout(options: { saved?: boolean; committedChange?: boolean; merged?: boolean; siblingSessions?: number; busySibling?: boolean; dirty?: "source" | "primary"; diverged?: boolean; conflict?: boolean; locked?: boolean }): Promise<void> {
     this.lifecyclePath = join(this.root, "feature");
     git(this.repo, ["worktree", "add", "-b", this.featureBranch, this.lifecyclePath]);
     this.lifecyclePath = realpathSync(this.lifecyclePath);
@@ -279,8 +279,8 @@ export class WorktreeHostDriver {
       git(this.lifecyclePath, ["commit", "-m", "feature change"]);
     }
     this.sourceHead = git(this.lifecyclePath, ["rev-parse", "HEAD"]);
-    if (options.conflict) {
-      writeFileSync(join(this.repo, "README.md"), "primary change\n");
+    if (options.conflict || options.diverged) {
+      writeFileSync(join(this.repo, options.conflict ? "README.md" : "primary.txt"), "primary change\n");
       git(this.repo, ["add", "."]);
       git(this.repo, ["commit", "-m", "primary change"]);
     }
@@ -357,6 +357,13 @@ export class WorktreeHostDriver {
     assert.equal(git(this.repo, ["merge-base", "--is-ancestor", this.sourceHead, "HEAD"]), "");
     assert.equal(readFileSync(join(this.repo, "feature.txt"), "utf8"), "feature change\n");
     assert.equal(this.meaningfulStatus(this.repo), "");
+  }
+  shouldHaveMergeCommitInto(target: string): void {
+    assert.equal(git(this.repo, ["rev-parse", "HEAD^2"]), this.sourceHead);
+    assert.equal(git(this.repo, ["log", "-1", "--format=%s"]), `Merge ${this.featureBranch} into ${target}`);
+  }
+  shouldHaveFastForwarded(): void {
+    assert.equal(git(this.repo, ["rev-parse", "HEAD"]), this.sourceHead);
   }
   async shouldHaveClosedAndArchivedSessions(scope: "current" | "all"): Promise<void> {
     assert.equal(this.outcome, undefined, this.lastFailureMessage);

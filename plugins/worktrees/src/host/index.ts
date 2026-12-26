@@ -146,7 +146,7 @@ export function createWorktreesHost(services: WorktreesServices, git: WorktreesG
         return await services.withSessionScope([details.expected.sourcePath, details.expected.targetPath], async scope => {
           const ids = remove ? scope.sessions.filter(entry => entry.projectPath === details.expected.sourcePath).map(entry => entry.sessionId) : [sessionId];
           await scope.archiveAndClose(ids, async () => {
-            await git.merge(details.expected);
+            await git.merge(details.expected, details.sourceBranch);
             if (!remove) return;
             try { await git.remove(details.expected, false); }
             catch { throw new GitFailure("The branch was merged, but removing the worktree failed. The worktree and sessions are kept.", "cleanup-failed"); }

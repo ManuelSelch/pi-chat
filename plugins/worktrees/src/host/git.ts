@@ -38,7 +38,7 @@ export interface WorktreesGit {
   inspect(projectPath: string): Promise<Omit<WorktreeInspection, "sessions" | "busy">>;
   inspectPush(projectPath: string): Promise<Omit<WorktreePushInspection, "busy">>;
   push(expected: WorktreePushIdentity, remote: string | undefined, setUpstream: boolean): Promise<WorktreePushValue>;
-  merge(expected: WorktreeIdentity): Promise<void>;
+  merge(expected: WorktreeIdentity, sourceBranch: string): Promise<void>;
   remove(expected: WorktreeIdentity, discard: boolean): Promise<void>;
 }
 
@@ -162,9 +162,10 @@ export function createWorktreesGit(): WorktreesGit {
           expected: { sourcePath, sourceHead, targetPath, targetBranch, targetHead } };
       } catch (error) { throw classify(error); }
     },
-    async merge(expected) {
+    async merge(expected, sourceBranch) {
       try {
-        await run(expected.targetPath, ["merge", "--no-edit", "--no-autostash", expected.sourceHead]);
+        const subject = `Merge ${sourceBranch} into ${expected.targetBranch}`;
+        await run(expected.targetPath, ["merge", "--no-edit", "--no-autostash", "-m", subject, expected.sourceHead]);
       } catch (error) {
         const conflicts = await run(expected.targetPath, ["ls-files", "-u"]);
         const mergeHead = (await run(expected.targetPath, ["rev-parse", "--git-path", "MERGE_HEAD"])).trim();
