@@ -1,6 +1,6 @@
 {
   "label": "Home empty state",
-  "revision": "6",
+  "revision": "7",
   "status": "in-review",
   "variants": [{ "value": "focused", "label": "Focused empty state" }],
   "states": [

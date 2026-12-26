@@ -27,7 +27,7 @@ function SessionCards({ rows, counts, onOpen, onPark, onArchive }: InboxProps & 
       const showTitle = row.title !== primary && (counts.get(worktreeKey(row)) ?? 0) > 1;
       return <div className="inbox-card" key={row.title} data-element="Inbox session card">
         <UnstyledButton className="inbox-open" aria-label={`${row.status === 'later' ? 'Resume' : 'Open'} ${primary}${showTitle ? `: ${row.title}` : ''}`} onClick={() => onOpen(row)}>
-          <i className="status-dot" data-status={row.status} aria-hidden="true" />
+          <span className="inbox-row-marker" aria-hidden="true"><i className="status-dot" data-status={row.status} /></span>
           <span className="inbox-card-text">
             <strong className="inbox-primary">{primary}</strong>
             <span className="inbox-card-meta">
@@ -38,8 +38,8 @@ function SessionCards({ rows, counts, onOpen, onPark, onArchive }: InboxProps & 
         </UnstyledButton>
         <div className="inbox-tools">
           <small>{row.time}</small>
-          {row.status !== 'working' && row.status !== 'later' && <ActionIcon color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Move ${row.title} to Later`} onClick={() => onPark(row)}><IconClockPause size={15} /></ActionIcon>}
-          {row.status !== 'working' && <ActionIcon color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Archive ${row.title}`} onClick={() => onArchive(row)}><IconArchive size={15} /></ActionIcon>}
+          {row.status !== 'working' && row.status !== 'later' && <ActionIcon className="inbox-park" color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Move ${row.title} to Later`} onClick={() => onPark(row)}><IconClockPause size={15} /></ActionIcon>}
+          {row.status !== 'working' && <ActionIcon className="inbox-archive" color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Archive ${row.title}`} onClick={() => onArchive(row)}><IconArchive size={15} /></ActionIcon>}
         </div>
       </div>;
     })}
