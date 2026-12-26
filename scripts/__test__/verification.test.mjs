@@ -38,6 +38,14 @@ test('local and CI verification run the same lockfile-pinned architecture check'
   assert.match(workflow, /\n      - run: npm run verify:architecture\n/);
 });
 
+test('local test suites do not inherit production mode from the desktop app', async () => {
+  const pipeline = await readFile(new URL('../../.pi/pipeline.yaml', import.meta.url), 'utf8');
+
+  assert.match(pipeline, /^prepare:\n  command: \[npm, ci, --ignore-scripts, --include=dev\]/);
+  assert.match(pipeline, /\n  unit:\n    command: \[env, NODE_ENV=test, npm, test\]/);
+  assert.match(pipeline, /\n      tests:\n        command: \[env, NODE_ENV=test, npm, run, test:packages\]/);
+});
+
 test('SDK artifact verification packs existing output without invoking prepack builds', async () => {
   const source = await readFile(new URL('../../packages/pi-sdk-typescript/scripts/verify-package.mjs', import.meta.url), 'utf8');
 
