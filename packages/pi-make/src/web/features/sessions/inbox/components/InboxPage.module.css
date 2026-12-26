@@ -17,8 +17,9 @@
 .section[data-status="working"] { --status: var(--mantine-color-orange-6); }
 .section[data-status="later"] { --status: var(--pi-status-later); }
 .section h2 { margin: 0; }
-.heading {
-  display: grid; grid-template-columns: var(--marker-width) minmax(0, 1fr) 24px 15px;
+/* Keep the shared marker inset ahead of Mantine's UnstyledButton reset. */
+.section .heading {
+  display: grid; grid-template-columns: var(--marker-width) minmax(0, 1fr) 24px;
   align-items: center; gap: var(--label-gap); width: 100%; min-height: 40px;
   padding: 3px var(--left-inset); font-size: 13px; font-weight: 600; line-height: 1.2;
 }
@@ -31,16 +32,14 @@
   padding: 3px 4px; border-radius: 6px; background: var(--mantine-color-default);
   color: var(--muted); text-align: center; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.chevron { color: var(--muted); }
-[aria-expanded="true"] > .chevron { transform: rotate(90deg); }
 .cards { border-top: 1px solid var(--line); }
 .card {
-  min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 103px; align-items: center;
+  min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center;
   background: color-mix(in srgb, var(--mantine-color-default) 64%, var(--canvas));
 }
 .card + .card { border-top: 1px solid var(--line); }
 .card:hover, .card:focus-within { background: var(--mantine-color-default-hover); }
-.open {
+.card > .open {
   min-width: 0; min-height: 36px; display: grid; grid-template-columns: var(--marker-width) minmax(0, 1fr);
   align-items: center; gap: var(--label-gap); padding: 5px 6px 5px var(--left-inset);
   border-radius: 5px; text-align: left;
@@ -52,7 +51,7 @@
 .checkout, .project, .sessionName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project { flex: 0 0 min(34%, 92px); }
 .sessionName { min-width: 0; }
-.tools { display: grid; grid-template-columns: 28px 28px minmax(0, 1fr); gap: 3px; align-items: center; margin-inline: 5px 9px; }
+.tools { display: grid; grid-template-columns: 28px 28px minmax(24px, max-content); gap: 3px; align-items: center; margin-inline: 5px 9px; }
 .time { grid-column: 3; color: var(--muted); text-align: right; white-space: nowrap; font-size: 11px; font-variant-numeric: tabular-nums; }
 .park { grid-column: 1; }
 .archive { grid-column: 2; }
@@ -66,8 +65,7 @@
 }
 
 @container (max-width: 545px) {
-  .card { grid-template-columns: minmax(0, 1fr) 94px; }
-  .open { align-items: start; }
+  .card > .open { align-items: start; }
   .marker { height: 19px; }
   .cardText { display: block; }
   .metadata { gap: 7px; }
