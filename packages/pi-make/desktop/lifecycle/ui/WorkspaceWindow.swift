@@ -21,8 +21,8 @@ import WebKit
         config.userContentController.addScriptMessageHandler(DiagnosticsBridge(origin: origin, read: { await runtime.diagnostics() }),
                                                              contentWorld: .page, name: "piChatDiagnostics")
         web = WKWebView(frame: .zero, configuration: config)
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 760),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window = WorkspaceNativeWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 760),
+                                       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init()
         web.configuration.userContentController.addScriptMessageHandler(FolderPickerBridge(origin: origin,
             managedServerID: { await runtime.managedServerID() },
