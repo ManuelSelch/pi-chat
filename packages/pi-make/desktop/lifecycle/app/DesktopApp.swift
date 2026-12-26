@@ -216,7 +216,7 @@ import AppKit
                     try await runtime.replace(with: candidate)
                     try Data(candidate.uuidString.utf8).write(to: runtime.config.currentFile, options: .atomic)
                     workspace.open(resuming: path)
-                    workspace.status("Pi Make updated")
+                    workspace.status(nil)
                     runtime.discard(previous)
                 } catch {
                     // Restore through the same verified controller; never delete a build unless its process was replaced.
