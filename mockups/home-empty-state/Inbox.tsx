@@ -38,8 +38,8 @@ function SessionCards({ rows, counts, onOpen, onPark, onArchive }: InboxProps & 
         </UnstyledButton>
         <div className="inbox-tools">
           <small>{row.time}</small>
-          {row.status !== 'working' && row.status !== 'later' && <ActionIcon className="inbox-park" color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Move ${row.title} to Later`} onClick={() => onPark(row)}><IconClockPause size={15} /></ActionIcon>}
-          {row.status !== 'working' && <ActionIcon className="inbox-archive" color="gray" size={28} variant="subtle" disabled={row.status === 'blocked'} aria-label={`Archive ${row.title}`} onClick={() => onArchive(row)}><IconArchive size={15} /></ActionIcon>}
+          {row.status === 'ready' && <ActionIcon className="inbox-park" color="gray" size={28} variant="subtle" aria-label={`Move ${row.title} to Later`} onClick={() => onPark(row)}><IconClockPause size={15} /></ActionIcon>}
+          {(row.status === 'ready' || row.status === 'later') && <ActionIcon className="inbox-archive" color="gray" size={28} variant="subtle" aria-label={`Archive ${row.title}`} onClick={() => onArchive(row)}><IconArchive size={15} /></ActionIcon>}
         </div>
       </div>;
     })}
