@@ -82,6 +82,21 @@ export class BrowserInboxDriver {
     await expect(this.page.getByRole("main").getByRole("button", { name: "New session", exact: true })).toHaveCount(0);
     await expect(this.page.getByRole("main").getByRole("button", { name: "Open folder", exact: true })).toHaveCount(0);
   }
+  async shouldAlignHomeStatusMarkers(readyTitle: string): Promise<void> {
+    const activity = this.page.getByRole("region", { name: "Session activity", exact: true });
+    const ready = activity.getByRole("region", { name: "Ready", exact: true });
+    const later = activity.getByRole("region", { name: "Later", exact: true });
+    const icon = (section: Locator) => section.getByRole("heading").locator("svg").first();
+    const dot = ready.getByRole("button", { name: `Open ${readyTitle}`, exact: true }).getByRole("img", { name: "Ready" });
+    const centerX = (marker: Locator) => marker.evaluate(element => {
+      const { x, width } = element.getBoundingClientRect();
+      return x + width / 2;
+    });
+
+    const readyX = await centerX(icon(ready));
+    expect(await centerX(icon(later)), "Later and Ready heading icons").toBeCloseTo(readyX);
+    expect(await centerX(dot), "Ready row dot and heading icon").toBeCloseTo(readyX);
+  }
   async shouldHaveStatus(title: string, status: "Working" | "Ready" | "Needs you"): Promise<void> {
     const row = this.panel().getByRole("button", { name: `Open ${title}`, exact: true });
     await expect(row).toBeVisible();

@@ -17,7 +17,8 @@
 .section[data-status="working"] { --status: var(--mantine-color-orange-6); }
 .section[data-status="later"] { --status: var(--pi-status-later); }
 .section h2 { margin: 0; }
-.heading {
+/* Keep the shared marker inset ahead of Mantine's UnstyledButton reset. */
+.section .heading {
   display: grid; grid-template-columns: var(--marker-width) minmax(0, 1fr) 24px 15px;
   align-items: center; gap: var(--label-gap); width: 100%; min-height: 40px;
   padding: 3px var(--left-inset); font-size: 13px; font-weight: 600; line-height: 1.2;
@@ -40,7 +41,7 @@
 }
 .card + .card { border-top: 1px solid var(--line); }
 .card:hover, .card:focus-within { background: var(--mantine-color-default-hover); }
-.open {
+.card > .open {
   min-width: 0; min-height: 36px; display: grid; grid-template-columns: var(--marker-width) minmax(0, 1fr);
   align-items: center; gap: var(--label-gap); padding: 5px 6px 5px var(--left-inset);
   border-radius: 5px; text-align: left;
@@ -67,7 +68,7 @@
 
 @container (max-width: 545px) {
   .card { grid-template-columns: minmax(0, 1fr) 94px; }
-  .open { align-items: start; }
+  .card > .open { align-items: start; }
   .marker { height: 19px; }
   .cardText { display: block; }
   .metadata { gap: 7px; }
