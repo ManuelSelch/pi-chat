@@ -53,14 +53,8 @@ export class WebSocketTransport {
   withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>, options?: SessionScopeOptions): Promise<T> {
     return this.chat.withSessionScope(projectPaths, scope => operation({
       sessions: scope.sessions.map(session => ({ ...session, sessionId: this.publisher.wireId(session.sessionId) })),
-      archiveAndClose: async (ids, action) => {
-        const result = await scope.archiveAndClose(ids.map(id => this.publisher.rawId(id)), action);
-        this.publisher.inventoryChanged();
-        // Archiving hides saved history and a removal deletes a checkout, so the catalogue must rescan instead of reusing a cached scan.
-        void this.publisher.refreshProjects().catch(() => undefined);
-        return result;
-      },
-    }), options);
+      archiveAndClose: (ids, action) => scope.archiveAndClose(ids.map(id => this.publisher.rawId(id)), action),
+    }), options, archives => this.publisher.scopedArchiveCompleted(archives));
   }
   sessionKey(sessionId: string): string {
     return this.chat.captureSnapshot(this.publisher.rawId(sessionId)).sessionId;

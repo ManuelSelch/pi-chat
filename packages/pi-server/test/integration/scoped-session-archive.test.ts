@@ -21,15 +21,19 @@ let server: PiServer;
 let client: PiClient;
 let root: string;
 let sessionPath: string;
+let listAll: () => Promise<void>;
 
 beforeEach(async () => {
+  listAll = async () => {};
   root = await mkdtemp(join(tmpdir(), "scoped-archive-"));
   const project = join(root, "project");
   const sessions = join(root, "sessions");
   await mkdir(project, { recursive: true });
   await mkdir(sessions, { recursive: true });
   sessionPath = join(sessions, "one.jsonl");
+  const siblingPath = join(sessions, "two.jsonl");
   await writeFile(sessionPath, JSON.stringify({ type: "session", id: "one", cwd: project }) + "\n");
+  await writeFile(siblingPath, JSON.stringify({ type: "session", id: "two", cwd: project }) + "\n");
   const runtime = new FakeRuntimeAdapter("one");
   const snapshot = runtime.snapshot.bind(runtime);
   vi.spyOn(runtime, "snapshot").mockImplementation(() => ({ ...snapshot(), projectPath: project, sessionPath }));
@@ -53,7 +57,14 @@ beforeEach(async () => {
     pluginRpcContracts: [contract],
     catalogue: {
       homeDirectory: null, sessionsDirectory: sessions, metadataFile: join(root, "metadata.json"),
-      lister: { listAll: async () => [{ path: sessionPath, id: "one", cwd: project, modified: new Date(), created: new Date(), messageCount: 1 }] },
+      lister: { listAll: async () => {
+        await listAll();
+        const date = new Date();
+        return [
+          { path: sessionPath, id: "one", cwd: project, modified: date, created: date, messageCount: 1 },
+          { path: siblingPath, id: "two", cwd: project, modified: date, created: date, messageCount: 1 },
+        ];
+      } },
     },
   });
   server.httpServer.listen(0, "127.0.0.1");
@@ -71,14 +82,32 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-test("a scoped archive closes sessions and republishes the catalogue with them marked archived", async () => {
+test("a scoped archive marks saved history archived before publishing closure, even while the rescan is blocked", async () => {
   const canonical = await realpath(sessionPath);
-  const archivedAt = () => client.getState().catalogue.projects.flatMap(project => project.sessions).find(session => session.path === canonical)?.archivedAt;
-  await expect.poll(archivedAt).toBeUndefined();
+  const project = () => client.getState().catalogue.projects.find(project => project.sessions.some(session => session.path === canonical));
+  const saved = () => project()?.sessions.find(session => session.path === canonical);
+  await expect.poll(saved).toMatchObject({ id: "one" });
+  expect(saved()?.archivedAt).toBeUndefined();
 
-  const result = await client.plugin(contract).archive({ projectPath: join(root, "project") });
+  const scan = Promise.withResolvers<void>();
+  const blockedScan = vi.fn(() => scan.promise);
+  listAll = blockedScan;
+  const archiveAtClosure: (number | undefined)[] = [];
+  const unsubscribe = client.subscribe(({ inventory }) => {
+    if (!inventory.length) archiveAtClosure.push(saved()?.archivedAt);
+  });
+  try {
+    const result = await client.plugin(contract).archive({ projectPath: join(root, "project") });
 
-  expect(result).toEqual({ closed: 1 });
-  expect(client.getState().inventory).toEqual([]);
-  await expect.poll(archivedAt).toBeDefined();
+    expect(result).toEqual({ closed: 1 });
+    expect(client.getState().inventory).toEqual([]);
+    expect(archiveAtClosure[0]).toEqual(expect.any(Number));
+    expect(saved()?.archivedAt).toEqual(expect.any(Number));
+    expect(project()?.sessions.find(session => session.id === "two")?.archivedAt).toBeUndefined();
+    expect(project()?.sessionCount).toBe(1);
+    await expect.poll(() => blockedScan.mock.calls.length).toBeGreaterThan(0);
+  } finally {
+    unsubscribe();
+    scan.resolve();
+  }
 });

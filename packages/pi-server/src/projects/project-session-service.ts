@@ -64,7 +64,7 @@ export class ProjectSessionService {
     }, archived);
   }
 
-  async prepareArchives(sessionPaths: readonly string[]): Promise<() => Promise<void>> {
+  async prepareArchives(sessionPaths: readonly string[]) {
     const sessions = await Promise.all(sessionPaths.map(path => this.store.describe(path)));
     return this.metadata.prepareArchives(sessions);
   }
