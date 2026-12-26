@@ -5,6 +5,14 @@
     "width": 1440,
     "height": 800
   },
+  "workspaceViewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "changesViewport": {
+    "width": 1680,
+    "height": 760
+  },
   "deviceScaleFactor": 2,
   "files": [
     "workspace.png",

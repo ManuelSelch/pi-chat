@@ -33,7 +33,9 @@ try {
   const { showcaseExtension, reviewPrompt, reviewReply, skill, dashboardName } = await import("./readme-showcase/fixtures.js");
   browser = await chromium.launch({ headless: true });
   const viewport = { width: 1440, height: 800 };
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: "dark", reducedMotion: "reduce", locale: "en-US", timezoneId: "UTC" });
+  const workspaceViewport = { width: 1920, height: 1080 };
+  const changesViewport = { width: 1680, height: 760 };
+  const context = await browser.newContext({ viewport: workspaceViewport, deviceScaleFactor: 2, colorScheme: "dark", reducedMotion: "reduce", locale: "en-US", timezoneId: "UTC" });
   await context.addInitScript(() => {
     // Demo profiles only. The capture opens the picker but never connects to these origins.
     if (window.parent !== window) return;
@@ -91,7 +93,7 @@ try {
   await driver.changes.open();
   await page.getByRole("button", { name: "Expand side panel", exact: true }).click();
   await driver.changes.addLineComment("src/main.ts", "Preserve the session client and bound transient retries.");
-  await page.setViewportSize({ width: 1180, height: 630 });
+  await page.setViewportSize(changesViewport);
   const reviewPanel = page.getByRole("complementary", { name: "Side panel", exact: true });
   const showFileTree = reviewPanel.getByRole("button", { name: "Show file tree", exact: true });
   if (await showFileTree.isVisible()) await showFileTree.click();
@@ -153,7 +155,7 @@ try {
   await screenshot("saved-servers", servers);
   // Written last: a manifest means every image and its UI checks completed successfully.
   await writeFile(join(output, "manifest.json"), JSON.stringify({
-    mockModel: true, realUI: true, viewport, deviceScaleFactor: 2, files,
+    mockModel: true, realUI: true, viewport, workspaceViewport, changesViewport, deviceScaleFactor: 2, files,
   }, null, 2) + "\n");
   console.log(`Showcase written to ${output}`);
 } finally {

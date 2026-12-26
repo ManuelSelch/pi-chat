@@ -19,7 +19,7 @@ Build, test, and review with Pi.
 
 - Browse source and Git changes from the shared file explorer. Leave inline comments and send them to Pi together with their code context.
 
-![Changes tab showing the file explorer, a Git diff against main, and a saved inline comment](packages/pi-make/docs/images/showcase/changes.png)
+[![Changes tab showing the file explorer, a Git diff against main, and a saved inline comment](packages/pi-make/docs/images/showcase/changes.png)](packages/pi-make/docs/images/showcase/changes.png)
 
 ## Worktrees
 
