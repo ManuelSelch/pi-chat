@@ -153,6 +153,24 @@ try {
   const servers = page.getByRole("dialog", { name: "Switch server", exact: true });
   for (const name of ["Linux build host", "Team dev server"]) await expect(servers.getByRole("button", { name, exact: true })).toBeVisible();
   await screenshot("saved-servers", servers);
+  await page.keyboard.press("Escape");
+  await expect(servers).toBeHidden();
+
+  const docsPrompt = "Update the setup guide";
+  await driver.sessions.create({ projectName: "docs-site", responses: [{ prompt: docsPrompt, reply: "The setup guide is ready for a second pass." }] });
+  await driver.chat.sendPrompt(docsPrompt);
+  await driver.chat.shouldBeIdle();
+  await driver.inbox.parkCurrent();
+
+  const home = page.getByRole("region", { name: "Session activity", exact: true });
+  await expect(home.getByRole("heading", { name: "Let’s cook", exact: true })).toBeVisible();
+  const ready = home.getByRole("region", { name: "Ready", exact: true });
+  await expect(ready.getByRole("button", { name: `Open ${dashboardPrompt}`, exact: true })).toBeVisible();
+  const later = home.getByRole("region", { name: "Later", exact: true });
+  await later.getByRole("button", { expanded: false }).click();
+  await expect(later.getByRole("button", { name: `Resume ${docsPrompt}`, exact: true })).toBeVisible();
+  await screenshot("home");
+
   // Written last: a manifest means every image and its UI checks completed successfully.
   await writeFile(join(output, "manifest.json"), JSON.stringify({
     mockModel: true, realUI: true, viewport, workspaceViewport, changesViewport, deviceScaleFactor: 2, files,

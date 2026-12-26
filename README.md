@@ -15,6 +15,12 @@ Build, test, and review with Pi.
 - [Folder opening plugin](plugins/folder-opening/README.md): isolated contract, browser UI and host logic.
 - [Saved Servers plugin](plugins/saved-servers/README.md): switch between named Pi Make hosts from Quick Open.
 
+## Home and session inbox
+
+- Open a session from **Ready**, or set it aside in **Later** and resume it when you’re ready.
+
+[![Pi Make Home showing the project sidebar and the Ready and Later session groups](packages/pi-make/docs/images/showcase/home.png)](packages/pi-make/docs/images/showcase/home.png)
+
 ## Files, changes, and inline review
 
 - Browse source and Git changes from the shared file explorer. Leave inline comments and send them to Pi together with their code context.

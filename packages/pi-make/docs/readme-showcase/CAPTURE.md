@@ -13,6 +13,7 @@
 - `managed-app.png`: named Dashboard tab in the linked worktree, after a real iframe health-check interaction.
 - `native-prompt.png`: cropped Markdown question with one answer selected; minimize/reopen and Stop are also checked.
 - `saved-servers.png`: cropped server picker with two fictional profiles; no server switch is attempted.
+- `home.png`: Home with project navigation, a ready worktree session, and an expanded Later section showing a parked session.
 - `manifest.json`: capture settings and image inventory, written last. A failed run can leave partial images without a success manifest.
 
 ## Isolation and verification
