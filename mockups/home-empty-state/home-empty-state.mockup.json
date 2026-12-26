@@ -1,0 +1,11 @@
+{
+  "label": "Home empty state",
+  "revision": "1",
+  "status": "in-review",
+  "variants": [{ "value": "focused", "label": "Focused empty state" }],
+  "states": [
+    { "value": "saved", "label": "One session in Later" },
+    { "value": "empty", "label": "Nothing in Later" }
+  ],
+  "toggles": []
+}
