@@ -10,7 +10,8 @@ const archiveSchema = z.object({
 });
 const metadataSchema = z.object({ version: z.literal(1), archives: z.array(archiveSchema), removedProjects: z.array(z.string().min(1)).default([]) });
 export type ProjectMetadata = z.infer<typeof metadataSchema>;
-export type ArchiveDescriptor = Omit<ProjectMetadata["archives"][number], "archivedAt">;
+export type ArchivedSession = ProjectMetadata["archives"][number];
+export type ArchiveDescriptor = Omit<ArchivedSession, "archivedAt">;
 
 /** Pi Chat metadata only: never changes the original Pi session files.
  * One writer per agent directory. Writes within this process are serialized.
@@ -43,21 +44,20 @@ export class ProjectMetadataStore {
   }
 
   /** Prepare all archives in one atomic write; rollback only these paths. */
-  async prepareArchives(sessions: readonly ArchiveDescriptor[]): Promise<() => Promise<void>> {
-    if (!sessions.length) return async () => {};
+  async prepareArchives(sessions: readonly ArchiveDescriptor[]): Promise<{ archives: ArchivedSession[]; rollback: () => Promise<void> }> {
+    if (!sessions.length) return { archives: [], rollback: async () => {} };
     const paths = new Set(sessions.map(session => session.path));
-    let previous: ProjectMetadata["archives"] = [];
+    let previous: ArchivedSession[] = [];
+    let archives: ArchivedSession[] = [];
     await this.update(data => {
       previous = data.archives.filter(record => paths.has(record.path));
-      data.archives = data.archives.filter(record => !paths.has(record.path));
-      for (const session of sessions) {
-        const existing = previous.find(record => record.path === session.path && record.id === session.id);
-        data.archives.push(existing ?? { ...session, archivedAt: Date.now() });
-      }
+      archives = sessions.map(session => previous.find(record => record.path === session.path && record.id === session.id)
+        ?? { ...session, archivedAt: Date.now() });
+      data.archives = [...data.archives.filter(record => !paths.has(record.path)), ...archives];
     });
-    return () => this.update(data => {
+    return { archives, rollback: () => this.update(data => {
       data.archives = [...data.archives.filter(record => !paths.has(record.path)), ...previous];
-    });
+    }) };
   }
 
   private async load(): Promise<ProjectMetadata> {

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
 import { canonicalSessionPath } from "../projects/session-path.js";
+import type { ArchivedSession } from "../projects/project-metadata-store.js";
 import { firstUserMessage, sessionTitle } from "../projects/session-title.js";
 import { VERSION, snapshotSchema, promptSchema, type Event, type SessionSnapshot, type OpenSessionSummary, type ProtocolError, type Result } from "@manuelselch/pi-sdk/protocol";
 import type { RuntimeEvent, RuntimeSnapshot } from "../runtime/contracts.js";
@@ -145,6 +146,26 @@ export class ServerPublisher {
       });
       return { protocolVersion: VERSION, serverVersion: "0.1.0", serverInstanceId: this.serverInstanceId, connectionId, capabilities, inventory: this.inventory(), projects: this.projects(), plugins: plugins(), snapshots };
     };
+  }
+  scopedArchiveCompleted(archives: readonly ArchivedSession[]): void {
+    // Older checkout refreshes must not overwrite the archive overlay.
+    ++this.checkoutRefresh;
+    if (archives.length) {
+      const byPath = new Map(archives.map(archive => [archive.path, archive]));
+      const projects = this.catalogue.projects.map(project => {
+        const sessions = project.sessions.map(session => {
+          const archive = byPath.get(session.path);
+          return archive?.id === session.id ? { ...session, archivedAt: archive.archivedAt } : session;
+        });
+        if (sessions.every((session, index) => session === project.sessions[index])) return project;
+        return { ...project, sessions, sessionCount: sessions.filter(session => session.archivedAt === undefined).length };
+      });
+      // Publish saved history first so a closed runtime cannot reappear as an active saved row.
+      if (projects.some((project, index) => project !== this.catalogue.projects[index])) this.publishCatalogue({ projects });
+    }
+    this.inventoryChanged();
+    // A scoped action can also remove a checkout. Reconcile from disk without delaying closure.
+    void this.refreshProjects().catch(() => undefined);
   }
   inventoryChanged(): void {
     const open = this.chat.openSessionIds();

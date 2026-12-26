@@ -10,6 +10,7 @@ import { ProjectSessionService } from "../projects/project-session-service.js";
 import type { ProjectCatalogue } from "../projects/catalogue-types.js";
 import type { RestartService } from "../bootstrap/restart-service.js";
 import type { ScopedSession, SessionScope, SessionScopeOptions } from "./session-scope.js";
+import type { ArchivedSession } from "../projects/project-metadata-store.js";
 import { SessionRegistry } from "./session-registry.js";
 import { runFeatureAction, type FeatureCommand } from "./feature-actions.js";
 
@@ -75,7 +76,12 @@ export class ChatApplicationService {
     });
   }
 
-  async withSessionScope<T>(projectPaths: readonly string[], operation: (scope: SessionScope) => Promise<T>, options: SessionScopeOptions = {}): Promise<T> {
+  async withSessionScope<T>(
+    projectPaths: readonly string[],
+    operation: (scope: SessionScope) => Promise<T>,
+    options: SessionScopeOptions = {},
+    onArchived?: (archives: readonly ArchivedSession[]) => void,
+  ): Promise<T> {
     const paths = new Set(projectPaths.map(path => this.canonicalPath(path)));
     const descendants = options.includeDescendants ?? false;
     for (const path of paths) {
@@ -103,7 +109,7 @@ export class ChatApplicationService {
         archiving = true;
         const task = (async () => {
           const selected = [...new Set(ids)].map(id => ({ sessionId: id, ...this.getSession(id) }));
-          const rollback = await this.projectSessions.prepareArchives(selected.filter(session => session.saved).map(session => session.sessionPath!));
+          const { archives, rollback } = await this.projectSessions.prepareArchives(selected.filter(session => session.saved).map(session => session.sessionPath!));
           let result: R;
           try { result = await action(); }
           catch (error) {
@@ -112,6 +118,7 @@ export class ChatApplicationService {
             throw error;
           }
           for (const session of selected) await this.sessions.close(session.sessionId);
+          onArchived?.(archives);
           return result;
         })().finally(() => { archiving = false; });
         pending = task;
