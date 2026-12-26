@@ -47,7 +47,10 @@ for (const action of ["close", "snooze", "archive"] as const) {
     if (action === "close") await app.inbox.shouldHaveStatus("Inbox conversation", "Ready");
     if (action === "snooze") {
       await app.inbox.shouldHaveLater(1);
-      await app.inbox.shouldAlignHomeStatusMarkers("Other conversation");
+      await app.inbox.shouldLayOutHomeInbox("Other conversation");
+      await app.browser.setViewport(390);
+      await app.inbox.shouldLayOutHomeInbox("Other conversation");
+      await app.browser.setViewport(1024);
     }
     if (action === "archive") await app.inbox.shouldHaveNoArchiveNotice();
 

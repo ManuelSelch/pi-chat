@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Alert, UnstyledButton } from "@mantine/core";
-import { IconAlertCircle, IconChevronRight, IconCircleCheck, IconClockPause, IconLoader2 } from "@tabler/icons-react";
+import { IconAlertCircle, IconCircleCheck, IconClockPause, IconLoader2 } from "@tabler/icons-react";
 import type { InboxRow } from "../utils/inbox-model.js";
 import { InboxCard } from "./InboxCard.js";
 import styles from "./InboxPage.module.css";
@@ -47,7 +47,7 @@ function InboxSection({ type, count, children, expanded, onToggle }: {
   </>;
   return <section className={styles.section} aria-label={label} data-status={type}>
     {onToggle ? <h2><UnstyledButton className={`${styles.heading} ${styles.toggle}`} aria-expanded={expanded} onClick={onToggle}>
-      {heading}<IconChevronRight className={styles.chevron} size={15} aria-hidden="true" />
+      {heading}
     </UnstyledButton></h2> : <h2 className={styles.heading}>{heading}</h2>}
     {expanded !== false && <div className={styles.cards}>{children}</div>}
   </section>;

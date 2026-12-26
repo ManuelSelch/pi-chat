@@ -82,20 +82,39 @@ export class BrowserInboxDriver {
     await expect(this.page.getByRole("main").getByRole("button", { name: "New session", exact: true })).toHaveCount(0);
     await expect(this.page.getByRole("main").getByRole("button", { name: "Open folder", exact: true })).toHaveCount(0);
   }
-  async shouldAlignHomeStatusMarkers(readyTitle: string): Promise<void> {
+  async shouldLayOutHomeInbox(readyTitle: string): Promise<void> {
     const activity = this.page.getByRole("region", { name: "Session activity", exact: true });
     const ready = activity.getByRole("region", { name: "Ready", exact: true });
     const later = activity.getByRole("region", { name: "Later", exact: true });
-    const icon = (section: Locator) => section.getByRole("heading").locator("svg").first();
+    const icons = (section: Locator) => section.getByRole("heading").locator("svg");
+    const count = (section: Locator) => section.getByRole("heading").getByText("1", { exact: true });
     const dot = ready.getByRole("button", { name: `Open ${readyTitle}`, exact: true }).getByRole("img", { name: "Ready" });
     const centerX = (marker: Locator) => marker.evaluate(element => {
       const { x, width } = element.getBoundingClientRect();
       return x + width / 2;
     });
 
-    const readyX = await centerX(icon(ready));
-    expect(await centerX(icon(later)), "Later and Ready heading icons").toBeCloseTo(readyX);
-    expect(await centerX(dot), "Ready row dot and heading icon").toBeCloseTo(readyX);
+    await expect.poll(async () => {
+      const readyX = await centerX(icons(ready));
+      return Math.max(Math.abs(await centerX(icons(later).first()) - readyX), Math.abs(await centerX(dot) - readyX));
+    }, { message: "Ready and Later icons align with the status dot" }).toBeLessThan(0.5);
+
+    const readyX = await centerX(icons(ready));
+    const { left, right } = await ready.evaluate(section => {
+      const { left, right } = section.getBoundingClientRect();
+      return { left, right };
+    });
+    const readyCountX = await centerX(count(ready));
+    const timestampRight = await ready.getByText("just now", { exact: true }).evaluate(timestamp => {
+      const text = document.createRange();
+      text.selectNodeContents(timestamp);
+      return text.getBoundingClientRect().right;
+    });
+
+    await expect(icons(later), "Later shows only its status icon").toHaveCount(1);
+    expect(await centerX(count(later)), "Later and Ready count badges").toBeCloseTo(readyCountX);
+    expect(Math.abs((right - readyCountX) - (readyX - left)), "badge and icon use matching insets").toBeLessThan(1);
+    expect(timestampRight, "full timestamp stays inside the section").toBeLessThan(right);
   }
   async shouldHaveStatus(title: string, status: "Working" | "Ready" | "Needs you"): Promise<void> {
     const row = this.panel().getByRole("button", { name: `Open ${title}`, exact: true });
